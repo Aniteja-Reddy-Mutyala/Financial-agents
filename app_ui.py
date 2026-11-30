@@ -1,8 +1,18 @@
 #!/usr/bin/env python3
-"""Streamlit chat UI for the mini compliance agent.
+"""Streamlit chat UI — main entry point. Backed by the top-level
+Orchestrator (src/orchestrator_agent.py), not the Compliance agent
+directly, so one chat box can route a question to the Compliance
+agent, the Research agent, or both, and get back one composed answer
+(see CLAUDE.md's "Target end product" / "Cross-agent integration").
 
-Presentation layer only — all business logic stays in `src/agents.py`.
-Run with:
+The Research, Orchestrator, and Planner agents each also keep their
+own dedicated page under pages/ for exercising one agent in isolation
+— this file doesn't replace those, it's the Orchestrator-driven
+default experience on top of them.
+
+Presentation layer only — all business logic stays in
+src/orchestrator_agent.py (which calls into src/agents.py/
+src/research_agent.py unchanged). Run with:
 
     streamlit run app_ui.py
 
@@ -16,9 +26,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 
 import streamlit as st  # noqa: E402
 
-from agents import ComplianceAgentGraph  # noqa: E402
-from classifier import LABEL_DESCRIPTIONS  # noqa: E402
 from groq_llm import GroqSummarizer  # noqa: E402
+from orchestrator_agent import OrchestratorGraph  # noqa: E402
 
 # Streamlit Community Cloud injects secrets via st.secrets, not os.environ
 # (and has no ~/.aws/credentials) — bridge them so every module here that
@@ -32,97 +41,102 @@ try:
 except st.errors.StreamlitSecretNotFoundError:
     pass
 
-st.set_page_config(page_title="Compliance Agent", page_icon="⚖️", layout="centered")
+st.set_page_config(page_title="Multi-Agent Assistant", page_icon="🧭", layout="centered")
 
 
-@st.cache_resource(show_spinner="Loading knowledge base and models…")
-def _load_agent(use_bedrock: bool) -> ComplianceAgentGraph:
+@st.cache_resource(show_spinner="Loading agents…")
+def _load_agent(use_bedrock: bool) -> OrchestratorGraph:
     # Off = GroqSummarizer, not a fully offline/template-only stub — same
     # interchangeable-provider design as LLM_PROVIDER elsewhere in this
-    # project (see bedrock-llm-integration skill). If GROQ_API_KEY isn't
-    # set (nothing auto-loads .env — source it before `streamlit run`),
-    # GroqSummarizer.summarize() raises GroqUnavailable on first use,
-    # which summarizer_node already catches and falls back to the
-    # templated draft, so a missing key degrades gracefully rather than
-    # crashing the app.
+    # project (see bedrock-llm-integration skill). OrchestratorGraph
+    # passes this same llm down to the ComplianceAgentGraph/
+    # ResearchAgentGraph/PlannerGraph instances it builds internally
+    # (see edit-orchestrator-agent/edit-planner-agent) — the toggle here
+    # controls planning, composing, and both domain agents' answers.
     llm = None if use_bedrock else GroqSummarizer()
-    return ComplianceAgentGraph(llm=llm)
+    return OrchestratorGraph(llm=llm)
 
 
 def _answer_body(answer: str) -> str:
-    """Drop the trailing "Citations: ..." line that summarizer_node/
-    escalate_node append to `answer` — the CLI (demo.py) wants that line
-    inline, but this UI renders citations as its own styled caption, so
-    showing both would duplicate the same list."""
+    """Drop a trailing "Citations: ..." line if present — the Compliance
+    agent's own answer format (demo.py wants it inline; this UI would
+    otherwise render it twice when a single-compliance-subtask plan
+    forwards that answer verbatim). A composed multi-agent answer
+    generally won't have this trailing line at all, so this is a no-op
+    for those."""
     return answer.rsplit("\n\nCitations:", 1)[0]
+
+
+def _routed_badge(subtasks) -> str:
+    agents_used = sorted({s["agent"] for s in subtasks}) if subtasks else []
+    return "Routed to: " + ", ".join(agents_used) if agents_used else ""
 
 
 EXAMPLE_QUERIES = [
     "Do we need to file a SAR for a structured cash deposit pattern?",
     "What is the CTR threshold for a cash deposit?",
     "What safeguards does HIPAA require for protected health information?",
-    "What must the CEO certify about internal controls each quarter?",
-    "What audit trail does the FDA require for electronic signatures?",
+    "Look up recent guidance on Kubernetes security best practices",
+    "Do we need to file a SAR for a structured cash deposit, and also look up recent Kubernetes security guidance",
 ]
 
-st.title("⚖️ Mini Regulatory Compliance Agent")
+st.title("🧭 Multi-Agent Assistant")
 st.caption(
-    "LangGraph multi-agent pipeline over real regulatory text — "
-    "BSA/AML (31 CFR), FDA e-records (21 CFR 11), HIPAA (45 CFR), "
-    "SOX-implementing SEC rules (17 CFR) — grounded via Amazon Bedrock."
+    "Ask anything — this routes through the top-level Orchestrator, which "
+    "plans whether your question needs the Compliance agent (BSA/AML, FDA "
+    "e-records, HIPAA, SOX — grounded via Amazon Bedrock), the Research "
+    "agent (open web search), or both, runs whichever agent(s) it picks, "
+    "and composes one final answer."
 )
 
 with st.sidebar:
     st.header("Settings")
     use_bedrock = st.toggle(
-        "Use live Bedrock for the final answer",
+        "Use live Bedrock for planning/composing/answers",
         value=False,
         help=(
-            "Retrieval always makes one real, billed Bedrock embedding call "
-            "per question, on or off (that's how dense-embedding search "
-            "works — see bedrock-rag-retrieval skill). This toggle only "
-            "controls the summarization step: On = Amazon Nova Micro "
-            "generates the answer (real, billed AWS call). Off = Groq's "
-            "open-weight model generates it instead (needs GROQ_API_KEY — "
-            "see .env.example; nothing auto-loads it, source it before "
-            "running `streamlit run`). If that key is missing or the Groq "
-            "call fails, it falls back to the same templated draft the "
-            "pipeline uses on any provider outage, so this never crashes. "
-            "Groq's model (gpt-oss-20b) is a reasoning model that spends a "
-            "variable, sometimes large, share of its token budget on hidden "
-            "reasoning before the visible answer — on a longer or multi-part "
-            "question it can occasionally exhaust that budget mid-answer, "
-            "which now also falls back to the templated draft rather than "
-            "showing a cut-off answer. Bedrock has no equivalent limit."
+            "On = Amazon Nova Micro plans the request, composes the final "
+            "answer (if more than one agent runs), and is passed down as "
+            "the Compliance/Research agents' own LLM too. Off = Groq's "
+            "open-weight model instead (needs GROQ_API_KEY — see "
+            ".env.example; nothing auto-loads it, source it before running "
+            "`streamlit run`). If that key is missing or the Groq call "
+            "fails, each step falls back to its own tested fallback "
+            "(templated draft for Compliance, concatenated per-agent "
+            "answers for the composer) rather than crashing. The "
+            "Compliance agent's retrieval step is always a real, billed "
+            "Bedrock embedding call regardless of this toggle — there is "
+            "no free retrieval mode."
         ),
     )
     if use_bedrock:
-        st.caption("⚠️ Each question makes 2 real, billed AWS calls (embed + summarize).")
+        st.caption(
+            "⚠️ Up to 2 extra real, billed AWS calls (plan + compose) on "
+            "top of whichever agent(s) the plan dispatches to — the "
+            "Compliance agent's own call and real embedding retrieval, "
+            "and/or the Research agent's calls and web search."
+        )
     else:
         st.caption(
-            "⚠️ Each question makes 1 real, billed AWS call (embed) plus 1 "
-            "Groq call (summarize) — see the help tooltip if GROQ_API_KEY "
-            "isn't set. Groq may fall back to a generic answer on longer or "
-            "multi-part questions (reasoning-token budget); Bedrock doesn't "
-            "have this limit."
+            "⚠️ Up to 2 extra Groq calls (plan + compose) on top of "
+            "whichever agent(s) the plan dispatches to — the Compliance "
+            "agent's own Groq call and real, billed embedding retrieval "
+            "(no free retrieval mode), and/or the Research agent's Groq "
+            "calls and free web search."
         )
 
     st.divider()
-    st.header("Regulatory domains")
-    for label, desc in LABEL_DESCRIPTIONS.items():
-        st.caption(f"**{label}**  \n{desc}")
+    st.caption(
+        "Known limitations: the plan step's agent choice isn't verified "
+        "against the query — a wrong plan dispatches to the wrong "
+        "agent(s); four U.S.-only compliance domains (no GDPR/SOC2); "
+        "unverified LLM citations (see README's \"Honest limitations\")."
+    )
 
     st.divider()
     if st.button("Clear conversation"):
         st.session_state.history = []
         st.rerun()
-
-    st.divider()
-    st.caption(
-        "Known limitations: unverified LLM citations, four U.S.-only "
-        "domains (no GDPR/SOC2), retrieval needs a real Bedrock call per "
-        "question (no free mode — see README's \"Honest limitations\")."
-    )
 
 agent = _load_agent(use_bedrock)
 
@@ -140,42 +154,27 @@ for turn in st.session_state.history:
     with st.chat_message("user"):
         st.write(turn["query"])
     with st.chat_message("assistant"):
-        intent = turn["intent"]
-        grounded = turn["grounded"]
-        badge = "🟢" if grounded else "🟠"
-        st.caption(
-            f"{badge} Intent: **{intent['intent']}** "
-            f"({intent['confidence']:.0%} confidence) · "
-            f"{'grounded' if grounded else 'escalated — not grounded'}"
-        )
+        badge = _routed_badge(turn["subtasks"])
+        if badge:
+            st.caption(badge)
         st.write(_answer_body(turn["answer"]))
-        if turn["citations"]:
-            st.caption("Citations: " + ", ".join(turn["citations"]))
         with st.expander("Show reasoning trace"):
             st.code("\n".join(turn["trace"]), language=None)
 
 pending = st.session_state.pop("pending_query", None)
-typed = st.chat_input("Ask a compliance question…")
+typed = st.chat_input("Ask a compliance or research question…")
 query = pending or typed
 
 if query:
     with st.chat_message("user"):
         st.write(query)
     with st.chat_message("assistant"):
-        with st.spinner("Classifying intent, retrieving evidence, generating answer…"):
+        with st.spinner("Planning, dispatching to agent(s), composing…"):
             result = agent.handle(query)
-        intent = result.intent
-        grounded = result.verification["grounded"]
-        citations = result.verification["citations"]
-        badge = "🟢" if grounded else "🟠"
-        st.caption(
-            f"{badge} Intent: **{intent['intent']}** "
-            f"({intent['confidence']:.0%} confidence) · "
-            f"{'grounded' if grounded else 'escalated — not grounded'}"
-        )
+        badge = _routed_badge(result.subtasks)
+        if badge:
+            st.caption(badge)
         st.write(_answer_body(result.answer))
-        if citations:
-            st.caption("Citations: " + ", ".join(citations))
         with st.expander("Show reasoning trace"):
             st.code("\n".join(result.trace), language=None)
 
@@ -183,9 +182,7 @@ if query:
         {
             "query": query,
             "answer": result.answer,
-            "intent": intent,
-            "grounded": grounded,
-            "citations": citations,
+            "subtasks": result.subtasks,
             "trace": result.trace,
         }
     )

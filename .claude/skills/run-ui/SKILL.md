@@ -1,6 +1,6 @@
 ---
 name: run-ui
-description: Use when asked to start, launch, run, open, or preview this project's Streamlit web UI — the Compliance Agent (main page), the Research Agent page, or the Orchestrator Agent page. One dev server serves all three; launch it via the Claude Code browser preview tool's pre-configured compliance-ui entry, no manual setup or asking the user first.
+description: Use when asked to start, launch, run, open, or preview this project's Streamlit web UI — the main Orchestrator-backed chat page, or the Research/Orchestrator/Planner agent pages for testing one agent in isolation. One dev server serves all four; launch it via the Claude Code browser preview tool's pre-configured compliance-ui entry, no manual setup or asking the user first.
 ---
 
 ## How to start it
@@ -10,16 +10,28 @@ configured in `.claude/launch.json` (`python3 -m streamlit run app_ui.py`,
 port 8501) and opens `http://localhost:8501` in the Browser pane. Don't
 ask the user whether to start it; just do it when this skill is invoked.
 
-- Main page (`/`) = Compliance Agent (`app_ui.py`).
+- Main page (`/`) = `app_ui.py`, backed by the top-level Orchestrator
+  (`OrchestratorGraph`), not the Compliance agent directly — one chat
+  box that routes a question to Compliance, Research, or both, and
+  composes one answer. Incurs at least the same real Bedrock retrieval
+  cost as the Compliance agent alone, plus the Orchestrator's own plan/
+  compose LLM calls — see `edit-orchestrator-agent`.
 - `/Research_Agent` = the Research Agent page (`pages/1_Research_Agent.py`),
   auto-discovered by Streamlit's multipage nav — it's the same server,
   not a second launch.
 - `/Orchestrator_Agent` = the top-level Orchestrator page
-  (`pages/2_Orchestrator_Agent.py`), same auto-discovery, same server.
-  It builds its own Compliance and Research agent instances, so opening
-  it incurs at least the same real Bedrock retrieval cost as the main
-  page, plus its own plan/compose LLM calls — see
-  `edit-orchestrator-agent`.
+  (`pages/2_Orchestrator_Agent.py`), same auto-discovery, same server —
+  a single-shot (no chat history) way to exercise the same Orchestrator
+  flow as the main page, in isolation.
+- `/Planner_Agent` = the top-level Planner page
+  (`pages/3_Planner_Agent.py`), same auto-discovery, same server. Only
+  plans — no dispatch/compose, no domain-agent calls — see
+  `edit-planner-agent`.
+
+These per-agent pages are kept deliberately separate from the main
+page rather than folded into it, so each agent can still be tested in
+isolation — don't consolidate them even though the main page now also
+exercises the Orchestrator.
 
 If a server is already running on this port, the tool reuses it rather
 than starting a duplicate — check `preview_list` first if unsure whether

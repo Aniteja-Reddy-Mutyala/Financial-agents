@@ -1,0 +1,129 @@
+"""Top-level Planner agent — the subtask-splitting half of the
+Orchestrator -> Planner -> domain agents -> Orchestrator flow described
+in CLAUDE.md's "Target end product" / "Cross-agent integration"
+section. A *different*, cross-agent Planner from each domain agent's
+own internal planner_node role (agents.py's/research_agent.py's).
+
+Given a raw user query and the fixed set of domain-agent names
+currently available (compliance, research, ...), it asks an LLM to
+split the query into `agent_name: subtask` lines — one line only for
+each agent the query actually needs, never a forced fan-out to every
+agent — and returns the parsed plan. Falls back to routing the full,
+unmodified query to DEFAULT_AGENT if the LLM call fails or its output
+parses to no known agent, same reasoning as the rest of this repo's
+"never drop a request outright" fallbacks.
+
+This is NOT a domain agent — it never answers a query itself. Its
+`answer` is a human-readable rendering of the plan it produced; the
+structured plan itself is exposed via `.handle(...).subtasks` for
+OrchestratorGraph's dispatch step to consume. Extracted out of what
+used to be orchestrator_agent.py's own planner_node/_parse_plan into
+its own module, mirroring agents.py/research_agent.py's shape, per
+CLAUDE.md's rule that every agent exposes a plain
+`.handle(...) -> SimpleNamespace(answer=..., trace=...)` entry point.
+"""
+from types import SimpleNamespace
+from typing import List, Optional, Sequence, TypedDict, Union
+
+from langgraph.graph import END, StateGraph
+
+from agent_common import default_llm as _default_llm
+from agent_common import log_step as _log
+from bedrock_llm import BedrockSummarizer, BedrockUnavailable
+from groq_llm import GroqSummarizer, GroqUnavailable
+from orchestrator_prompts import PLANNER_SYSTEM_PROMPT, build_planner_message
+
+Chatter = Union[BedrockSummarizer, GroqSummarizer]
+ChatterUnavailable = (BedrockUnavailable, GroqUnavailable)
+
+# Same reasoning as orchestrator_agent.py previously documented: this
+# project's population is assumed to mostly ask finance/compliance-
+# shaped queries, so compliance is the safer fallback than dropping
+# the request outright.
+DEFAULT_AGENT = "compliance"
+
+DEFAULT_AVAILABLE_AGENTS = ("compliance", "research")
+
+
+class PlannerState(TypedDict, total=False):
+    query: str
+    subtasks: list  # [{"agent": str, "task": str}, ...]
+    answer: str
+    trace: List[str]
+
+
+# --- Node functions ----------------------------------------------------
+
+
+def _parse_plan(raw: str, available_agents) -> list:
+    subtasks = []
+    for line in raw.splitlines():
+        if ":" not in line:
+            continue
+        name, task = line.split(":", 1)
+        name = name.strip().lower()
+        task = task.strip()
+        if name in available_agents and task:
+            subtasks.append({"agent": name, "task": task})
+    return subtasks
+
+
+def _format_plan(subtasks: list) -> str:
+    return "\n".join(f"{s['agent']}: {s['task']}" for s in subtasks)
+
+
+def plan_node(state: PlannerState, *, llm: Chatter, available_agents) -> dict:
+    query = state["query"]
+    try:
+        raw = llm.chat(PLANNER_SYSTEM_PROMPT, build_planner_message(query))
+        subtasks = _parse_plan(raw, available_agents)
+    except ChatterUnavailable:
+        subtasks = []
+
+    if not subtasks:
+        # Either the LLM call failed or its output didn't parse into any
+        # known agent — fall back to the single default agent rather
+        # than dropping the request (see DEFAULT_AGENT above).
+        subtasks = [{"agent": DEFAULT_AGENT, "task": query}]
+
+    trace = _log(state, "Planner", f"plan -> {subtasks}")
+    return {"subtasks": subtasks, "answer": _format_plan(subtasks), "trace": trace}
+
+
+class PlannerGraph:
+    """Builds and runs the single-node Planner graph (`plan -> END`).
+    `available_agents` is the fixed set of domain-agent names this
+    planner may route to — OrchestratorGraph passes its own
+    `agents.keys()` so the two stay in sync; defaults to
+    DEFAULT_AVAILABLE_AGENTS when run standalone."""
+
+    def __init__(self, llm: Optional[Chatter] = None, available_agents: Optional[Sequence[str]] = None):
+        self.llm = llm or _default_llm()
+        self.available_agents = (
+            list(available_agents) if available_agents is not None else list(DEFAULT_AVAILABLE_AGENTS)
+        )
+        self.app = self._build_graph()
+
+    def _build_graph(self):
+        graph = StateGraph(PlannerState)
+        graph.add_node("plan", lambda s: plan_node(s, llm=self.llm, available_agents=self.available_agents))
+        graph.set_entry_point("plan")
+        graph.add_edge("plan", END)
+        return graph.compile()
+
+    def handle(self, query: str) -> SimpleNamespace:
+        final_state = self.app.invoke({"query": query, "trace": []})
+        return SimpleNamespace(**final_state)
+
+
+if __name__ == "__main__":
+    planner = PlannerGraph()
+    result = planner.handle(
+        "do we need to file a SAR for a structured cash deposit pattern, "
+        "and also look up recent guidance on Kubernetes security"
+    )
+    print("\n".join(result.trace))
+    print("\n--- PLAN ---\n")
+    print(result.answer)
+    print("\n--- SUBTASKS ---\n")
+    print(result.subtasks)

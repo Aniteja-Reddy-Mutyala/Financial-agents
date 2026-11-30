@@ -1,0 +1,129 @@
+"""Tests for PlannerGraph (the top-level Planner agent in
+src/planner_agent.py) with a fake LLM — no real AWS/LLM/network calls.
+Owns _parse_plan's parsing rules, the plan/fallback behavior, and this
+module's own _default_llm coverage, mirroring
+test_research_agent.py/test_orchestrator_agent.py's pattern. Extracted
+out of what used to be test_orchestrator_agent.py's planner-specific
+tests when planner_node/_parse_plan moved into their own agent module.
+"""
+import pytest
+
+from planner_agent import DEFAULT_AGENT, PlannerGraph, _default_llm, _parse_plan
+
+
+class _FakeChatSummarizer:
+    """Stands in for BedrockSummarizer/GroqSummarizer — same .chat()
+    interface, no network."""
+
+    model_id = "fake-test-model"
+
+    def __init__(self, replies=None):
+        self.replies = replies
+        self.calls = []
+
+    def chat(self, system_prompt, user_message):
+        self.calls.append({"system_prompt": system_prompt, "user_message": user_message})
+        return self.replies or "fake plan"
+
+
+class _FailingChatSummarizer:
+    model_id = "fake-test-model"
+
+    def __init__(self, exc):
+        self.exc = exc
+        self.calls = []
+
+    def chat(self, system_prompt, user_message):
+        self.calls.append({"system_prompt": system_prompt, "user_message": user_message})
+        raise self.exc
+
+
+# --- _parse_plan --------------------------------------------------------
+
+
+def test_parse_plan_extracts_known_agents_only():
+    raw = "compliance: do we need a SAR\nresearch: Kubernetes security\nbogus: ignored"
+    subtasks = _parse_plan(raw, {"compliance", "research"})
+    assert subtasks == [
+        {"agent": "compliance", "task": "do we need a SAR"},
+        {"agent": "research", "task": "Kubernetes security"},
+    ]
+
+
+def test_parse_plan_is_case_insensitive_on_agent_name():
+    subtasks = _parse_plan("COMPLIANCE: do we need a SAR", {"compliance"})
+    assert subtasks == [{"agent": "compliance", "task": "do we need a SAR"}]
+
+
+def test_parse_plan_skips_lines_with_no_colon_or_empty_task():
+    subtasks = _parse_plan("not a valid line\ncompliance: ", {"compliance"})
+    assert subtasks == []
+
+
+# --- PlannerGraph.handle --------------------------------------------------
+
+
+def test_handle_returns_parsed_subtasks_and_formatted_answer():
+    fake_llm = _FakeChatSummarizer(replies="compliance: do we need a SAR\nresearch: Kubernetes security")
+    planner = PlannerGraph(llm=fake_llm, available_agents=["compliance", "research"])
+
+    result = planner.handle("do we need a SAR, and look up Kubernetes security")
+
+    assert result.subtasks == [
+        {"agent": "compliance", "task": "do we need a SAR"},
+        {"agent": "research", "task": "Kubernetes security"},
+    ]
+    assert result.answer == "compliance: do we need a SAR\nresearch: Kubernetes security"
+    assert any("plan ->" in line for line in result.trace)
+
+
+def test_handle_falls_back_to_default_agent_on_llm_failure():
+    from bedrock_llm import BedrockUnavailable
+
+    fake_llm = _FailingChatSummarizer(exc=BedrockUnavailable("simulated outage"))
+    planner = PlannerGraph(llm=fake_llm, available_agents=["compliance", "research"])
+
+    result = planner.handle("some ambiguous query")
+
+    assert result.subtasks == [{"agent": DEFAULT_AGENT, "task": "some ambiguous query"}]
+
+
+def test_handle_falls_back_to_default_agent_when_output_parses_to_nothing():
+    fake_llm = _FakeChatSummarizer(replies="not a valid plan line at all")
+    planner = PlannerGraph(llm=fake_llm, available_agents=["compliance", "research"])
+
+    result = planner.handle("some query")
+
+    assert result.subtasks == [{"agent": DEFAULT_AGENT, "task": "some query"}]
+
+
+def test_default_agent_is_compliance():
+    assert DEFAULT_AGENT == "compliance"
+
+
+def test_available_agents_defaults_when_not_given():
+    planner = PlannerGraph(llm=_FakeChatSummarizer())
+    assert planner.available_agents == ["compliance", "research"]
+
+
+# --- Provider selection (mirrors test_research_agent.py's _default_llm coverage) ---
+
+
+def test_default_llm_is_bedrock_when_unset(monkeypatch):
+    monkeypatch.delenv("LLM_PROVIDER", raising=False)
+    from bedrock_llm import BedrockSummarizer
+
+    assert isinstance(_default_llm(), BedrockSummarizer)
+
+
+def test_default_llm_is_groq_when_set(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "groq")
+    from groq_llm import GroqSummarizer
+
+    assert isinstance(_default_llm(), GroqSummarizer)
+
+
+def test_default_llm_raises_on_unknown_provider(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "something-else")
+    with pytest.raises(ValueError):
+        _default_llm()

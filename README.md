@@ -183,17 +183,30 @@ streamlit run app_ui.py
 ## Web UI
 
 `streamlit run app_ui.py` opens a chat interface in your browser at
-`http://localhost:8501`: type a free-text compliance question or click one
-of five example questions, and see the detected intent, a grounded/
-escalated badge, the answer, its citations, and an expandable reasoning
-trace for every turn. A sidebar toggle switches the **summarization**
-step only, between live Bedrock (a real, billed Nova Micro call) and a
-free template fallback (the same one the pipeline uses on a real Bedrock
-outage) — **retrieval always makes one real, billed Titan embedding call
-regardless of this toggle**, since that's how dense-embedding search
-works; there is no free retrieval mode. The UI is a thin presentation
-layer over the same `ComplianceAgentGraph` the CLI uses; see `app_ui.py`
-and the `edit-compliance-ui` skill before changing it.
+`http://localhost:8501`. The main page is backed by the top-level
+**Orchestrator** (`OrchestratorGraph`, not the Compliance agent
+directly): type a free-text question or click one of five example
+questions (some compliance-only, some spanning both agents), and the
+Orchestrator plans whether it needs the Compliance agent, the Research
+agent, or both, dispatches to whichever it picks, and composes one
+answer — shown with a "Routed to: ..." badge naming the agent(s) used,
+the answer, and an expandable reasoning trace for every turn. A
+sidebar toggle switches the LLM provider throughout — live Bedrock
+(Amazon Nova Micro) or Groq's open-weight model — for planning,
+composing, and both domain agents' own answers; **the Compliance
+agent's retrieval step always makes one real, billed Titan embedding
+call regardless of this toggle**, since that's how dense-embedding
+search works, so there is no free retrieval mode whenever a plan
+dispatches to Compliance.
+
+The Research, Orchestrator, and Planner agents each also keep their
+own page for testing one agent in isolation, auto-discovered by
+Streamlit (`pages/1_Research_Agent.py`, `pages/2_Orchestrator_Agent.py`,
+`pages/3_Planner_Agent.py`) — see "Research Agent" below and
+`CLAUDE.md`'s "Target end product" for the top-level Orchestrator ->
+Planner -> domain agents -> Orchestrator flow those build on. See
+`app_ui.py` and the `edit-compliance-ui` skill before changing the
+main page.
 
 ## Research Agent
 
@@ -218,9 +231,10 @@ python3 research_demo.py --doc resume.pdf "focus on cloud skills"  # both, chain
 LLM_PROVIDER=groq python3 research_demo.py "..."                   # same Bedrock/Groq toggle as the compliance agent
 ```
 
-It also appears as a second page in the Streamlit web UI
-(`pages/1_Research_Agent.py`, auto-discovered — `app_ui.py` itself is
-untouched) with a text input and a file uploader.
+It also appears as its own page in the Streamlit web UI
+(`pages/1_Research_Agent.py`, auto-discovered) with a text input and a
+file uploader — separate from the main page's chat, which can already
+reach the Research agent through the Orchestrator (see "Web UI" above).
 
 Model-agnostic the same way the compliance agent is: both
 `BedrockSummarizer` and `GroqSummarizer` expose a generic
@@ -284,13 +298,20 @@ src/agent_common.py     default_llm()/log_step() helpers shared by every agent (
 src/agents.py           LangGraph StateGraph: Orchestrator/Planner/Verifier/Summarizer;
                         LLM_PROVIDER env var picks bedrock_llm vs groq_llm
 demo.py                 CLI entry point
-app_ui.py               Streamlit web UI (chat interface over the same agent)
+app_ui.py               Streamlit web UI — main chat page, backed by the top-level Orchestrator (see "Web UI" above)
 src/research_agent.py   second, independent LangGraph agent — Research agent (see above)
 src/web_search.py       ddgs (DuckDuckGo) search client for the Research agent
 src/document_parser.py  PDF/text extraction (pypdf) for the Research agent
 src/research_prompts.py shared prompt text for the Research agent's two LLM calls
 research_demo.py        CLI entry point for the Research agent
-pages/1_Research_Agent.py  Streamlit page for the Research agent (auto-discovered)
+src/orchestrator_agent.py  top-level Orchestrator -> Planner -> domain agents -> Orchestrator flow (see CLAUDE.md's "Target end product")
+src/orchestrator_prompts.py  shared prompt text for the Orchestrator's planner/composer LLM calls
+orchestrator_demo.py    CLI entry point for the top-level Orchestrator
+src/planner_agent.py    standalone top-level Planner agent that OrchestratorGraph delegates subtask-splitting to
+planner_demo.py         CLI entry point for the top-level Planner alone
+pages/1_Research_Agent.py     Streamlit page for the Research agent in isolation (auto-discovered)
+pages/2_Orchestrator_Agent.py Streamlit page for the top-level Orchestrator in isolation (auto-discovered)
+pages/3_Planner_Agent.py      Streamlit page for the top-level Planner in isolation (auto-discovered)
 tests/                  pytest suite (mocked) + three opt-in live-call test files
                         (two for Bedrock, one for the Research agent's ddgs+LLM path)
 eval/                   one-off 1,416-case eval suite + Groq LLM-judge — see run-evaluation-suite skill
@@ -522,9 +543,11 @@ CLAUDE.md               project guide for Claude Code
 - **`app_ui.py` has no automated test coverage** — the pytest suite's
   "every new feature gets tests" rule doesn't extend to Streamlit
   rendering itself; verification is manual (see `edit-compliance-ui`
-  skill). Everything it calls into (`ComplianceAgentGraph` and below) is
-  fully covered — the gap is specifically the UI layer's own code
-  (caching, toggle wiring, citation de-duplication).
+  skill). Everything it calls into (`OrchestratorGraph` and everything
+  below it — `ComplianceAgentGraph`, `ResearchAgentGraph`,
+  `PlannerGraph`) is fully covered — the gap is specifically the UI
+  layer's own code (caching, toggle wiring, the routed-agent badge,
+  citation de-duplication).
 - **(Superseded — retrieval is no longer TF-IDF)** This project originally
   used TF-IDF instead of dense embeddings (no sentence-transformers or
   network vector store available in the original environment), with the
@@ -601,3 +624,14 @@ CLAUDE.md               project guide for Claude Code
   confirms the real `ddgs` + LLM path still works end-to-end, but it
   cannot and does not verify that a given answer's claims are correct —
   only that the pipeline ran and produced something.
+- **`ddgs` occasionally returns "no results" for a query that succeeds
+  moments later on retry** — observed directly: the identical query
+  failed once with `WebSearchUnavailable("No results found.")`, then
+  succeeded on every subsequent attempt with no code change in
+  between. This is DuckDuckGo's free HTML backend being rate-limited/
+  throttled, a known characteristic of using a free, unofficial search
+  API instead of a paid one, rather than a real defect —
+  `synthesize_node` already handles it by reporting "no results found"
+  for just that one subtask while still returning whatever other
+  subtasks succeeded, the same graceful-degradation pattern as a real
+  Bedrock/Groq outage elsewhere in this project.
