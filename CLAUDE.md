@@ -205,6 +205,32 @@ answer anything live (retrieval reads `data/embeddings.npz`, which
 doesn't exist until you build it) — see `bedrock-rag-retrieval` before
 assuming it's already there or re-running it casually.
 
+**Observability (Langfuse)**: every agent optionally traces its graph
+invocation to Langfuse via `src/agent_common.py`'s
+`get_langfuse_handler()`/`flush_langfuse()` — opt-in, additive, and
+`None`/no-op unless `LANGFUSE_PUBLIC_KEY`/`LANGFUSE_SECRET_KEY` are set
+in `.env` (see `.env.example`) and the opt-in `langfuse` package (`pip
+install langfuse`, Python SDK **v5+**, not in `requirements.txt`, same
+convention as `groq`) is installed. Uses the current
+`langfuse.langchain.CallbackHandler` + `langfuse.get_client()` API —
+**not** the deprecated v2 `langfuse.callback.CallbackHandler` (no
+credentials on the handler itself; the singleton client reads
+`LANGFUSE_PUBLIC_KEY`/`SECRET_KEY`/`BASE_URL` from the environment).
+The official `langfuse/skills` agent skill is vendored into this repo
+at `.claude/skills/langfuse` (MIT-licensed, installed via
+`.claude-plugin`-style skill, not through requirements.txt) — load it
+(`references/instrumentation.md` especially) before changing anything
+here, since it documents the baseline tracing requirements (model name,
+token usage, trace naming, span hierarchy) this integration was built
+against and the required run-and-self-audit-the-trace workflow. Known,
+documented gap: Groq calls (`src/groq_llm.py`, raw `groq` SDK, not a
+LangChain `Runnable`) aren't captured as `generation` observations the
+way Bedrock calls are — see README.md's "Observability (Langfuse)"
+section and "Honest limitations" entry for the fix this still needs.
+See README.md's "Observability (Langfuse)" section for setup and
+`write-compliance-tests`'s coverage of `tests/test_agent_common.py`
+before changing this.
+
 `tests/` covers the intent classifier, retriever machinery, routing/
 verifier logic, and both LLM clients (Bedrock and Groq) + the embeddings
 client — all mocked except `test_live_bedrock.py`, `test_live_rag.py`,
@@ -288,12 +314,20 @@ editing rather than guessing from this summary:
 - **`run-ui`** — whenever asked to start/launch/open/preview the
   Streamlit UI (any page) — just launch it via `preview_start`, don't
   ask first.
+- **`langfuse`** (vendored from upstream `langfuse/skills`, not authored
+  for this repo — see its own `references/` for use-case-specific
+  guidance) — before changing the Langfuse tracing integration
+  (`get_langfuse_handler()`/`flush_langfuse()` in `src/agent_common.py`
+  and each agent's `.handle()`), looking up current Langfuse SDK/API
+  usage, or doing any other Langfuse-related task (querying traces,
+  datasets, evals) in this repo.
 - Before touching `src/agent_common.py` (the `default_llm()`/
-  `log_step()` helpers shared by every agent): both `agents.py` and
-  `research_agent.py` re-export these under their own `_default_llm`/
-  `_log` names and both modules' tests assert on that behavior — change
-  it once here, not per-agent, and re-run the full suite, not just one
-  agent's tests.
+  `log_step()`/`get_langfuse_handler()` helpers shared by every agent):
+  all four agent modules (`agents.py`, `research_agent.py`,
+  `orchestrator_agent.py`, `planner_agent.py`) re-export these under
+  their own `_default_llm`/`_log`/`_get_langfuse_handler` names and each
+  module's tests assert on that behavior — change it once here, not
+  per-agent, and re-run the full suite, not just one agent's tests.
 
 ## Conventions
 

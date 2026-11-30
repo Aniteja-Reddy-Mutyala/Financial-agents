@@ -255,3 +255,48 @@ def test_compliance_agent_graph_explicit_llm_overrides_provider_env(monkeypatch,
     fake_llm = _FakeSummarizer()
     agent = ComplianceAgentGraph(llm=fake_llm, retriever=grounded_retriever)
     assert agent.llm is fake_llm
+
+
+# --- Langfuse tracing wiring (opt-in, additive) -----------------------------
+# Core get_langfuse_handler() behavior is covered by test_agent_common.py;
+# these confirm ComplianceAgentGraph actually uses it.
+
+
+def test_no_langfuse_handler_when_unconfigured(monkeypatch, grounded_retriever):
+    monkeypatch.delenv("LANGFUSE_PUBLIC_KEY", raising=False)
+    monkeypatch.delenv("LANGFUSE_SECRET_KEY", raising=False)
+    agent = ComplianceAgentGraph(llm=_FakeSummarizer(), retriever=grounded_retriever)
+    assert agent.langfuse_handler is None
+
+    captured = {}
+    agent.app.invoke = lambda state, config=None: captured.setdefault("config", config) or {
+        "answer": "x", "trace": []
+    }
+    agent.handle("do we need to file a SAR")
+    assert captured["config"] is None
+
+
+def test_handle_passes_langfuse_callback_when_configured(monkeypatch, grounded_retriever, fake_langfuse):
+    monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "pk-test")
+    monkeypatch.setenv("LANGFUSE_SECRET_KEY", "sk-test")
+
+    agent = ComplianceAgentGraph(llm=_FakeSummarizer(), retriever=grounded_retriever)
+    assert isinstance(agent.langfuse_handler, fake_langfuse.handler_cls)
+
+    captured = {}
+
+    def _fake_invoke(state, config=None):
+        captured["config"] = config
+        return {"answer": "the final answer", "trace": []}
+
+    agent.app.invoke = _fake_invoke
+    agent.handle("do we need to file a SAR")
+    assert captured["config"] == {"callbacks": [agent.langfuse_handler]}
+    # traced_invocation() sets the trace's name/tags via propagate_attributes()
+    # and its clean input/output via a manual root span (not raw config
+    # metadata) — see agent_common.traced_invocation()'s docstring for why.
+    assert fake_langfuse.calls == [
+        {"type": "propagate_attributes", "trace_name": "ComplianceAgentGraph", "tags": ["compliance"]},
+        {"type": "span_open", "name": "ComplianceAgentGraph", "input": {"query": "do we need to file a SAR"}},
+        {"type": "span_update", "output": {"answer": "the final answer"}},
+    ]

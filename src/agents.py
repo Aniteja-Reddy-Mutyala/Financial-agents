@@ -25,7 +25,9 @@ from typing import List, Optional, TypedDict, Union
 from langgraph.graph import END, StateGraph
 
 from agent_common import default_llm as _default_llm
+from agent_common import get_langfuse_handler as _get_langfuse_handler
 from agent_common import log_step as _log
+from agent_common import traced_invocation as _traced_invocation
 from bedrock_embeddings import BedrockEmbeddingUnavailable
 from bedrock_llm import BedrockSummarizer, BedrockUnavailable
 from classifier import IntentClassifier
@@ -263,6 +265,7 @@ class ComplianceAgentGraph:
         self.intent_clf = IntentClassifier()
         self.retriever = retriever or Retriever.build()
         self.llm = llm or _default_llm()
+        self.langfuse_handler = _get_langfuse_handler()
         self.app = self._build_graph()
 
     def _build_graph(self):
@@ -286,7 +289,11 @@ class ComplianceAgentGraph:
         return graph.compile()
 
     def handle(self, query: str) -> SimpleNamespace:
-        final_state = self.app.invoke({"query": query, "trace": []})
+        with _traced_invocation(
+            self.langfuse_handler, "ComplianceAgentGraph", ["compliance"], {"query": query}
+        ) as (config, set_answer):
+            final_state = self.app.invoke({"query": query, "trace": []}, config=config)
+            set_answer(final_state.get("answer"))
         return SimpleNamespace(**final_state)
 
 

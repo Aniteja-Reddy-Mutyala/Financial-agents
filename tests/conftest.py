@@ -1,4 +1,6 @@
 import sys
+import types
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -17,3 +19,84 @@ def _no_real_sleep_during_tests(monkeypatch):
     sleep per failure test. Only the sleep is faked; retry counting and
     backoff math run for real in test_retry_utils.py."""
     monkeypatch.setattr("retry_utils.time.sleep", lambda *a, **kw: None)
+
+
+class _FakeLangfuseSpan:
+    """Stands in for the object `langfuse.start_as_current_observation()`
+    yields — just enough of its interface (`.update(output=...)`) for
+    agent_common.traced_invocation() to use."""
+
+    def __init__(self, calls, name, input_data):
+        self.calls = calls
+        self.name = name
+        self.input = input_data
+        self.calls.append({"type": "span_open", "name": name, "input": input_data})
+
+    def update(self, *, output=None, **kwargs):
+        self.calls.append({"type": "span_update", "output": output})
+
+
+class _FakeLangfuseClient:
+    """Stands in for `langfuse.get_client()`'s return value — same
+    `start_as_current_observation`/`flush`/`get_current_observation_id`
+    interface, no network. `depth` is a shared (not per-instance) list
+    so nested `get_client()` calls — exactly what
+    `traced_invocation()` does when an agent dispatches into another
+    agent — see the same "already inside an active observation" state
+    agent_common.traced_invocation() branches on."""
+
+    def __init__(self, calls, depth):
+        self.calls = calls
+        self._depth = depth
+
+    @contextmanager
+    def start_as_current_observation(self, *, as_type, name, input=None, **kwargs):
+        self._depth[0] += 1
+        try:
+            yield _FakeLangfuseSpan(self.calls, name, input)
+        finally:
+            self._depth[0] -= 1
+
+    def get_current_observation_id(self):
+        return f"fake-observation-{self._depth[0]}" if self._depth[0] > 0 else None
+
+    def flush(self):
+        self.calls.append({"type": "flush"})
+
+
+@pytest.fixture
+def fake_langfuse(monkeypatch):
+    """Installs a fake `langfuse` package (an opt-in extra not
+    necessarily installed in every test env) covering the Python SDK v5
+    API surface this project's Langfuse integration uses:
+    `langfuse.langchain.CallbackHandler`, `langfuse.get_client()`
+    (`.start_as_current_observation()`/`.flush()`), and
+    `langfuse.propagate_attributes()`. Returns a namespace with
+    `handler_cls` (for isinstance checks) and `calls` — every span
+    open/update/propagate/flush call, in order — so a test can assert
+    on what agent_common.traced_invocation()/flush_langfuse() actually
+    did, not just that they didn't crash."""
+    calls = []
+    depth = [0]
+
+    class _FakeCallbackHandler:
+        def __init__(self, **kwargs):
+            pass
+
+    langchain_module = types.ModuleType("langfuse.langchain")
+    langchain_module.CallbackHandler = _FakeCallbackHandler
+
+    @contextmanager
+    def _propagate_attributes(*, trace_name=None, tags=None, **kwargs):
+        calls.append({"type": "propagate_attributes", "trace_name": trace_name, "tags": tags})
+        yield
+
+    langfuse_module = types.ModuleType("langfuse")
+    langfuse_module.langchain = langchain_module
+    langfuse_module.get_client = lambda: _FakeLangfuseClient(calls, depth)
+    langfuse_module.propagate_attributes = _propagate_attributes
+
+    monkeypatch.setitem(sys.modules, "langfuse", langfuse_module)
+    monkeypatch.setitem(sys.modules, "langfuse.langchain", langchain_module)
+
+    return types.SimpleNamespace(handler_cls=_FakeCallbackHandler, calls=calls)

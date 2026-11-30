@@ -13,6 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 
+from agent_common import flush_langfuse  # noqa: E402
 from planner_agent import PlannerGraph  # noqa: E402
 
 SAMPLE_QUERY = (
@@ -36,6 +37,7 @@ def main():
     query = " ".join(sys.argv[1:]) or SAMPLE_QUERY
     planner = PlannerGraph()
     run(planner, query)
+    flush_langfuse()  # short-lived script — send any buffered Langfuse events before exit
 
 
 if __name__ == "__main__":

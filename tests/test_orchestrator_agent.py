@@ -231,3 +231,32 @@ def test_default_llm_raises_on_unknown_provider(monkeypatch):
     monkeypatch.setenv("LLM_PROVIDER", "something-else")
     with pytest.raises(ValueError):
         _default_llm()
+
+
+# --- Langfuse tracing wiring (opt-in, additive) -----------------------------
+# Core get_langfuse_handler() behavior is covered by test_agent_common.py;
+# this confirms OrchestratorGraph actually uses it.
+
+
+def test_handle_passes_langfuse_callback_when_configured(monkeypatch, fake_langfuse):
+    monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "pk-test")
+    monkeypatch.setenv("LANGFUSE_SECRET_KEY", "sk-test")
+
+    fake_compliance = _FakeDomainAgent(answer="SAR answer")
+    orch = OrchestratorGraph(llm=_FakeChatSummarizer(), agents={"compliance": fake_compliance})
+    assert isinstance(orch.langfuse_handler, fake_langfuse.handler_cls)
+
+    captured = {}
+
+    def _fake_invoke(state, config=None):
+        captured["config"] = config
+        return {"answer": "the final answer", "trace": []}
+
+    orch.app.invoke = _fake_invoke
+    orch.handle("do we need to file a SAR")
+    assert captured["config"] == {"callbacks": [orch.langfuse_handler]}
+    assert fake_langfuse.calls == [
+        {"type": "propagate_attributes", "trace_name": "OrchestratorGraph", "tags": ["orchestrator"]},
+        {"type": "span_open", "name": "OrchestratorGraph", "input": {"query": "do we need to file a SAR"}},
+        {"type": "span_update", "output": {"answer": "the final answer"}},
+    ]

@@ -12,6 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 
+from agent_common import flush_langfuse  # noqa: E402
 from orchestrator_agent import OrchestratorGraph  # noqa: E402
 
 SAMPLE_QUERY = (
@@ -35,6 +36,7 @@ def main():
     query = " ".join(sys.argv[1:]) or SAMPLE_QUERY
     orchestrator = OrchestratorGraph()
     run(orchestrator, query)
+    flush_langfuse()  # short-lived script — send any buffered Langfuse events before exit
 
 
 if __name__ == "__main__":

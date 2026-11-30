@@ -155,6 +155,67 @@ To use a bigger Amazon model (e.g. for harder questions), change
 final answer to Groq instead, set `LLM_PROVIDER=groq` (needs
 `GROQ_API_KEY`) — no code change needed.
 
+## Observability (Langfuse)
+
+Every agent (`ComplianceAgentGraph`, `ResearchAgentGraph`,
+`OrchestratorGraph`, `PlannerGraph`) can optionally trace its graph
+invocation to [Langfuse](https://langfuse.com) — every node, LLM call,
+and the full input/output of a `.handle(...)` call, viewable per-trace
+in the Langfuse dashboard. It's opt-in and additive: with no Langfuse
+env vars set, every agent runs exactly as it did before this was added.
+Set up and instrumented following the official
+[`langfuse/skills`](https://github.com/langfuse/skills) agent skill,
+vendored into this repo at [`.claude/skills/langfuse`](.claude/skills/langfuse)
+(MIT-licensed) — see its `references/instrumentation.md` for the
+baseline-requirements/self-audit workflow this followed.
+
+1. `pip install langfuse` — Python SDK **v5+** (opt-in extra, like
+   `groq` — not in `requirements.txt`). This project uses the current
+   `langfuse.langchain.CallbackHandler` + `langfuse.get_client()` API,
+   not the deprecated v2 `langfuse.callback.CallbackHandler`.
+2. Get a project's API keys from [cloud.langfuse.com](https://cloud.langfuse.com)
+   (Settings -> API Keys).
+3. Add `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` (and
+   `LANGFUSE_BASE_URL` if not using the US region) to `.env` — see
+   `.env.example`.
+
+`src/agent_common.py`'s `get_langfuse_handler()` builds a
+`langfuse.langchain.CallbackHandler` (read fresh per agent instance, so
+tests can toggle the env vars) or returns `None` if the keys are unset
+or the `langfuse` package isn't installed — the handler itself takes no
+credentials; it reads the singleton `Langfuse` client
+(`langfuse.get_client()`), which reads `LANGFUSE_PUBLIC_KEY`/
+`SECRET_KEY`/`BASE_URL` from the environment directly. Each agent's
+`.handle()` passes that handler into the graph's `.invoke(...,
+config=...)` only when it isn't `None`, so an untraced agent never
+builds a `config` dict at all. Each agent's trace carries a `run_name`
+(`"ComplianceAgentGraph"`, `"ResearchAgentGraph"`, `"OrchestratorGraph"`,
+`"PlannerGraph"`) and a `langfuse_tags` metadata entry (`["compliance"]`,
+`["research"]`, `["orchestrator"]`, `["planner"]`) so the four are easy
+to tell apart and filter by in the dashboard — including when the
+Orchestrator dispatches into Compliance/Research, since each of those
+nested `.handle()` calls builds and passes its own handler too.
+`agent_common.py`'s `flush_langfuse()` is called at the end of every
+CLI entry point (`demo.py`, `research_demo.py`, `orchestrator_demo.py`,
+`planner_demo.py`) — without it, a short-lived script can exit before
+Langfuse's background sender flushes its buffered events, silently
+losing the trace (the Streamlit UI doesn't need this; it stays alive
+long enough for the background sender's own interval).
+
+**Known gap**: `BedrockSummarizer` calls `langchain_aws`'s
+`ChatBedrockConverse` directly, so the LangChain `CallbackHandler`
+automatically captures it as a proper `generation` observation (model
+name, token usage). `GroqSummarizer` calls the raw `groq` SDK, which
+isn't a LangChain `Runnable` — its LLM call is invisible to the
+callback-based integration (the enclosing graph node still shows up as
+a span, just without a nested generation/model/token breakdown). So
+tracing is currently complete for `LLM_PROVIDER=bedrock` (the default)
+and incomplete for `LLM_PROVIDER=groq`. Closing this gap means manually
+wrapping the three `groq` SDK call sites in `src/groq_llm.py` with
+`langfuse.start_as_current_observation(as_type="generation", ...)` —
+not done yet; tracked here rather than silently left unaddressed, same
+convention as this README's other "Honest limitations" entries.
+
 ## Running it
 
 ```bash
@@ -294,7 +355,7 @@ src/classifier.py       intent classifier for compliance queries
 src/llm_prompts.py      shared prompt text for the Summarizer step (both providers)
 src/bedrock_llm.py      langchain_aws ChatBedrockConverse client (Nova Micro) — Summarizer provider
 src/groq_llm.py         groq SDK client (openai/gpt-oss-20b) — alternate Summarizer provider
-src/agent_common.py     default_llm()/log_step() helpers shared by every agent (see CLAUDE.md's "Target end product")
+src/agent_common.py     default_llm()/log_step()/get_langfuse_handler() helpers shared by every agent (see CLAUDE.md's "Target end product")
 src/agents.py           LangGraph StateGraph: Orchestrator/Planner/Verifier/Summarizer;
                         LLM_PROVIDER env var picks bedrock_llm vs groq_llm
 demo.py                 CLI entry point
@@ -316,8 +377,9 @@ tests/                  pytest suite (mocked) + three opt-in live-call test file
                         (two for Bedrock, one for the Research agent's ddgs+LLM path)
 eval/                   one-off 1,416-case eval suite + Groq LLM-judge — see run-evaluation-suite skill
 requirements.txt        langgraph, langchain-aws, langchain-core, boto3, scikit-learn, numpy, pytest, streamlit, ddgs, pypdf
-                        (groq is a separate opt-in extra, only if LLM_PROVIDER=groq or using eval/'s judge)
-.env.example            template for GROQ_API_KEY / GITHUB_TOKEN — copy to .env (gitignored), never commit real values
+                        (groq and langfuse are separate opt-in extras — groq only if LLM_PROVIDER=groq or using
+                        eval/'s judge; langfuse only if LANGFUSE_PUBLIC_KEY/LANGFUSE_SECRET_KEY are set)
+.env.example            template for GROQ_API_KEY / GITHUB_TOKEN / LANGFUSE_* — copy to .env (gitignored), never commit real values
 CLAUDE.md               project guide for Claude Code
 ```
 
@@ -635,3 +697,12 @@ CLAUDE.md               project guide for Claude Code
   for just that one subtask while still returning whatever other
   subtasks succeeded, the same graceful-degradation pattern as a real
   Bedrock/Groq outage elsewhere in this project.
+- **Langfuse tracing's LLM-call visibility depends on `LLM_PROVIDER`** —
+  see the "Known gap" paragraph under "Observability (Langfuse)" above:
+  Bedrock calls are automatically captured as full `generation`
+  observations (model, tokens) via the LangChain integration; Groq
+  calls use the raw `groq` SDK, which the LangChain `CallbackHandler`
+  can't see, so a `LLM_PROVIDER=groq` trace is missing that nested
+  generation (the graph-node span around it is still there). Not fixed
+  yet — needs manual `langfuse.start_as_current_observation(as_type=
+  "generation", ...)` instrumentation in `src/groq_llm.py`.

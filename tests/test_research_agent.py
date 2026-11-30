@@ -218,3 +218,36 @@ def test_default_llm_raises_on_unknown_provider(monkeypatch):
     monkeypatch.setenv("LLM_PROVIDER", "something-else")
     with pytest.raises(ValueError):
         _default_llm()
+
+
+# --- Langfuse tracing wiring (opt-in, additive) -----------------------------
+# Core get_langfuse_handler() behavior is covered by test_agent_common.py;
+# this confirms ResearchAgentGraph actually uses it.
+
+
+def test_handle_passes_langfuse_callback_when_configured(monkeypatch, fake_langfuse):
+    monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "pk-test")
+    monkeypatch.setenv("LANGFUSE_SECRET_KEY", "sk-test")
+
+    fake_searcher = _FakeWebSearcher(results_by_topic={"Kubernetes": SAMPLE_RESULTS})
+    agent = ResearchAgentGraph(llm=_FakeChatSummarizer(), web_searcher=fake_searcher)
+    assert isinstance(agent.langfuse_handler, fake_langfuse.handler_cls)
+
+    captured = {}
+
+    def _fake_invoke(state, config=None):
+        captured["config"] = config
+        return {"answer": "the final answer", "trace": []}
+
+    agent.app.invoke = _fake_invoke
+    agent.handle(query="Kubernetes")
+    assert captured["config"] == {"callbacks": [agent.langfuse_handler]}
+    assert fake_langfuse.calls == [
+        {"type": "propagate_attributes", "trace_name": "ResearchAgentGraph", "tags": ["research"]},
+        {
+            "type": "span_open",
+            "name": "ResearchAgentGraph",
+            "input": {"query": "Kubernetes", "document_path": ""},
+        },
+        {"type": "span_update", "output": {"answer": "the final answer"}},
+    ]

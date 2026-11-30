@@ -11,9 +11,13 @@ duplicate.
 Each agent module re-exports what it needs under its own existing name
 (e.g. `agents.py` does `from agent_common import default_llm as
 _default_llm`) so nothing calling into an agent module's own public
-interface has to change because of this extraction.
+interface has to change because of this extraction. `get_langfuse_handler`/
+`traced_invocation`/`flush_langfuse` (Langfuse tracing/observability,
+opt-in via env vars) follow the same re-export convention as
+`_get_langfuse_handler`/`_traced_invocation`/`_flush_langfuse`.
 """
 import os
+from contextlib import contextmanager
 from typing import List, Union
 
 from bedrock_llm import BedrockSummarizer
@@ -48,3 +52,128 @@ def log_step(state: dict, agent: str, note: str) -> List[str]:
     trace = list(state.get("trace", []))
     trace.append(f"[{agent}] {note}")
     return trace
+
+
+def get_langfuse_handler():
+    """Builds a Langfuse LangChain `CallbackHandler` for tracing one
+    agent's graph invocation, or returns `None` when tracing isn't
+    configured/available — every agent then runs exactly as it did
+    before this integration existed. Read fresh on every call (not
+    cached), same rationale as `default_llm()`: lets tests toggle the
+    env vars between agent instances in the same process.
+
+    Requires `LANGFUSE_PUBLIC_KEY`/`LANGFUSE_SECRET_KEY`;
+    `LANGFUSE_BASE_URL` (or the older `LANGFUSE_HOST` name) defaults to
+    Langfuse Cloud if unset. This is the Python SDK v5 API —
+    `from langfuse.langchain import CallbackHandler`, no constructor
+    args — not the deprecated v2 `langfuse.callback.CallbackHandler`:
+    `CallbackHandler()` reads the singleton `Langfuse` client
+    (`langfuse.get_client()`), which itself reads those three env vars
+    directly, so nothing here needs to pass them through by hand. The
+    `langfuse` package is an opt-in extra (like `groq`) — not in
+    requirements.txt — so an agent that hasn't installed it still runs
+    untraced rather than failing."""
+    public_key = os.environ.get("LANGFUSE_PUBLIC_KEY")
+    secret_key = os.environ.get("LANGFUSE_SECRET_KEY")
+    if not public_key or not secret_key:
+        return None
+    try:
+        from langfuse.langchain import CallbackHandler
+    except ImportError:
+        return None
+    return CallbackHandler()
+
+
+@contextmanager
+def traced_invocation(handler, name: str, tags: List[str], input_data: dict):
+    """Wraps one agent's graph invocation so its Langfuse trace gets a
+    clean root input/output — just `input_data` (e.g. `{"query": ...}`)
+    and the final answer — instead of a raw dump of the whole LangGraph
+    state dict (internal fields like `trace`/`evidence`/`intent`
+    included). Passing `config={"callbacks": [handler]}` to `.invoke()`
+    alone derives the trace's input/output from that raw state dict,
+    which the Langfuse best-practices doc explicitly calls out as the
+    wrong default — see "Choose meaningful input and output" in
+    .claude/skills/langfuse/references/instrumentation.md (and
+    https://langfuse.com/docs/observability/best-practices). Opening a
+    manual root span first and setting its input/output directly fixes
+    that; spans the LangChain `CallbackHandler` creates during the
+    `.invoke()` call nest under it automatically (OpenTelemetry context
+    propagation) and `propagate_attributes(trace_name=..., tags=...)`
+    applies `name`/`tags` to the whole trace, not just this one span.
+
+    Yields `(config, set_answer)`: pass `config` to `.invoke(..., config=
+    config)`, then call `set_answer(final_state["answer"])` once the
+    graph invocation returns. When `handler` is `None` (tracing isn't
+    configured), yields `(None, no-op)` so every agent's `.handle()`
+    runs exactly as it did before this existed.
+
+    **Nested dispatch** (e.g. `OrchestratorGraph.dispatch_node` calling
+    a domain agent's own `.handle()` as a subtask): that domain agent's
+    `.invoke()` is already running inside the Orchestrator's own
+    Langfuse-instrumented call stack, via LangChain's *own* ambient
+    callback inheritance — a separate mechanism from the OTEL span
+    nesting mentioned above, and one that follows LangChain's own
+    run-id lineage (parented on whichever LangChain-created run is
+    currently executing, e.g. the Orchestrator's `dispatch` node), not
+    "whichever OTEL span is currently open." Two consequences, both
+    found via a real trace-tree audit (see git history/PR description
+    for the before/after):
+
+    1. Passing a *second*, freshly-built `{"callbacks": [handler]}` on
+       top of that inherited one makes LangChain fire the same node
+       events through both callback-handler instances, double-
+       recording every step as duplicate, incorrectly-flattened
+       observations.
+    2. Opening a manual OTEL span here (as the top-level case below
+       does, to get a clean input/output) does NOT make that span the
+       nested graph's parent — LangChain's ambient inheritance can't
+       see it, so the manual span would show up as a disconnected
+       sibling instead of actually wrapping anything.
+
+    So when `langfuse.get_current_observation_id()` shows we're
+    already inside an active trace, this skips both: no manual span,
+    no fresh `callbacks`, same no-op `(None, no-op)` as the `handler is
+    None` case — the ambient inheritance alone traces the nested graph,
+    correctly nested under the Orchestrator's own `dispatch` node,
+    exactly once. Only the true top-level call (no active observation
+    yet) gets the manual span, the fresh `{"callbacks": [handler]}`,
+    and the `propagate_attributes(trace_name=..., tags=...)` that start
+    the trace itself."""
+    if handler is None:
+        yield None, lambda answer: None
+        return
+    from langfuse import get_client, propagate_attributes
+
+    langfuse = get_client()
+    if langfuse.get_current_observation_id() is not None:
+        yield None, lambda answer: None
+        return
+
+    with propagate_attributes(trace_name=name, tags=tags):
+        with langfuse.start_as_current_observation(
+            as_type="span", name=name, input=input_data
+        ) as root_span:
+
+            def set_answer(answer):
+                root_span.update(output={"answer": answer})
+
+            yield {"callbacks": [handler]}, set_answer
+
+
+def flush_langfuse():
+    """Flushes any buffered Langfuse events — the SDK sends them
+    asynchronously in the background, so a short-lived CLI script
+    (demo.py and friends) that exits right after its one `.handle()`
+    call can lose its trace without an explicit flush first. No-op
+    (and no `langfuse` import at all) when tracing isn't configured,
+    same gate as `get_langfuse_handler()`. Long-running processes
+    (the Streamlit UI) don't need this — the background sender flushes
+    on its own interval for as long as the process stays alive."""
+    if not os.environ.get("LANGFUSE_PUBLIC_KEY") or not os.environ.get("LANGFUSE_SECRET_KEY"):
+        return
+    try:
+        from langfuse import get_client
+    except ImportError:
+        return
+    get_client().flush()

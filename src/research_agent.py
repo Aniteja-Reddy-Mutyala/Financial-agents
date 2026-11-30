@@ -32,7 +32,9 @@ from typing import List, TypedDict, Union
 from langgraph.graph import END, StateGraph
 
 from agent_common import default_llm as _default_llm
+from agent_common import get_langfuse_handler as _get_langfuse_handler
 from agent_common import log_step as _log
+from agent_common import traced_invocation as _traced_invocation
 from bedrock_llm import BedrockSummarizer, BedrockUnavailable
 from document_parser import DocumentParseError, parse_document
 from groq_llm import GroqSummarizer, GroqUnavailable
@@ -174,6 +176,7 @@ class ResearchAgentGraph:
         self.llm = llm or _default_llm()
         self.web_searcher = web_searcher or WebSearcher()
         self.document_parser = document_parser or parse_document
+        self.langfuse_handler = _get_langfuse_handler()
         self.app = self._build_graph()
 
     def _build_graph(self):
@@ -198,7 +201,16 @@ class ResearchAgentGraph:
     def handle(self, query: str = "", document_path=None) -> SimpleNamespace:
         if not query and not document_path:
             raise ValueError("ResearchAgentGraph.handle() needs a query, a document, or both")
-        final_state = self.app.invoke({"query": query, "document_path": document_path or "", "trace": []})
+        with _traced_invocation(
+            self.langfuse_handler,
+            "ResearchAgentGraph",
+            ["research"],
+            {"query": query, "document_path": document_path or ""},
+        ) as (config, set_answer):
+            final_state = self.app.invoke(
+                {"query": query, "document_path": document_path or "", "trace": []}, config=config
+            )
+            set_answer(final_state.get("answer"))
         return SimpleNamespace(**final_state)
 
 

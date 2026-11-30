@@ -27,7 +27,9 @@ from typing import Dict, List, Optional, TypedDict, Union
 from langgraph.graph import END, StateGraph
 
 from agent_common import default_llm as _default_llm
+from agent_common import get_langfuse_handler as _get_langfuse_handler
 from agent_common import log_step as _log
+from agent_common import traced_invocation as _traced_invocation
 from agents import ComplianceAgentGraph
 from bedrock_llm import BedrockSummarizer, BedrockUnavailable
 from groq_llm import GroqSummarizer, GroqUnavailable
@@ -123,6 +125,7 @@ class OrchestratorGraph:
         # and this orchestrator's own agent keys, so the two stay in
         # sync without this class special-casing agent names.
         self.planner = planner or PlannerGraph(llm=self.llm, available_agents=list(self.agents.keys()))
+        self.langfuse_handler = _get_langfuse_handler()
         self.app = self._build_graph()
 
     def _build_graph(self):
@@ -138,7 +141,11 @@ class OrchestratorGraph:
         return graph.compile()
 
     def handle(self, query: str) -> SimpleNamespace:
-        final_state = self.app.invoke({"query": query, "trace": []})
+        with _traced_invocation(
+            self.langfuse_handler, "OrchestratorGraph", ["orchestrator"], {"query": query}
+        ) as (config, set_answer):
+            final_state = self.app.invoke({"query": query, "trace": []}, config=config)
+            set_answer(final_state.get("answer"))
         return SimpleNamespace(**final_state)
 
 

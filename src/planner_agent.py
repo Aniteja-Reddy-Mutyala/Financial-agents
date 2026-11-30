@@ -28,7 +28,9 @@ from typing import List, Optional, Sequence, TypedDict, Union
 from langgraph.graph import END, StateGraph
 
 from agent_common import default_llm as _default_llm
+from agent_common import get_langfuse_handler as _get_langfuse_handler
 from agent_common import log_step as _log
+from agent_common import traced_invocation as _traced_invocation
 from bedrock_llm import BedrockSummarizer, BedrockUnavailable
 from groq_llm import GroqSummarizer, GroqUnavailable
 from orchestrator_prompts import PLANNER_SYSTEM_PROMPT, build_planner_message
@@ -102,6 +104,7 @@ class PlannerGraph:
         self.available_agents = (
             list(available_agents) if available_agents is not None else list(DEFAULT_AVAILABLE_AGENTS)
         )
+        self.langfuse_handler = _get_langfuse_handler()
         self.app = self._build_graph()
 
     def _build_graph(self):
@@ -112,7 +115,11 @@ class PlannerGraph:
         return graph.compile()
 
     def handle(self, query: str) -> SimpleNamespace:
-        final_state = self.app.invoke({"query": query, "trace": []})
+        with _traced_invocation(
+            self.langfuse_handler, "PlannerGraph", ["planner"], {"query": query}
+        ) as (config, set_answer):
+            final_state = self.app.invoke({"query": query, "trace": []}, config=config)
+            set_answer(final_state.get("answer"))
         return SimpleNamespace(**final_state)
 
 

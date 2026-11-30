@@ -13,6 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 
+from agent_common import flush_langfuse  # noqa: E402
 from research_agent import ResearchAgentGraph  # noqa: E402
 
 SAMPLE_QUERY = "Kubernetes"
@@ -40,6 +41,7 @@ def main():
 
     agent = ResearchAgentGraph()
     run(agent, query, document_path)
+    flush_langfuse()  # short-lived script — send any buffered Langfuse events before exit
 
 
 if __name__ == "__main__":
