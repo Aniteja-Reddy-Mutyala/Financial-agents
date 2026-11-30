@@ -87,8 +87,8 @@ Mapping that onto what exists/is planned here:
     and the final composed answer; the Planner sits between the
     Orchestrator and the domain agents, turning one query into a plan
     and subtasks assigned to whichever agent(s) can handle them. See
-    Cross-agent integration below for the full request/response flow.
-    Planned, not built — same as every other item in this list.
+    Cross-agent integration below — this pair is **done**, unlike
+    Email/Calendar and memory persistence further down this list.
 - **Compliance agent** — done (`src/agents.py`).
 - **Research agent** — done (`src/research_agent.py`).
 - **Email agent, Calendar agent** — planned, not built yet. Don't start
@@ -108,91 +108,32 @@ Mapping that onto what exists/is planned here:
   cross-run persistence) so an agent's own graph state — not just a UI's
   chat log — survives across turns of a conversation. Planned, not done;
   don't add this silently as a side effect of an unrelated change.
-- **Cross-agent integration** — the top-level Orchestrator/Planner
-  piece itself is **done** (see the "Done" paragraph below); Calendar/
-  Email are the still-planned domain agents it would route to once
-  built. Before this existed, Compliance and Research were fully
-  independent graphs with no shared routing between them — a user's
-  query only ever reached one agent, whichever page/CLI entry point
-  they used. The end goal (now built for Compliance/Research, same
-  shape for any future agent) is a **top-level Orchestrator → Planner →
-  domain agents → Orchestrator** flow, one call per incoming user
-  query:
-
-  1. The user's query goes to the **top-level Orchestrator** first. It
-     receives the raw query and, at the end of the flow, the composed
-     final answer that goes back to the user — it owns both ends of the
-     request.
-  2. The Orchestrator passes the query to the **top-level Planner**.
-     The Planner generates a plan for how the query should be answered
-     and breaks it into subtasks, each assigned to whichever domain
-     agent(s) can handle it (Research, Calendar, Compliance, …) — e.g.
-     "does this transaction need a SAR filing, and put 30 minutes on my
-     calendar with the compliance officer next week" splits into a
-     Compliance subtask and a Calendar subtask.
-  3. Each assigned domain agent runs on its subtask via its existing
-     `.handle(...)` entry point, **unchanged** — the Planner/Orchestrator
-     call into agents the same way `demo.py`/`research_demo.py` do today,
-     no per-agent special-casing.
-  4. Each agent's response is forwarded back to the top-level
-     Orchestrator, which composes them into a single final answer and
-     sends that to the user.
-
-  This matches the project's Northern Trust framing: the user population
-  here is assumed to mostly ask finance/compliance-shaped queries, not
-  generic unrelated requests, so routing between agents is expected to
-  come up in real usage, not be a hypothetical.
-
-  **Naming note**: the top-level Orchestrator and Planner are a
-  *different* thing from each domain agent's own internal Orchestrator/
-  Planner node roles (the bullet above, e.g. `classify_intent_node`/
-  `planner_node`), even though the resume sentence uses the same names
-  for both. The per-agent internal roles stay exactly as they are now,
-  scoped to one agent; the top-level Orchestrator and Planner are new,
-  separate components this file is only recording the intent for — the
-  Verifier role, by contrast, stays purely per-agent (no top-level
-  Verifier in this flow).
-
-  **Done** (`src/orchestrator_agent.py`'s `OrchestratorGraph`, plus
-  `src/planner_agent.py`'s `PlannerGraph`) — a 3-node `plan -> dispatch
-  -> compose -> END` graph, where the `plan` step now delegates to a
-  **standalone** Planner agent rather than an inline node: `PlannerGraph`
-  (its own module, its own `.handle(...) -> SimpleNamespace(answer=...,
-  trace=...)` entry point, same shape as every other agent here) asks
-  an LLM to split the query into `agent_name: subtask` lines, one line
-  **only for each agent it judges the query actually needs** (not a
-  forced fan-out to every agent — confirmed with a real Groq call: a
-  purely compliance-shaped query produced a one-line plan and never
-  touched the Research agent at all; only `compliance`/`research` are
-  recognized today — Calendar/Email would be added the same way once
-  built, see `edit-planner-agent`), falling back to routing the whole
-  query to `compliance` if planning fails or parses to nothing;
-  `dispatch_node` calls each named agent's existing `.handle(...)`,
-  unchanged; `compose_node` forwards a single agent's answer verbatim
-  (no extra LLM call) or asks an LLM to weave multiple agents' answers
-  into one, falling back to concatenation if that call fails. The
-  default `compliance`/`research` instances `OrchestratorGraph` builds
-  — and the default `PlannerGraph` it builds — are all constructed with
-  **this orchestrator's own `llm`**, not left to resolve their own
-  provider from `LLM_PROVIDER` — a real bug caught by manually testing
-  the Streamlit page (the UI's provider toggle was silently not
-  reaching the domain agents), fixed and regression-tested, see
-  `edit-orchestrator-agent`/`edit-planner-agent`. See those skills
-  before changing any of this. The concrete requirement this places on
-  every agent built from now on: keep exposing a plain `.handle(...) ->
-  SimpleNamespace(answer=..., trace=...)` entry point (already true of
-  `ComplianceAgentGraph`/`ResearchAgentGraph`/`PlannerGraph`) so the
-  top-level Planner can call any agent the same way without per-agent
-  special-casing.
-
-  `app_ui.py`'s main chat page is now backed by `OrchestratorGraph`
-  rather than `ComplianceAgentGraph` directly — one chat box routes
-  each question to Compliance, Research, or both, and composes one
-  answer, matching this flow end to end for the default web UI
-  experience. The Research, Orchestrator, and Planner agents each keep
-  their own page under `pages/` for exercising one agent in isolation
-  (deliberately not folded into the main page) — see `edit-compliance-ui`
-  before touching `app_ui.py` further.
+- **Cross-agent integration** — **done**: `src/orchestrator_agent.py`'s
+  `OrchestratorGraph` (`plan -> dispatch -> compose -> END`) plus
+  `src/planner_agent.py`'s standalone `PlannerGraph`. One call per
+  incoming query: the top-level **Orchestrator** receives the raw query
+  and (at the end) the composed final answer; the top-level **Planner**
+  splits it into `agent_name: subtask` lines, one line only for each
+  agent it judges the query actually needs (not a forced fan-out —
+  today only `compliance`/`research` are recognized, falling back to
+  `compliance` if planning fails/parses to nothing); each named agent
+  runs via its existing, unchanged `.handle(...)`; the Orchestrator
+  composes the results (forwards verbatim for one agent, LLM-weaves for
+  several, falls back to concatenation on failure) into one answer.
+  Calendar/Email would be recognized the same way once built. The
+  top-level Orchestrator/Planner are distinct from each domain agent's
+  own internal Orchestrator/Planner/Verifier *node roles* (previous
+  bullet) even though the resume sentence names both the same way.
+  `app_ui.py`'s main chat page is backed by `OrchestratorGraph` (not
+  `ComplianceAgentGraph` directly); `pages/` keeps separate single-agent
+  pages for Research/Orchestrator/Planner. Concrete requirement this
+  places on every agent going forward: keep exposing a plain
+  `.handle(...) -> SimpleNamespace(answer=..., trace=...)` entry point
+  so the top-level Planner can call any agent uniformly. Full
+  implementation history (including a real `LLM_PROVIDER`-not-reaching-
+  domain-agents bug, fixed and regression-tested) is in git log
+  (`f4964ff`, `eea9752`, `9e6cc8c`) and `edit-orchestrator-agent`/
+  `edit-planner-agent` — load those before changing any of this.
 
 **Why this section exists**: so that adding the next agent or
 persistence doesn't require re-deriving this scope from scratch or
@@ -396,23 +337,14 @@ editing rather than guessing from this summary:
   real defect, see why in README.md) are documented in README.md's
   "Honest limitations" section — don't silently "fix" or paper over
   these without updating that section.
-- A real, measured one (**fixed and closed** — see
+- A real, measured gap (**fixed and closed** — full writeup in
   [GitHub issue #1](https://github.com/Aniteja-Reddy-Mutyala/Financial-agents/issues/1)
-  for the full history): citation-domain-correctness (99.9%
-  structurally) does not mean answer correctness — a semantic LLM-judge
-  pass found HIPAA/FDA answers substantively correct only 30%/46% of the
-  time despite citing the right regulation. A first fix attempt (full-
-  section-text evidence + a stricter anti-hallucination prompt) was
-  tried and reverted because it didn't generalize. Four narrower,
-  separately-targeted fixes landed instead — `NO_PAD_INTENTS` in
-  `agents.py`, sentence-boundary chunking and bounded neighbor-chunk
-  expansion in `retriever.py`, and a clause-awareness addition to
-  `llm_prompts.py`'s `SYSTEM_PROMPT` — and were confirmed, via a
-  controlled re-run (full FDA+HIPAA case set, deterministic generation,
-  two independent judge providers), to raise FDA to 76.7% and HIPAA to
-  78.9%. See the issue (closed, with the full writeup) and README.md's
-  "Honest limitations" for the complete history, including the known
-  caveats on that measurement (judge independence, residual ~21-23%
-  error rate) — read both before touching this area again, since the
-  residual error rate is a known *ongoing* limitation, not evidence this
-  fix didn't work.
+  and README.md's "Honest limitations," read both before touching this
+  area again): citation-domain-correctness (99.9% structurally) does not
+  mean answer correctness — HIPAA/FDA answers were substantively correct
+  only 30%/46% of the time despite citing the right regulation. Fixed via
+  `NO_PAD_INTENTS` (`agents.py`), sentence-boundary/neighbor-chunk
+  retrieval changes (`retriever.py`), and a clause-awareness prompt
+  addition (`llm_prompts.py`), raising FDA to 76.7% and HIPAA to 78.9% —
+  a residual ~21-23% error rate remains a known *ongoing* limitation, not
+  evidence the fix didn't work.
