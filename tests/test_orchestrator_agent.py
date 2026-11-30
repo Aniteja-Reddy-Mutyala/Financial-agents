@@ -1,16 +1,19 @@
 """Full-graph integration tests for OrchestratorGraph (the top-level
 Orchestrator -> Planner -> domain agents -> Orchestrator flow in
 src/orchestrator_agent.py) with a fake LLM and fake domain agents — no
-real AWS/LLM/network calls. Tests the graph's PLUMBING (plan parsing,
-the single-agent-dispatch-no-extra-LLM-call shortcut, multi-agent
+real AWS/LLM/network calls. Tests the graph's PLUMBING (the
+single-agent-dispatch-no-extra-LLM-call shortcut, multi-agent
 composition, fallback on planner/composer LLM failure), not real
-planning quality. Mirrors test_agents_integration.py/test_research_agent.py's
-pattern.
+planning quality. The planner's own parsing/fallback rules are owned by
+test_planner_agent.py now that planner_node/_parse_plan live in their
+own src/planner_agent.py module. Mirrors
+test_agents_integration.py/test_research_agent.py's pattern.
 """
 import pytest
 
 from bedrock_llm import BedrockUnavailable
-from orchestrator_agent import DEFAULT_AGENT, OrchestratorGraph, _default_llm, _parse_plan
+from orchestrator_agent import OrchestratorGraph, _default_llm
+from planner_agent import DEFAULT_AGENT
 
 
 class _FakeChatSummarizer:
@@ -58,28 +61,6 @@ class _FakeDomainAgent:
 
         self.calls.append(query)
         return SimpleNamespace(answer=self.answer, trace=[f"handled '{query}'"])
-
-
-# --- _parse_plan --------------------------------------------------------
-
-
-def test_parse_plan_extracts_known_agents_only():
-    raw = "compliance: do we need a SAR\nresearch: Kubernetes security\nbogus: ignored"
-    subtasks = _parse_plan(raw, {"compliance", "research"})
-    assert subtasks == [
-        {"agent": "compliance", "task": "do we need a SAR"},
-        {"agent": "research", "task": "Kubernetes security"},
-    ]
-
-
-def test_parse_plan_is_case_insensitive_on_agent_name():
-    subtasks = _parse_plan("COMPLIANCE: do we need a SAR", {"compliance"})
-    assert subtasks == [{"agent": "compliance", "task": "do we need a SAR"}]
-
-
-def test_parse_plan_skips_lines_with_no_colon_or_empty_task():
-    subtasks = _parse_plan("not a valid line\ncompliance: ", {"compliance"})
-    assert subtasks == []
 
 
 # --- Single-agent dispatch ------------------------------------------------
@@ -212,6 +193,21 @@ def test_default_agents_are_built_with_the_orchestrators_llm(monkeypatch):
 
     assert captured["compliance_llm"] is fake_llm
     assert captured["research_llm"] is fake_llm
+
+
+def test_default_planner_is_built_with_the_orchestrators_llm_and_agent_keys():
+    # Same reasoning as the domain-agent regression test above, applied
+    # to the default PlannerGraph: it must be built with this
+    # orchestrator's own llm and agents.keys(), not left to resolve its
+    # own defaults, so the UI provider toggle and a custom `agents=`
+    # dict both actually reach planning.
+    fake_llm = _FakeChatSummarizer()
+    fake_compliance = _FakeDomainAgent()
+    fake_research = _FakeDomainAgent()
+    orch = OrchestratorGraph(llm=fake_llm, agents={"compliance": fake_compliance, "research": fake_research})
+
+    assert orch.planner.llm is fake_llm
+    assert set(orch.planner.available_agents) == {"compliance", "research"}
 
 
 # --- Provider selection (mirrors test_research_agent.py's _default_llm coverage) ---

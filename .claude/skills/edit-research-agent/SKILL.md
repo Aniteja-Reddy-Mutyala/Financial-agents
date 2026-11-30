@@ -143,6 +143,22 @@ that can silently shift its shape across releases; re-confirm this if
 `ddgs` is ever upgraded and something downstream starts getting empty
 titles/urls/snippets.
 
+**`ddgs` occasionally raises `WebSearchUnavailable("No results found.")`
+on a query that works fine moments later on retry** — confirmed
+directly: the same literal query failed once, then succeeded on every
+subsequent attempt with no code change in between. This is DuckDuckGo's
+free HTML backend being rate-limited/throttled, not a real "no results
+exist" case and not a bug in `WebSearcher`/`synthesize_node` — don't
+"fix" this by adding retry logic, a different query-rewrite, or masking
+it as a UI error state without being asked; `synthesize_node`'s existing
+behavior (reporting "no results found" for that one subtask, still
+returning a usable answer for any other subtask the plan ran) is the
+correct, already-handled outcome for a transient provider hiccup, same
+category as a real Bedrock/Groq outage elsewhere in this project. If
+this needs to be more robust later (e.g. an automatic one-time retry),
+that's a deliberate feature to discuss with the user first, not a
+silent patch.
+
 Document parsing uses `pypdf` (`src/document_parser.py::parse_document`)
 for the same free/lightweight reasoning, and only supports `.pdf`/`.txt`/
 `.md` — no OCR (a scanned/image-only PDF raises `DocumentParseError`,

@@ -52,6 +52,17 @@ Orchestrator/Planner layer that sits in front of Compliance/Research
 "Target end product"'s "Cross-agent integration" bullet and
 `edit-orchestrator-agent` before touching it.
 
+`src/planner_agent.py` (`PlannerGraph`) is a fourth module: the
+top-level Planner itself, pulled out of what used to be
+`orchestrator_agent.py`'s own inline `planner_node`/`_parse_plan` so
+the Planner is its own standalone agent — same `.handle(...) ->
+SimpleNamespace(answer=..., trace=...)` shape as every other agent
+here — rather than private code living only inside
+`OrchestratorGraph`. `OrchestratorGraph` now delegates to it
+(`self.planner = PlannerGraph(llm=self.llm,
+available_agents=list(self.agents.keys()))`) instead of defining the
+planning logic itself. See `edit-planner-agent` before touching it.
+
 ## Target end product
 
 The user's goal for this repo is to grow it into a small multi-agent
@@ -142,31 +153,46 @@ Mapping that onto what exists/is planned here:
   Verifier role, by contrast, stays purely per-agent (no top-level
   Verifier in this flow).
 
-  **Done** (`src/orchestrator_agent.py`'s `OrchestratorGraph`) — a
-  3-node `plan -> dispatch -> compose -> END` graph: `planner_node`
-  asks an LLM to split the query into `agent_name: subtask` lines, one
-  line **only for each agent it judges the query actually needs** (not
-  a forced fan-out to every agent — confirmed with a real Groq call: a
+  **Done** (`src/orchestrator_agent.py`'s `OrchestratorGraph`, plus
+  `src/planner_agent.py`'s `PlannerGraph`) — a 3-node `plan -> dispatch
+  -> compose -> END` graph, where the `plan` step now delegates to a
+  **standalone** Planner agent rather than an inline node: `PlannerGraph`
+  (its own module, its own `.handle(...) -> SimpleNamespace(answer=...,
+  trace=...)` entry point, same shape as every other agent here) asks
+  an LLM to split the query into `agent_name: subtask` lines, one line
+  **only for each agent it judges the query actually needs** (not a
+  forced fan-out to every agent — confirmed with a real Groq call: a
   purely compliance-shaped query produced a one-line plan and never
   touched the Research agent at all; only `compliance`/`research` are
   recognized today — Calendar/Email would be added the same way once
-  built, see `edit-orchestrator-agent`), falling back to routing the
-  whole query to `compliance` if planning fails or parses to nothing;
+  built, see `edit-planner-agent`), falling back to routing the whole
+  query to `compliance` if planning fails or parses to nothing;
   `dispatch_node` calls each named agent's existing `.handle(...)`,
   unchanged; `compose_node` forwards a single agent's answer verbatim
   (no extra LLM call) or asks an LLM to weave multiple agents' answers
   into one, falling back to concatenation if that call fails. The
-  default `compliance`/`research` instances it builds are constructed
-  with **this orchestrator's own `llm`**, not left to resolve their own
+  default `compliance`/`research` instances `OrchestratorGraph` builds
+  — and the default `PlannerGraph` it builds — are all constructed with
+  **this orchestrator's own `llm`**, not left to resolve their own
   provider from `LLM_PROVIDER` — a real bug caught by manually testing
   the Streamlit page (the UI's provider toggle was silently not
   reaching the domain agents), fixed and regression-tested, see
-  `edit-orchestrator-agent`. See that skill before changing any of
-  this. The concrete requirement this places on every agent built from
-  now on: keep exposing a plain `.handle(...) ->
+  `edit-orchestrator-agent`/`edit-planner-agent`. See those skills
+  before changing any of this. The concrete requirement this places on
+  every agent built from now on: keep exposing a plain `.handle(...) ->
   SimpleNamespace(answer=..., trace=...)` entry point (already true of
-  `ComplianceAgentGraph`/`ResearchAgentGraph`) so the top-level Planner
-  can call any agent the same way without per-agent special-casing.
+  `ComplianceAgentGraph`/`ResearchAgentGraph`/`PlannerGraph`) so the
+  top-level Planner can call any agent the same way without per-agent
+  special-casing.
+
+  `app_ui.py`'s main chat page is now backed by `OrchestratorGraph`
+  rather than `ComplianceAgentGraph` directly — one chat box routes
+  each question to Compliance, Research, or both, and composes one
+  answer, matching this flow end to end for the default web UI
+  experience. The Research, Orchestrator, and Planner agents each keep
+  their own page under `pages/` for exercising one agent in isolation
+  (deliberately not folded into the main page) — see `edit-compliance-ui`
+  before touching `app_ui.py` further.
 
 **Why this section exists**: so that adding the next agent or
 persistence doesn't require re-deriving this scope from scratch or
@@ -203,7 +229,7 @@ python3 src/build_embeddings.py              # one-time: embed data/kb.json -> d
 python3 demo.py                              # CLI: run sample queries end-to-end (calls Bedrock live)
 python3 demo.py "your question here"         # CLI: ask one question
 LLM_PROVIDER=groq python3 demo.py "..."      # same, but the final answer comes from Groq instead of Bedrock
-streamlit run app_ui.py                      # web UI: chat interface; toggle picks Bedrock or Groq for the final answer (neither is free — retrieval is always a real Bedrock call either way); the Research agent and the top-level Orchestrator agent each appear as a further page in the same app (pages/1_Research_Agent.py, pages/2_Orchestrator_Agent.py, both auto-discovered by Streamlit — app_ui.py itself is untouched)
+streamlit run app_ui.py                      # web UI: main chat page is backed by the top-level Orchestrator (not the Compliance agent directly) — one chat box routes each question to Compliance, Research, or both, and composes one answer; toggle picks Bedrock or Groq throughout (neither is free — the Compliance agent's retrieval is always a real Bedrock call either way); the Research, Orchestrator, and Planner agents each also keep their own single-agent-isolation page (pages/1_Research_Agent.py, pages/2_Orchestrator_Agent.py, pages/3_Planner_Agent.py, all auto-discovered by Streamlit)
 
 python3 research_demo.py "a topic"           # CLI: Research agent, query only
 python3 research_demo.py --doc resume.pdf "focus on cloud skills"   # CLI: Research agent, document + query
@@ -211,6 +237,9 @@ LLM_PROVIDER=groq python3 research_demo.py "..."   # same provider toggle as the
 
 python3 orchestrator_demo.py "a query"       # CLI: top-level Orchestrator — plans across Compliance/Research, composes one answer (builds both real agents, so this is at least as expensive as running demo.py + research_demo.py)
 LLM_PROVIDER=groq python3 orchestrator_demo.py "..."   # same provider toggle, used for planning/composing and passed to both domain agents
+
+python3 planner_demo.py "a query"            # CLI: top-level Planner alone — splits a query into agent_name: subtask lines, no dispatch/compose (cheapest of the four entry points: one LLM call, no retrieval/web search)
+LLM_PROVIDER=groq python3 planner_demo.py "..."   # same provider toggle
 
 python3 -m pytest                            # full test suite — no AWS calls, no cost
 RUN_LIVE_BEDROCK_TESTS=1 python3 -m pytest tests/test_live_bedrock.py tests/test_live_rag.py -v   # real, billed Bedrock calls
@@ -296,7 +325,9 @@ editing rather than guessing from this summary:
 - **`write-compliance-tests`** — before adding or updating any test,
   including the tests for a new feature (see Conventions below).
 - **`edit-compliance-ui`** — before touching `app_ui.py`, the Streamlit
-  web UI (layout, the Bedrock/Groq answer-generation toggle, chat history).
+  web UI's main chat page — now backed by the top-level Orchestrator,
+  not the Compliance agent directly (layout, the Bedrock/Groq toggle,
+  chat history, the routed-agent badge).
 - **`run-evaluation-suite`** — before running, changing, or interpreting
   anything in `eval/` (the templated 1,416-case eval, the Groq LLM-judge
   pass, and the `.env` secrets convention they introduced).
@@ -309,6 +340,10 @@ editing rather than guessing from this summary:
   top-level Orchestrator -> Planner -> domain agents -> Orchestrator
   flow — distinct from each domain agent's own internal Orchestrator/
   Planner node roles; see "Target end product" above).
+- **`edit-planner-agent`** — before touching `src/planner_agent.py`
+  (the standalone top-level Planner agent that `OrchestratorGraph`
+  delegates subtask-splitting to — distinct from each domain agent's
+  own internal planner node roles; see "Target end product" above).
 - **`run-ui`** — whenever asked to start/launch/open/preview the
   Streamlit UI (any page) — just launch it via `preview_start`, don't
   ask first.
@@ -355,9 +390,12 @@ editing rather than guessing from this summary:
   give it its own, same reasoning.
 - Known limitations of the demo (unverified LLM citations, four U.S.-only
   regulatory domains with no GDPR/SOC2, retrieval degrading on generic
-  vocabulary at larger synthetic scale — see why in README.md) are
-  documented in README.md's "Honest limitations" section — don't silently
-  "fix" or paper over these without updating that section.
+  vocabulary at larger synthetic scale, `ddgs` occasionally returning
+  "no results" for a query that succeeds moments later on retry — a
+  rate-limit/throttle characteristic of this free search backend, not a
+  real defect, see why in README.md) are documented in README.md's
+  "Honest limitations" section — don't silently "fix" or paper over
+  these without updating that section.
 - A real, measured one (**fixed and closed** — see
   [GitHub issue #1](https://github.com/Aniteja-Reddy-Mutyala/Financial-agents/issues/1)
   for the full history): citation-domain-correctness (99.9%

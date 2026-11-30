@@ -13,13 +13,13 @@ Graph shape:
 
     plan -> dispatch -> compose -> END
 
-`plan` asks the LLM to split the query into subtasks, one per agent
-that's actually needed (see orchestrator_prompts.PLANNER_SYSTEM_PROMPT).
-`dispatch` calls each assigned agent's `.handle(...)` in turn — no
-per-agent special-casing, just a lookup in self.agents keyed by the
-planner's own agent names. `compose` returns a single agent's answer
-untouched (no extra LLM call needed) or, when more than one agent ran,
-asks the LLM to weave them into one coherent answer.
+`plan` delegates to `planner_agent.PlannerGraph` — its own standalone
+agent module — to split the query into subtasks, one per agent that's
+actually needed. `dispatch` calls each assigned agent's `.handle(...)`
+in turn — no per-agent special-casing, just a lookup in self.agents
+keyed by the planner's own agent names. `compose` returns a single
+agent's answer untouched (no extra LLM call needed) or, when more than
+one agent ran, asks the LLM to weave them into one coherent answer.
 """
 from types import SimpleNamespace
 from typing import Dict, List, Optional, TypedDict, Union
@@ -31,23 +31,12 @@ from agent_common import log_step as _log
 from agents import ComplianceAgentGraph
 from bedrock_llm import BedrockSummarizer, BedrockUnavailable
 from groq_llm import GroqSummarizer, GroqUnavailable
-from orchestrator_prompts import (
-    COMPOSER_SYSTEM_PROMPT,
-    PLANNER_SYSTEM_PROMPT,
-    build_composer_message,
-    build_planner_message,
-)
+from orchestrator_prompts import COMPOSER_SYSTEM_PROMPT, build_composer_message
+from planner_agent import PlannerGraph
 from research_agent import ResearchAgentGraph
 
 Chatter = Union[BedrockSummarizer, GroqSummarizer]
 ChatterUnavailable = (BedrockUnavailable, GroqUnavailable)
-
-# The population this project targets is assumed to mostly ask finance/
-# compliance-shaped queries (see CLAUDE.md's "Cross-agent integration"),
-# so when planning fails outright (LLM unavailable, or the LLM's output
-# doesn't parse into any known agent), route the whole query to
-# compliance rather than silently answering nothing.
-DEFAULT_AGENT = "compliance"
 
 
 class OrchestratorState(TypedDict, total=False):
@@ -61,35 +50,11 @@ class OrchestratorState(TypedDict, total=False):
 # --- Node functions ---------------------------------------------------------
 
 
-def _parse_plan(raw: str, available_agents) -> list:
-    subtasks = []
-    for line in raw.splitlines():
-        if ":" not in line:
-            continue
-        name, task = line.split(":", 1)
-        name = name.strip().lower()
-        task = task.strip()
-        if name in available_agents and task:
-            subtasks.append({"agent": name, "task": task})
-    return subtasks
-
-
-def planner_node(state: OrchestratorState, *, llm: Chatter, available_agents) -> dict:
-    query = state["query"]
-    try:
-        raw = llm.chat(PLANNER_SYSTEM_PROMPT, build_planner_message(query))
-        subtasks = _parse_plan(raw, available_agents)
-    except ChatterUnavailable:
-        subtasks = []
-
-    if not subtasks:
-        # Either the LLM call failed or its output didn't parse into any
-        # known agent — fall back to the single default agent rather
-        # than dropping the request (see DEFAULT_AGENT above).
-        subtasks = [{"agent": DEFAULT_AGENT, "task": query}]
-
-    trace = _log(state, "Orchestrator", f"plan -> {subtasks}")
-    return {"subtasks": subtasks, "trace": trace}
+def planner_dispatch_node(state: OrchestratorState, *, planner: PlannerGraph) -> dict:
+    result = planner.handle(state["query"])
+    trace = list(state.get("trace", []))
+    trace.extend(result.trace)
+    return {"subtasks": result.subtasks, "trace": trace}
 
 
 def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dict:
@@ -129,11 +94,18 @@ class OrchestratorGraph:
     """Builds and runs the top-level Orchestrator -> Planner -> domain
     agents -> Orchestrator graph. `agents` defaults to one
     ComplianceAgentGraph and one ResearchAgentGraph instance, keyed by
-    the same names the planner prompt is told about — override for
-    tests, or to add a future agent (Email, Calendar, ...) without
-    touching this class."""
+    the same names the planner is told about — override for tests, or
+    to add a future agent (Email, Calendar, ...) without touching this
+    class. `planner` defaults to a PlannerGraph built with this
+    orchestrator's own `llm` and `agents.keys()` — override only for
+    tests that need to inspect/stub planning behavior directly."""
 
-    def __init__(self, llm: Optional[Chatter] = None, agents: Optional[Dict[str, object]] = None):
+    def __init__(
+        self,
+        llm: Optional[Chatter] = None,
+        agents: Optional[Dict[str, object]] = None,
+        planner: Optional[PlannerGraph] = None,
+    ):
         self.llm = llm or _default_llm()
         # Pass self.llm down to the default agents too — otherwise each
         # one would call its own _default_llm() internally and always
@@ -146,11 +118,16 @@ class OrchestratorGraph:
             "compliance": ComplianceAgentGraph(llm=self.llm),
             "research": ResearchAgentGraph(llm=self.llm),
         }
+        # Same reasoning applies to the planner: build it with this
+        # orchestrator's own llm (not PlannerGraph's own _default_llm())
+        # and this orchestrator's own agent keys, so the two stay in
+        # sync without this class special-casing agent names.
+        self.planner = planner or PlannerGraph(llm=self.llm, available_agents=list(self.agents.keys()))
         self.app = self._build_graph()
 
     def _build_graph(self):
         graph = StateGraph(OrchestratorState)
-        graph.add_node("plan", lambda s: planner_node(s, llm=self.llm, available_agents=self.agents.keys()))
+        graph.add_node("plan", lambda s: planner_dispatch_node(s, planner=self.planner))
         graph.add_node("dispatch", lambda s: dispatch_node(s, agents=self.agents))
         graph.add_node("compose", lambda s: compose_node(s, llm=self.llm))
 
