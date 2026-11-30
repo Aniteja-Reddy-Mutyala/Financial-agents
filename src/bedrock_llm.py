@@ -29,6 +29,7 @@ from llm_prompts import (
     build_ungrounded_user_message,
     build_user_message,
 )
+from retry_utils import log_retry, retry_with_backoff
 
 DEFAULT_MODEL_ID = "amazon.nova-micro-v1:0"
 DEFAULT_REGION = os.environ.get("AWS_REGION", "us-east-1")
@@ -63,9 +64,13 @@ class BedrockSummarizer:
     def summarize(self, query, intent_description, evidence):
         """evidence: list of {source_id, title, text} dicts already filtered to citations."""
         user_message = build_user_message(query, intent_description, evidence)
+        llm = self.llm
         try:
-            response = self.llm.invoke(
-                [SystemMessage(content=SYSTEM_PROMPT), HumanMessage(content=user_message)]
+            response = retry_with_backoff(
+                lambda: llm.invoke(
+                    [SystemMessage(content=SYSTEM_PROMPT), HumanMessage(content=user_message)]
+                ),
+                on_retry=log_retry("BedrockSummarizer.summarize"),
             )
             return response.content.strip()
         except Exception as exc:  # noqa: BLE001 - want to degrade gracefully either way
@@ -78,9 +83,13 @@ class BedrockSummarizer:
         regulation no matter what it says — that's enforced by this method
         simply having none to hand it, not by the prompt's wording alone."""
         user_message = build_ungrounded_user_message(query)
+        llm = self.llm
         try:
-            response = self.llm.invoke(
-                [SystemMessage(content=UNGROUNDED_SYSTEM_PROMPT), HumanMessage(content=user_message)]
+            response = retry_with_backoff(
+                lambda: llm.invoke(
+                    [SystemMessage(content=UNGROUNDED_SYSTEM_PROMPT), HumanMessage(content=user_message)]
+                ),
+                on_retry=log_retry("BedrockSummarizer.respond_ungrounded"),
             )
             return response.content.strip()
         except Exception as exc:  # noqa: BLE001 - want to degrade gracefully either way
@@ -91,9 +100,13 @@ class BedrockSummarizer:
         contract (currently: the Research agent) — caller supplies both
         prompts directly instead of this method building them from
         llm_prompts.py."""
+        llm = self.llm
         try:
-            response = self.llm.invoke(
-                [SystemMessage(content=system_prompt), HumanMessage(content=user_message)]
+            response = retry_with_backoff(
+                lambda: llm.invoke(
+                    [SystemMessage(content=system_prompt), HumanMessage(content=user_message)]
+                ),
+                on_retry=log_retry("BedrockSummarizer.chat"),
             )
             return response.content.strip()
         except Exception as exc:  # noqa: BLE001 - want to degrade gracefully either way

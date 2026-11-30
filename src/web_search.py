@@ -4,6 +4,7 @@ via the `ddgs` package (the current PyPI name for the renamed
 why this was picked over a paid search API). Same lazy-client + typed-
 exception pattern as BedrockSummarizer/GroqSummarizer/BedrockEmbedder.
 """
+from retry_utils import log_retry, retry_with_backoff
 
 
 class WebSearchUnavailable(Exception):
@@ -32,8 +33,12 @@ class WebSearcher:
         any client failure."""
         if not query or not query.strip():
             return []
+        client = self.client
         try:
-            raw = self.client.text(query, max_results=max_results or self.max_results)
+            raw = retry_with_backoff(
+                lambda: client.text(query, max_results=max_results or self.max_results),
+                on_retry=log_retry("WebSearcher.search"),
+            )
         except Exception as exc:
             raise WebSearchUnavailable(str(exc)) from exc
         return [

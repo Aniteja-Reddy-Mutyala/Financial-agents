@@ -14,6 +14,8 @@ BedrockSummarizer/BedrockUnavailable.
 """
 import os
 
+from retry_utils import log_retry, retry_with_backoff
+
 DEFAULT_MODEL_ID = "amazon.titan-embed-text-v2:0"
 DEFAULT_REGION = os.environ.get("AWS_REGION", "us-east-1")
 DEFAULT_DIMENSIONS = 512
@@ -51,8 +53,18 @@ class BedrockEmbedder:
         return self._client
 
     def embed_query(self, text: str) -> list[float]:
+        """Query-time embedding, called once per live user query (see
+        retriever.py) — retried here (bounded, with backoff) since a
+        transient failure on this path means a real user is waiting.
+        embed_documents below is the batch/offline path and has its own
+        separate retry loop in build_embeddings.py; not retried again
+        here to avoid doubling up two backoff loops on one failure."""
+        client = self.client
         try:
-            return self.client.embed_query(text)
+            return retry_with_backoff(
+                lambda: client.embed_query(text),
+                on_retry=log_retry("BedrockEmbedder.embed_query"),
+            )
         except Exception as exc:  # noqa: BLE001 - want to degrade gracefully either way
             raise BedrockEmbeddingUnavailable(str(exc)) from exc
 

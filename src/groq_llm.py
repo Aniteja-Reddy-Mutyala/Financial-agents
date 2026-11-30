@@ -40,6 +40,7 @@ from llm_prompts import (
     build_ungrounded_user_message,
     build_user_message,
 )
+from retry_utils import log_retry, retry_with_backoff
 
 DEFAULT_MODEL_ID = "openai/gpt-oss-20b"
 
@@ -72,16 +73,20 @@ class GroqSummarizer:
     def summarize(self, query, intent_description, evidence):
         """evidence: list of {source_id, title, text} dicts already filtered to citations."""
         user_message = build_user_message(query, intent_description, evidence)
+        client = self.client
         try:
-            response = self.client.chat.completions.create(
-                model=self.model_id,
-                messages=[
-                    {"role": "system", "content": SYSTEM_PROMPT},
-                    {"role": "user", "content": user_message},
-                ],
-                max_tokens=1200,
-                temperature=self.temperature,
-                reasoning_effort="low",
+            response = retry_with_backoff(
+                lambda: client.chat.completions.create(
+                    model=self.model_id,
+                    messages=[
+                        {"role": "system", "content": SYSTEM_PROMPT},
+                        {"role": "user", "content": user_message},
+                    ],
+                    max_tokens=1200,
+                    temperature=self.temperature,
+                    reasoning_effort="low",
+                ),
+                on_retry=log_retry("GroqSummarizer.summarize"),
             )
             choice = response.choices[0]
             content = choice.message.content
@@ -114,16 +119,20 @@ class GroqSummarizer:
         regulation no matter what it says — that's enforced by this method
         simply having none to hand it, not by the prompt's wording alone."""
         user_message = build_ungrounded_user_message(query)
+        client = self.client
         try:
-            response = self.client.chat.completions.create(
-                model=self.model_id,
-                messages=[
-                    {"role": "system", "content": UNGROUNDED_SYSTEM_PROMPT},
-                    {"role": "user", "content": user_message},
-                ],
-                max_tokens=1200,
-                temperature=self.temperature,
-                reasoning_effort="low",
+            response = retry_with_backoff(
+                lambda: client.chat.completions.create(
+                    model=self.model_id,
+                    messages=[
+                        {"role": "system", "content": UNGROUNDED_SYSTEM_PROMPT},
+                        {"role": "user", "content": user_message},
+                    ],
+                    max_tokens=1200,
+                    temperature=self.temperature,
+                    reasoning_effort="low",
+                ),
+                on_retry=log_retry("GroqSummarizer.respond_ungrounded"),
             )
             choice = response.choices[0]
             content = choice.message.content
@@ -149,16 +158,20 @@ class GroqSummarizer:
         contract (currently: the Research agent, research_prompts.py) —
         caller supplies both prompts directly. Same empty-content /
         finish_reason="length" guard as .summarize()."""
+        client = self.client
         try:
-            response = self.client.chat.completions.create(
-                model=self.model_id,
-                messages=[
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_message},
-                ],
-                max_tokens=1200,
-                temperature=self.temperature,
-                reasoning_effort="low",
+            response = retry_with_backoff(
+                lambda: client.chat.completions.create(
+                    model=self.model_id,
+                    messages=[
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": user_message},
+                    ],
+                    max_tokens=1200,
+                    temperature=self.temperature,
+                    reasoning_effort="low",
+                ),
+                on_retry=log_retry("GroqSummarizer.chat"),
             )
             choice = response.choices[0]
             content = choice.message.content

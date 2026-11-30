@@ -16,6 +16,7 @@ from agents import (
     route_after_verify,
     verifier_node,
 )
+from bedrock_embeddings import BedrockEmbeddingUnavailable
 
 
 def _evidence(source_id, score, title="Some section", text="Some regulatory text."):
@@ -248,6 +249,26 @@ def test_retriever_node_skips_redundant_search_when_planner_did_not_pad():
 
     assert search_calls == ["same query"]  # searched exactly once, not twice
     assert len(result["evidence"]) == 1
+
+
+def test_retriever_node_degrades_to_no_evidence_when_embedding_unavailable():
+    # embed_query (bedrock_embeddings.py) already retries internally before
+    # raising BedrockEmbeddingUnavailable — once that's exhausted, this must
+    # not crash the graph. Zero evidence flows into verifier_node exactly
+    # like a real "nothing matched" result, which routes to escalate_node's
+    # existing LLM-or-static fallback instead of a traceback reaching the UI.
+    class _FailingRetriever:
+        def search(self, query, top_k=3):
+            raise BedrockEmbeddingUnavailable("simulated: retries exhausted")
+
+    state = {"query": "do we need to file a SAR?", "plan": {"retrieval_query": "do we need to file a SAR?", "top_k": 3}, "trace": []}
+    result = retriever_node(state, retriever=_FailingRetriever())
+
+    assert result["evidence"] == []
+    assert any("embedding unavailable" in line for line in result["trace"])
+
+    grounded = verifier_node({**state, "evidence": result["evidence"]})
+    assert grounded["verification"]["grounded"] is False
 
 
 # --- planner_node: has_signal gates whether the query gets padded ----------

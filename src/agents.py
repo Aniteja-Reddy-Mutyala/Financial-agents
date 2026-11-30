@@ -26,6 +26,7 @@ from langgraph.graph import END, StateGraph
 
 from agent_common import default_llm as _default_llm
 from agent_common import log_step as _log
+from bedrock_embeddings import BedrockEmbeddingUnavailable
 from bedrock_llm import BedrockSummarizer, BedrockUnavailable
 from classifier import IntentClassifier
 from groq_llm import GroqSummarizer, GroqUnavailable
@@ -132,30 +133,40 @@ def planner_node(state: ComplianceState) -> dict:
 def retriever_node(state: ComplianceState, *, retriever: Retriever) -> dict:
     top_k = state["plan"]["top_k"]
     retrieval_query = state["plan"]["retrieval_query"]
-    raw_hits = retriever.search(state["query"], top_k=top_k)
-    if retrieval_query == state["query"]:
-        # planner_node already decided not to pad (has_signal=False) —
-        # searching the identical string again would just repeat the same
-        # real, billed embedding call for no new information.
-        hits = raw_hits
-    else:
-        # Search both the raw user query and the Planner's intent-augmented
-        # query, then merge by best score per section. Searching the
-        # augmented query alone let a wrong/low-confidence intent
-        # classification pad the evidence with a section from the wrong
-        # regulatory domain purely because the (possibly wrong) intent's
-        # description text matches it — see the edit-compliance-graph
-        # skill's "known rough edge." Merging in the raw query means a
-        # section that genuinely matches what the user actually asked
-        # still competes for and usually wins the top slots, even when the
-        # intent classifier guessed wrong (but still had real signal).
-        planned_hits = retriever.search(retrieval_query, top_k=top_k)
-        best_by_source = {}
-        for hit in raw_hits + planned_hits:
-            existing = best_by_source.get(hit["source_id"])
-            if existing is None or hit["score"] > existing["score"]:
-                best_by_source[hit["source_id"]] = hit
-        hits = sorted(best_by_source.values(), key=lambda h: h["score"], reverse=True)[:top_k]
+    try:
+        raw_hits = retriever.search(state["query"], top_k=top_k)
+        if retrieval_query == state["query"]:
+            # planner_node already decided not to pad (has_signal=False) —
+            # searching the identical string again would just repeat the same
+            # real, billed embedding call for no new information.
+            hits = raw_hits
+        else:
+            # Search both the raw user query and the Planner's intent-augmented
+            # query, then merge by best score per section. Searching the
+            # augmented query alone let a wrong/low-confidence intent
+            # classification pad the evidence with a section from the wrong
+            # regulatory domain purely because the (possibly wrong) intent's
+            # description text matches it — see the edit-compliance-graph
+            # skill's "known rough edge." Merging in the raw query means a
+            # section that genuinely matches what the user actually asked
+            # still competes for and usually wins the top slots, even when the
+            # intent classifier guessed wrong (but still had real signal).
+            planned_hits = retriever.search(retrieval_query, top_k=top_k)
+            best_by_source = {}
+            for hit in raw_hits + planned_hits:
+                existing = best_by_source.get(hit["source_id"])
+                if existing is None or hit["score"] > existing["score"]:
+                    best_by_source[hit["source_id"]] = hit
+            hits = sorted(best_by_source.values(), key=lambda h: h["score"], reverse=True)[:top_k]
+    except BedrockEmbeddingUnavailable as exc:
+        # embed_query already retried (see bedrock_embeddings.py) before
+        # raising this — treat exhausted retries as "no evidence found"
+        # rather than letting it crash the graph, so the same provider
+        # outage that fails the embedding call still ends in an answer
+        # (verifier_node sees zero hits -> ungrounded -> escalate_node's
+        # LLM-or-static fallback), not a traceback.
+        trace = _log(state, "Retriever", f"embedding unavailable, no evidence retrieved: {exc}")
+        return {"evidence": [], "trace": trace}
     trace = _log(state, "Retriever", f"found {len(hits)} relevant regulatory sections")
     return {"evidence": hits, "trace": trace}
 
