@@ -16,12 +16,13 @@ availability, or lists events — then synthesizes a natural reply.
 
 Graph shape:
 
-    parse_request --[intent=schedule, free]--------> book_event -----> synthesize --> END
-    parse_request --[intent=schedule, conflict]----> propose_alternatives --> synthesize --> END
+    parse_request --[intent=schedule, free]--------> book_event -----[ok]----> synthesize --> END
+    parse_request --[intent=schedule, conflict]----> propose_alternatives --[ok]--> synthesize --> END
     parse_request --[intent=check_availability]-----> check_availability --[free]--------> synthesize --> END
-                                                                           --[conflict]----> propose_alternatives --> synthesize --> END
-    parse_request --[intent=list_events]------------> list_events ----> synthesize --> END
+                                                                           --[conflict]----> propose_alternatives --[ok]--> synthesize --> END
+    parse_request --[intent=list_events]------------> list_events ----[ok]----> synthesize --> END
     parse_request --[parse failed / unknown intent]--> parse_error ---> END
+    (any store-touching node, on a corrupted/unreadable store) --[store error]--> store_error --> END
 
 Deliberately does NOT share agents.py's/research_agent.py's state or
 node functions, but DOES share agent_common.py's default_llm()/
@@ -50,11 +51,15 @@ from calendar_prompts import (
     build_parse_request_message,
     build_synthesis_message,
 )
-from calendar_store import CalendarStore
+from calendar_store import CalendarStore, CalendarStoreError
 from groq_llm import GroqSummarizer, GroqUnavailable
 
 Chatter = Union[BedrockSummarizer, GroqSummarizer]
 ChatterUnavailable = (BedrockUnavailable, GroqUnavailable)
+# A corrupted/unreadable data/calendar_events.json (OSError, bad JSON) or a
+# malformed store request (CalendarStoreError) — distinct from ChatterUnavailable,
+# but handled the same way: degrade to a static answer, never crash .handle().
+StoreUnavailable = (OSError, json.JSONDecodeError, CalendarStoreError)
 
 VALID_INTENTS = {"schedule", "check_availability", "list_events"}
 
@@ -193,16 +198,21 @@ def check_availability_node(state: CalendarState, *, calendar_store: CalendarSto
     date, duration = parsed["date"], parsed.get("duration_minutes") or 30
     start_time = parsed.get("start_time") or ""
 
-    if not start_time:
-        # No specific time named — report the day's free slots rather
-        # than checking one exact slot for a conflict.
-        slots = calendar_store.suggest_slots(date, duration)
-        result = {"date": date, "duration_minutes": duration, "free": bool(slots), "suggested_slots": slots}
-        trace = _log(state, "CalendarVerifier", f"no specific time given — {len(slots)} free slot(s) found")
-        return {"result": result, "trace": trace}
+    try:
+        if not start_time:
+            # No specific time named — report the day's free slots rather
+            # than checking one exact slot for a conflict.
+            slots = calendar_store.suggest_slots(date, duration)
+            result = {"date": date, "duration_minutes": duration, "free": bool(slots), "suggested_slots": slots}
+            trace = _log(state, "CalendarVerifier", f"no specific time given — {len(slots)} free slot(s) found")
+            return {"result": result, "trace": trace}
 
-    end_time = _add_minutes(start_time, duration)
-    conflict = calendar_store.find_conflict(date, start_time, end_time)
+        end_time = _add_minutes(start_time, duration)
+        conflict = calendar_store.find_conflict(date, start_time, end_time)
+    except StoreUnavailable as exc:
+        trace = _log(state, "CalendarVerifier", f"calendar store unavailable ({exc})")
+        return {"result": {"error": str(exc)}, "trace": trace}
+
     result = {
         "date": date,
         "start_time": start_time,
@@ -217,31 +227,63 @@ def check_availability_node(state: CalendarState, *, calendar_store: CalendarSto
 
 
 def route_after_availability(state: CalendarState) -> str:
+    if "error" in state["result"]:
+        return "store_error"
     if not state["result"]["free"]:
         return "propose_alternatives"
     return "book_event" if state["parsed"]["intent"] == "schedule" else "synthesize"
 
 
+def store_error_node(state: CalendarState) -> dict:
+    # Mirrors parse_error_node's "don't let a bad step guess further
+    # downstream" principle: a store failure means there's nothing
+    # structured left to synthesize a reply from, so go straight to a
+    # static answer rather than attempting the synthesize LLM call.
+    error = state["result"].get("error", "unknown")
+    answer = (
+        "I couldn't reach the local calendar store, so I can't check or update your "
+        f"calendar right now (reason: {error}). Please try again in a moment."
+    )
+    trace = _log(state, "CalendarSummarizer", "calendar store error — static fallback answer")
+    return {"answer": answer, "trace": trace}
+
+
+def route_after_store_op(state: CalendarState) -> str:
+    return "store_error" if "error" in state["result"] else "synthesize"
+
+
 def propose_alternatives_node(state: CalendarState, *, calendar_store: CalendarStore) -> dict:
     result = dict(state["result"])
-    if "suggested_slots" not in result:
-        result["suggested_slots"] = calendar_store.suggest_slots(result["date"], result["duration_minutes"])
+    try:
+        if "suggested_slots" not in result:
+            result["suggested_slots"] = calendar_store.suggest_slots(result["date"], result["duration_minutes"])
+    except StoreUnavailable as exc:
+        trace = _log(state, "CalendarPlanner", f"calendar store unavailable ({exc})")
+        return {"result": {"error": str(exc)}, "trace": trace}
     trace = _log(state, "CalendarPlanner", f"proposed alternatives: {result['suggested_slots']}")
     return {"result": result, "trace": trace}
 
 
 def book_event_node(state: CalendarState, *, calendar_store: CalendarStore) -> dict:
     parsed, result = state["parsed"], state["result"]
-    event = calendar_store.create_event(
-        parsed["date"], result["start_time"], result["end_time"], parsed["title"], parsed.get("attendees")
-    )
+    try:
+        event = calendar_store.create_event(
+            parsed["date"], result["start_time"], result["end_time"], parsed["title"], parsed.get("attendees")
+        )
+    except StoreUnavailable as exc:
+        trace = _log(state, "CalendarSummarizer", f"calendar store unavailable ({exc})")
+        return {"result": {"error": str(exc)}, "trace": trace}
     trace = _log(state, "CalendarSummarizer", f"booked event: {event}")
     return {"result": {**result, "booked_event": event}, "trace": trace}
 
 
 def list_events_node(state: CalendarState, *, calendar_store: CalendarStore) -> dict:
     parsed = state["parsed"]
-    events = calendar_store.list_events(parsed["date"])
+    try:
+        events = calendar_store.list_events(parsed["date"])
+    except StoreUnavailable as exc:
+        trace = _log(state, "CalendarRetriever", f"calendar store unavailable ({exc})")
+        return {"result": {"error": str(exc)}, "trace": trace}
     trace = _log(state, "CalendarRetriever", f"found {len(events)} event(s) on {parsed['date']}")
     return {"result": {"date": parsed["date"], "events": events}, "trace": trace}
 
@@ -300,6 +342,7 @@ class CalendarAgentGraph:
         graph = StateGraph(CalendarState)
         graph.add_node("parse_request", lambda s: parse_request_node(s, llm=self.llm))
         graph.add_node("parse_error", parse_error_node)
+        graph.add_node("store_error", store_error_node)
         graph.add_node("check_availability", lambda s: check_availability_node(s, calendar_store=self.calendar_store))
         graph.add_node("propose_alternatives", lambda s: propose_alternatives_node(s, calendar_store=self.calendar_store))
         graph.add_node("book_event", lambda s: book_event_node(s, calendar_store=self.calendar_store))
@@ -313,14 +356,26 @@ class CalendarAgentGraph:
             {"check_availability": "check_availability", "list_events": "list_events", "parse_error": "parse_error"},
         )
         graph.add_edge("parse_error", END)
+        graph.add_edge("store_error", END)
         graph.add_conditional_edges(
             "check_availability",
             route_after_availability,
-            {"book_event": "book_event", "propose_alternatives": "propose_alternatives", "synthesize": "synthesize"},
+            {
+                "book_event": "book_event",
+                "propose_alternatives": "propose_alternatives",
+                "synthesize": "synthesize",
+                "store_error": "store_error",
+            },
         )
-        graph.add_edge("propose_alternatives", "synthesize")
-        graph.add_edge("book_event", "synthesize")
-        graph.add_edge("list_events", "synthesize")
+        graph.add_conditional_edges(
+            "propose_alternatives", route_after_store_op, {"synthesize": "synthesize", "store_error": "store_error"}
+        )
+        graph.add_conditional_edges(
+            "book_event", route_after_store_op, {"synthesize": "synthesize", "store_error": "store_error"}
+        )
+        graph.add_conditional_edges(
+            "list_events", route_after_store_op, {"synthesize": "synthesize", "store_error": "store_error"}
+        )
         graph.add_edge("synthesize", END)
         return graph.compile()
 

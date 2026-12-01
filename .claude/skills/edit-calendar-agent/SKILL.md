@@ -46,12 +46,14 @@ the real `data/calendar_events.json` (see `tests/test_calendar_store.py`).
 ## Graph shape
 
 ```
-                              --[free, intent=schedule]-------> book_event ---------+
-parse_request --[schedule/check_availability]--> check_availability                 >--> synthesize --> END
-                              --[conflict]--------------------> propose_alternatives +
+                              --[free, intent=schedule]-------> book_event ---[ok]---+
+parse_request --[schedule/check_availability]--> check_availability                  >--> synthesize --> END
+                              --[conflict]--------------------> propose_alternatives -+
                               --[free, intent=check_availability]-------------------->+
-parse_request --[intent=list_events]--------------------------> list_events -------->+
+parse_request --[intent=list_events]--------------------------> list_events ---[ok]-->+
 parse_request --[parse failed / unknown intent]-----------------> parse_error ------> END
+(check_availability/book_event/list_events/propose_alternatives, on a
+ corrupted/unreadable CalendarStore) --[store error]------------> store_error ------> END
 ```
 
 `CalendarState` fields: `request`, `today` (injected — see below),
@@ -113,6 +115,19 @@ in `calendar_agent.py` for every variant), `answer`, `trace`.
   books, `check_availability` never books even when free.
 - **`book_event_node`**/**`list_events_node`**: thin pure-Python nodes,
   one `CalendarStore` call each.
+- **Store failures now degrade the same way LLM failures do — a real
+  gap found by manual retry/failure-mode testing.** Originally these
+  four nodes (plus `propose_alternatives_node`) called `CalendarStore`
+  with no try/except — a corrupted/unreadable `data/calendar_events.json`
+  raised a raw `json.JSONDecodeError`/`OSError` out of `.handle()`.
+  Fixed by catching a `StoreUnavailable = (OSError, json.JSONDecodeError,
+  CalendarStoreError)` tuple in all four and routing to a new
+  `store_error_node` (static apology, no further LLM call — same
+  principle as `parse_error_node`); `route_after_availability` and the
+  new `route_after_store_op` edges check `"error" in state["result"]`
+  first. Covered by 5 tests in `test_calendar_agent.py` + 1 in
+  `test_calendar_store.py` (corrupted-file contract). Template for any
+  future agent's non-LLM failure modes (`CLAUDE.md`'s Conventions).
 - **`synthesize_node`** (second, optional LLM call): builds the natural
   reply from whichever `result` shape is present; template fallback on
   `ChatterUnavailable` branches on which key is present (`booked_event`
@@ -146,7 +161,7 @@ don't assume Python flattens nested exception tuples.
 
 ## Cross-agent integration — wired into the top-level Orchestrator/Planner
 
-Per `CLAUDE.md`'s "Cross-agent integration" section, this agent is
+This agent is
 registered under the `"calendar"` key in `orchestrator_agent.py`'s
 default `agents` dict, `planner_agent.py`'s `DEFAULT_AVAILABLE_AGENTS`,
 and `orchestrator_prompts.py`'s `PLANNER_SYSTEM_PROMPT` agent list —

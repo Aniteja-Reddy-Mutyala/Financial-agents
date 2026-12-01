@@ -266,6 +266,72 @@ def test_synthesize_llm_failure_falls_back_to_template_with_booked_event(store):
     assert any("LLM unavailable" in line for line in result.trace)
 
 
+# --- Store failure -----------------------------------------------------------
+# A real gap found by manual testing: unlike an LLM failure (which every
+# node already degrades gracefully from), nothing caught a failure from
+# CalendarStore itself (a corrupted data/calendar_events.json, or a write
+# that can't be persisted) — it crashed .handle() with a raw, unhandled
+# exception. check_availability_node/book_event_node/list_events_node/
+# propose_alternatives_node now catch StoreUnavailable and route to
+# store_error_node instead, same "don't let a broken step guess further
+# downstream, no further LLM call" principle as parse_error_node.
+
+
+def test_check_availability_store_read_failure_falls_back_to_static_answer(tmp_path):
+    store_path = tmp_path / "events.json"
+    store_path.write_text("{not valid json!!!")  # simulates a corrupted store file
+    store = CalendarStore(store_path)
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("check_availability")])
+    agent = CalendarAgentGraph(llm=fake_llm, calendar_store=store)
+
+    result = agent.handle("am I free today at 2pm", today=TODAY)
+
+    assert "couldn't reach the local calendar store" in result.answer
+    assert len(fake_llm.calls) == 1  # never reached synthesize
+    assert any("calendar store unavailable" in line for line in result.trace)
+
+
+def test_list_events_store_read_failure_falls_back_to_static_answer(tmp_path):
+    store_path = tmp_path / "events.json"
+    store_path.write_text("{not valid json!!!")
+    store = CalendarStore(store_path)
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("list_events")])
+    agent = CalendarAgentGraph(llm=fake_llm, calendar_store=store)
+
+    result = agent.handle("what's on my calendar today", today=TODAY)
+
+    assert "couldn't reach the local calendar store" in result.answer
+
+
+def test_book_event_store_write_failure_falls_back_to_static_answer(store, monkeypatch):
+    def _broken_create_event(*args, **kwargs):
+        raise OSError("simulated disk-full error on write")
+
+    monkeypatch.setattr(store, "create_event", _broken_create_event)
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("schedule")])
+    agent = CalendarAgentGraph(llm=fake_llm, calendar_store=store)
+
+    result = agent.handle("book a meeting today at 2pm", today=TODAY)
+
+    assert "couldn't reach the local calendar store" in result.answer
+    assert store.list_events(TODAY) == []  # nothing persisted
+
+
+def test_propose_alternatives_store_failure_falls_back_to_static_answer(store, monkeypatch):
+    store.create_event(TODAY, "14:00", "14:30", "Existing meeting")
+
+    def _broken_suggest_slots(*args, **kwargs):
+        raise OSError("simulated disk-full error on read")
+
+    monkeypatch.setattr(store, "suggest_slots", _broken_suggest_slots)
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("schedule")])
+    agent = CalendarAgentGraph(llm=fake_llm, calendar_store=store)
+
+    result = agent.handle("book a meeting today at 2pm", today=TODAY)
+
+    assert "couldn't reach the local calendar store" in result.answer
+
+
 # --- resolve_date_phrase (deterministic date resolution, not left to the LLM) ---
 # TODAY = "2026-11-30", a Monday — regression coverage for the real,
 # observed bug this replaced: the LLM resolving "next Tuesday" to a

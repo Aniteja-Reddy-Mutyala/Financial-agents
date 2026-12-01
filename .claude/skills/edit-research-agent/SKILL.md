@@ -114,8 +114,8 @@ Both `agents.py` and `research_agent.py` now import these from
 module's original `_default_llm`/`_log` names so neither module's own
 public interface changed). This used to be two separate ~10-15-line
 copies — deliberately *not* extracted after just the first duplicate
-(see the git history / `CLAUDE.md`'s "three similar lines" rule), but
-extracted once the planned multi-agent roster (`CLAUDE.md`'s "Target
+(see the git history), but extracted once the planned multi-agent
+roster (`CLAUDE.md`'s "Target
 end product": Email, Calendar agents still to come) made a third and
 fourth copy a near-certainty rather than a hypothetical. **Both
 existing modules' test suites (`test_agents_integration.py`,
