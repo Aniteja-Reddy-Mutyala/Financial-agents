@@ -235,6 +235,74 @@ def test_default_agent_is_compliance():
     assert DEFAULT_AGENT == "compliance"
 
 
+# --- "none" route (non-request input, GitHub issue #9) ---------------------
+
+
+def test_none_plan_answers_with_clarification_with_no_dispatch_or_llm_compose():
+    fake_llm = _FakeChatSummarizer(replies=["none: just punctuation, not a request", "VALID"])
+    fake_compliance = _FakeDomainAgent(answer="should not be called")
+    fake_research = _FakeDomainAgent(answer="should not be called")
+    orch = OrchestratorGraph(llm=fake_llm, agents={"compliance": fake_compliance, "research": fake_research})
+
+    result = orch.handle("!!!")
+
+    assert fake_compliance.calls == []
+    assert fake_research.calls == []
+    # Only the planner call — verify_node skips its LLM call for a
+    # "none" plan, and clarify_node/compose never run an LLM call either.
+    assert len(fake_llm.calls) == 1
+    assert "rephrase" in result.answer
+    assert any("routes to no agent" in line for line in result.trace)
+
+
+def test_verifier_rejects_hopeless_fallback_plan_every_time_answers_with_clarification():
+    # Mirrors test_verifier_rejects_every_time_proceeds_anyway_after_max_retries,
+    # but here the planner's own output never parses into any known
+    # agent on any attempt (a persistent used_fallback=True DEFAULT_AGENT
+    # guess, not a deliberate plan) — the orchestrator must not fail
+    # open to a billed Compliance dispatch in this case (GitHub issue #9).
+    fake_llm = _FakeChatSummarizer(replies=[
+        "gibberish, not a valid plan line",  # plan #1 -> falls back to compliance
+        "INVALID\nFeedback: this isn't a real request",  # verify #1
+        "gibberish, not a valid plan line",  # plan #2 (retry 1) -> falls back again
+        "INVALID\nFeedback: still not a real request",  # verify #2
+        "gibberish, not a valid plan line",  # plan #3 (retry 2 == MAX_PLAN_RETRIES)
+        "INVALID\nFeedback: still not a real request",  # verify #3
+    ])
+    fake_compliance = _FakeDomainAgent(answer="should not be called")
+    orch = OrchestratorGraph(llm=fake_llm, agents={"compliance": fake_compliance, "research": _FakeDomainAgent()})
+
+    result = orch.handle("!!!")
+
+    assert fake_compliance.calls == []
+    assert len(fake_llm.calls) == 6
+    assert "rephrase" in result.answer
+    assert any("routes to no agent" in line for line in result.trace)
+
+
+def test_verifier_rejects_a_deliberate_plan_every_time_still_fails_open_to_dispatch():
+    # Contrast with the hopeless-fallback case above: a real, deliberate
+    # plan the Verifier simply disagrees with every time (used_fallback
+    # stays False) must keep failing open to dispatch, unchanged —
+    # same scenario as test_verifier_rejects_every_time_proceeds_anyway_after_max_retries.
+    fake_llm = _FakeChatSummarizer(replies=[
+        "compliance: a",  # plan #1
+        "INVALID\nFeedback: no good",  # verify #1
+        "compliance: a",  # plan #2 (retry 1)
+        "INVALID\nFeedback: still no good",  # verify #2
+        "compliance: a",  # plan #3 (retry 2 == MAX_PLAN_RETRIES)
+        "INVALID\nFeedback: still no good",  # verify #3
+    ])
+    fake_compliance = _FakeDomainAgent(answer="Compliance answer")
+    orch = OrchestratorGraph(llm=fake_llm, agents={"compliance": fake_compliance, "research": _FakeDomainAgent()})
+
+    result = orch.handle("some query")
+
+    assert fake_compliance.calls == ["a"]
+    assert result.answer == "Compliance answer"
+    assert any("proceeding with unverified plan after 2 retries" in line for line in result.trace)
+
+
 # --- Default agents get the orchestrator's own llm, not their own _default_llm() ---
 
 

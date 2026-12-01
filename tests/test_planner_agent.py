@@ -8,7 +8,7 @@ tests when planner_node/_parse_plan moved into their own agent module.
 """
 import pytest
 
-from planner_agent import DEFAULT_AGENT, PlannerGraph, _default_llm, _parse_plan
+from planner_agent import DEFAULT_AGENT, NONE_AGENT, PlannerGraph, _default_llm, _parse_plan
 
 
 class _FakeChatSummarizer:
@@ -60,6 +60,28 @@ def test_parse_plan_skips_lines_with_no_colon_or_empty_task():
     assert subtasks == []
 
 
+def test_parse_plan_recognizes_none_route():
+    subtasks = _parse_plan("none: just a greeting", {"compliance", "research"})
+    assert subtasks == [{"agent": NONE_AGENT, "task": "just a greeting"}]
+
+
+def test_parse_plan_none_route_is_case_insensitive():
+    subtasks = _parse_plan("NONE: !!!", {"compliance"})
+    assert subtasks == [{"agent": NONE_AGENT, "task": "!!!"}]
+
+
+def test_parse_plan_none_route_defaults_task_when_empty():
+    subtasks = _parse_plan("none:", {"compliance"})
+    assert subtasks == [{"agent": NONE_AGENT, "task": "not a request for any available agent"}]
+
+
+def test_parse_plan_none_route_ignores_any_other_lines():
+    # "none" is mutually exclusive with real agent lines — if the LLM
+    # outputs both, the none route wins and nothing else is returned.
+    subtasks = _parse_plan("none: gibberish\ncompliance: do we need a SAR", {"compliance"})
+    assert subtasks == [{"agent": NONE_AGENT, "task": "gibberish"}]
+
+
 # --- PlannerGraph.handle --------------------------------------------------
 
 
@@ -86,6 +108,7 @@ def test_handle_falls_back_to_default_agent_on_llm_failure():
     result = planner.handle("some ambiguous query")
 
     assert result.subtasks == [{"agent": DEFAULT_AGENT, "task": "some ambiguous query"}]
+    assert result.used_fallback is True
 
 
 def test_handle_falls_back_to_default_agent_when_output_parses_to_nothing():
@@ -95,6 +118,26 @@ def test_handle_falls_back_to_default_agent_when_output_parses_to_nothing():
     result = planner.handle("some query")
 
     assert result.subtasks == [{"agent": DEFAULT_AGENT, "task": "some query"}]
+    assert result.used_fallback is True
+
+
+def test_handle_returns_none_route_for_non_request_input():
+    fake_llm = _FakeChatSummarizer(replies="none: not a genuine request")
+    planner = PlannerGraph(llm=fake_llm, available_agents=["compliance", "research"])
+
+    result = planner.handle("!!!")
+
+    assert result.subtasks == [{"agent": NONE_AGENT, "task": "not a genuine request"}]
+    assert result.used_fallback is False
+
+
+def test_handle_used_fallback_is_false_for_a_real_plan():
+    fake_llm = _FakeChatSummarizer(replies="compliance: do we need a SAR")
+    planner = PlannerGraph(llm=fake_llm, available_agents=["compliance", "research"])
+
+    result = planner.handle("do we need a SAR")
+
+    assert result.used_fallback is False
 
 
 def test_default_agent_is_compliance():

@@ -30,7 +30,7 @@ from agent_common import log_step as _log
 from agent_common import traced_invocation as _traced_invocation
 from bedrock_llm import BedrockSummarizer, BedrockUnavailable
 from groq_llm import GroqSummarizer, GroqUnavailable
-from planner_agent import DEFAULT_AVAILABLE_AGENTS
+from planner_agent import DEFAULT_AVAILABLE_AGENTS, NONE_AGENT
 from verifier_prompts import VERIFIER_SYSTEM_PROMPT, build_verifier_message
 
 Chatter = Union[BedrockSummarizer, GroqSummarizer]
@@ -72,6 +72,12 @@ def _parse_verification(raw: str):
 def verify_node(state: VerifierState, *, llm: Chatter, available_agents) -> dict:
     query = state["query"]
     subtasks = state["subtasks"]
+    if len(subtasks) == 1 and subtasks[0]["agent"] == NONE_AGENT:
+        # A deliberate "no agent needed" plan is trivially valid — skip
+        # the LLM call entirely rather than asking it to judge a plan
+        # that routes nowhere (see GitHub issue #9).
+        trace = _log(state, "Verifier", "plan routes to no agent; valid by definition, skipping LLM call")
+        return {"valid": True, "feedback": "", "answer": "VALID", "trace": trace}
     try:
         raw = llm.chat(
             VERIFIER_SYSTEM_PROMPT, build_verifier_message(query, subtasks, available_agents)

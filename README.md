@@ -881,3 +881,23 @@ CLAUDE.md               project guide for Claude Code
   unparseable request). Also: the agent only supports a single target
   date per request, not a range — "what's on my calendar next week"
   resolves to one date, not seven.
+- **(Fixed — tracked as [GitHub issue #9](https://github.com/Aniteja-Reddy-Mutyala/Financial-agents/issues/9))**
+  The top-level Planner had no "not a real request" route: non-request
+  input on the main chat page (`!!!`, a bare greeting, an off-topic
+  question) fell back to `DEFAULT_AGENT` ("compliance"), dispatching it
+  to a real, billed Bedrock Titan embedding retrieval for an irrelevant,
+  ungrounded answer — the Verifier correctly flagged the plan as wrong
+  every time, but the plan→verify→retry loop fails open after
+  `MAX_PLAN_RETRIES`, so the rejection couldn't stop the billed call.
+  Fixed with two changes: the Planner can now output an explicit `none:
+  <reason>` line for non-request input (`planner_agent.NONE_AGENT`),
+  which the Verifier treats as valid without an LLM call and
+  `OrchestratorGraph` short-circuits straight to a static clarification
+  — no domain-agent dispatch, no retrieval, no compose LLM call. As a
+  safety net for when the Planner's output still doesn't parse into
+  any known agent (including `none`) on every retry — a persistent
+  `DEFAULT_AGENT` guess the Verifier keeps rejecting, not a deliberate
+  plan — `OrchestratorGraph` now answers with the same clarification
+  instead of failing open to a billed dispatch; a genuine, deliberate
+  plan the Verifier simply disagrees with every time still fails open
+  to dispatch, unchanged.
