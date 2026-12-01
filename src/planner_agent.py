@@ -44,6 +44,15 @@ ChatterUnavailable = (BedrockUnavailable, GroqUnavailable)
 # the request outright.
 DEFAULT_AGENT = "compliance"
 
+# Not a domain agent — a sentinel the planner LLM can pick when the
+# request isn't a genuine request for any available agent (a greeting,
+# gibberish like "!!!", or an off-topic question). OrchestratorGraph
+# short-circuits a plan made of only this to a static clarification,
+# with no domain-agent dispatch and no retrieval/LLM compose call (see
+# GitHub issue #9 — this used to fall through to DEFAULT_AGENT instead,
+# dispatching junk input to a billed Compliance retrieval call).
+NONE_AGENT = "none"
+
 DEFAULT_AVAILABLE_AGENTS = ("compliance", "research", "calendar", "email", "case", "notification")
 
 # Human-readable names for UI captions — add an entry here whenever a new
@@ -71,6 +80,7 @@ class PlannerState(TypedDict, total=False):
     query: str
     feedback: str
     subtasks: list  # [{"agent": str, "task": str}, ...]
+    used_fallback: bool
     answer: str
     trace: List[str]
 
@@ -86,6 +96,11 @@ def _parse_plan(raw: str, available_agents) -> list:
         name, task = line.split(":", 1)
         name = name.strip().lower()
         task = task.strip()
+        if name == NONE_AGENT:
+            # Mutually exclusive with every other line: the planner is
+            # saying no agent is needed at all, so return immediately
+            # rather than folding it in alongside real subtasks.
+            return [{"agent": NONE_AGENT, "task": task or "not a request for any available agent"}]
         if name in available_agents and task:
             subtasks.append({"agent": name, "task": task})
     return subtasks
@@ -103,14 +118,19 @@ def plan_node(state: PlannerState, *, llm: Chatter, available_agents, feedback: 
     except ChatterUnavailable:
         subtasks = []
 
-    if not subtasks:
-        # Either the LLM call failed or its output didn't parse into any
-        # known agent — fall back to the single default agent rather
-        # than dropping the request (see DEFAULT_AGENT above).
+    # Either the LLM call failed or its output didn't parse into any
+    # known agent (including the "none" sentinel) — fall back to the
+    # single default agent rather than dropping the request (see
+    # DEFAULT_AGENT above). used_fallback flags this distinctly from a
+    # genuine "none" plan so OrchestratorGraph can tell a real fallback
+    # that the Verifier keeps rejecting apart from a deliberate plan it
+    # happens to reject (see GitHub issue #9).
+    used_fallback = not subtasks
+    if used_fallback:
         subtasks = [{"agent": DEFAULT_AGENT, "task": query}]
 
     trace = _log(state, "Planner", f"plan -> {subtasks}")
-    return {"subtasks": subtasks, "answer": _format_plan(subtasks), "trace": trace}
+    return {"subtasks": subtasks, "used_fallback": used_fallback, "answer": _format_plan(subtasks), "trace": trace}
 
 
 class PlannerGraph:

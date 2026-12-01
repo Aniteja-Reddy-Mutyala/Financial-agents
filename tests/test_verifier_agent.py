@@ -7,6 +7,7 @@ pattern.
 """
 import pytest
 
+from planner_agent import NONE_AGENT
 from verifier_agent import VerifierGraph, _default_llm, _parse_verification
 
 
@@ -113,6 +114,19 @@ def test_handle_fails_open_on_llm_failure():
     assert result.valid is True
     assert result.feedback == ""
     assert any("LLM unavailable" in line for line in result.trace)
+
+
+def test_handle_treats_none_route_as_valid_without_an_llm_call():
+    fake_llm = _FakeChatSummarizer(replies="VALID")
+    verifier = VerifierGraph(llm=fake_llm, available_agents=["compliance", "research"])
+
+    result = verifier.handle("!!!", [{"agent": NONE_AGENT, "task": "not a genuine request"}])
+
+    assert result.valid is True
+    assert result.feedback == ""
+    assert result.answer == "VALID"
+    assert fake_llm.calls == []
+    assert any("routes to no agent" in line for line in result.trace)
 
 
 def test_available_agents_defaults_when_not_given():

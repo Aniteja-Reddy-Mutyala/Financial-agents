@@ -12,18 +12,29 @@ entry point, and compose their answers into one final response.
 Graph shape:
 
     plan -> verify -> dispatch -> compose -> END
-              ^           |
+              ^   |       |
+              |   |_______|__ (clarify -> END, when the plan routes to
+              |                no agent at all — see "none" below)
               |__ (retry, with feedback, if the Verifier rejects the
                    plan and MAX_PLAN_RETRIES hasn't been reached yet)
 
 `plan` delegates to `planner_agent.PlannerGraph` — its own standalone
 agent module — to split the query into subtasks, one per agent that's
-actually needed. `verify` delegates to `verifier_agent.VerifierGraph`
-to judge whether that plan is a sensible decomposition; if it isn't and
-retries remain, the graph loops back to `plan` with the verifier's
-feedback so the planner can correct itself, up to `MAX_PLAN_RETRIES`
-times, after which it proceeds anyway (fail open — a plan rejected
-every time is still better than never answering). `dispatch` calls each
+actually needed, or a single "none" pseudo-subtask when the request
+isn't a genuine request for any agent (a greeting, gibberish, an
+off-topic question). `verify` delegates to `verifier_agent.VerifierGraph`
+to judge whether that plan is a sensible decomposition (a "none" plan
+is valid by definition, no LLM call needed); if it isn't and retries
+remain, the graph loops back to `plan` with the verifier's feedback so
+the planner can correct itself, up to `MAX_PLAN_RETRIES` times. A valid
+"none" plan short-circuits to `clarify`, a static answer with no
+domain-agent dispatch and no retrieval/LLM call. After retries are
+exhausted on an invalid plan, the graph gives up and dispatches anyway
+(fail open — a plan rejected every time is still better than never
+answering) — UNLESS that final plan is only a generic DEFAULT_AGENT
+fallback (the Planner never managed a real plan at all), in which case
+it answers with the same clarification instead of spending a billed
+call on a hopeless guess (see GitHub issue #9). `dispatch` calls each
 assigned agent's `.handle(...)` in turn — no per-agent special-casing,
 just a lookup in self.agents keyed by the planner's own agent names.
 `compose` returns a single agent's answer untouched (no extra LLM call
@@ -47,7 +58,7 @@ from email_agent import EmailAgentGraph
 from groq_llm import GroqSummarizer, GroqUnavailable
 from notification_agent import NotificationAgentGraph
 from orchestrator_prompts import COMPOSER_SYSTEM_PROMPT, build_composer_message
-from planner_agent import PlannerGraph
+from planner_agent import NONE_AGENT, PlannerGraph, roster_phrase
 from research_agent import ResearchAgentGraph
 from verifier_agent import VerifierGraph
 
@@ -64,6 +75,7 @@ class OrchestratorState(TypedDict, total=False):
     query: str
     subtasks: list  # [{"agent": str, "task": str}, ...]
     subtask_results: list  # same, plus {"answer": str, "trace": list}
+    used_fallback: bool
     retry_count: int
     verifier_feedback: str
     valid: bool
@@ -74,11 +86,15 @@ class OrchestratorState(TypedDict, total=False):
 # --- Node functions ---------------------------------------------------------
 
 
+def _is_none_plan(subtasks: list) -> bool:
+    return len(subtasks) == 1 and subtasks[0]["agent"] == NONE_AGENT
+
+
 def planner_dispatch_node(state: OrchestratorState, *, planner: PlannerGraph) -> dict:
     result = planner.handle(state["query"], feedback=state.get("verifier_feedback", ""))
     trace = list(state.get("trace", []))
     trace.extend(result.trace)
-    return {"subtasks": result.subtasks, "trace": trace}
+    return {"subtasks": result.subtasks, "used_fallback": result.used_fallback, "trace": trace}
 
 
 def verify_dispatch_node(state: OrchestratorState, *, verifier: VerifierGraph) -> dict:
@@ -90,6 +106,8 @@ def verify_dispatch_node(state: OrchestratorState, *, verifier: VerifierGraph) -
 
 def route_after_verify(state: OrchestratorState) -> str:
     if state.get("valid", True):
+        if _is_none_plan(state.get("subtasks", [])):
+            return "clarify"
         return "dispatch"
     retry_count = state.get("retry_count", 0)
     if retry_count < MAX_PLAN_RETRIES:
@@ -110,6 +128,28 @@ def give_up_node(state: OrchestratorState) -> dict:
         f"proceeding with unverified plan after {state.get('retry_count', 0)} retries",
     )
     return {"trace": trace}
+
+
+def route_after_give_up(state: OrchestratorState) -> str:
+    # A plan the Verifier rejected on every retry AND that only exists
+    # because the Planner couldn't produce a real plan (used_fallback)
+    # is a hopeless, generic DEFAULT_AGENT guess, not a deliberate
+    # choice — answer with a clarification instead of failing open to
+    # a billed domain-agent call (see GitHub issue #9). A genuine,
+    # deliberate plan the Verifier simply disagrees with every time
+    # still fails open to dispatch, unchanged.
+    if state.get("used_fallback", False):
+        return "clarify"
+    return "dispatch"
+
+
+def clarify_node(state: OrchestratorState, *, available_agents) -> dict:
+    answer = (
+        "I'm not sure that's something I can help with here. I can help with "
+        f"{roster_phrase(available_agents)} requests — could you rephrase?"
+    )
+    trace = _log(state, "Orchestrator", "plan routes to no agent; answering with a clarification, no dispatch")
+    return {"answer": answer, "trace": trace}
 
 
 def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dict:
@@ -198,6 +238,7 @@ class OrchestratorGraph:
         graph.add_node("verify", lambda s: verify_dispatch_node(s, verifier=self.verifier))
         graph.add_node("retry", increment_retry_node)
         graph.add_node("give_up", give_up_node)
+        graph.add_node("clarify", lambda s: clarify_node(s, available_agents=list(self.agents.keys())))
         graph.add_node("dispatch", lambda s: dispatch_node(s, agents=self.agents))
         graph.add_node("compose", lambda s: compose_node(s, llm=self.llm))
 
@@ -206,12 +247,15 @@ class OrchestratorGraph:
         graph.add_conditional_edges(
             "verify",
             route_after_verify,
-            {"dispatch": "dispatch", "retry": "retry", "give_up": "give_up"},
+            {"dispatch": "dispatch", "retry": "retry", "give_up": "give_up", "clarify": "clarify"},
         )
         graph.add_edge("retry", "plan")
-        graph.add_edge("give_up", "dispatch")
+        graph.add_conditional_edges(
+            "give_up", route_after_give_up, {"dispatch": "dispatch", "clarify": "clarify"}
+        )
         graph.add_edge("dispatch", "compose")
         graph.add_edge("compose", END)
+        graph.add_edge("clarify", END)
         return graph.compile()
 
     def handle(self, query: str) -> SimpleNamespace:
