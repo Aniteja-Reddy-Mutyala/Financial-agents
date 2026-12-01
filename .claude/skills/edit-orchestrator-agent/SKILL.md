@@ -51,6 +51,20 @@ dispatch), `answer`, `trace`.
   queries, so compliance is the safer default than dropping the
   request. Don't change `DEFAULT_AGENT` without re-reading that
   reasoning in `CLAUDE.md`.
+- **The planner's agent choice is genuinely non-deterministic, not just
+  theoretically imperfect** — a real, measured instance: the identical
+  query "Tell me about my meetings" was routed to `compliance` once in
+  manual testing, producing a nonsensical SOX-meetings answer, then
+  routed correctly to `calendar` in 5/6 immediate re-runs of the exact
+  same query with Groq. This isn't a code bug to "fix" into
+  determinism (the Groq/Bedrock call itself isn't deterministic here) —
+  the available lever is sharpening each agent's one-line description
+  in `PLANNER_SYSTEM_PROMPT` so the model has less room to drift. Doing
+  exactly that for calendar (adding "meetings" explicitly and an
+  explicit "not compliance" contrast) raised a fresh 8/8-correct sample
+  afterward — re-test with several repeated runs of a real failing
+  query before and after any future prompt wording change here, a
+  single run proves nothing given this variance.
 - **`dispatch_node`** loops over `state["subtasks"]` and calls
   `self.agents[subtask["agent"]].handle(subtask["task"])` for each —
   this is the **only** place this module calls into a domain agent,

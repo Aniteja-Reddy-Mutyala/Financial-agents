@@ -99,7 +99,7 @@ python3 src/build_embeddings.py              # one-time: embed data/kb.json -> d
 python3 demo.py                              # CLI: compliance agent, sample queries (calls Bedrock live)
 python3 demo.py "your question here"         # CLI: compliance agent, one question
 LLM_PROVIDER=groq python3 demo.py "..."      # same, final answer from Groq instead of Bedrock
-streamlit run app_ui.py                      # web UI: main chat page backed by the top-level Orchestrator; Research/Orchestrator/Planner also get their own isolation pages under pages/
+streamlit run app_ui.py                      # web UI: main chat page backed by the top-level Orchestrator; Research/Orchestrator/Planner/Calendar also get their own isolation pages under pages/ (Calendar's is chat-style like the main page; the other three are single-shot form pages)
 
 python3 research_demo.py "a topic"           # CLI: Research agent, query only
 python3 research_demo.py --doc resume.pdf "focus on cloud skills"

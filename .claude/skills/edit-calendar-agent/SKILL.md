@@ -166,10 +166,21 @@ agent's only LLM entry point too — no new LLM method was needed.
 
 `calendar_demo.py` (CLI, mirrors `research_demo.py`/`orchestrator_demo.py`)
 and `pages/4_Calendar_Agent.py` (Streamlit page, auto-discovered — no
-changes needed to `app_ui.py` or any other page; also renders today's
-stored events read-only via a bare `CalendarStore()` call, so a user can
-see the simulated calendar state without guessing). Both construct a
+changes needed to `app_ui.py` or any other page). Both construct a
 bare `CalendarAgentGraph()`.
+
+**The Streamlit page is a chat interface mirroring `app_ui.py`'s main
+page** (`st.session_state.calendar_history`, `st.chat_message` bubbles,
+`st.chat_input`, example-request buttons, "Clear conversation") — a
+real bug report in this project's history: it originally used a plain
+`st.text_input` + button, and was found to feel inconsistent with the
+main page's chat experience. This is a **UI-only** pattern — each turn
+still calls `.handle()` independently with no context from earlier
+turns; don't read the chat history back into the agent as real memory,
+that's the separate, not-yet-started "Memory persistence" item in
+`CLAUDE.md`'s "Target end product." It also renders today's stored
+events read-only via a bare `CalendarStore()` call below the chat, so a
+user can see the simulated calendar state without guessing.
 
 ## Test coverage
 
@@ -178,14 +189,17 @@ bare `CalendarAgentGraph()`.
 round-trip) against `tmp_path`, never the real data file.
 `tests/test_calendar_agent.py` covers the graph's plumbing (all three
 intents, free-vs-conflict branch, parse-failure and synthesize-failure
-fallbacks, Langfuse wiring, own `_default_llm`/`LLM_PROVIDER` coverage
-row — same one-owning-file-per-module reasoning as
-`test_research_agent.py`) using a fake `.chat()`-capable summarizer and
-a real `CalendarStore` on a `tmp_path` file (not faked — it's simple,
-local, stdlib-only, so there's nothing a fake would meaningfully stand
-in for). No live-network test file exists for this agent: its only
-live boundary is the same Bedrock/Groq LLM call the other agents
-already make (no new network dependency the way `ddgs` was for
-Research), so it doesn't need its own `RUN_LIVE_*` gate — if one is
+fallbacks, `resolve_date_phrase`'s own weekday/year-boundary/leap-year
+arithmetic, the past-date-rejection guard for `schedule` vs. the
+still-allowed past date for `check_availability`/`list_events`,
+Langfuse wiring, own `_default_llm`/`LLM_PROVIDER` coverage row — same
+one-owning-file-per-module reasoning as `test_research_agent.py`) using
+a fake `.chat()`-capable summarizer and a real `CalendarStore` on a
+`tmp_path` file (not faked — it's simple, local, stdlib-only, so
+there's nothing a fake would meaningfully stand in for). No
+live-network test file exists for this agent: its only live boundary
+is the same Bedrock/Groq LLM call the other agents already make (no new
+network dependency the way `ddgs` was for Research), so it doesn't need
+its own `RUN_LIVE_*` gate — if one is
 ever added, it should reuse `RUN_LIVE_BEDROCK_TESTS` for that reason,
 not invent a third gate for the same boundary.
