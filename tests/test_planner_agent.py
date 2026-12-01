@@ -246,3 +246,13 @@ def test_planner_prompt_requires_self_contained_subtasks():
     assert "self-contained" in PLANNER_SYSTEM_PROMPT
     assert "sees ONLY that one line" in PLANNER_SYSTEM_PROMPT
     assert "copy the concrete details" in PLANNER_SYSTEM_PROMPT
+
+
+def test_planner_prompt_requires_splitting_multi_agent_requests():
+    from orchestrator_prompts import PLANNER_SYSTEM_PROMPT
+
+    assert "MUST produce one line per agent" in PLANNER_SYSTEM_PROMPT
+    assert "never put several agents' actions into one line" in PLANNER_SYSTEM_PROMPT
+    # few-shot example shows a two-line plan
+    assert "\ncase: close case 6" in PLANNER_SYSTEM_PROMPT
+    assert "\nnotification: notify the compliance officer that case 6" in PLANNER_SYSTEM_PROMPT

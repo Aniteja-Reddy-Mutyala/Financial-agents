@@ -438,3 +438,60 @@ def test_handle_passes_langfuse_callback_when_configured(monkeypatch, fake_langf
         },
         {"type": "span_update", "output": {"answer": "the final answer"}, "usage_details": None},
     ]
+
+
+# --- Vague later-subtask context (issue #12) --------------------------------
+
+
+@pytest.mark.parametrize("task,vague", [
+    ("notify the compliance officer that it's done", True),
+    ("email Jane about this", True),
+    ("notify the compliance officer that document 1 was approved", False),
+    ("notify the compliance officer that case 6 was closed, it is resolved", False),  # has an id
+    ("close case 6, the review is finished", False),
+])
+def test_is_vague_detects_pronoun_only_subtasks(task, vague):
+    from orchestrator_agent import _is_vague
+
+    assert _is_vague(task) is vague
+
+
+def test_vague_later_subtask_gets_earlier_subtasks_as_context():
+    fake_llm = _FakeChatSummarizer(replies=[
+        "document: approve document 1 with notes: log verified\n"
+        "notification: notify the compliance officer that it's done",
+        "VALID",
+        "composed",
+    ])
+    doc = _FakeDomainAgent(answer="approved")
+    notif = _FakeDomainAgent(answer="sent")
+    orch = OrchestratorGraph(llm=fake_llm, agents={"document": doc, "notification": notif})
+
+    result = orch.handle("approve document 1 with notes: log verified, and notify the compliance officer that it's done")
+
+    assert doc.calls == ["approve document 1 with notes: log verified"]  # first subtask never rewritten
+    assert notif.calls == [
+        "notify the compliance officer that it's done (\"it\" refers to the outcome of this other request: approve document 1 with notes: log verified)"
+    ]
+    assert any("vague subtask for notification" in line for line in result.trace)
+
+
+def test_self_contained_later_subtask_is_dispatched_unchanged():
+    fake_llm = _FakeChatSummarizer(replies=[
+        "document: approve document 1\nnotification: notify the compliance officer that document 1 was approved",
+        "VALID",
+        "composed",
+    ])
+    doc = _FakeDomainAgent()
+    notif = _FakeDomainAgent()
+    orch = OrchestratorGraph(llm=fake_llm, agents={"document": doc, "notification": notif})
+
+    orch.handle("approve document 1 and notify the compliance officer")
+
+    assert notif.calls == ["notify the compliance officer that document 1 was approved"]
+
+
+def test_single_vague_subtask_is_not_given_context():
+    from orchestrator_agent import _with_context
+
+    assert _with_context("notify the compliance officer that it's done", []) == "notify the compliance officer that it's done"

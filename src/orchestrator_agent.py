@@ -41,6 +41,7 @@ just a lookup in self.agents keyed by the planner's own agent names.
 needed) or, when more than one agent ran, asks the LLM to weave them
 into one coherent answer.
 """
+import re
 from types import SimpleNamespace
 from typing import Dict, List, Optional, TypedDict, Union
 
@@ -153,15 +154,42 @@ def clarify_node(state: OrchestratorState, *, available_agents) -> dict:
     return {"answer": answer, "trace": trace}
 
 
+# A later subtask like "notify the compliance officer that it's done" has
+# no subject once it's dispatched alone. We don't trust the planner LLM to
+# always restate the subject (measured ~40% on Groq), so dispatch detects
+# a pronoun-only later subtask and appends the earlier subtasks as plain
+# "regarding" context. Pronoun + no digit (no id like "case 6") = vague.
+_VAGUE_PRONOUNS = re.compile(r"\b(it|its|this|they|them|those|these)\b", re.IGNORECASE)
+_CONTEXT_CHARS = 200
+
+
+def _is_vague(task: str) -> bool:
+    return bool(_VAGUE_PRONOUNS.search(task)) and not re.search(r"\d", task)
+
+
+def _with_context(task: str, earlier_tasks: list) -> str:
+    """Append what the other parts of the request were, only for a vague
+    later subtask. The context is passive ("regarding"), not an instruction."""
+    if not earlier_tasks or not _is_vague(task):
+        return task
+    context = "; ".join(t[:_CONTEXT_CHARS] for t in earlier_tasks)
+    return f"{task} (\"it\" refers to the outcome of this other request: {context})"
+
+
 def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dict:
     results = []
     trace = list(state.get("trace", []))
+    earlier: list = []
     for subtask in state["subtasks"]:
         agent = agents[subtask["agent"]]
-        result = agent.handle(subtask["task"])
+        task = _with_context(subtask["task"], earlier)
+        result = agent.handle(task)
         results.append({**subtask, "answer": result.answer, "trace": list(result.trace)})
-        trace.append(f"[Planner] dispatched to {subtask['agent']}: '{subtask['task']}'")
+        if task != subtask["task"]:
+            trace.append(f"[Orchestrator] vague subtask for {subtask['agent']}; added context from earlier subtasks")
+        trace.append(f"[Planner] dispatched to {subtask['agent']}: '{task}'")
         trace.extend(f"  [{subtask['agent']}] {line}" for line in result.trace)
+        earlier.append(subtask["task"])
     return {"subtask_results": results, "trace": trace}
 
 

@@ -131,8 +131,13 @@ SELF_CONTAINED_QUERY = "approve document 1 with notes: log verified, and notify 
 
 def test_live_planner_later_subtasks_are_self_contained(planner, llm):
     """Each subtask is dispatched alone, so the notification subtask must
-    restate the concrete detail (document 1 / approved) instead of "it's
-    done" — otherwise the Notification agent has no subject to send."""
+    carry the concrete detail (document 1 / approved) — otherwise the
+    Notification agent has no subject to send. Checks the text as
+    OrchestratorGraph would actually dispatch it: the planner may leave
+    "it's done" (~40% self-contained on Groq), and dispatch_node's
+    _with_context then appends the earlier subtasks."""
+    from orchestrator_agent import _with_context
+
     hits = 0
     observed = []
     for _ in range(RUNS):
@@ -144,8 +149,13 @@ def test_live_planner_later_subtasks_are_self_contained(planner, llm):
             _REAL_SLEEP(15 * (attempt + 1))
         else:
             pytest.skip("LLM kept failing (rate limit/outage) — not a routing result")
-        text = " ".join(t["task"] for t in subtasks if t["agent"] == "notification").lower()
+        earlier, dispatched = [], []
+        for t in subtasks:
+            if t["agent"] == "notification":
+                dispatched.append(_with_context(t["task"], earlier))
+            earlier.append(t["task"])
+        text = " ".join(dispatched).lower()
         observed.append(text)
         hits += bool(text) and ("document" in text or "1" in text) and ("approv" in text or "sign" in text)
     print(f"\n{hits}/{RUNS} self-contained notification subtasks: {observed}")
-    assert hits >= MAJORITY, f"only {hits}/{RUNS} notification subtasks carried the concrete detail: {observed}"
+    assert hits >= MAJORITY, f"only {hits}/{RUNS} dispatched notification subtasks carried the concrete detail: {observed}"

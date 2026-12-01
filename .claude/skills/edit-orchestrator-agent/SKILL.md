@@ -74,6 +74,16 @@ dispatch), `answer`, `trace`.
   `available_agents = self.agents.keys()`, but if you ever decouple
   those two (e.g. a static agent list instead of `self.agents.keys()`),
   re-add a guard.
+  **Vague later subtasks get context (issue #12).** Before calling an
+  agent, `dispatch_node` runs `_with_context`: a later subtask with a
+  pronoun (`it/its/this/they/them/those/these`) and no digit (`_is_vague`)
+  gets the earlier subtasks appended as `("it" refers to the outcome of
+  this other request: ...)`. First subtask and single-subtask plans are
+  never changed; no LLM call. This exists because planner-prompt rules
+  alone were only ~40% effective on Groq. Keep the context passive (not
+  an instruction) so an agent doesn't act on another agent's part.
+  Tests: `tests/test_orchestrator_agent.py` (`_is_vague`, context vs
+  unchanged dispatch).
 - **`compose_node`** has two paths: **exactly one** subtask result
   forwards that agent's `answer` **verbatim, with no LLM call at all**
   — there's nothing to compose from one answer, and skipping the call

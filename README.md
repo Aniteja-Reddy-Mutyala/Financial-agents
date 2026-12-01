@@ -930,3 +930,24 @@ CLAUDE.md               project guide for Claude Code
   instead of failing open to a billed dispatch; a genuine, deliberate
   plan the Verifier simply disagrees with every time still fails open
   to dispatch, unchanged.
+- **(Mitigated — tracked as [GitHub issue #12](https://github.com/Aniteja-Reddy-Mutyala/Financial-agents/issues/12))**
+  The top-level Planner didn't reliably split multi-part requests
+  ("approve document 1 ..., and notify the compliance officer that
+  it's done"): sometimes the whole request went to `compliance` as one
+  task. The planner prompt now requires one line per agent, with a
+  worked example. That fixed routing on both Groq (`gpt-oss-20b`) and
+  Bedrock (Nova Micro) in manual runs and the full gated live planner
+  test. A second weakness remained: each subtask is dispatched alone,
+  and the planner LLM sometimes leaves a later subtask vague ("notify
+  the compliance officer that it's done") — about 40% self-contained on
+  Groq even with a prompt rule. `OrchestratorGraph.dispatch_node` now
+  detects a later subtask that has a pronoun and no id/number and
+  appends the earlier subtasks as passive context ("it" refers to the
+  outcome of this other request: ...); no extra LLM call, and
+  single-subtask or self-contained plans are untouched. Checked on Groq
+  with real Document + Notification agents on temp stores: 8/8 runs sent
+  exactly one notification naming document 1. The Notification message
+  wording is still LLM-written, so it can read slightly awkwardly
+  (e.g. just "approve document 1 with notes: log verified"), and the
+  detection is a heuristic — a vague subtask with an id, or a missing
+  referent that isn't a pronoun, isn't caught.
