@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 import streamlit as st  # noqa: E402
 
 from groq_llm import GroqSummarizer  # noqa: E402
-from planner_agent import PlannerGraph  # noqa: E402
+from planner_agent import PlannerGraph, roster_phrase  # noqa: E402
 
 # Same st.secrets -> os.environ bridge as app_ui.py / the other pages —
 # each Streamlit page script runs independently, so this needs to be
@@ -35,17 +35,18 @@ st.set_page_config(page_title="Planner Agent", page_icon="🗺️", layout="cent
 @st.cache_resource(show_spinner="Loading Planner agent…")
 def _load_agent(use_bedrock: bool) -> PlannerGraph:
     # Same interchangeable-provider design as the other pages — off =
-    # GroqSummarizer. available_agents defaults to ("compliance",
-    # "research"), the same roster OrchestratorGraph's own defaults use.
+    # GroqSummarizer. available_agents defaults to
+    # planner_agent.DEFAULT_AVAILABLE_AGENTS, the same roster
+    # OrchestratorGraph's own defaults use.
     llm = None if use_bedrock else GroqSummarizer()
     return PlannerGraph(llm=llm)
 
 
 st.title("🗺️ Planner Agent")
 st.caption(
-    "Give it a request that may span the Compliance agent, the "
-    "Research agent, or both — it splits the request into one subtask "
-    "per agent that's actually needed. It does not dispatch to those "
+    f"Give it a request that may span the {roster_phrase()} agents — it "
+    "splits the request into one subtask per agent that's actually needed. "
+    "It does not dispatch to those "
     "agents or compose a final answer itself (see the Orchestrator "
     "Agent page for the full plan -> dispatch -> compose flow)."
 )
@@ -59,7 +60,7 @@ with st.sidebar:
             "On = Amazon Nova Micro splits the request into subtasks. "
             "Off = Groq's open-weight model instead (needs "
             "GROQ_API_KEY). This page only plans — it never calls the "
-            "Compliance or Research agents, so no retrieval/web-search "
+            "domain agents, so no retrieval/web-search "
             "cost either way."
         ),
     )

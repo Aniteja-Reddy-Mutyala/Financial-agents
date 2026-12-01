@@ -239,6 +239,23 @@ def test_list_events_for_a_past_date_is_allowed(store):
     assert result.result["events"][0]["title"] == "Old standup"
 
 
+def test_none_intent_and_hidden_raw_error_calendar(store):
+    # Regression: the parse prompt offers "none" for non-requests (a
+    # mis-parsed "!!!" used to be guessed into a real intent), it must land
+    # on the friendly static reply, and the raw parse error (which embeds
+    # the parsed dict) must be in the trace only, never the answer.
+    fake_llm = _FakeChatSummarizer(replies=[json.dumps({"intent": "none"})])
+    agent = CalendarAgentGraph(llm=fake_llm, calendar_store=store)
+
+    result = agent.handle("!!!", today=TODAY)
+
+    assert "couldn't understand" in result.answer
+    assert "reason" not in result.answer and "{" not in result.answer
+    assert any("parse error (" in line and "none" in line for line in result.trace)
+    assert len(fake_llm.calls) == 1  # never reached synthesize
+    assert '"none"' in fake_llm.calls[0]["system_prompt"]
+
+
 # --- Synthesize failure ------------------------------------------------------
 
 

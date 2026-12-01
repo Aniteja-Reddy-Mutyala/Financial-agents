@@ -19,7 +19,7 @@ classification, and a final-answer LLM call **model-agnostic between
 Amazon Bedrock and Groq**, selected via `LLM_PROVIDER`. See
 [README.md](README.md) for the full architecture.
 
-Eight agent modules, each independent (own state/nodes/prompts/tests), all
+Nine agent modules, each independent (own state/nodes/prompts/tests), all
 exposing the same `.handle(...) -> SimpleNamespace(answer=..., trace=...)`
 shape:
 
@@ -35,6 +35,11 @@ shape:
 - `src/case_agent.py` (`CaseAgentGraph`) — local-simulation compliance
   case/ticket tracker (`src/case_store.py`, JSON-file-backed, no real
   case-management system) — opens, updates, searches, or lists cases.
+- `src/notification_agent.py` (`NotificationAgentGraph`) —
+  local-simulation notification/escalation log
+  (`src/notification_store.py`, JSON-file-backed, no real email/SMS/
+  pager) — sends (routed to a simulated officer by severity),
+  acknowledges, searches, or lists notifications.
 - `src/orchestrator_agent.py` (`OrchestratorGraph`) — cross-agent
   Orchestrator/Planner layer in front of the domain agents above, not a
   domain agent itself. See "Target end product" below.
@@ -83,12 +88,14 @@ memory). Don't add this silently as a side effect of unrelated work.
 
 The **Case/Ticket** agent is also done (local-simulation case tracker,
 scope confirmed with the user; registered under `"case"` — see
-`edit-case-agent`). Possible future domain agents (not built, not
-scoped — just candidates discussed, same local-simulation/JSON-store
-pattern): a **Document Review** agent (FDA/HIPAA record/access-log
-review sign-off) and a **Notification/Escalation** agent (routes a
-flagged item to a simulated compliance officer). Confirm scope with the
-user before building either, same as Email/Calendar/Research/Case were.
+`edit-case-agent`), and so is the **Notification/Escalation** agent
+(local-simulation notification log, severity-routed to a simulated
+compliance officer; registered under `"notification"` — see
+`edit-notification-agent`). One possible future domain agent (not
+built, not scoped — just a candidate discussed, same local-simulation/
+JSON-store pattern): a **Document Review** agent (FDA/HIPAA record/
+access-log review sign-off). Confirm scope with the user before
+building it, same as Email/Calendar/Research/Case/Notification were.
 
 ## Extending this codebase with a new agent
 
@@ -114,6 +121,7 @@ python3 research_demo.py --doc resume.pdf "focus on cloud skills"
 python3 calendar_demo.py "book a 30 minute meeting with Jane next Tuesday at 2pm"
 python3 email_demo.py "send Jane an email about the Q3 numbers"
 python3 case_demo.py "open a high priority BSA case for structuring on account 1234"
+python3 notification_demo.py "notify the compliance officer about the structuring pattern on case 1, it's urgent"
 python3 orchestrator_demo.py "a query"       # CLI: top-level Orchestrator — plans, verifies, dispatches across all domain agents, composes one answer
 python3 planner_demo.py "a query"            # CLI: top-level Planner alone — cheapest entry point, one LLM call
 python3 verifier_demo.py "a query"           # CLI: top-level Verifier alone — plans via PlannerGraph first, then reviews the plan
@@ -122,6 +130,7 @@ LLM_PROVIDER=groq python3 <any of the above>.py "..."   # same provider toggle o
 python3 -m pytest                            # full suite — no AWS calls, no cost
 RUN_LIVE_BEDROCK_TESTS=1 python3 -m pytest tests/test_live_bedrock.py tests/test_live_rag.py -v   # real, billed Bedrock calls
 RUN_LIVE_RESEARCH_TESTS=1 python3 -m pytest tests/test_live_research.py -v                        # real ddgs + real LLM
+RUN_LIVE_PLANNER_TESTS=1 LLM_PROVIDER=groq python3 -m pytest tests/test_live_planner.py -v -s     # planner routing, majority-of-3 per query
 
 # One-off quality eval (not part of pytest) — see run-evaluation-suite skill
 python3 eval/run_eval.py --estimate-only
@@ -174,6 +183,7 @@ and `eval/` aren't part of this deploy target.
 - **`edit-calendar-agent`** — `src/calendar_agent.py`, `src/calendar_store.py`, `src/calendar_prompts.py`, `pages/4_Calendar_Agent.py`.
 - **`edit-email-agent`** — `src/email_agent.py`, `src/email_store.py`, `src/email_prompts.py`, `pages/5_Email_Agent.py`.
 - **`edit-case-agent`** — `src/case_agent.py`, `src/case_store.py`, `src/case_prompts.py`, `pages/6_Case_Agent.py`.
+- **`edit-notification-agent`** — `src/notification_agent.py`, `src/notification_store.py`, `src/notification_prompts.py`, `pages/7_Notification_Agent.py`.
 - **`edit-orchestrator-agent`** — `src/orchestrator_agent.py` / `src/orchestrator_prompts.py`.
 - **`edit-planner-agent`** — `src/planner_agent.py`.
 - **`edit-verifier-agent`** — `src/verifier_agent.py` / `src/verifier_prompts.py`.

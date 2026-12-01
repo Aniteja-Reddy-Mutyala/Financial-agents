@@ -149,3 +149,7 @@ the Planner-side counterpart to
 `orch.planner.llm is fake_llm` and
 `orch.planner.available_agents == {"compliance", "research"}` without
 constructing a real `PlannerGraph`'s own `_default_llm()`.
+
+## Roster display names
+
+`planner_agent.AGENT_DISPLAY_NAMES` + `roster_phrase()` build the "Compliance, Research, ..., or Notification" intro captions in `app_ui.py`, `pages/2_Orchestrator_Agent.py`, and `pages/3_Planner_Agent.py`. Adding an agent to `DEFAULT_AVAILABLE_AGENTS` requires a display-name entry (a test enforces it); the main page also has `_ROSTER_DESCRIPTIONS` in `app_ui.py`. Routing quality can be spot-checked live with `tests/test_live_planner.py` (`RUN_LIVE_PLANNER_TESTS=1`).

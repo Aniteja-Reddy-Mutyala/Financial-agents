@@ -185,11 +185,12 @@ def parse_error_node(state: CalendarState) -> dict:
         # specific date" when they already gave one.
         answer = f"I can't schedule a meeting in the past ({error}). Did you mean a future date instead?"
     else:
+        # The raw parse error goes to the trace only, not the user-facing answer.
         answer = (
-            "I couldn't understand that calendar request well enough to act on it "
-            f"(reason: {error}). Could you rephrase it with a specific date?"
+            "I couldn't understand that calendar request well enough to act on it. "
+            "Could you rephrase it with a specific date?"
         )
-    trace = _log(state, "CalendarSummarizer", "parse error — static fallback answer")
+    trace = _log(state, "CalendarSummarizer", f"parse error ({error}) — static fallback answer")
     return {"answer": answer, "trace": trace}
 
 

@@ -9,7 +9,10 @@ import json
 PARSE_REQUEST_SYSTEM_PROMPT = (
     "You read a user's email-related request and return ONLY a JSON "
     "object (no markdown, no commentary) with these keys:\n"
-    '- "intent": one of "send", "search", "list".\n'
+    '- "intent": one of "send", "search", "list", or "none" if the '
+    "request is not clearly one of those (gibberish, punctuation only, "
+    "a greeting, or something unrelated) — never guess an intent for a "
+    "request that doesn't ask for one.\n"
     '- "to": the recipient\'s name/email for a "send" request, '
     'otherwise "".\n'
     '- "subject": a short subject line for a "send" request (invent a '

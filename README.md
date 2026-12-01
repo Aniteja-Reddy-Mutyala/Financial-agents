@@ -395,13 +395,49 @@ LLM_PROVIDER=groq python3 case_demo.py "..."
 Its own page is `pages/6_Case_Agent.py`; it is registered with the
 top-level Orchestrator/Planner under `"case"` — see `edit-case-agent`.
 
+## Notification/Escalation Agent
+
+A seventh, fully independent agent — `src/notification_agent.py`'s
+`NotificationAgentGraph` — with a **local-simulation notification log**
+(`src/notification_store.py`, a JSON-file-backed store; no real
+email/SMS/pager, nothing is ever delivered to a real person). It parses
+a request into `send` / `acknowledge` / `search` / `list`, acts on the
+local log, and synthesizes a reply. With no recipient named, a
+notification is routed to a *simulated* officer by severity: low →
+Compliance Analyst, medium → Compliance Manager, high → Chief
+Compliance Officer; with a recipient but no stated severity, the
+notification takes that recipient's own level. Notifications can
+reference a case id: a nonexistent case only produces a warning in the
+reply (best-effort check — the notification is still sent, and
+`data/cases.json` is never created or required).
+
+```bash
+python3 notification_demo.py "notify the compliance officer about the structuring pattern on case 1, it's urgent"
+python3 notification_demo.py "acknowledge notification 1"
+python3 notification_demo.py "list unacknowledged notifications"
+LLM_PROVIDER=groq python3 notification_demo.py "..."
+```
+
+Its own page is `pages/7_Notification_Agent.py`; it is registered with
+the top-level Orchestrator/Planner under `"notification"` — see
+`edit-notification-agent`.
+
 ## Testing
 
 ```bash
 python3 -m pytest                 # fully mocked — no AWS calls, no cost
 RUN_LIVE_BEDROCK_TESTS=1 python3 -m pytest tests/test_live_bedrock.py tests/test_live_rag.py -v   # real, billed Bedrock calls
 RUN_LIVE_RESEARCH_TESTS=1 python3 -m pytest tests/test_live_research.py -v   # real ddgs + real LLM (Bedrock or Groq per LLM_PROVIDER)
+RUN_LIVE_PLANNER_TESTS=1 LLM_PROVIDER=groq python3 -m pytest tests/test_live_planner.py -v -s   # planner routing quality: 15 queries x 3 runs, majority must match
 ```
+
+`tests/test_live_planner.py` has its own gate (`RUN_LIVE_PLANNER_TESTS`);
+with `LLM_PROVIDER=bedrock` it also needs `RUN_LIVE_BEDROCK_TESTS=1` (45
+billed calls). It asserts a per-query majority (>=2 of 3), not every
+run, since LLM routing is non-deterministic, and paces calls
+(`LIVE_PLANNER_PACE_SECONDS`, default 2) and skips a query if Groq keeps
+rate-limiting (free-tier TPM limit) rather than counting a rate-limit
+fallback as a routing miss.
 
 Covers: intent classification (clear-cut, ambiguous, and edge-case inputs —
 empty/whitespace/punctuation-only, very long, non-English, off-topic —
@@ -436,6 +472,10 @@ The Calendar agent is covered the same way (`tests/test_calendar_store.py`,
 Bedrock/Groq LLM call the other agents already make (the calendar
 store itself is local file I/O, not a network call), so it has no
 separate live-call test file or env var; see `edit-calendar-agent`.
+
+The Notification agent is covered the same way
+(`tests/test_notification_store.py`, `tests/test_notification_agent.py`)
+— no separate live-call test; see `edit-notification-agent`.
 
 The Case agent is covered the same way (`tests/test_case_store.py`,
 `tests/test_case_agent.py`) — no separate live-call test; see
@@ -485,6 +525,10 @@ src/case_agent.py       sixth, independent LangGraph agent — Case/Ticket agent
 src/case_store.py       local-simulation case tracker — JSON-file-backed
 src/case_prompts.py     shared prompt text for the Case agent's two LLM calls
 case_demo.py            CLI entry point for the Case agent
+src/notification_agent.py seventh, independent LangGraph agent — Notification/Escalation agent (see above)
+src/notification_store.py local-simulation notification log — JSON-file-backed, severity-routed
+src/notification_prompts.py shared prompt text for the Notification agent's two LLM calls
+notification_demo.py    CLI entry point for the Notification agent
 src/email_agent.py      fourth, independent LangGraph agent — Email agent (see above)
 src/email_store.py      local-simulation mailbox — JSON-file-backed, no real API/OAuth
 src/email_prompts.py    shared prompt text for the Email agent's two LLM calls

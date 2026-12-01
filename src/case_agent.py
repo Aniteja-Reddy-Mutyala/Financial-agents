@@ -116,7 +116,11 @@ def parse_request_node(state: CaseState, *, llm: Chatter) -> dict:
     parsed["description"] = parsed.get("description") or ""
     parsed["note"] = (parsed.get("note") or "").strip()
     parsed["query"] = parsed.get("query") or ""
-    parsed["domain"] = _clean(parsed.get("domain"), VALID_DOMAINS) or "other"
+    # Only an "open" request has a domain — defaulting it to "other" for
+    # update/search/list too leaked a meaningless value into the synthesis
+    # message, and the model narrated it ("under the 'other' domain").
+    domain = _clean(parsed.get("domain"), VALID_DOMAINS)
+    parsed["domain"] = (domain or "other") if intent == "open" else None
     # None = "not specified". For "open", priority defaults to medium
     # in open_case_node; for "update"/"list"/"search" it's a filter/
     # change only if the request actually named one.
@@ -135,12 +139,14 @@ def route_after_parse(state: CaseState) -> str:
 
 def parse_error_node(state: CaseState) -> dict:
     error = state["parsed"].get("error", "unknown")
+    # The raw parse error (it can embed the whole parsed dict) goes to the
+    # trace only, not the user-facing answer.
     answer = (
-        "I couldn't understand that case request well enough to act on it "
-        f"(reason: {error}). Could you rephrase it — a title for a new case, "
-        "or a case number and what to change for an update?"
+        "I couldn't understand that case request well enough to act on it. "
+        "Could you rephrase it — a title for a new case, or a case number and "
+        "what to change for an update? You can also ask me to search or list cases."
     )
-    trace = _log(state, "CaseSummarizer", "parse error — static fallback answer")
+    trace = _log(state, "CaseSummarizer", f"parse error ({error}) — static fallback answer")
     return {"answer": answer, "trace": trace}
 
 

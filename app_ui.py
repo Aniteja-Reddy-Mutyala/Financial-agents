@@ -28,6 +28,7 @@ import streamlit as st  # noqa: E402
 
 from groq_llm import GroqSummarizer  # noqa: E402
 from orchestrator_agent import OrchestratorGraph  # noqa: E402
+from planner_agent import AGENT_DISPLAY_NAMES, DEFAULT_AVAILABLE_AGENTS  # noqa: E402
 
 # Streamlit Community Cloud injects secrets via st.secrets, not os.environ
 # (and has no ~/.aws/credentials) — bridge them so every module here that
@@ -82,13 +83,25 @@ EXAMPLE_QUERIES = [
 ]
 
 st.title("🧭 Multi-Agent Assistant")
+# Built from the roster so a newly added agent can't silently go missing here.
+_ROSTER_DESCRIPTIONS = {
+    "compliance": "BSA/AML, FDA e-records, HIPAA, SOX — grounded via Amazon Bedrock",
+    "research": "open web search",
+    "calendar": "local-simulation calendar",
+    "email": "local-simulation mailbox",
+    "case": "local-simulation case tracker",
+    "notification": "local-simulation notification log",
+}
+_roster = ", ".join(
+    f"the {AGENT_DISPLAY_NAMES[a]} agent ({_ROSTER_DESCRIPTIONS[a]})"
+    if a in _ROSTER_DESCRIPTIONS
+    else f"the {AGENT_DISPLAY_NAMES.get(a, a.capitalize())} agent"
+    for a in DEFAULT_AVAILABLE_AGENTS
+)
 st.caption(
     "Ask anything — this routes through the top-level Orchestrator, which "
-    "plans whether your question needs the Compliance agent (BSA/AML, FDA "
-    "e-records, HIPAA, SOX — grounded via Amazon Bedrock), the Research "
-    "agent (open web search), the Calendar agent (a local-simulation "
-    "calendar), or a combination, runs whichever agent(s) it picks, "
-    "and composes one final answer."
+    f"plans whether your question needs {_roster}, or a combination, "
+    "runs whichever agent(s) it picks, and composes one final answer."
 )
 
 with st.sidebar:
@@ -99,12 +112,12 @@ with st.sidebar:
         help=(
             "On = Amazon Nova Micro plans the request, composes the final "
             "answer (if more than one agent runs), and is passed down as "
-            "the Compliance/Research/Calendar agents' own LLM too. Off = "
+            "every domain agent's own LLM too. Off = "
             "Groq's open-weight model instead (needs GROQ_API_KEY — see "
             ".env.example; nothing auto-loads it, source it before running "
             "`streamlit run`). If that key is missing or the Groq call "
             "fails, each step falls back to its own tested fallback "
-            "(templated draft for Compliance/Calendar, concatenated "
+            "(templated draft for each domain agent, concatenated "
             "per-agent answers for the composer) rather than crashing. The "
             "Compliance agent's retrieval step is always a real, billed "
             "Bedrock embedding call regardless of this toggle — there is "
@@ -117,8 +130,9 @@ with st.sidebar:
             "retried up to twice each, + compose) on top of whichever "
             "agent(s) the plan dispatches to — the Compliance agent's "
             "own call and real embedding retrieval, and/or the Research "
-            "agent's calls and web search, and/or the Calendar agent's "
-            "calls against the local calendar."
+            "agent's calls and web search, and/or the local-simulation "
+            "Calendar/Email/Case/Notification agents' calls against "
+            "their local stores."
         )
     else:
         st.caption(
@@ -127,8 +141,8 @@ with st.sidebar:
             "plan dispatches to — the Compliance agent's own Groq call "
             "and real, billed embedding retrieval (no free retrieval "
             "mode), and/or the Research agent's Groq calls and free web "
-            "search, and/or the Calendar agent's Groq calls against the "
-            "local calendar."
+            "search, and/or the local-simulation Calendar/Email/Case/"
+            "Notification agents' Groq calls against their local stores."
         )
 
     st.divider()
