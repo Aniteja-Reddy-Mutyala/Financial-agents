@@ -104,11 +104,16 @@ class GroqJudge:
 
     def judge(self, query, answer, expected_citation_prefix, expected_keywords):
         user_prompt = _build_user_prompt(query, answer, expected_citation_prefix, expected_keywords)
+        return _parse_verdict(self.complete(JUDGE_SYSTEM_PROMPT, user_prompt))
+
+    def complete(self, system_prompt, user_prompt):
+        """Raw judge call (system+user -> text); shared by judge() and
+        eval/e2e_judge.py, which grades with a different prompt/schema."""
         try:
             response = self.client.chat.completions.create(
                 model=self.model_id,
                 messages=[
-                    {"role": "system", "content": JUDGE_SYSTEM_PROMPT},
+                    {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_prompt},
                 ],
                 # gpt-oss is a reasoning model — most of its token budget
@@ -123,8 +128,7 @@ class GroqJudge:
             content = response.choices[0].message.content.strip()
         except Exception as exc:  # noqa: BLE001 — want to degrade gracefully either way
             raise GroqJudgeUnavailable(str(exc)) from exc
-
-        return _parse_verdict(content)
+        return content
 
 
 class BedrockJudgeUnavailable(Exception):
@@ -152,18 +156,21 @@ class BedrockJudge:
         return self._llm
 
     def judge(self, query, answer, expected_citation_prefix, expected_keywords):
+        user_prompt = _build_user_prompt(query, answer, expected_citation_prefix, expected_keywords)
+        return _parse_verdict(self.complete(JUDGE_SYSTEM_PROMPT, user_prompt))
+
+    def complete(self, system_prompt, user_prompt):
+        """Raw judge call (system+user -> text); see GroqJudge.complete."""
         from langchain_core.messages import HumanMessage, SystemMessage  # lazy import
 
-        user_prompt = _build_user_prompt(query, answer, expected_citation_prefix, expected_keywords)
         try:
             response = self.llm.invoke(
-                [SystemMessage(content=JUDGE_SYSTEM_PROMPT), HumanMessage(content=user_prompt)]
+                [SystemMessage(content=system_prompt), HumanMessage(content=user_prompt)]
             )
             content = response.content.strip()
         except Exception as exc:  # noqa: BLE001 — want to degrade gracefully either way
             raise BedrockJudgeUnavailable(str(exc)) from exc
-
-        return _parse_verdict(content)
+        return content
 
 
 if __name__ == "__main__":

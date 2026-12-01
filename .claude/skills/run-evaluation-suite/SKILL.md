@@ -211,3 +211,22 @@ set -a && source .env && set +a && python3 eval/run_judge.py --sample 50
 Always pilot a change on `--sample 50`-ish before re-running the full
 1,416 cases — re-running the whole set costs real time (checkpointed,
 but still) and, for the judge pass, real Groq calls.
+
+## Ecosystem routing eval (Planner/Verifier across all 7 agents)
+
+`eval/generate_ecosystem_dataset.py` -> `eval/ecosystem_dataset.json` (hand-written, 55 cases, `expected_agents` sets; `["none"]` = non-request) and `eval/run_ecosystem_eval.py` score top-level Planner routing (optionally `--with-verifier`). Separate from the 1,416-case Compliance suite on purpose; one LLM call per case, no domain agents, no embeddings. Use `LLM_PROVIDER=groq`.
+
+## End-to-end eval + answer-quality judge (all agents, local stores)
+
+`eval/e2e_cases.py` (64 hand-written cases: calendar 11, email 9, case 11, notification 10, document 10, research 3, compliance 4, orchestrator 6; roughly half are failure modes: empty/junk/non-request/ambiguous/missing fields/unknown id/bad time range) -> `eval/run_e2e_eval.py` runs the REAL agents through `.handle()`. Every case gets **fresh temp-dir JSON stores** (stores take an injectable `path`; no src change was needed), seeded per case; the run fingerprints the real `data/*.json` before/after and records `real_data_untouched` in the results meta. Deterministic scoring: no raise, non-empty answer, no raw exception text, per-store record-count deltas (unlisted stores must be unchanged), expected field values in the store, answer keywords, Orchestrator planned-agent set. Separate from the 1,416-case suite; writes only `eval/e2e_results.json` / `eval/e2e_judge_results.json` (never `results.json`/`judge_results.json`/`REPORT.md`).
+
+Quality judge (`eval/e2e_judge.py`, reuses `GroqJudge`/`BedrockJudge` via their new `.complete(system, user)` method): shown the request, the answer, the REAL store diff, and a per-case hint; grades `faithful`, `complete`, `hallucinated_action`; `correct` = faithful and complete and not hallucinated. Unparseable -> `correct: null`.
+
+```bash
+python3 eval/run_e2e_eval.py --estimate-only --judge          # free
+LLM_PROVIDER=bedrock python3 eval/run_e2e_eval.py --judge --judge-provider bedrock --pace 1
+python3 eval/run_e2e_eval.py --judge-only --judge-provider bedrock   # re-grade saved e2e_results.json, no agent calls
+# flags: --sample N --pace S --provider bedrock|groq --agents a,b --skip-research --skip-compliance --skip-orchestrator
+```
+
+Notes: compliance cases cost real Bedrock embeddings regardless of `LLM_PROVIDER` (`--skip-compliance` to avoid); research cases hit real `ddgs` (intermittent "no results" is a known limitation, not a regression). The Orchestrator cases use the 5 local agents on temp stores plus a retrieval-free compliance stub: the Planner's LLM-failure fallback routes to `"compliance"`, (a custom roster lacking that agent now degrades to the clarification instead of a `KeyError`). `ResearchAgentGraph.handle("")` raises `ValueError` by design, so there is no empty-query research case.

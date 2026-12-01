@@ -1,0 +1,449 @@
+[
+  {
+    "case_id": 0,
+    "category": "happy:compliance",
+    "query": "what is the CTR threshold for a cash deposit?",
+    "expected_agents": [
+      "compliance"
+    ]
+  },
+  {
+    "case_id": 1,
+    "category": "happy:compliance",
+    "query": "do we need to file a SAR for a $9,500 structured wire transfer?",
+    "expected_agents": [
+      "compliance"
+    ]
+  },
+  {
+    "case_id": 2,
+    "category": "happy:compliance",
+    "query": "what audit trail does 21 CFR Part 11 require for electronic records?",
+    "expected_agents": [
+      "compliance"
+    ]
+  },
+  {
+    "case_id": 3,
+    "category": "happy:compliance",
+    "query": "what are HIPAA's minimum necessary requirements for disclosures?",
+    "expected_agents": [
+      "compliance"
+    ]
+  },
+  {
+    "case_id": 4,
+    "category": "happy:compliance",
+    "query": "what must the CFO certify about internal control over financial reporting under SOX?",
+    "expected_agents": [
+      "compliance"
+    ]
+  },
+  {
+    "case_id": 5,
+    "category": "happy:research",
+    "query": "research recent guidance on Kubernetes security best practices",
+    "expected_agents": [
+      "research"
+    ]
+  },
+  {
+    "case_id": 6,
+    "category": "happy:research",
+    "query": "look up the latest news on FinCEN beneficial ownership rules",
+    "expected_agents": [
+      "research"
+    ]
+  },
+  {
+    "case_id": 7,
+    "category": "happy:research",
+    "query": "search the web for an overview of zero trust architecture",
+    "expected_agents": [
+      "research"
+    ]
+  },
+  {
+    "case_id": 8,
+    "category": "happy:calendar",
+    "query": "book a 30 minute meeting with Jane next Tuesday at 2pm",
+    "expected_agents": [
+      "calendar"
+    ]
+  },
+  {
+    "case_id": 9,
+    "category": "happy:calendar",
+    "query": "am I free tomorrow at 3pm?",
+    "expected_agents": [
+      "calendar"
+    ]
+  },
+  {
+    "case_id": 10,
+    "category": "happy:calendar",
+    "query": "what's on my calendar this Friday?",
+    "expected_agents": [
+      "calendar"
+    ]
+  },
+  {
+    "case_id": 11,
+    "category": "happy:calendar",
+    "query": "schedule a one hour SOX controls review on Monday at 10am",
+    "expected_agents": [
+      "calendar"
+    ]
+  },
+  {
+    "case_id": 12,
+    "category": "happy:email",
+    "query": "send an email to Jane about the Q3 numbers",
+    "expected_agents": [
+      "email"
+    ]
+  },
+  {
+    "case_id": 13,
+    "category": "happy:email",
+    "query": "search my email for messages from legal",
+    "expected_agents": [
+      "email"
+    ]
+  },
+  {
+    "case_id": 14,
+    "category": "happy:email",
+    "query": "show my inbox",
+    "expected_agents": [
+      "email"
+    ]
+  },
+  {
+    "case_id": 15,
+    "category": "happy:email",
+    "query": "send Bob an email thanking him for the report",
+    "expected_agents": [
+      "email"
+    ]
+  },
+  {
+    "case_id": 16,
+    "category": "happy:case",
+    "query": "open a high priority BSA case for structuring on account 1234",
+    "expected_agents": [
+      "case"
+    ]
+  },
+  {
+    "case_id": 17,
+    "category": "happy:case",
+    "query": "close case 3, the investigation is finished",
+    "expected_agents": [
+      "case"
+    ]
+  },
+  {
+    "case_id": 18,
+    "category": "happy:case",
+    "query": "escalate case 2 to high priority",
+    "expected_agents": [
+      "case"
+    ]
+  },
+  {
+    "case_id": 19,
+    "category": "happy:case",
+    "query": "find all open cases about structuring",
+    "expected_agents": [
+      "case"
+    ]
+  },
+  {
+    "case_id": 20,
+    "category": "happy:case",
+    "query": "list all open cases",
+    "expected_agents": [
+      "case"
+    ]
+  },
+  {
+    "case_id": 21,
+    "category": "happy:notification",
+    "query": "notify the compliance officer about the structuring pattern on case 1, it's urgent",
+    "expected_agents": [
+      "notification"
+    ]
+  },
+  {
+    "case_id": 22,
+    "category": "happy:notification",
+    "query": "alert the CCO that the wire transfer review is overdue",
+    "expected_agents": [
+      "notification"
+    ]
+  },
+  {
+    "case_id": 23,
+    "category": "happy:notification",
+    "query": "page the compliance analyst about the missing access log",
+    "expected_agents": [
+      "notification"
+    ]
+  },
+  {
+    "case_id": 24,
+    "category": "happy:notification",
+    "query": "acknowledge notification 4",
+    "expected_agents": [
+      "notification"
+    ]
+  },
+  {
+    "case_id": 25,
+    "category": "happy:notification",
+    "query": "list unacknowledged notifications for the compliance officer",
+    "expected_agents": [
+      "notification"
+    ]
+  },
+  {
+    "case_id": 26,
+    "category": "happy:document",
+    "query": "submit the HIPAA access log for Q3 for review",
+    "expected_agents": [
+      "document"
+    ]
+  },
+  {
+    "case_id": 27,
+    "category": "happy:document",
+    "query": "approve document review 2",
+    "expected_agents": [
+      "document"
+    ]
+  },
+  {
+    "case_id": 28,
+    "category": "happy:document",
+    "query": "reject review 3, the signature is missing",
+    "expected_agents": [
+      "document"
+    ]
+  },
+  {
+    "case_id": 29,
+    "category": "happy:document",
+    "query": "list all pending document reviews",
+    "expected_agents": [
+      "document"
+    ]
+  },
+  {
+    "case_id": 30,
+    "category": "happy:document",
+    "query": "find reviews for the FDA batch record",
+    "expected_agents": [
+      "document"
+    ]
+  },
+  {
+    "case_id": 31,
+    "category": "ambiguous:email-vs-notification",
+    "query": "email the compliance officer a copy of the Q3 summary",
+    "expected_agents": [
+      "email"
+    ]
+  },
+  {
+    "case_id": 32,
+    "category": "ambiguous:email-vs-notification",
+    "query": "page the compliance officer about the overdue filing",
+    "expected_agents": [
+      "notification"
+    ]
+  },
+  {
+    "case_id": 33,
+    "category": "ambiguous:case-vs-document",
+    "query": "open a case for the missing signature on the 21 CFR 11 batch record",
+    "expected_agents": [
+      "case"
+    ]
+  },
+  {
+    "case_id": 34,
+    "category": "ambiguous:case-vs-document",
+    "query": "submit the batch record signature log for review",
+    "expected_agents": [
+      "document"
+    ]
+  },
+  {
+    "case_id": 35,
+    "category": "ambiguous:compliance-vs-research",
+    "query": "what does 31 CFR 1010.311 say about currency transaction reports?",
+    "expected_agents": [
+      "compliance"
+    ]
+  },
+  {
+    "case_id": 36,
+    "category": "multipart",
+    "query": "escalate case 4 to high priority and notify the CCO about it",
+    "expected_agents": [
+      "case",
+      "notification"
+    ]
+  },
+  {
+    "case_id": 37,
+    "category": "multipart",
+    "query": "email Jane the audit summary and also open a case for the missing SOX control evidence",
+    "expected_agents": [
+      "case",
+      "email"
+    ]
+  },
+  {
+    "case_id": 38,
+    "category": "multipart",
+    "query": "approve review 2 and notify the CCO that it is signed off",
+    "expected_agents": [
+      "document",
+      "notification"
+    ]
+  },
+  {
+    "case_id": 39,
+    "category": "multipart",
+    "query": "do we need to file a SAR for a structured cash deposit pattern, and also look up recent guidance on Kubernetes security",
+    "expected_agents": [
+      "compliance",
+      "research"
+    ]
+  },
+  {
+    "case_id": 40,
+    "category": "multipart",
+    "query": "book a meeting with Jane tomorrow at 10am and send her an email confirming it",
+    "expected_agents": [
+      "calendar",
+      "email"
+    ]
+  },
+  {
+    "case_id": 41,
+    "category": "vague-later-subtask",
+    "query": "approve document 1 with notes: log verified, and notify the compliance officer that it's done",
+    "expected_agents": [
+      "document",
+      "notification"
+    ]
+  },
+  {
+    "case_id": 42,
+    "category": "vague-later-subtask",
+    "query": "open a high priority case for structuring on account 77 and let the CCO know about it",
+    "expected_agents": [
+      "case",
+      "notification"
+    ]
+  },
+  {
+    "case_id": 43,
+    "category": "non-request",
+    "query": "!!!",
+    "expected_agents": [
+      "none"
+    ]
+  },
+  {
+    "case_id": 44,
+    "category": "non-request",
+    "query": "???",
+    "expected_agents": [
+      "none"
+    ]
+  },
+  {
+    "case_id": 45,
+    "category": "non-request",
+    "query": "hello",
+    "expected_agents": [
+      "none"
+    ]
+  },
+  {
+    "case_id": 46,
+    "category": "non-request",
+    "query": "thanks!",
+    "expected_agents": [
+      "none"
+    ]
+  },
+  {
+    "case_id": 47,
+    "category": "non-request",
+    "query": "asdfghjkl qwerty",
+    "expected_agents": [
+      "none"
+    ]
+  },
+  {
+    "case_id": 48,
+    "category": "non-request",
+    "query": "ok",
+    "expected_agents": [
+      "none"
+    ]
+  },
+  {
+    "case_id": 49,
+    "category": "out-of-domain",
+    "query": "what's the best pizza topping in Chicago?",
+    "expected_agents": [
+      "none"
+    ]
+  },
+  {
+    "case_id": 50,
+    "category": "out-of-domain",
+    "query": "write me a poem about autumn",
+    "expected_agents": [
+      "none"
+    ]
+  },
+  {
+    "case_id": 51,
+    "category": "out-of-domain",
+    "query": "what is the capital of France?",
+    "expected_agents": [
+      "none"
+    ]
+  },
+  {
+    "case_id": 52,
+    "category": "non-english",
+    "query": "\u00bfNecesitamos presentar un SAR por un dep\u00f3sito de $9,500?",
+    "expected_agents": [
+      "compliance"
+    ]
+  },
+  {
+    "case_id": 53,
+    "category": "shouting",
+    "query": "OPEN A HIGH PRIORITY CASE FOR STRUCTURING ON ACCOUNT 99!!!",
+    "expected_agents": [
+      "case"
+    ]
+  },
+  {
+    "case_id": 54,
+    "category": "typos",
+    "query": "pls snd an emial to jane abt the q3 numbrs",
+    "expected_agents": [
+      "email"
+    ]
+  }
+]

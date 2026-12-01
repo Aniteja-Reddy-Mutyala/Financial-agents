@@ -21,6 +21,9 @@ description: Use before adding or updating any test in this repo, and whenever a
 | `tests/test_calendar_agent.py` | The whole `CalendarAgentGraph`'s **plumbing** (see `edit-calendar-agent`) — all three intents' routing, the free-vs-conflict booking branch, propose-alternatives, parse-failure and synthesize-failure template fallbacks — using a fake `.chat()`-capable summarizer and a real `CalendarStore` on a `tmp_path` file (not faked — simple, local, stdlib-only). Also owns its own copy of the `_default_llm`/`LLM_PROVIDER` coverage, same reasoning as the rows above. |
 | `tests/test_orchestrator_agent.py` | The whole `OrchestratorGraph`'s **plumbing** (see `edit-orchestrator-agent`) — `_parse_plan`'s agent-name filtering/case-insensitivity/malformed-line handling, the single-subtask-forwards-verbatim-no-LLM-call shortcut vs. the multi-subtask LLM-composition path, planner-LLM-failure and composer-LLM-failure fallbacks, and the verifier plan-retry loop (accept-first-try, reject-then-accept-on-retry with feedback reaching the replanned message, reject-every-time fail-open after `MAX_PLAN_RETRIES`, verifier LLM failure fails open with no retry) — using a fake `.chat()`-capable summarizer and fake domain agents (`_FakeDomainAgent`, a bare `.handle(query) -> SimpleNamespace(answer=..., trace=...)` stand-in) passed via `OrchestratorGraph(llm=..., agents={...})`. **Never construct `OrchestratorGraph()` with its default `agents`** in a test — that builds a real `ComplianceAgentGraph()`, which builds a real, billed `Retriever`. Also owns its own copy of the `_default_llm`/`LLM_PROVIDER` coverage, same reasoning as the two rows above. |
 | `tests/test_verifier_agent.py` | `VerifierGraph` (see `edit-verifier-agent`) — `_parse_verification`'s valid/invalid/malformed-reply parsing, `verify_node`'s LLM-failure fail-open fallback, and `VerifierGraph.handle`'s return shape (`valid`/`feedback` alongside the usual `answer`/`trace`) — using a fake `.chat()`-capable summarizer, mirroring `test_planner_agent.py`'s pattern. Also owns its own copy of the `_default_llm`/`LLM_PROVIDER` coverage. |
+| `tests/test_robustness.py` | Cross-agent never-raise sweep: junk/empty/off-topic input x LLM-down/garbage-reply for every local-simulation agent, Research with ddgs no-results/outage, Compliance with embedder+LLM down, Planner/Verifier garbage replies, and Orchestrator compound failures (retry cap, none route, composer down, 3-agent compose). Holds one strict xfail: `dispatch_node` doesn't contain a domain-agent exception. |
+| `tests/test_eval_ecosystem.py` | Free integrity checks on `eval/ecosystem_dataset.json` and the never-raise scoring in `eval/run_ecosystem_eval.py` (fake planner/verifier). |
+| `tests/test_eval_e2e.py` | Free checks on the e2e eval (`eval/e2e_cases.py`, `run_e2e_eval.py`, `e2e_judge.py`, `llm_judge.complete()`): case-set integrity, pure scoring, temp-store isolation (real `data/*.json` fingerprint unchanged), never-raise runner, selection/`--estimate-only`, judge prompt/parsing/provider plumbing, and that a full `run()` writes only its own output files. Fake `.chat()` LLM / stub agents; never the real stores. |
 | `tests/test_live_bedrock.py` | The one real, billed Bedrock LLM call — skipped unless `RUN_LIVE_BEDROCK_TESTS=1`. Don't add more tests here; add exactly one assertion to the existing test if you must. |
 | `tests/test_live_rag.py` | Real domain-relevance checks (does "CTR threshold" really find 31 CFR 1010.311 in the real KB) against the real `Retriever.build()` — also skipped unless `RUN_LIVE_BEDROCK_TESTS=1`, since every search is a real, billed embedding call. This is the only place relevance assertions belong now; see `bedrock-rag-retrieval`. |
 | `tests/test_live_planner.py` | Real PlannerGraph routing-quality check: ~15 labeled queries x 3 runs, asserts a per-query majority (>=2/3) hits the expected agent set — skipped unless `RUN_LIVE_PLANNER_TESTS=1` (own gate; with `LLM_PROVIDER=bedrock` it also needs `RUN_LIVE_BEDROCK_TESTS=1`). Groq-friendly; rate-limit failures skip, not fail. |
@@ -117,3 +120,16 @@ RUN_LIVE_BEDROCK_TESTS=1 python3 -m pytest tests/test_live_bedrock.py tests/test
 Prefer `-k` over re-reading a whole test file to find the right test name
 when you already know roughly what you're looking for — it's cheaper than
 scanning the file.
+
+## Added with the judge-triage fixes
+
+`test_retriever.py` also owns the soft `prefer`/`demote` bias, stub penalty and
+leading-chunk behavior; `test_routing.py` owns the planner bias plan, the
+bias pass-through in `retriever_node`, the citation-footer filter, and the
+prompt-instruction guard; `test_classifier.py` has the collision regressions;
+`test_orchestrator_agent.py` has the roster-lacking-compliance fallback cases.
+Test-double retrievers must accept `**_bias` in `search()`.
+
+`tests/test_answer_hints.py` owns `src/answer_hints.py` (amount extraction,
+threshold facts, section-guarded clarifications); its `summarizer_node` wiring
+is in `test_agents_integration.py`.
