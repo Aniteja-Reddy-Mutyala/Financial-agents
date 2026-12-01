@@ -252,27 +252,27 @@ streamlit run app_ui.py
 `http://localhost:8501`. The main page is backed by the top-level
 **Orchestrator** (`OrchestratorGraph`, not the Compliance agent
 directly): type a free-text question or click one of five example
-questions (some compliance-only, some spanning both agents), and the
-Orchestrator plans whether it needs the Compliance agent, the Research
-agent, or both, dispatches to whichever it picks, and composes one
-answer — shown with a "Routed to: ..." badge naming the agent(s) used,
-the answer, and an expandable reasoning trace for every turn. A
-sidebar toggle switches the LLM provider throughout — live Bedrock
-(Amazon Nova Micro) or Groq's open-weight model — for planning,
-composing, and both domain agents' own answers; **the Compliance
-agent's retrieval step always makes one real, billed Titan embedding
-call regardless of this toggle**, since that's how dense-embedding
-search works, so there is no free retrieval mode whenever a plan
-dispatches to Compliance.
+questions (some compliance-only, some spanning multiple agents), and
+the Orchestrator plans whether it needs the Compliance agent, the
+Research agent, the Calendar agent, or some combination, dispatches to
+whichever it picks, and composes one answer — shown with a "Routed to:
+..." badge naming the agent(s) used, the answer, and an expandable
+reasoning trace for every turn. A sidebar toggle switches the LLM
+provider throughout — live Bedrock (Amazon Nova Micro) or Groq's
+open-weight model — for planning, composing, and every domain agent's
+own answers; **the Compliance agent's retrieval step always makes one
+real, billed Titan embedding call regardless of this toggle**, since
+that's how dense-embedding search works, so there is no free retrieval
+mode whenever a plan dispatches to Compliance.
 
-The Research, Orchestrator, and Planner agents each also keep their
-own page for testing one agent in isolation, auto-discovered by
-Streamlit (`pages/1_Research_Agent.py`, `pages/2_Orchestrator_Agent.py`,
-`pages/3_Planner_Agent.py`) — see "Research Agent" below and
-`CLAUDE.md`'s "Target end product" for the top-level Orchestrator ->
-Planner -> domain agents -> Orchestrator flow those build on. See
-`app_ui.py` and the `edit-compliance-ui` skill before changing the
-main page.
+The Research, Orchestrator, Planner, and Calendar agents each also
+keep their own page for testing one agent in isolation, auto-discovered
+by Streamlit (`pages/1_Research_Agent.py`, `pages/2_Orchestrator_Agent.py`,
+`pages/3_Planner_Agent.py`, `pages/4_Calendar_Agent.py`) — see "Research
+Agent"/"Calendar Agent" below and `CLAUDE.md`'s "Target end product" for
+the top-level Orchestrator -> Planner -> domain agents -> Orchestrator
+flow those build on. See `app_ui.py` and the `edit-compliance-ui` skill
+before changing the main page.
 
 ## Research Agent
 
@@ -308,6 +308,38 @@ Model-agnostic the same way the compliance agent is: both
 instead of their compliance-specific `.summarize()`/
 `.respond_ungrounded()`. See the `edit-research-agent` skill before
 changing any of this.
+
+## Calendar Agent
+
+A third, fully independent agent — `src/calendar_agent.py`'s
+`CalendarAgentGraph` — with a **local-simulation calendar**
+(`src/calendar_store.py`, a JSON-file-backed store, no real Google/
+Outlook integration or OAuth; scope confirmed before this was built,
+same as the Research agent's). Given a natural-language request, it:
+
+1. Parses the request in one LLM call into intent (`schedule` /
+   `check_availability` / `list_events`) plus date/time/duration/title/
+   attendees, resolving relative phrasing ("next Tuesday") against
+   today's date.
+2. Checks the local calendar for a conflict (or, for a vague "am I
+   free today", lists the day's open slots).
+3. Books the slot, proposes free alternatives on conflict, reports
+   availability, or lists the day's events — then synthesizes a
+   natural reply.
+
+```bash
+python3 calendar_demo.py "book a 30 minute meeting with Jane next Tuesday at 2pm"
+python3 calendar_demo.py "am I free next Tuesday afternoon"
+python3 calendar_demo.py "what's on my calendar next week"
+LLM_PROVIDER=groq python3 calendar_demo.py "..."   # same Bedrock/Groq toggle as the other agents
+```
+
+It also appears as its own page (`pages/4_Calendar_Agent.py`,
+auto-discovered), and is registered with the top-level Orchestrator/
+Planner under the `"calendar"` key — see "Web UI" above and
+`edit-calendar-agent`. Model-agnostic the same way, via the shared
+`.chat(system_prompt, user_message)` method both `BedrockSummarizer`
+and `GroqSummarizer` expose.
 
 ## Testing
 
@@ -345,6 +377,12 @@ gated behind its own `RUN_LIVE_RESEARCH_TESTS` env var (deliberately
 separate — a `ddgs` outage and a Bedrock/Groq outage are different
 failure modes worth isolating). See `edit-research-agent`.
 
+The Calendar agent is covered the same way (`tests/test_calendar_store.py`,
+`tests/test_calendar_agent.py`) — its only live boundary is the same
+Bedrock/Groq LLM call the other agents already make (the calendar
+store itself is local file I/O, not a network call), so it has no
+separate live-call test file or env var; see `edit-calendar-agent`.
+
 ## Project layout
 
 ```
@@ -375,9 +413,14 @@ src/orchestrator_prompts.py  shared prompt text for the Orchestrator's planner/c
 orchestrator_demo.py    CLI entry point for the top-level Orchestrator
 src/planner_agent.py    standalone top-level Planner agent that OrchestratorGraph delegates subtask-splitting to
 planner_demo.py         CLI entry point for the top-level Planner alone
+src/calendar_agent.py   third, independent LangGraph agent — Calendar agent (see above)
+src/calendar_store.py   local-simulation calendar — JSON-file-backed, no real API/OAuth
+src/calendar_prompts.py shared prompt text for the Calendar agent's two LLM calls
+calendar_demo.py        CLI entry point for the Calendar agent
 pages/1_Research_Agent.py     Streamlit page for the Research agent in isolation (auto-discovered)
 pages/2_Orchestrator_Agent.py Streamlit page for the top-level Orchestrator in isolation (auto-discovered)
 pages/3_Planner_Agent.py      Streamlit page for the top-level Planner in isolation (auto-discovered)
+pages/4_Calendar_Agent.py     Streamlit page for the Calendar agent in isolation (auto-discovered)
 tests/                  pytest suite (mocked) + three opt-in live-call test files
                         (two for Bedrock, one for the Research agent's ddgs+LLM path)
 eval/                   one-off 1,416-case eval suite + Groq LLM-judge — see run-evaluation-suite skill
@@ -702,3 +745,15 @@ CLAUDE.md               project guide for Claude Code
   for just that one subtask while still returning whatever other
   subtasks succeeded, the same graceful-degradation pattern as a real
   Bedrock/Groq outage elsewhere in this project.
+- **Calendar agent's relative-date resolution is only as good as the
+  underlying model's date arithmetic** — `parse_request_node` asks the
+  LLM to resolve phrasing like "next Tuesday" against today's date
+  rather than parsing it in code; observed directly during manual
+  testing with Groq's small open-weight model: "next Tuesday" once
+  resolved to a date that was actually a Saturday. This is a model-
+  quality limitation, the same category as this project's other
+  documented LLM-output-quality gaps, not a bug in the graph/prompt
+  plumbing itself — the parsing/routing/booking logic around it is
+  fully tested and correct for whatever date it's given. Also: the
+  agent only supports a single target date per request, not a range —
+  "what's on my calendar next week" resolves to one date, not seven.

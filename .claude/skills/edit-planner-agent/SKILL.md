@@ -60,14 +60,17 @@ Single node. `PlannerState` fields: `query`, `subtasks`, `answer`,
   `PlannerGraph` with `available_agents=list(self.agents.keys())` so
   the two stay in sync; running `PlannerGraph` standalone (the CLI demo,
   the Streamlit page) defaults to `DEFAULT_AVAILABLE_AGENTS =
-  ("compliance", "research")`, the same roster `OrchestratorGraph`'s
-  own defaults use. Adding a future domain agent (Email, Calendar —
-  see `CLAUDE.md`'s "Target end product") means updating **both**
-  `DEFAULT_AVAILABLE_AGENTS` here (for the standalone demo/page) and
+  ("compliance", "research", "calendar")`, the same roster
+  `OrchestratorGraph`'s own defaults use. Adding a future domain agent
+  (Email is the one still outstanding — see `CLAUDE.md`'s "Target end
+  product") means updating **both** `DEFAULT_AVAILABLE_AGENTS` here
+  (for the standalone demo/page) and
   `orchestrator_prompts.PLANNER_SYSTEM_PROMPT`'s agent list (so the
   planner LLM is actually told about it) — `OrchestratorGraph` itself
   needs no change beyond adding the new agent to its own `agents`
-  dict, since it always passes its own `agents.keys()` through.
+  dict, since it always passes its own `agents.keys()` through. The
+  Calendar agent was added exactly this way — see
+  `edit-calendar-agent`'s "Cross-agent integration" section.
 
 ## Node function conventions — same as the other agents
 

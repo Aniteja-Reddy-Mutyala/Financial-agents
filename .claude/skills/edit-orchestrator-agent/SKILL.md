@@ -103,13 +103,16 @@ billed Bedrock embedding client, not something a plumbing test should
 ever trigger. This mirrors `write-compliance-tests`'s existing rule
 about never calling `Retriever.build()` in a free test.
 
-Adding a future agent (Email, Calendar — see `CLAUDE.md`'s "Target end
-product"): construct it in the default `agents` dict under a short
-lowercase key, add that same key + a one-line description to
-`orchestrator_prompts.PLANNER_SYSTEM_PROMPT`'s agent list (keep the two
-in sync — the planner can only ever route to names it's told about),
-and that's the whole integration; `dispatch_node`/`compose_node` need
-no changes.
+Adding a future agent (Email is the one still outstanding — see
+`CLAUDE.md`'s "Target end product"): construct it in the default
+`agents` dict under a short lowercase key, add that same key + a
+one-line description to `orchestrator_prompts.PLANNER_SYSTEM_PROMPT`'s
+agent list (keep the two in sync — the planner can only ever route to
+names it's told about), and that's the whole integration;
+`dispatch_node`/`compose_node` need no changes. The Calendar agent
+(`CalendarAgentGraph`, `"calendar"` key) was added exactly this way —
+see `edit-calendar-agent`'s "Cross-agent integration" section for the
+three places it touched.
 
 ## `_default_llm()`/`_log` are shared via `src/agent_common.py`
 

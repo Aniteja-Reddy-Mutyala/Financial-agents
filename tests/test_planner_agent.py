@@ -103,7 +103,7 @@ def test_default_agent_is_compliance():
 
 def test_available_agents_defaults_when_not_given():
     planner = PlannerGraph(llm=_FakeChatSummarizer())
-    assert planner.available_agents == ["compliance", "research"]
+    assert planner.available_agents == ["compliance", "research", "calendar"]
 
 
 # --- Provider selection (mirrors test_research_agent.py's _default_llm coverage) ---

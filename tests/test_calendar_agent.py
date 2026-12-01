@@ -1,0 +1,273 @@
+"""Full-graph integration tests for CalendarAgentGraph with a fake LLM
+and a real CalendarStore on a tmp_path file (no network calls, no AWS
+cost, never the real data/calendar_events.json) — tests the graph's
+PLUMBING (intent routing, free-vs-conflict booking branch, propose-
+alternatives, parse-failure/synthesize-failure fallbacks), not real NL
+understanding. Mirrors test_research_agent.py/test_orchestrator_agent.py's
+pattern.
+"""
+import json
+
+import pytest
+
+from calendar_agent import CalendarAgentGraph, _default_llm
+from calendar_store import CalendarStore
+
+TODAY = "2026-11-30"
+
+
+class _FakeChatSummarizer:
+    """Stands in for BedrockSummarizer/GroqSummarizer — same .chat()
+    interface, no network."""
+
+    model_id = "fake-test-model"
+
+    def __init__(self, replies=None):
+        # replies: list of strings returned in call order, or a single
+        # string reused for every call.
+        self.replies = replies
+        self.calls = []
+        self._call_index = 0
+
+    def chat(self, system_prompt, user_message):
+        self.calls.append({"system_prompt": system_prompt, "user_message": user_message})
+        if isinstance(self.replies, list):
+            reply = self.replies[self._call_index]
+            self._call_index += 1
+            return reply
+        return self.replies or "fake synthesized answer"
+
+
+class _FailingChatSummarizer:
+    model_id = "fake-test-model"
+
+    def __init__(self, exc):
+        self.exc = exc
+        self.calls = []
+
+    def chat(self, system_prompt, user_message):
+        self.calls.append({"system_prompt": system_prompt, "user_message": user_message})
+        raise self.exc
+
+
+def _parse_reply(intent, date=TODAY, start_time="14:00", duration_minutes=30, title="Meeting with Jane", attendees=None):
+    return json.dumps({
+        "intent": intent,
+        "date": date,
+        "start_time": start_time,
+        "duration_minutes": duration_minutes,
+        "title": title,
+        "attendees": attendees or ["jane@example.com"],
+    })
+
+
+@pytest.fixture
+def store(tmp_path):
+    return CalendarStore(tmp_path / "events.json")
+
+
+# --- Schedule: free slot -----------------------------------------------
+
+
+def test_schedule_free_slot_books_event(store):
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("schedule"), "Booked it for you."])
+    agent = CalendarAgentGraph(llm=fake_llm, calendar_store=store)
+
+    result = agent.handle("book a 30 minute meeting with Jane next Tuesday at 2pm", today=TODAY)
+
+    assert result.result["booked_event"]["title"] == "Meeting with Jane"
+    assert store.list_events(TODAY)[0]["title"] == "Meeting with Jane"
+    assert result.answer == "Booked it for you."
+    assert any("CalendarVerifier" in line for line in result.trace)
+
+
+# --- Schedule: conflict --------------------------------------------------
+
+
+def test_schedule_conflict_proposes_alternatives_without_booking(store):
+    store.create_event(TODAY, "14:00", "14:30", "Existing meeting")
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("schedule"), "That time's taken; here are alternatives."])
+    agent = CalendarAgentGraph(llm=fake_llm, calendar_store=store)
+
+    result = agent.handle("book a 30 minute meeting with Jane today at 2pm", today=TODAY)
+
+    assert "booked_event" not in result.result
+    assert result.result["suggested_slots"]
+    # Only the original event remains — nothing new was booked.
+    assert len(store.list_events(TODAY)) == 1
+    assert any("proposed alternatives" in line for line in result.trace)
+
+
+# --- Check availability --------------------------------------------------
+
+
+def test_check_availability_free_does_not_book(store):
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("check_availability"), "You're free then."])
+    agent = CalendarAgentGraph(llm=fake_llm, calendar_store=store)
+
+    result = agent.handle("am I free today at 2pm", today=TODAY)
+
+    assert result.result["free"] is True
+    assert store.list_events(TODAY) == []
+
+
+def test_check_availability_conflict_suggests_alternatives(store):
+    store.create_event(TODAY, "14:00", "14:30", "Existing meeting")
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("check_availability"), "You're busy then; try later."])
+    agent = CalendarAgentGraph(llm=fake_llm, calendar_store=store)
+
+    result = agent.handle("am I free today at 2pm", today=TODAY)
+
+    assert result.result["free"] is False
+    assert result.result["suggested_slots"]
+
+
+def test_check_availability_without_specific_time_lists_free_slots(store):
+    fake_llm = _FakeChatSummarizer(replies=[
+        _parse_reply("check_availability", start_time=""), "Here's your free time today.",
+    ])
+    agent = CalendarAgentGraph(llm=fake_llm, calendar_store=store)
+
+    result = agent.handle("am I free today", today=TODAY)
+
+    assert "suggested_slots" in result.result
+    assert "start_time" not in result.result
+
+
+# --- List events -----------------------------------------------------------
+
+
+def test_list_events_returns_stored_events(store):
+    store.create_event(TODAY, "09:00", "09:30", "Standup")
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("list_events"), "You have a Standup at 9am."])
+    agent = CalendarAgentGraph(llm=fake_llm, calendar_store=store)
+
+    result = agent.handle("what's on my calendar today", today=TODAY)
+
+    assert result.result["events"][0]["title"] == "Standup"
+    assert len(fake_llm.calls) == 2
+
+
+# --- Parse failure ----------------------------------------------------------
+
+
+def test_parse_failure_on_llm_unavailable_uses_static_fallback(store):
+    from bedrock_llm import BedrockUnavailable
+
+    fake_llm = _FailingChatSummarizer(exc=BedrockUnavailable("simulated provider outage"))
+    agent = CalendarAgentGraph(llm=fake_llm, calendar_store=store)
+
+    result = agent.handle("book something", today=TODAY)
+
+    assert "couldn't understand" in result.answer
+    assert len(fake_llm.calls) == 1  # never reached synthesize
+    assert any("parse failed" in line for line in result.trace)
+
+
+def test_parse_failure_on_malformed_json_uses_static_fallback(store):
+    fake_llm = _FakeChatSummarizer(replies=["not json at all"])
+    agent = CalendarAgentGraph(llm=fake_llm, calendar_store=store)
+
+    result = agent.handle("book something", today=TODAY)
+
+    assert "couldn't understand" in result.answer
+
+
+def test_parse_failure_on_unknown_intent_uses_static_fallback(store):
+    fake_llm = _FakeChatSummarizer(replies=[json.dumps({"intent": "delete_everything", "date": TODAY})])
+    agent = CalendarAgentGraph(llm=fake_llm, calendar_store=store)
+
+    result = agent.handle("do something weird", today=TODAY)
+
+    assert "couldn't understand" in result.answer
+
+
+# --- Synthesize failure ------------------------------------------------------
+
+
+def test_synthesize_llm_failure_falls_back_to_template_with_booked_event(store):
+    from groq_llm import GroqUnavailable
+
+    class _FirstOkThenFailing:
+        model_id = "fake-test-model"
+
+        def __init__(self):
+            self.calls = []
+
+        def chat(self, system_prompt, user_message):
+            self.calls.append(user_message)
+            if len(self.calls) == 1:
+                return _parse_reply("schedule")
+            raise GroqUnavailable("simulated outage")
+
+    agent = CalendarAgentGraph(llm=_FirstOkThenFailing(), calendar_store=store)
+
+    result = agent.handle("book a 30 minute meeting with Jane today at 2pm", today=TODAY)
+
+    assert "Booked 'Meeting with Jane'" in result.answer
+    assert "Local demo calendar" in result.answer
+    assert any("LLM unavailable" in line for line in result.trace)
+
+
+# --- Provider selection (mirrors test_research_agent.py's _default_llm coverage) ---
+
+
+def test_default_llm_is_bedrock_when_unset(monkeypatch):
+    monkeypatch.delenv("LLM_PROVIDER", raising=False)
+    from bedrock_llm import BedrockSummarizer
+
+    assert isinstance(_default_llm(), BedrockSummarizer)
+
+
+def test_default_llm_is_groq_when_set(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "groq")
+    from groq_llm import GroqSummarizer
+
+    assert isinstance(_default_llm(), GroqSummarizer)
+
+
+def test_default_llm_is_case_insensitive(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "GROQ")
+    from groq_llm import GroqSummarizer
+
+    assert isinstance(_default_llm(), GroqSummarizer)
+
+
+def test_default_llm_raises_on_unknown_provider(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "something-else")
+    with pytest.raises(ValueError):
+        _default_llm()
+
+
+# --- Langfuse tracing wiring (opt-in, additive) -----------------------------
+# Core get_langfuse_handler() behavior is covered by test_agent_common.py;
+# this confirms CalendarAgentGraph actually uses it.
+
+
+def test_handle_passes_langfuse_callback_when_configured(monkeypatch, fake_langfuse, store):
+    monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "pk-test")
+    monkeypatch.setenv("LANGFUSE_SECRET_KEY", "sk-test")
+
+    agent = CalendarAgentGraph(llm=_FakeChatSummarizer(), calendar_store=store)
+    assert isinstance(agent.langfuse_handler, fake_langfuse.handler_cls)
+
+    captured = {}
+
+    def _fake_invoke(state, config=None):
+        captured["config"] = config
+        return {"answer": "the final answer", "trace": []}
+
+    agent.app.invoke = _fake_invoke
+    agent.handle("book something", today=TODAY)
+    assert captured["config"] == {"callbacks": [agent.langfuse_handler]}
+    assert fake_langfuse.calls == [
+        {"type": "propagate_attributes", "trace_name": "CalendarAgentGraph", "tags": ["calendar"]},
+        {
+            "type": "span_open",
+            "as_type": "span",
+            "name": "CalendarAgentGraph",
+            "input": {"request": "book something", "today": TODAY},
+            "model": None,
+        },
+        {"type": "span_update", "output": {"answer": "the final answer"}, "usage_details": None},
+    ]

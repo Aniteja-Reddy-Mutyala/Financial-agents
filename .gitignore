@@ -14,3 +14,7 @@ data/.embeddings_checkpoint.json
 # Local env / credentials — never commit these if they appear
 .env
 *.pem
+
+# Calendar agent's local-simulation calendar — mutable local state
+# (bookings made during demo/UI runs), not a checked-in seed/artifact.
+data/calendar_events.json

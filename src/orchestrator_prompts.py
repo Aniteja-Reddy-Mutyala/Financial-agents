@@ -15,6 +15,8 @@ PLANNER_SYSTEM_PROMPT = (
     "regulatory compliance questions, grounded in regulatory text.\n"
     "- research: researches a topic on the open web and synthesizes a "
     "report with sources.\n"
+    "- calendar: books a meeting, checks availability, or lists events "
+    "on a local calendar.\n"
     "Decide which agent(s) the request actually needs and write one "
     "line per agent you choose, in the exact format "
     "'agent_name: subtask text', where subtask text is the piece of "
