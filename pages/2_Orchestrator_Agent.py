@@ -64,17 +64,19 @@ with st.sidebar:
         ),
     )
     st.caption(
-        "⚠️ Up to 2 extra LLM calls (plan + compose) on top of whichever "
-        "agent(s) the plan dispatches to — the Compliance agent's own "
-        "LLM call and/or the Research agent's up to 2 LLM calls, plus "
-        "any real Bedrock retrieval/web-search calls those agents make."
+        "⚠️ Up to ~7 extra LLM calls (plan + verify, retried up to twice "
+        "each, + compose) on top of whichever agent(s) the plan "
+        "dispatches to — the Compliance agent's own LLM call and/or the "
+        "Research agent's up to 2 LLM calls, plus any real Bedrock "
+        "retrieval/web-search calls those agents make."
     )
     st.divider()
     st.caption(
-        "Known limitation: the plan step's agent choice isn't verified "
-        "against the query — a wrong plan dispatches to the wrong "
-        "agent(s), the same structural risk as the Compliance agent's "
-        "own intent classifier (see README's \"Honest limitations\")."
+        "Known limitation: the Verifier only checks the plan's agent "
+        "routing, not the domain agents' final answers — a wrong final "
+        "answer can still slip through, the same structural risk as the "
+        "Compliance agent's own intent classifier (see README's "
+        "\"Honest limitations\")."
     )
 
 agent = _load_agent(use_bedrock)

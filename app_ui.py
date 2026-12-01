@@ -113,28 +113,30 @@ with st.sidebar:
     )
     if use_bedrock:
         st.caption(
-            "⚠️ Up to 2 extra real, billed AWS calls (plan + compose) on "
-            "top of whichever agent(s) the plan dispatches to — the "
-            "Compliance agent's own call and real embedding retrieval, "
-            "and/or the Research agent's calls and web search, and/or "
-            "the Calendar agent's calls against the local calendar."
+            "⚠️ Up to ~7 extra real, billed AWS calls (plan + verify, "
+            "retried up to twice each, + compose) on top of whichever "
+            "agent(s) the plan dispatches to — the Compliance agent's "
+            "own call and real embedding retrieval, and/or the Research "
+            "agent's calls and web search, and/or the Calendar agent's "
+            "calls against the local calendar."
         )
     else:
         st.caption(
-            "⚠️ Up to 2 extra Groq calls (plan + compose) on top of "
-            "whichever agent(s) the plan dispatches to — the Compliance "
-            "agent's own Groq call and real, billed embedding retrieval "
-            "(no free retrieval mode), and/or the Research agent's Groq "
-            "calls and free web search, and/or the Calendar agent's Groq "
-            "calls against the local calendar."
+            "⚠️ Up to ~7 extra Groq calls (plan + verify, retried up to "
+            "twice each, + compose) on top of whichever agent(s) the "
+            "plan dispatches to — the Compliance agent's own Groq call "
+            "and real, billed embedding retrieval (no free retrieval "
+            "mode), and/or the Research agent's Groq calls and free web "
+            "search, and/or the Calendar agent's Groq calls against the "
+            "local calendar."
         )
 
     st.divider()
     st.caption(
-        "Known limitations: the plan step's agent choice isn't verified "
-        "against the query — a wrong plan dispatches to the wrong "
-        "agent(s); four U.S.-only compliance domains (no GDPR/SOC2); "
-        "unverified LLM citations (see README's \"Honest limitations\")."
+        "Known limitations: the Verifier only checks the plan's agent "
+        "routing, not the domain agents' final answers — four U.S.-only "
+        "compliance domains (no GDPR/SOC2); unverified LLM citations "
+        "(see README's \"Honest limitations\")."
     )
 
     st.divider()
