@@ -84,7 +84,19 @@ in `calendar_agent.py` for every variant), `answer`, `trace`.
   needed (it currently handles today/tomorrow/yesterday, bare or
   next/this/coming-qualified weekday names, and an already-ISO date;
   anything else raises `ValueError`, routed the same as any other
-  malformed parse).
+  malformed parse). **A resolved date in the past is rejected, but only
+  for `intent="schedule"`** — booking a meeting in the past is never
+  useful, found as a real gap by manual testing (nothing stopped it
+  before this check). `check_availability`/`list_events` for a past
+  date stay allowed and unaffected ("was I free yesterday", "what was
+  on my calendar last Monday" are legitimate) — don't widen this guard
+  to those intents. `parse_error_node` gives this case its own wording
+  ("I can't schedule a meeting in the past...") rather than the generic
+  "couldn't understand" message, since the request WAS understood, it
+  just named a date that's already gone. Note: only the *date* is
+  checked, not time-of-day — "book a meeting today at 9am" when it's
+  already 3pm still succeeds, since the agent has no notion of the
+  current time, only the current date (`today`).
 - **`check_availability_node`** (Verifier role, pure Python, no LLM):
   when `start_time` is given, computes `end_time` from
   `duration_minutes` and calls `CalendarStore.find_conflict`. When no

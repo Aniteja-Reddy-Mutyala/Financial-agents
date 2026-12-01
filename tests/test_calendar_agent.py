@@ -182,6 +182,63 @@ def test_parse_failure_on_unknown_intent_uses_static_fallback(store):
     assert "couldn't understand" in result.answer
 
 
+# --- Past dates ----------------------------------------------------------
+# A real gap found by manual testing: nothing stopped "schedule" from
+# silently booking a meeting in the past. check_availability/list_events
+# for a past date are legitimate ("was I free yesterday") and must stay
+# allowed — only "schedule" is rejected.
+
+
+def test_schedule_rejects_an_explicit_past_date(store):
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("schedule", date_phrase="2020-01-01")])
+    agent = CalendarAgentGraph(llm=fake_llm, calendar_store=store)
+
+    result = agent.handle("book a meeting on 2020-01-01 at 2pm", today=TODAY)
+
+    assert "can't schedule a meeting in the past" in result.answer
+    assert "past" in result.parsed["error"]
+    assert store.list_events("2020-01-01") == []
+
+
+def test_schedule_rejects_yesterday(store):
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("schedule", date_phrase="yesterday")])
+    agent = CalendarAgentGraph(llm=fake_llm, calendar_store=store)
+
+    result = agent.handle("book a meeting yesterday at 2pm", today=TODAY)
+
+    assert "past" in result.parsed["error"]
+
+
+def test_schedule_for_today_is_not_rejected(store):
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("schedule", date_phrase="today"), "Booked."])
+    agent = CalendarAgentGraph(llm=fake_llm, calendar_store=store)
+
+    result = agent.handle("book a meeting today at 2pm", today=TODAY)
+
+    assert result.result["booked_event"]["date"] == TODAY
+
+
+def test_check_availability_for_a_past_date_is_allowed(store):
+    store.create_event("2026-11-29", "14:00", "14:30", "Old meeting")
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("check_availability", date_phrase="yesterday"), "You were busy."])
+    agent = CalendarAgentGraph(llm=fake_llm, calendar_store=store)
+
+    result = agent.handle("was I free yesterday at 2pm", today=TODAY)
+
+    assert result.result["date"] == "2026-11-29"
+    assert result.result["free"] is False
+
+
+def test_list_events_for_a_past_date_is_allowed(store):
+    store.create_event("2026-11-29", "09:00", "09:30", "Old standup")
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("list_events", date_phrase="yesterday"), "You had a standup."])
+    agent = CalendarAgentGraph(llm=fake_llm, calendar_store=store)
+
+    result = agent.handle("what was on my calendar yesterday", today=TODAY)
+
+    assert result.result["events"][0]["title"] == "Old standup"
+
+
 # --- Synthesize failure ------------------------------------------------------
 
 

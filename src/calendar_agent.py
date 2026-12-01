@@ -135,6 +135,14 @@ def parse_request_node(state: CalendarState, *, llm: Chatter) -> dict:
         # against today's real date happens here, in code, not inside
         # the model's own (measured-unreliable) date arithmetic.
         parsed["date"] = resolve_date_phrase(parsed.pop("date_phrase"), state["today"])
+        if parsed["intent"] == "schedule" and parsed["date"] < state["today"]:
+            # Only "schedule" is rejected for a past date — booking a
+            # meeting in the past is never useful. "check_availability"/
+            # "list_events" for a past date are legitimate ("was I free
+            # yesterday", "what was on my calendar last Monday") and must
+            # NOT hit this guard. ISO "YYYY-MM-DD" strings compare
+            # correctly as plain strings, no date parsing needed here.
+            raise ValueError(f"resolved date {parsed['date']} is in the past (today is {state['today']})")
     except (BedrockUnavailable, GroqUnavailable, ValueError, json.JSONDecodeError) as exc:
         # Nothing structured to route on — covers both "the LLM call
         # itself failed" and "it returned something we can't act on."
@@ -164,11 +172,18 @@ def route_after_parse(state: CalendarState) -> str:
 
 
 def parse_error_node(state: CalendarState) -> dict:
-    answer = (
-        "I couldn't understand that calendar request well enough to act on it "
-        f"(reason: {state['parsed'].get('error', 'unknown')}). Could you "
-        "rephrase it with a specific date?"
-    )
+    error = state["parsed"].get("error", "unknown")
+    if "in the past" in error:
+        # A distinct cause from a genuine parse failure — the request
+        # WAS understood, it just named a date that's already gone for
+        # a "schedule" intent. Don't tell the user to "rephrase with a
+        # specific date" when they already gave one.
+        answer = f"I can't schedule a meeting in the past ({error}). Did you mean a future date instead?"
+    else:
+        answer = (
+            "I couldn't understand that calendar request well enough to act on it "
+            f"(reason: {error}). Could you rephrase it with a specific date?"
+        )
     trace = _log(state, "CalendarSummarizer", "parse error — static fallback answer")
     return {"answer": answer, "trace": trace}
 
