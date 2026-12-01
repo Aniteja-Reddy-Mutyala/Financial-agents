@@ -168,6 +168,13 @@ and `eval/` aren't part of this deploy target.
   `write-compliance-tests` first; don't hand this back as a follow-up.
   Exception: Streamlit pages (manual verification only, a documented
   limitation, not license to skip testing what they call into).
+- **Every node that calls an external/stateful dependency (LLM, local
+  store, search, file I/O) must catch that dependency's failure modes
+  and degrade to a static/template answer — never let `.handle()` raise
+  an unhandled exception.** Every agent already does this for LLM calls;
+  a non-LLM dependency (e.g. a local store) needs the same treatment,
+  with a regression test per failure mode — see `edit-calendar-agent`'s
+  `StoreUnavailable`/`store_error_node` for the template.
 - Known limitations (unverified LLM citations, 4 US-only regulatory
   domains, retrieval degrading at larger synthetic scale, `ddgs`'s
   intermittent "no results," non-deterministic LLM-based planner

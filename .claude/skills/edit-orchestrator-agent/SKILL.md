@@ -7,7 +7,7 @@ description: Use before changing src/orchestrator_agent.py or src/orchestrator_p
 
 `src/orchestrator_agent.py`'s `OrchestratorGraph` is the top-level
 Orchestrator/Planner pair described in `CLAUDE.md`'s "Target end
-product" / "Cross-agent integration" section — a **cross-agent** layer
+product" section — a **cross-agent** layer
 that receives a raw user query and the final composed answer, distinct
 from each domain agent's own **internal** Orchestrator/Planner node
 roles (`agents.py`'s `classify_intent_node`/`planner_node`,
@@ -46,11 +46,10 @@ dispatch), `answer`, `trace`.
   dispatching anywhere. If parsing produces zero valid subtasks (LLM
   unavailable, or every line failed to parse), it falls back to
   `DEFAULT_AGENT` (`"compliance"`) with the **full, unmodified query**
-  — per `CLAUDE.md`'s "Cross-agent integration," this project's
-  population is assumed to mostly ask finance/compliance-shaped
-  queries, so compliance is the safer default than dropping the
-  request. Don't change `DEFAULT_AGENT` without re-reading that
-  reasoning in `CLAUDE.md`.
+  — this project's population is assumed to mostly ask finance/
+  compliance-shaped queries, so compliance is the safer default than
+  dropping the request. Don't change `DEFAULT_AGENT` without
+  understanding that reasoning first.
 - **The planner's agent choice is genuinely non-deterministic, not just
   theoretically imperfect** — a real, measured instance: the identical
   query "Tell me about my meetings" was routed to `compliance` once in
@@ -151,11 +150,11 @@ drift risk here either.
 `pages/2_Orchestrator_Agent.py` (Streamlit page, auto-discovered — no
 changes needed to `app_ui.py` or any other page). Both construct a bare
 `OrchestratorGraph()`, which in turn constructs real
-`ComplianceAgentGraph()`/`ResearchAgentGraph()` instances — running
-either entry point for real exercises the full real pipeline (real
-Bedrock retrieval embedding call included), same cost profile as
-running `demo.py` and `research_demo.py` back to back plus the planner/
-compose LLM calls.
+`ComplianceAgentGraph()`/`ResearchAgentGraph()`/`CalendarAgentGraph()`
+instances — running either entry point for real exercises the full
+real pipeline (real Bedrock retrieval embedding call included), same
+cost profile as running `demo.py` and `research_demo.py` back to back
+plus the planner/compose LLM calls.
 
 ## Test coverage
 

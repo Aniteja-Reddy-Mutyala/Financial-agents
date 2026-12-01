@@ -9,7 +9,7 @@ description: Use before changing src/planner_agent.py — the standalone top-lev
 
 `src/planner_agent.py`'s `PlannerGraph` is the top-level Planner half
 of the Orchestrator/Planner pair described in `CLAUDE.md`'s "Target
-end product" / "Cross-agent integration" section — a **cross-agent**
+end product" section — a **cross-agent**
 component, distinct from each domain agent's own **internal**
 Orchestrator/Planner node roles (`agents.py`'s
 `classify_intent_node`/`planner_node`, `research_agent.py`'s
@@ -50,11 +50,10 @@ Single node. `PlannerState` fields: `query`, `subtasks`, `answer`,
   ever reaching `dispatch_node`. If parsing produces zero valid
   subtasks (LLM unavailable, or every line failed to parse), it falls
   back to `DEFAULT_AGENT` (`"compliance"`) with the **full, unmodified
-  query** — per `CLAUDE.md`'s "Cross-agent integration," this
-  project's population is assumed to mostly ask finance/
+  query** — this project's population is assumed to mostly ask finance/
   compliance-shaped queries, so compliance is the safer default than
   dropping the request. Don't change `DEFAULT_AGENT` without
-  re-reading that reasoning in `CLAUDE.md`.
+  understanding that reasoning first.
 - **`available_agents`** is a fixed, injected set of agent names — not
   discovered dynamically. `OrchestratorGraph` constructs its
   `PlannerGraph` with `available_agents=list(self.agents.keys())` so

@@ -7,13 +7,12 @@ description: Use before changing app_ui.py, the Streamlit web UI's main chat pag
 
 `app_ui.py` is a thin Streamlit front-end over `OrchestratorGraph` from
 `src/orchestrator_agent.py`, **not** `ComplianceAgentGraph` directly.
-One chat box routes each question to the Compliance agent, the
-Research agent, or both (via the top-level Planner), and composes one
-answer — this is the default web UI experience for the whole repo, not
-a single-domain page. See `CLAUDE.md`'s "Target end product" /
-"Cross-agent integration" and `edit-orchestrator-agent`/
-`edit-planner-agent` before assuming this page only talks to
-Compliance.
+One chat box routes each question to any combination of the
+Compliance, Research, and Calendar agents (via the top-level Planner),
+and composes one answer — this is the default web UI experience for
+the whole repo, not a single-domain page. See `CLAUDE.md`'s "Target end product" and
+`edit-orchestrator-agent`/`edit-planner-agent` before assuming this
+page only talks to Compliance.
 
 Because the result shape is `OrchestratorGraph.handle(...)`'s
 `SimpleNamespace(answer=..., subtasks=..., subtask_results=..., trace=...)`,
@@ -24,17 +23,18 @@ with its own notion of "grounded"). `_routed_badge()` shows which
 agent(s) the plan actually dispatched to instead, derived from
 `result.subtasks`.
 
-## A second/third/fourth agent each has its own page — don't fold them in here
+## Every other agent has its own page — don't fold them in here
 
-`pages/1_Research_Agent.py`, `pages/2_Orchestrator_Agent.py`, and
-`pages/3_Planner_Agent.py` are each a standalone agent's own Streamlit
-page, auto-discovered by Streamlit's multipage convention (any `.py`
-under `pages/` next to `app_ui.py`) — none of them required changes to
-this file, and that should stay true. These pages exist specifically
-so each agent can still be exercised **in isolation** for testing, even
-though the main page now also runs the Orchestrator end to end — don't
-consolidate them into `app_ui.py` or remove them because they look
-redundant with the main page. If you're tempted to add agent-specific
+`pages/1_Research_Agent.py`, `pages/2_Orchestrator_Agent.py`,
+`pages/3_Planner_Agent.py`, and `pages/4_Calendar_Agent.py` are each a
+standalone agent's own Streamlit page, auto-discovered by Streamlit's
+multipage convention (any `.py` under `pages/` next to `app_ui.py`) —
+none of them required changes to this file, and that should stay true.
+These pages exist specifically so each agent can still be exercised
+**in isolation** for testing, even though the main page now also runs
+the Orchestrator end to end — don't consolidate them into `app_ui.py`
+or remove them because they look redundant with the main page. If
+you're tempted to add agent-specific
 UI logic into `app_ui.py` "since it's already open," don't — see the
 matching `edit-*-agent` skill instead, and `CLAUDE.md`'s "Target end
 product" for why this repo keeps each agent's UI as its own page.
@@ -52,8 +52,9 @@ piece it actually is, put it there, then just call it from the UI.
 `_load_agent(use_bedrock)` is wrapped in `@st.cache_resource`, keyed on
 the `use_bedrock` toggle. This matters because `OrchestratorGraph()`
 builds a real `ComplianceAgentGraph` (which re-trains the intent
-classifier and reloads the embedding index from disk) and a real
-`ResearchAgentGraph` internally — without caching, every single chat
+classifier and reloads the embedding index from disk), a real
+`ResearchAgentGraph`, and a real `CalendarAgentGraph` internally —
+without caching, every single chat
 message would silently redo all of that. If you add a new toggle/
 setting that changes how the agent is built, either fold it into
 `_load_agent`'s cache key or the app will rebuild needlessly; don't
@@ -66,9 +67,9 @@ The "Use live Bedrock" sidebar toggle builds either `None` (→
 `GroqSummarizer()` and passes it as `OrchestratorGraph(llm=...)` — see
 `_load_agent` in `app_ui.py`. `OrchestratorGraph.__init__` passes that
 same `llm` down to the `ComplianceAgentGraph`/`ResearchAgentGraph`/
-`PlannerGraph` instances it builds by default (see
+`CalendarAgentGraph`/`PlannerGraph` instances it builds by default (see
 `edit-orchestrator-agent`'s llm-passthrough note), so this one toggle
-controls planning, composing, and both domain agents' own answers —
+controls planning, composing, and every domain agent's own answers —
 not just one summarization step, unlike this page's old
 Compliance-only design. This is the same interchangeable-provider
 design as `LLM_PROVIDER` elsewhere in the project
