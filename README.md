@@ -202,19 +202,24 @@ Langfuse's background sender flushes its buffered events, silently
 losing the trace (the Streamlit UI doesn't need this; it stays alive
 long enough for the background sender's own interval).
 
-**Known gap**: `BedrockSummarizer` calls `langchain_aws`'s
+**Closed gap**: `BedrockSummarizer` calls `langchain_aws`'s
 `ChatBedrockConverse` directly, so the LangChain `CallbackHandler`
 automatically captures it as a proper `generation` observation (model
 name, token usage). `GroqSummarizer` calls the raw `groq` SDK, which
-isn't a LangChain `Runnable` — its LLM call is invisible to the
-callback-based integration (the enclosing graph node still shows up as
-a span, just without a nested generation/model/token breakdown). So
-tracing is currently complete for `LLM_PROVIDER=bedrock` (the default)
-and incomplete for `LLM_PROVIDER=groq`. Closing this gap means manually
-wrapping the three `groq` SDK call sites in `src/groq_llm.py` with
-`langfuse.start_as_current_observation(as_type="generation", ...)` —
-not done yet; tracked here rather than silently left unaddressed, same
-convention as this README's other "Honest limitations" entries.
+isn't a LangChain `Runnable`, so its LLM call was invisible to the
+callback-based integration until `src/agent_common.py`'s
+`traced_generation()` helper was added: each of the three `groq` SDK
+call sites in `src/groq_llm.py` (`summarize`, `respond_ungrounded`,
+`chat`) now opens its own `langfuse.start_as_current_observation(
+as_type="generation", model=..., input=...)` span and records
+`output`/`usage_details` (`prompt_tokens`/`completion_tokens`/
+`total_tokens` from the Groq response) on it — nested automatically
+under whichever graph-node span is active via OTEL context
+propagation, same as a framework-captured generation would be. Tracing
+is now equally complete for `LLM_PROVIDER=bedrock` and
+`LLM_PROVIDER=groq`. See `tests/test_agent_common.py`'s
+`traced_generation()` coverage and `tests/test_groq_llm.py`'s
+Langfuse-wiring tests.
 
 ## Running it
 
@@ -697,12 +702,3 @@ CLAUDE.md               project guide for Claude Code
   for just that one subtask while still returning whatever other
   subtasks succeeded, the same graceful-degradation pattern as a real
   Bedrock/Groq outage elsewhere in this project.
-- **Langfuse tracing's LLM-call visibility depends on `LLM_PROVIDER`** —
-  see the "Known gap" paragraph under "Observability (Langfuse)" above:
-  Bedrock calls are automatically captured as full `generation`
-  observations (model, tokens) via the LangChain integration; Groq
-  calls use the raw `groq` SDK, which the LangChain `CallbackHandler`
-  can't see, so a `LLM_PROVIDER=groq` trace is missing that nested
-  generation (the graph-node span around it is still there). Not fixed
-  yet — needs manual `langfuse.start_as_current_observation(as_type=
-  "generation", ...)` instrumentation in `src/groq_llm.py`.

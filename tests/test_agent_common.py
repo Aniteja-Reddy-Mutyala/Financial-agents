@@ -15,7 +15,12 @@ import sys
 
 import pytest
 
-from agent_common import flush_langfuse, get_langfuse_handler, traced_invocation
+from agent_common import (
+    flush_langfuse,
+    get_langfuse_handler,
+    traced_generation,
+    traced_invocation,
+)
 
 
 def _clear_langfuse_env(monkeypatch):
@@ -101,8 +106,14 @@ def test_traced_invocation_opens_span_and_propagates_attributes(monkeypatch, fak
 
     assert fake_langfuse.calls == [
         {"type": "propagate_attributes", "trace_name": "ComplianceAgentGraph", "tags": ["compliance"]},
-        {"type": "span_open", "name": "ComplianceAgentGraph", "input": {"query": "a SAR question"}},
-        {"type": "span_update", "output": {"answer": "the final answer"}},
+        {
+            "type": "span_open",
+            "as_type": "span",
+            "name": "ComplianceAgentGraph",
+            "input": {"query": "a SAR question"},
+            "model": None,
+        },
+        {"type": "span_update", "output": {"answer": "the final answer"}, "usage_details": None},
     ]
 
 
@@ -138,8 +149,57 @@ def test_traced_invocation_is_noop_when_already_nested(monkeypatch, fake_langfus
 
     assert fake_langfuse.calls == [
         {"type": "propagate_attributes", "trace_name": "OrchestratorGraph", "tags": ["orchestrator"]},
-        {"type": "span_open", "name": "OrchestratorGraph", "input": {"query": "q"}},
-        {"type": "span_update", "output": {"answer": "final answer"}},
+        {
+            "type": "span_open",
+            "as_type": "span",
+            "name": "OrchestratorGraph",
+            "input": {"query": "q"},
+            "model": None,
+        },
+        {"type": "span_update", "output": {"answer": "final answer"}, "usage_details": None},
+    ]
+
+
+# --- traced_generation() -----------------------------------------------------
+
+
+def test_traced_generation_is_noop_when_keys_unset(monkeypatch):
+    _clear_langfuse_env(monkeypatch)
+    with traced_generation("groq-summarize", "openai/gpt-oss-20b", {"user": "x"}) as generation:
+        assert generation is None
+
+
+def test_traced_generation_is_noop_when_package_not_installed(monkeypatch):
+    _clear_langfuse_env(monkeypatch)
+    _set_langfuse_keys(monkeypatch)
+    monkeypatch.setitem(sys.modules, "langfuse", None)
+    with traced_generation("groq-summarize", "openai/gpt-oss-20b", {"user": "x"}) as generation:
+        assert generation is None
+
+
+def test_traced_generation_opens_generation_span_with_model_and_input(monkeypatch, fake_langfuse):
+    _clear_langfuse_env(monkeypatch)
+    _set_langfuse_keys(monkeypatch)
+
+    with traced_generation(
+        "groq-summarize", "openai/gpt-oss-20b", {"system": "sys", "user": "do we need a SAR?"}
+    ) as generation:
+        assert generation is not None
+        generation.update(output="Yes.", usage_details={"input": 10, "output": 5, "total": 15})
+
+    assert fake_langfuse.calls == [
+        {
+            "type": "span_open",
+            "as_type": "generation",
+            "name": "groq-summarize",
+            "input": {"system": "sys", "user": "do we need a SAR?"},
+            "model": "openai/gpt-oss-20b",
+        },
+        {
+            "type": "span_update",
+            "output": "Yes.",
+            "usage_details": {"input": 10, "output": 5, "total": 15},
+        },
     ]
 
 

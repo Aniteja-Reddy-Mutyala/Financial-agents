@@ -19,9 +19,17 @@ class _FakeChoice:
         self.finish_reason = finish_reason
 
 
+class _FakeUsage:
+    def __init__(self, prompt_tokens=10, completion_tokens=5, total_tokens=15):
+        self.prompt_tokens = prompt_tokens
+        self.completion_tokens = completion_tokens
+        self.total_tokens = total_tokens
+
+
 class _FakeResponse:
-    def __init__(self, content, finish_reason="stop"):
+    def __init__(self, content, finish_reason="stop", usage=None):
         self.choices = [_FakeChoice(content, finish_reason)]
+        self.usage = usage if usage is not None else _FakeUsage()
 
 
 class _FakeCompletions:
@@ -240,6 +248,90 @@ def test_client_property_raises_groq_unavailable_with_no_api_key(monkeypatch):
     summarizer = GroqSummarizer(api_key=None)
     with pytest.raises(GroqUnavailable, match="GROQ_API_KEY"):
         summarizer.client
+
+
+# --- Langfuse generation-observation wiring ----------------------------------
+# Regression coverage for the documented gap (README's "Honest limitations"):
+# the raw `groq` SDK calls above are invisible to the ambient LangChain
+# CallbackHandler, so each one must open its own `generation` observation
+# via agent_common.traced_generation() — model, output, and token usage.
+
+
+def test_summarize_records_generation_with_model_and_usage(monkeypatch, fake_langfuse):
+    monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "pk-test")
+    monkeypatch.setenv("LANGFUSE_SECRET_KEY", "sk-test")
+    fake = _FakeGroqClient(reply="Yes, file a SAR.")
+    summarizer = _summarizer_with_fake_client(fake)
+
+    summarizer.summarize(
+        query="do we need to file a SAR?",
+        intent_description="SAR filing obligations",
+        evidence=EVIDENCE,
+    )
+
+    span_open = [c for c in fake_langfuse.calls if c["type"] == "span_open"][0]
+    span_update = [c for c in fake_langfuse.calls if c["type"] == "span_update"][0]
+    assert span_open["as_type"] == "generation"
+    assert span_open["name"] == "groq-summarize"
+    assert span_open["model"] == "openai/gpt-oss-20b"
+    assert span_update["output"] == "Yes, file a SAR."
+    assert span_update["usage_details"] == {"input": 10, "output": 5, "total": 15}
+
+
+def test_respond_ungrounded_records_generation(monkeypatch, fake_langfuse):
+    monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "pk-test")
+    monkeypatch.setenv("LANGFUSE_SECRET_KEY", "sk-test")
+    fake = _FakeGroqClient(reply="Hi there!")
+    summarizer = _summarizer_with_fake_client(fake)
+
+    summarizer.respond_ungrounded("hi")
+
+    span_open = [c for c in fake_langfuse.calls if c["type"] == "span_open"][0]
+    assert span_open["as_type"] == "generation"
+    assert span_open["name"] == "groq-respond-ungrounded"
+
+
+def test_chat_records_generation(monkeypatch, fake_langfuse):
+    monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "pk-test")
+    monkeypatch.setenv("LANGFUSE_SECRET_KEY", "sk-test")
+    fake = _FakeGroqClient(reply="Kubernetes is a container orchestration system.")
+    summarizer = _summarizer_with_fake_client(fake)
+
+    summarizer.chat("system prompt", "user message")
+
+    span_open = [c for c in fake_langfuse.calls if c["type"] == "span_open"][0]
+    assert span_open["as_type"] == "generation"
+    assert span_open["name"] == "groq-chat"
+
+
+def test_summarize_does_not_record_generation_when_tracing_unconfigured(monkeypatch):
+    monkeypatch.delenv("LANGFUSE_PUBLIC_KEY", raising=False)
+    monkeypatch.delenv("LANGFUSE_SECRET_KEY", raising=False)
+    fake = _FakeGroqClient(reply="Yes, file a SAR.")
+    summarizer = _summarizer_with_fake_client(fake)
+
+    # Must not raise even though no Langfuse tracing is configured.
+    result = summarizer.summarize(
+        query="do we need to file a SAR?",
+        intent_description="SAR filing obligations",
+        evidence=EVIDENCE,
+    )
+    assert result == "Yes, file a SAR."
+
+
+def test_summarize_on_empty_content_still_degrades_gracefully_when_traced(monkeypatch, fake_langfuse):
+    # The empty-content/truncated-answer guards must still fire as
+    # GroqUnavailable even when a generation span was opened for this call.
+    monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "pk-test")
+    monkeypatch.setenv("LANGFUSE_SECRET_KEY", "sk-test")
+    fake = _FakeGroqClient(reply="")
+    summarizer = _summarizer_with_fake_client(fake)
+    with pytest.raises(GroqUnavailable):
+        summarizer.summarize(
+            query="do we need to file a SAR?",
+            intent_description="SAR filing obligations",
+            evidence=EVIDENCE,
+        )
 
 
 def test_default_model_id_matches_the_proven_judge_model():

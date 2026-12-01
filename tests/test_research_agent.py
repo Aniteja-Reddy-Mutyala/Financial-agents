@@ -246,8 +246,10 @@ def test_handle_passes_langfuse_callback_when_configured(monkeypatch, fake_langf
         {"type": "propagate_attributes", "trace_name": "ResearchAgentGraph", "tags": ["research"]},
         {
             "type": "span_open",
+            "as_type": "span",
             "name": "ResearchAgentGraph",
             "input": {"query": "Kubernetes", "document_path": ""},
+            "model": None,
         },
-        {"type": "span_update", "output": {"answer": "the final answer"}},
+        {"type": "span_update", "output": {"answer": "the final answer"}, "usage_details": None},
     ]

@@ -31,6 +31,14 @@ silently returned mid-sentence.
 
 Also used (via the generic .chat() method below) by the separate
 Research agent (research_agent.py) — see research_prompts.py.
+
+Each of the three call sites below wraps its `client.chat.completions.create`
+call in `agent_common.traced_generation()` so it shows up in Langfuse as a
+`generation` observation (model, input, output, token usage) — otherwise
+invisible to tracing, since this is a raw `groq` SDK call, not a LangChain
+`Runnable` the ambient `CallbackHandler` can see (unlike
+`BedrockSummarizer`, via `ChatBedrockConverse`). See the `langfuse` skill
+and README.md's "Honest limitations"/"Observability (Langfuse)" sections.
 """
 import os
 
@@ -47,6 +55,40 @@ DEFAULT_MODEL_ID = "openai/gpt-oss-20b"
 
 class GroqUnavailable(Exception):
     pass
+
+
+def _traced_generation(name, model, input_data):
+    """Lazy-imports agent_common.traced_generation() — agent_common.py
+    itself imports GroqSummarizer at module load time (for
+    default_llm()), so a top-level `from agent_common import
+    traced_generation` here would be a circular import. Deferring the
+    import to call time (same lazy pattern as the `groq` SDK import in
+    the `client` property above) breaks the cycle."""
+    from agent_common import traced_generation
+
+    return traced_generation(name, model, input_data)
+
+
+def _record_generation(generation, response, content):
+    """Sets output/usage_details on a `traced_generation()` span from a
+    `groq` SDK chat-completion response — a no-op if `generation` is
+    `None` (tracing not configured) or the response has no `.usage`
+    (shouldn't happen for a real Groq response, but fakes in tests may
+    omit it)."""
+    if generation is None:
+        return
+    usage = getattr(response, "usage", None)
+    if usage is None:
+        generation.update(output=content)
+        return
+    generation.update(
+        output=content,
+        usage_details={
+            "input": usage.prompt_tokens,
+            "output": usage.completion_tokens,
+            "total": usage.total_tokens,
+        },
+    )
 
 
 class GroqSummarizer:
@@ -75,21 +117,27 @@ class GroqSummarizer:
         user_message = build_user_message(query, intent_description, evidence)
         client = self.client
         try:
-            response = retry_with_backoff(
-                lambda: client.chat.completions.create(
-                    model=self.model_id,
-                    messages=[
-                        {"role": "system", "content": SYSTEM_PROMPT},
-                        {"role": "user", "content": user_message},
-                    ],
-                    max_tokens=1200,
-                    temperature=self.temperature,
-                    reasoning_effort="low",
-                ),
-                on_retry=log_retry("GroqSummarizer.summarize"),
-            )
-            choice = response.choices[0]
-            content = choice.message.content
+            with _traced_generation(
+                name="groq-summarize",
+                model=self.model_id,
+                input_data={"system": SYSTEM_PROMPT, "user": user_message},
+            ) as generation:
+                response = retry_with_backoff(
+                    lambda: client.chat.completions.create(
+                        model=self.model_id,
+                        messages=[
+                            {"role": "system", "content": SYSTEM_PROMPT},
+                            {"role": "user", "content": user_message},
+                        ],
+                        max_tokens=1200,
+                        temperature=self.temperature,
+                        reasoning_effort="low",
+                    ),
+                    on_retry=log_retry("GroqSummarizer.summarize"),
+                )
+                choice = response.choices[0]
+                content = choice.message.content
+                _record_generation(generation, response, content)
             if not content or not content.strip():
                 # gpt-oss burned its whole budget on hidden reasoning —
                 # same failure mode documented in eval/llm_judge.py.
@@ -121,21 +169,27 @@ class GroqSummarizer:
         user_message = build_ungrounded_user_message(query)
         client = self.client
         try:
-            response = retry_with_backoff(
-                lambda: client.chat.completions.create(
-                    model=self.model_id,
-                    messages=[
-                        {"role": "system", "content": UNGROUNDED_SYSTEM_PROMPT},
-                        {"role": "user", "content": user_message},
-                    ],
-                    max_tokens=1200,
-                    temperature=self.temperature,
-                    reasoning_effort="low",
-                ),
-                on_retry=log_retry("GroqSummarizer.respond_ungrounded"),
-            )
-            choice = response.choices[0]
-            content = choice.message.content
+            with _traced_generation(
+                name="groq-respond-ungrounded",
+                model=self.model_id,
+                input_data={"system": UNGROUNDED_SYSTEM_PROMPT, "user": user_message},
+            ) as generation:
+                response = retry_with_backoff(
+                    lambda: client.chat.completions.create(
+                        model=self.model_id,
+                        messages=[
+                            {"role": "system", "content": UNGROUNDED_SYSTEM_PROMPT},
+                            {"role": "user", "content": user_message},
+                        ],
+                        max_tokens=1200,
+                        temperature=self.temperature,
+                        reasoning_effort="low",
+                    ),
+                    on_retry=log_retry("GroqSummarizer.respond_ungrounded"),
+                )
+                choice = response.choices[0]
+                content = choice.message.content
+                _record_generation(generation, response, content)
             if not content or not content.strip():
                 raise GroqUnavailable(
                     f"{self.model_id} returned empty content (likely exhausted "
@@ -160,21 +214,27 @@ class GroqSummarizer:
         finish_reason="length" guard as .summarize()."""
         client = self.client
         try:
-            response = retry_with_backoff(
-                lambda: client.chat.completions.create(
-                    model=self.model_id,
-                    messages=[
-                        {"role": "system", "content": system_prompt},
-                        {"role": "user", "content": user_message},
-                    ],
-                    max_tokens=1200,
-                    temperature=self.temperature,
-                    reasoning_effort="low",
-                ),
-                on_retry=log_retry("GroqSummarizer.chat"),
-            )
-            choice = response.choices[0]
-            content = choice.message.content
+            with _traced_generation(
+                name="groq-chat",
+                model=self.model_id,
+                input_data={"system": system_prompt, "user": user_message},
+            ) as generation:
+                response = retry_with_backoff(
+                    lambda: client.chat.completions.create(
+                        model=self.model_id,
+                        messages=[
+                            {"role": "system", "content": system_prompt},
+                            {"role": "user", "content": user_message},
+                        ],
+                        max_tokens=1200,
+                        temperature=self.temperature,
+                        reasoning_effort="low",
+                    ),
+                    on_retry=log_retry("GroqSummarizer.chat"),
+                )
+                choice = response.choices[0]
+                content = choice.message.content
+                _record_generation(generation, response, content)
             if not content or not content.strip():
                 raise GroqUnavailable(
                     f"{self.model_id} returned empty content (likely exhausted "

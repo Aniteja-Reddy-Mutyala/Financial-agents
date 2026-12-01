@@ -24,16 +24,20 @@ def _no_real_sleep_during_tests(monkeypatch):
 class _FakeLangfuseSpan:
     """Stands in for the object `langfuse.start_as_current_observation()`
     yields — just enough of its interface (`.update(output=...)`) for
-    agent_common.traced_invocation() to use."""
+    agent_common.traced_invocation()/traced_generation() to use. `model`
+    is recorded on open (only `traced_generation()` passes it; the plain
+    `as_type="span"` call `traced_invocation()` uses does not)."""
 
-    def __init__(self, calls, name, input_data):
+    def __init__(self, calls, as_type, name, input_data, model=None):
         self.calls = calls
         self.name = name
         self.input = input_data
-        self.calls.append({"type": "span_open", "name": name, "input": input_data})
+        self.calls.append(
+            {"type": "span_open", "as_type": as_type, "name": name, "input": input_data, "model": model}
+        )
 
-    def update(self, *, output=None, **kwargs):
-        self.calls.append({"type": "span_update", "output": output})
+    def update(self, *, output=None, usage_details=None, **kwargs):
+        self.calls.append({"type": "span_update", "output": output, "usage_details": usage_details})
 
 
 class _FakeLangfuseClient:
@@ -50,10 +54,10 @@ class _FakeLangfuseClient:
         self._depth = depth
 
     @contextmanager
-    def start_as_current_observation(self, *, as_type, name, input=None, **kwargs):
+    def start_as_current_observation(self, *, as_type, name, input=None, model=None, **kwargs):
         self._depth[0] += 1
         try:
-            yield _FakeLangfuseSpan(self.calls, name, input)
+            yield _FakeLangfuseSpan(self.calls, as_type, name, input, model=model)
         finally:
             self._depth[0] -= 1
 

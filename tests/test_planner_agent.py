@@ -152,6 +152,12 @@ def test_handle_passes_langfuse_callback_when_configured(monkeypatch, fake_langf
     assert captured["config"] == {"callbacks": [planner.langfuse_handler]}
     assert fake_langfuse.calls == [
         {"type": "propagate_attributes", "trace_name": "PlannerGraph", "tags": ["planner"]},
-        {"type": "span_open", "name": "PlannerGraph", "input": {"query": "do we need to file a SAR"}},
-        {"type": "span_update", "output": {"answer": "the final answer"}},
+        {
+            "type": "span_open",
+            "as_type": "span",
+            "name": "PlannerGraph",
+            "input": {"query": "do we need to file a SAR"},
+            "model": None,
+        },
+        {"type": "span_update", "output": {"answer": "the final answer"}, "usage_details": None},
     ]

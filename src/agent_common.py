@@ -161,6 +161,48 @@ def traced_invocation(handler, name: str, tags: List[str], input_data: dict):
             yield {"callbacks": [handler]}, set_answer
 
 
+@contextmanager
+def traced_generation(name: str, model: str, input_data):
+    """Wraps one raw (non-LangChain-`Runnable`) LLM SDK call so it shows up
+    in Langfuse as a proper `generation` observation — model name, input,
+    output, and token usage — instead of being invisible to tracing.
+
+    Exists because `GroqSummarizer` (src/groq_llm.py) calls the `groq` SDK
+    directly rather than through a LangChain `Runnable`, so the ambient
+    `CallbackHandler` that captures `BedrockSummarizer` (via
+    `ChatBedrockConverse`) automatically has nothing to attach to for Groq
+    calls — see README.md's "Honest limitations" entry on this gap.
+    `traced_invocation()` above instruments whole *graph* invocations;
+    this instruments one *model* call, nested under whatever graph-node
+    span is currently active (OTEL context propagation handles the
+    nesting automatically — no "already inside a trace" check needed
+    here, unlike `traced_invocation`, since a generation should always be
+    recorded as its own observation, never skipped as a duplicate).
+
+    Yields a Langfuse generation object to call `.update(output=...,
+    usage_details={"input": ..., "output": ..., "total": ...})` on once
+    the SDK response is in hand, or `None` when tracing isn't configured
+    (same `LANGFUSE_PUBLIC_KEY`/`SECRET_KEY` gate as `get_langfuse_handler()`
+    and `flush_langfuse()`) — callers must check for `None` before calling
+    `.update()`."""
+    public_key = os.environ.get("LANGFUSE_PUBLIC_KEY")
+    secret_key = os.environ.get("LANGFUSE_SECRET_KEY")
+    if not public_key or not secret_key:
+        yield None
+        return
+    try:
+        from langfuse import get_client
+    except ImportError:
+        yield None
+        return
+
+    langfuse = get_client()
+    with langfuse.start_as_current_observation(
+        as_type="generation", name=name, model=model, input=input_data
+    ) as generation:
+        yield generation
+
+
 def flush_langfuse():
     """Flushes any buffered Langfuse events — the SDK sends them
     asynchronously in the background, so a short-lived CLI script
