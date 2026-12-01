@@ -167,12 +167,13 @@ def test_default_agent_is_compliance():
 
 def test_default_agents_are_built_with_the_orchestrators_llm(monkeypatch):
     # Regression test for a real bug caught by manually testing the
-    # Streamlit page: the default compliance/research/calendar agents
-    # must be constructed with this orchestrator's own `llm`, not left
-    # to call their own _default_llm() (which reads LLM_PROVIDER from
-    # the process env and would silently ignore a `llm=` override like
-    # the UI toggle). Monkeypatches the three classes orchestrator_agent.py
-    # imports them as, so no real Retriever/AWS client/calendar file gets built.
+    # Streamlit page: the default compliance/research/calendar/email
+    # agents must be constructed with this orchestrator's own `llm`,
+    # not left to call their own _default_llm() (which reads
+    # LLM_PROVIDER from the process env and would silently ignore a
+    # `llm=` override like the UI toggle). Monkeypatches the four
+    # classes orchestrator_agent.py imports them as, so no real
+    # Retriever/AWS client/calendar or mailbox file gets built.
     import orchestrator_agent
 
     captured = {}
@@ -189,9 +190,14 @@ def test_default_agents_are_built_with_the_orchestrators_llm(monkeypatch):
         def __init__(self, llm=None):
             captured["calendar_llm"] = llm
 
+    class _FakeEmailGraph:
+        def __init__(self, llm=None):
+            captured["email_llm"] = llm
+
     monkeypatch.setattr(orchestrator_agent, "ComplianceAgentGraph", _FakeComplianceGraph)
     monkeypatch.setattr(orchestrator_agent, "ResearchAgentGraph", _FakeResearchGraph)
     monkeypatch.setattr(orchestrator_agent, "CalendarAgentGraph", _FakeCalendarGraph)
+    monkeypatch.setattr(orchestrator_agent, "EmailAgentGraph", _FakeEmailGraph)
 
     fake_llm = _FakeChatSummarizer()
     orchestrator_agent.OrchestratorGraph(llm=fake_llm)
@@ -199,6 +205,7 @@ def test_default_agents_are_built_with_the_orchestrators_llm(monkeypatch):
     assert captured["compliance_llm"] is fake_llm
     assert captured["research_llm"] is fake_llm
     assert captured["calendar_llm"] is fake_llm
+    assert captured["email_llm"] is fake_llm
 
 
 def test_default_planner_is_built_with_the_orchestrators_llm_and_agent_keys():

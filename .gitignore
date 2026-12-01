@@ -18,3 +18,7 @@ data/.embeddings_checkpoint.json
 # Calendar agent's local-simulation calendar — mutable local state
 # (bookings made during demo/UI runs), not a checked-in seed/artifact.
 data/calendar_events.json
+
+# Email agent's local-simulation mailbox — mutable local state (emails
+# sent during demo/UI runs), not a checked-in seed/artifact.
+data/emails.json

@@ -1,0 +1,49 @@
+"""Shared prompt text for the Email agent (email_agent.py). Mirrors
+calendar_prompts.py's/research_prompts.py's shape (one *_SYSTEM_PROMPT
+constant + one build_*_message function per LLM call). Both calls use
+BedrockSummarizer/GroqSummarizer's generic .chat() method, same as the
+other agents.
+"""
+import json
+
+PARSE_REQUEST_SYSTEM_PROMPT = (
+    "You read a user's email-related request and return ONLY a JSON "
+    "object (no markdown, no commentary) with these keys:\n"
+    '- "intent": one of "send", "search", "list".\n'
+    '- "to": the recipient\'s name/email for a "send" request, '
+    'otherwise "".\n'
+    '- "subject": a short subject line for a "send" request (invent a '
+    'reasonable one if none was given), otherwise "".\n'
+    '- "body": the email body for a "send" request, written in the '
+    "user's voice from what they asked to say, otherwise \"\".\n"
+    '- "query": the search term for a "search" request, otherwise "".\n'
+    '- "folder": "inbox" or "sent" — which folder the request concerns '
+    '("search"/"list" only; default "inbox" if not specified).\n'
+    "Only use information actually present in the request — never "
+    "invent a recipient, subject, or body detail the request doesn't "
+    "support."
+)
+
+
+def build_parse_request_message(request: str) -> str:
+    return f"User request: {request}\n\nReturn the JSON object described above."
+
+
+EMAIL_SYNTHESIS_SYSTEM_PROMPT = (
+    "You write a short, natural-language reply to a user's email "
+    "request, given the structured outcome of acting on it against "
+    "their local mailbox. Be direct and conversational — state what "
+    "happened (sent, the search/list results) without repeating the "
+    "raw JSON. Always end with one short line noting this is a local "
+    "demo mailbox, not a connected real email account — nothing is "
+    "actually delivered. Never invent an email, sender, or detail not "
+    "present in the data you're given."
+)
+
+
+def build_synthesis_message(parsed: dict, result: dict) -> str:
+    return (
+        f"Parsed request: {json.dumps(parsed)}\n"
+        f"Mailbox result: {json.dumps(result)}\n\n"
+        "Write the reply described above."
+    )

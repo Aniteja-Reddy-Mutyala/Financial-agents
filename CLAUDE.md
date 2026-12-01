@@ -19,7 +19,7 @@ classification, and a final-answer LLM call **model-agnostic between
 Amazon Bedrock and Groq**, selected via `LLM_PROVIDER`. See
 [README.md](README.md) for the full architecture.
 
-Five agent modules, each independent (own state/nodes/prompts/tests), all
+Six agent modules, each independent (own state/nodes/prompts/tests), all
 exposing the same `.handle(...) -> SimpleNamespace(answer=..., trace=...)`
 shape:
 
@@ -29,6 +29,9 @@ shape:
 - `src/calendar_agent.py` (`CalendarAgentGraph`) — local-simulation
   scheduling assistant (`src/calendar_store.py`, JSON-file-backed, no
   OAuth/real API) — books, checks availability, or lists events.
+- `src/email_agent.py` (`EmailAgentGraph`) — local-simulation mailbox
+  assistant (`src/email_store.py`, JSON-file-backed, no OAuth/real email
+  API) — sends, searches, or lists email.
 - `src/orchestrator_agent.py` (`OrchestratorGraph`) — cross-agent
   Orchestrator/Planner layer in front of the domain agents above, not a
   domain agent itself. See "Target end product" below.
@@ -54,17 +57,17 @@ levels — **don't conflate them**:
   first (a provider-not-reaching-domain-agents bug; measured planner
   routing non-determinism).
 
-Status of the rest of the roster: **Compliance**, **Research**, and
-**Calendar** agents — done, all three registered with the top-level
-Orchestrator/Planner (see `edit-calendar-agent`). **Email agent** —
-planned, not built; confirm scope with the user first (real-service vs.
-local-simulation) before starting it, the same way Research's and
-Calendar's scope was confirmed before each was built. **Memory
-persistence** — not implemented for any agent (no LangGraph checkpointer
-wired in; nothing survives between `.handle()` calls except what a UI's
-own chat history re-sends — including the Calendar page's chat UI, which
-is presentation-only, not real memory). Don't add either silently as a
-side effect of unrelated work.
+Status of the rest of the roster: **Compliance**, **Research**,
+**Calendar**, and **Email** agents — done, all four registered with the
+top-level Orchestrator/Planner (see `edit-calendar-agent`/
+`edit-email-agent`). Email's scope (local-simulation mailbox, no OAuth/
+real email API) was confirmed with the user before it was built, the
+same way Research's and Calendar's scope was confirmed before each of
+those. **Memory persistence** — not implemented for any agent (no
+LangGraph checkpointer wired in; nothing survives between `.handle()`
+calls except what a UI's own chat history re-sends — including the
+Calendar/Email pages' chat UI, which is presentation-only, not real
+memory). Don't add this silently as a side effect of unrelated work.
 
 ## Extending this codebase with a new agent
 
@@ -83,11 +86,12 @@ conventions.
 python3 -m pip install -r requirements.txt   # langgraph, langchain-aws, boto3, scikit-learn, numpy, pytest, streamlit, ddgs, pypdf
 python3 src/build_embeddings.py              # one-time: embed data/kb.json -> data/embeddings.npz (real, billed, ~$0.005, resumable)
 python3 demo.py "your question here"         # CLI: compliance agent
-streamlit run app_ui.py                      # web UI: main chat page (top-level Orchestrator); Research/Orchestrator/Planner/Calendar each get an isolation page under pages/ (Calendar's is chat-style; the other three are single-shot)
+streamlit run app_ui.py                      # web UI: main chat page (top-level Orchestrator); Research/Orchestrator/Planner/Calendar/Email each get an isolation page under pages/ (Calendar's and Email's are chat-style; the other three are single-shot)
 
 python3 research_demo.py "a topic"           # CLI: Research agent, query only
 python3 research_demo.py --doc resume.pdf "focus on cloud skills"
 python3 calendar_demo.py "book a 30 minute meeting with Jane next Tuesday at 2pm"
+python3 email_demo.py "send Jane an email about the Q3 numbers"
 python3 orchestrator_demo.py "a query"       # CLI: top-level Orchestrator — plans across all domain agents, composes one answer
 python3 planner_demo.py "a query"            # CLI: top-level Planner alone — cheapest entry point, one LLM call
 LLM_PROVIDER=groq python3 <any of the above>.py "..."   # same provider toggle on every entry point
@@ -145,11 +149,12 @@ and `eval/` aren't part of this deploy target.
 - **`run-evaluation-suite`** — anything in `eval/`.
 - **`edit-research-agent`** — `src/research_agent.py`, `src/web_search.py`, `src/document_parser.py`, `src/research_prompts.py`.
 - **`edit-calendar-agent`** — `src/calendar_agent.py`, `src/calendar_store.py`, `src/calendar_prompts.py`, `pages/4_Calendar_Agent.py`.
+- **`edit-email-agent`** — `src/email_agent.py`, `src/email_store.py`, `src/email_prompts.py`, `pages/5_Email_Agent.py`.
 - **`edit-orchestrator-agent`** — `src/orchestrator_agent.py` / `src/orchestrator_prompts.py`.
 - **`edit-planner-agent`** — `src/planner_agent.py`.
 - **`run-ui`** — launching the Streamlit UI (any page) — just use `preview_start`, don't ask first.
 - **`langfuse`** (vendored from upstream `langfuse/skills`) — any Langfuse-related task.
-- Before touching `src/agent_common.py` — all five agent modules re-export its helpers under their own names and assert on that in tests; change it once here and re-run the **full** suite, not just one agent's.
+- Before touching `src/agent_common.py` — all six agent modules re-export its helpers under their own names and assert on that in tests; change it once here and re-run the **full** suite, not just one agent's.
 
 ## Conventions
 

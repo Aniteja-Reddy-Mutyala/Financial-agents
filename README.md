@@ -254,8 +254,9 @@ streamlit run app_ui.py
 directly): type a free-text question or click one of five example
 questions (some compliance-only, some spanning multiple agents), and
 the Orchestrator plans whether it needs the Compliance agent, the
-Research agent, the Calendar agent, or some combination, dispatches to
-whichever it picks, and composes one answer — shown with a "Routed to:
+Research agent, the Calendar agent, the Email agent, or some
+combination, dispatches to whichever it picks, and composes one
+answer — shown with a "Routed to:
 ..." badge naming the agent(s) used, the answer, and an expandable
 reasoning trace for every turn. A sidebar toggle switches the LLM
 provider throughout — live Bedrock (Amazon Nova Micro) or Groq's
@@ -265,11 +266,13 @@ real, billed Titan embedding call regardless of this toggle**, since
 that's how dense-embedding search works, so there is no free retrieval
 mode whenever a plan dispatches to Compliance.
 
-The Research, Orchestrator, Planner, and Calendar agents each also
-keep their own page for testing one agent in isolation, auto-discovered
-by Streamlit (`pages/1_Research_Agent.py`, `pages/2_Orchestrator_Agent.py`,
-`pages/3_Planner_Agent.py`, `pages/4_Calendar_Agent.py`) — see "Research
-Agent"/"Calendar Agent" below and `CLAUDE.md`'s "Target end product" for
+The Research, Orchestrator, Planner, Calendar, and Email agents each
+also keep their own page for testing one agent in isolation,
+auto-discovered by Streamlit (`pages/1_Research_Agent.py`,
+`pages/2_Orchestrator_Agent.py`, `pages/3_Planner_Agent.py`,
+`pages/4_Calendar_Agent.py`, `pages/5_Email_Agent.py`) — see "Research
+Agent"/"Calendar Agent"/"Email Agent" below and `CLAUDE.md`'s "Target
+end product" for
 the top-level Orchestrator -> Planner -> domain agents -> Orchestrator
 flow those build on. See `app_ui.py` and the `edit-compliance-ui` skill
 before changing the main page.
@@ -341,6 +344,36 @@ Planner under the `"calendar"` key — see "Web UI" above and
 `.chat(system_prompt, user_message)` method both `BedrockSummarizer`
 and `GroqSummarizer` expose.
 
+## Email Agent
+
+A fourth, fully independent agent — `src/email_agent.py`'s
+`EmailAgentGraph` — with a **local-simulation mailbox**
+(`src/email_store.py`, a JSON-file-backed store, no real Gmail/Outlook
+integration or OAuth; scope confirmed before this was built, same as
+the Research and Calendar agents'). Given a natural-language request,
+it:
+
+1. Parses the request in one LLM call into intent (`send` / `search` /
+   `list`) plus recipient/subject/body/search-query/folder.
+2. Sends the email (appended to the local "sent" folder — nothing is
+   ever actually delivered), searches a folder by subject/body
+   substring, or lists a folder's contents.
+3. Synthesizes a natural reply from the structured result.
+
+```bash
+python3 email_demo.py "send Jane an email about the Q3 numbers"
+python3 email_demo.py "search my inbox for the Q3 report"
+python3 email_demo.py "what's in my sent folder"
+LLM_PROVIDER=groq python3 email_demo.py "..."   # same Bedrock/Groq toggle as the other agents
+```
+
+It also appears as its own page (`pages/5_Email_Agent.py`,
+auto-discovered), and is registered with the top-level Orchestrator/
+Planner under the `"email"` key — see "Web UI" above and
+`edit-email-agent`. Model-agnostic the same way, via the shared
+`.chat(system_prompt, user_message)` method both `BedrockSummarizer`
+and `GroqSummarizer` expose.
+
 ## Testing
 
 ```bash
@@ -383,6 +416,12 @@ Bedrock/Groq LLM call the other agents already make (the calendar
 store itself is local file I/O, not a network call), so it has no
 separate live-call test file or env var; see `edit-calendar-agent`.
 
+The Email agent is covered the same way (`tests/test_email_store.py`,
+`tests/test_email_agent.py`) — its only live boundary is the same
+Bedrock/Groq LLM call the other agents already make (the mailbox
+store itself is local file I/O, not a network call), so it has no
+separate live-call test file or env var; see `edit-email-agent`.
+
 ## Project layout
 
 ```
@@ -417,10 +456,15 @@ src/calendar_agent.py   third, independent LangGraph agent — Calendar agent (s
 src/calendar_store.py   local-simulation calendar — JSON-file-backed, no real API/OAuth
 src/calendar_prompts.py shared prompt text for the Calendar agent's two LLM calls
 calendar_demo.py        CLI entry point for the Calendar agent
+src/email_agent.py      fourth, independent LangGraph agent — Email agent (see above)
+src/email_store.py      local-simulation mailbox — JSON-file-backed, no real API/OAuth
+src/email_prompts.py    shared prompt text for the Email agent's two LLM calls
+email_demo.py           CLI entry point for the Email agent
 pages/1_Research_Agent.py     Streamlit page for the Research agent in isolation (auto-discovered)
 pages/2_Orchestrator_Agent.py Streamlit page for the top-level Orchestrator in isolation (auto-discovered)
 pages/3_Planner_Agent.py      Streamlit page for the top-level Planner in isolation (auto-discovered)
 pages/4_Calendar_Agent.py     Streamlit page for the Calendar agent in isolation (auto-discovered)
+pages/5_Email_Agent.py        Streamlit page for the Email agent in isolation (auto-discovered)
 tests/                  pytest suite (mocked) + three opt-in live-call test files
                         (two for Bedrock, one for the Research agent's ddgs+LLM path)
 eval/                   one-off 1,416-case eval suite + Groq LLM-judge — see run-evaluation-suite skill

@@ -44,7 +44,7 @@ ChatterUnavailable = (BedrockUnavailable, GroqUnavailable)
 # the request outright.
 DEFAULT_AGENT = "compliance"
 
-DEFAULT_AVAILABLE_AGENTS = ("compliance", "research", "calendar")
+DEFAULT_AVAILABLE_AGENTS = ("compliance", "research", "calendar", "email")
 
 
 class PlannerState(TypedDict, total=False):
