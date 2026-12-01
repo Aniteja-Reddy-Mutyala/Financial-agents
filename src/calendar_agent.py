@@ -31,6 +31,7 @@ BedrockSummarizer/GroqSummarizer already expose for the Research agent
 — no new LLM method needed.
 """
 import json
+import re
 from datetime import date as _date
 from datetime import datetime, timedelta
 from types import SimpleNamespace
@@ -57,6 +58,56 @@ ChatterUnavailable = (BedrockUnavailable, GroqUnavailable)
 
 VALID_INTENTS = {"schedule", "check_availability", "list_events"}
 
+# today/tomorrow/yesterday plus bare or "next"/"this"/"coming"-qualified
+# weekday names — the deliberately small, deterministic vocabulary
+# resolve_date_phrase() understands. Anything else (an absolute "December
+# 5th", "in 3 days", etc.) is out of scope for this demo and raises
+# ValueError, same as any other malformed parse (see parse_request_node).
+_WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+_WEEKDAY_PHRASE_RE = re.compile(r"(?:next|this|coming)?\s*(" + "|".join(_WEEKDAYS) + r")$")
+
+
+def resolve_date_phrase(phrase: str, today: str) -> str:
+    """Resolves a small, fixed vocabulary of relative-date phrases
+    ("today", "tomorrow", "next tuesday", "this friday", ...) against
+    `today` (a "YYYY-MM-DD" string) entirely in code — deterministic,
+    not left to the LLM's own date arithmetic, which was measured to be
+    unreliable (see edit-calendar-agent / README's "Honest limitations"
+    history: "next Tuesday" resolved to an actual Saturday more than
+    once). An already-ISO-formatted phrase passes straight through
+    (covers the case where the user names an explicit date and the LLM
+    just echoes it back unchanged).
+
+    A bare or "next"/"this"/"coming"-qualified weekday name always
+    resolves to the **nearest occurrence of that weekday strictly after
+    today** (1-7 days ahead, never today itself) — this project's fixed
+    convention for an inherently ambiguous phrase ("next Tuesday" said
+    on a Monday could plausibly mean tomorrow or the Tuesday after),
+    chosen because it matches the more common casual-English reading
+    and, unlike the LLM's own attempt, is at least consistent every
+    time. Raises ValueError for anything outside this vocabulary —
+    callers treat that exactly like any other malformed parse result.
+    """
+    phrase = phrase.strip().lower()
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", phrase):
+        return phrase
+
+    today_date = datetime.strptime(today, "%Y-%m-%d").date()
+    if phrase == "today":
+        return today_date.isoformat()
+    if phrase == "tomorrow":
+        return (today_date + timedelta(days=1)).isoformat()
+    if phrase == "yesterday":
+        return (today_date - timedelta(days=1)).isoformat()
+
+    match = _WEEKDAY_PHRASE_RE.fullmatch(phrase)
+    if match:
+        target = _WEEKDAYS.index(match.group(1))
+        days_ahead = (target - today_date.weekday() - 1) % 7 + 1
+        return (today_date + timedelta(days=days_ahead)).isoformat()
+
+    raise ValueError(f"can't resolve date phrase {phrase!r} against today={today!r}")
+
 
 class CalendarState(TypedDict, total=False):
     request: str
@@ -78,8 +129,12 @@ def parse_request_node(state: CalendarState, *, llm: Chatter) -> dict:
     try:
         raw = llm.chat(PARSE_REQUEST_SYSTEM_PROMPT, build_parse_request_message(state["request"], state["today"]))
         parsed = json.loads(raw)
-        if parsed.get("intent") not in VALID_INTENTS or not parsed.get("date"):
+        if parsed.get("intent") not in VALID_INTENTS or not parsed.get("date_phrase"):
             raise ValueError(f"malformed parse result: {parsed!r}")
+        # The LLM only extracts the date phrase verbatim — resolving it
+        # against today's real date happens here, in code, not inside
+        # the model's own (measured-unreliable) date arithmetic.
+        parsed["date"] = resolve_date_phrase(parsed.pop("date_phrase"), state["today"])
     except (BedrockUnavailable, GroqUnavailable, ValueError, json.JSONDecodeError) as exc:
         # Nothing structured to route on — covers both "the LLM call
         # itself failed" and "it returned something we can't act on."

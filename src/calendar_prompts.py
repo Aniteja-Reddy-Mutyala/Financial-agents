@@ -7,16 +7,23 @@ research_prompts.py/orchestrator_prompts.py.
 import json
 
 # `today` is injected by the caller (CalendarAgentGraph.handle's `today`
-# param, defaulting to the real date) rather than baked in here, so
-# relative phrases ("next Tuesday") resolve deterministically and tests
-# can fix `today` — see calendar_agent.py's parse_request_node.
+# param, defaulting to the real date) and passed through to the model
+# for context, but NOT for it to do date arithmetic with — this
+# project measured the model's own relative-date math to be unreliable
+# ("next Tuesday" resolved to an actual Saturday), so the model only
+# extracts the date phrase verbatim; calendar_agent.py's
+# resolve_date_phrase() does the actual resolution in code. See that
+# function's docstring and edit-calendar-agent for the full history.
 PARSE_REQUEST_SYSTEM_PROMPT = (
     "You read a user's calendar-related request and return ONLY a JSON "
     "object (no markdown, no commentary) with these keys:\n"
     '- "intent": one of "schedule", "check_availability", "list_events".\n'
-    '- "date": the single date the request concerns, as "YYYY-MM-DD", '
-    "resolved from today's date and any relative phrasing (\"next "
-    "Tuesday\", \"tomorrow\"). Required for every intent.\n"
+    '- "date_phrase": the exact word(s) in the request that refer to a '
+    'date, lowercased — e.g. "today", "tomorrow", "next tuesday", '
+    '"this friday", or an explicit "YYYY-MM-DD" if the user gave one in '
+    "that exact form. Do NOT calculate an actual calendar date yourself "
+    "— just extract the phrase as written. Required for every intent; "
+    'if the request names no date at all, use "today".\n'
     '- "start_time": a 24-hour "HH:MM" string if the request names or '
     'implies a specific time, otherwise "".\n'
     '- "duration_minutes": an integer. Use the request\'s own duration '
@@ -26,8 +33,8 @@ PARSE_REQUEST_SYSTEM_PROMPT = (
     'otherwise "".\n'
     '- "attendees": a list of attendee names/emails mentioned, or [] if '
     "none.\n"
-    "Only use information in the request and today's date — never "
-    "invent a date or time the request doesn't support."
+    "Only use information actually present in the request — never "
+    "invent a time, title, or attendee the request doesn't support."
 )
 
 

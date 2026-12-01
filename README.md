@@ -745,15 +745,22 @@ CLAUDE.md               project guide for Claude Code
   for just that one subtask while still returning whatever other
   subtasks succeeded, the same graceful-degradation pattern as a real
   Bedrock/Groq outage elsewhere in this project.
-- **Calendar agent's relative-date resolution is only as good as the
-  underlying model's date arithmetic** — `parse_request_node` asks the
-  LLM to resolve phrasing like "next Tuesday" against today's date
-  rather than parsing it in code; observed directly during manual
-  testing with Groq's small open-weight model: "next Tuesday" once
-  resolved to a date that was actually a Saturday. This is a model-
-  quality limitation, the same category as this project's other
-  documented LLM-output-quality gaps, not a bug in the graph/prompt
-  plumbing itself — the parsing/routing/booking logic around it is
-  fully tested and correct for whatever date it's given. Also: the
-  agent only supports a single target date per request, not a range —
-  "what's on my calendar next week" resolves to one date, not seven.
+- **(Fixed, previously a real bug found via manual testing)** The
+  Calendar agent originally asked the LLM to resolve phrasing like
+  "next Tuesday" into an actual date itself; with Groq's small open-
+  weight model this was observed to be unreliable — "next Tuesday"
+  once resolved to a date that was actually a Saturday, and did so
+  consistently across repeated requests (not a one-off fluke), which
+  made conflicts show up at dates/times that looked unrelated to what
+  was actually asked. Fixed by having the model extract only the literal
+  date phrase (`"date_phrase"` in its JSON output — "today", "tomorrow",
+  "next tuesday", ...) and resolving it deterministically in code
+  (`calendar_agent.resolve_date_phrase()`), never via the model's own
+  arithmetic. The remaining limitation: `resolve_date_phrase()`'s
+  vocabulary is deliberately small (today/tomorrow/yesterday + bare or
+  next/this/coming-qualified weekday names, or an already-ISO date) —
+  an absolute phrase like "December 5th" or "in 3 days" isn't supported
+  and fails parsing (routes to the same static fallback as any other
+  unparseable request). Also: the agent only supports a single target
+  date per request, not a range — "what's on my calendar next week"
+  resolves to one date, not seven.

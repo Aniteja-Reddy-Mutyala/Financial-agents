@@ -63,22 +63,28 @@ in `calendar_agent.py` for every variant), `answer`, `trace`.
   intent and extracts structured fields in one shot (mirrors
   `research_agent.py`'s `extract_topics_node` combining what the
   compliance agent splits across two roles). On `ChatterUnavailable`,
-  malformed JSON, or an intent/date that doesn't validate, it sets
-  `parsed = {"intent": "unavailable", "error": ...}` and routes
+  malformed JSON, or an intent/`date_phrase` that doesn't validate, it
+  sets `parsed = {"intent": "unavailable", "error": ...}` and routes
   straight to `parse_error_node` — a static apology, no further LLM
   call, same "don't let a bad parse guess further downstream"
   principle as the compliance agent's verifier/escalate split.
 - **`today` is injected**, not `date.today()` baked into the prompt
   builder — `CalendarAgentGraph.handle(request, today=None)` defaults
-  it to the real date but tests pass a fixed string so relative
-  phrasing ("next Tuesday") resolves deterministically. The underlying
-  small open-weight model's own date arithmetic on relative phrases is
-  occasionally wrong (confirmed via manual Groq smoke test — "next
-  Tuesday" resolved to a Saturday once) — this is a model-quality
-  limitation like the project's other documented LLM-citation gaps,
-  not a bug in the graph/prompt plumbing; don't try to "fix" it with
-  code-side date parsing, which would just be duplicating what the
-  prompt already asks the model to do.
+  it to the real date but tests pass a fixed string so date resolution
+  is deterministic. **The LLM is asked to extract only the literal
+  date phrase** (`"date_phrase"` in its JSON output — "today",
+  "tomorrow", "next tuesday", ...), never to compute an actual date
+  itself — `resolve_date_phrase(phrase, today)` does that in code
+  immediately after parsing. This replaced an earlier version where
+  the LLM resolved the date itself: confirmed via manual Groq smoke
+  test that its date arithmetic was unreliable ("next Tuesday"
+  resolved to an actual Saturday, repeatably, not a one-off). Don't
+  revert to asking the model to compute the date — extend
+  `resolve_date_phrase`'s vocabulary instead if a new phrase shape is
+  needed (it currently handles today/tomorrow/yesterday, bare or
+  next/this/coming-qualified weekday names, and an already-ISO date;
+  anything else raises `ValueError`, routed the same as any other
+  malformed parse).
 - **`check_availability_node`** (Verifier role, pure Python, no LLM):
   when `start_time` is given, computes `end_time` from
   `duration_minutes` and calls `CalendarStore.find_conflict`. When no

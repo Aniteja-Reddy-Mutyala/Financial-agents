@@ -10,7 +10,7 @@ import json
 
 import pytest
 
-from calendar_agent import CalendarAgentGraph, _default_llm
+from calendar_agent import CalendarAgentGraph, _default_llm, resolve_date_phrase
 from calendar_store import CalendarStore
 
 TODAY = "2026-11-30"
@@ -50,10 +50,10 @@ class _FailingChatSummarizer:
         raise self.exc
 
 
-def _parse_reply(intent, date=TODAY, start_time="14:00", duration_minutes=30, title="Meeting with Jane", attendees=None):
+def _parse_reply(intent, date_phrase=TODAY, start_time="14:00", duration_minutes=30, title="Meeting with Jane", attendees=None):
     return json.dumps({
         "intent": intent,
-        "date": date,
+        "date_phrase": date_phrase,
         "start_time": start_time,
         "duration_minutes": duration_minutes,
         "title": title,
@@ -174,7 +174,7 @@ def test_parse_failure_on_malformed_json_uses_static_fallback(store):
 
 
 def test_parse_failure_on_unknown_intent_uses_static_fallback(store):
-    fake_llm = _FakeChatSummarizer(replies=[json.dumps({"intent": "delete_everything", "date": TODAY})])
+    fake_llm = _FakeChatSummarizer(replies=[json.dumps({"intent": "delete_everything", "date_phrase": TODAY})])
     agent = CalendarAgentGraph(llm=fake_llm, calendar_store=store)
 
     result = agent.handle("do something weird", today=TODAY)
@@ -207,6 +207,67 @@ def test_synthesize_llm_failure_falls_back_to_template_with_booked_event(store):
     assert "Booked 'Meeting with Jane'" in result.answer
     assert "Local demo calendar" in result.answer
     assert any("LLM unavailable" in line for line in result.trace)
+
+
+# --- resolve_date_phrase (deterministic date resolution, not left to the LLM) ---
+# TODAY = "2026-11-30", a Monday — regression coverage for the real,
+# observed bug this replaced: the LLM resolving "next Tuesday" to a
+# date that wasn't even a Tuesday.
+
+
+def test_resolve_date_phrase_today_and_tomorrow():
+    assert resolve_date_phrase("today", TODAY) == "2026-11-30"
+    assert resolve_date_phrase("tomorrow", TODAY) == "2026-12-01"
+    assert resolve_date_phrase("yesterday", TODAY) == "2026-11-29"
+
+
+def test_resolve_date_phrase_bare_weekday_is_the_nearest_upcoming_one():
+    # Today is Monday; plain "tuesday" is tomorrow, "sunday" is 6 days out.
+    assert resolve_date_phrase("tuesday", TODAY) == "2026-12-01"
+    assert resolve_date_phrase("sunday", TODAY) == "2026-12-06"
+
+
+def test_resolve_date_phrase_next_this_coming_weekday_qualifiers():
+    assert resolve_date_phrase("next tuesday", TODAY) == "2026-12-01"
+    assert resolve_date_phrase("this tuesday", TODAY) == "2026-12-01"
+    assert resolve_date_phrase("coming tuesday", TODAY) == "2026-12-01"
+
+
+def test_resolve_date_phrase_weekday_same_as_today_resolves_a_week_out():
+    # Today itself is Monday — a bare "monday" must mean next week's
+    # Monday, never today (strictly-after-today is the whole point).
+    assert resolve_date_phrase("monday", TODAY) == "2026-12-07"
+
+
+def test_resolve_date_phrase_iso_date_passes_through():
+    assert resolve_date_phrase("2026-12-25", TODAY) == "2026-12-25"
+
+
+def test_resolve_date_phrase_is_case_and_whitespace_insensitive():
+    assert resolve_date_phrase("  Next Tuesday  ", TODAY) == "2026-12-01"
+
+
+def test_resolve_date_phrase_unsupported_phrase_raises_value_error():
+    with pytest.raises(ValueError):
+        resolve_date_phrase("in 3 days", TODAY)
+
+
+def test_resolve_date_phrase_empty_phrase_raises_value_error():
+    with pytest.raises(ValueError):
+        resolve_date_phrase("", TODAY)
+
+
+def test_schedule_with_next_tuesday_phrase_resolves_via_code_not_the_llm(store):
+    # End-to-end: the fake LLM returns the literal phrase "next tuesday"
+    # (what the real prompt now asks for), never an actual date — this
+    # fails unless parse_request_node resolves it itself.
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("schedule", date_phrase="next tuesday"), "Booked."])
+    agent = CalendarAgentGraph(llm=fake_llm, calendar_store=store)
+
+    result = agent.handle("book a meeting with Jane next Tuesday at 2pm", today=TODAY)
+
+    assert result.parsed["date"] == "2026-12-01"
+    assert result.result["booked_event"]["date"] == "2026-12-01"
 
 
 # --- Provider selection (mirrors test_research_agent.py's _default_llm coverage) ---
