@@ -32,6 +32,7 @@ from agent_common import log_step as _log
 from agent_common import traced_invocation as _traced_invocation
 from agents import ComplianceAgentGraph
 from bedrock_llm import BedrockSummarizer, BedrockUnavailable
+from calendar_agent import CalendarAgentGraph
 from groq_llm import GroqSummarizer, GroqUnavailable
 from orchestrator_prompts import COMPOSER_SYSTEM_PROMPT, build_composer_message
 from planner_agent import PlannerGraph
@@ -119,6 +120,7 @@ class OrchestratorGraph:
         self.agents = agents if agents is not None else {
             "compliance": ComplianceAgentGraph(llm=self.llm),
             "research": ResearchAgentGraph(llm=self.llm),
+            "calendar": CalendarAgentGraph(llm=self.llm),
         }
         # Same reasoning applies to the planner: build it with this
         # orchestrator's own llm (not PlannerGraph's own _default_llm())

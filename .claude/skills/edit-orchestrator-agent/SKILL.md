@@ -51,6 +51,20 @@ dispatch), `answer`, `trace`.
   queries, so compliance is the safer default than dropping the
   request. Don't change `DEFAULT_AGENT` without re-reading that
   reasoning in `CLAUDE.md`.
+- **The planner's agent choice is genuinely non-deterministic, not just
+  theoretically imperfect** — a real, measured instance: the identical
+  query "Tell me about my meetings" was routed to `compliance` once in
+  manual testing, producing a nonsensical SOX-meetings answer, then
+  routed correctly to `calendar` in 5/6 immediate re-runs of the exact
+  same query with Groq. This isn't a code bug to "fix" into
+  determinism (the Groq/Bedrock call itself isn't deterministic here) —
+  the available lever is sharpening each agent's one-line description
+  in `PLANNER_SYSTEM_PROMPT` so the model has less room to drift. Doing
+  exactly that for calendar (adding "meetings" explicitly and an
+  explicit "not compliance" contrast) raised a fresh 8/8-correct sample
+  afterward — re-test with several repeated runs of a real failing
+  query before and after any future prompt wording change here, a
+  single run proves nothing given this variance.
 - **`dispatch_node`** loops over `state["subtasks"]` and calls
   `self.agents[subtask["agent"]].handle(subtask["task"])` for each —
   this is the **only** place this module calls into a domain agent,
@@ -103,13 +117,16 @@ billed Bedrock embedding client, not something a plumbing test should
 ever trigger. This mirrors `write-compliance-tests`'s existing rule
 about never calling `Retriever.build()` in a free test.
 
-Adding a future agent (Email, Calendar — see `CLAUDE.md`'s "Target end
-product"): construct it in the default `agents` dict under a short
-lowercase key, add that same key + a one-line description to
-`orchestrator_prompts.PLANNER_SYSTEM_PROMPT`'s agent list (keep the two
-in sync — the planner can only ever route to names it's told about),
-and that's the whole integration; `dispatch_node`/`compose_node` need
-no changes.
+Adding a future agent (Email is the one still outstanding — see
+`CLAUDE.md`'s "Target end product"): construct it in the default
+`agents` dict under a short lowercase key, add that same key + a
+one-line description to `orchestrator_prompts.PLANNER_SYSTEM_PROMPT`'s
+agent list (keep the two in sync — the planner can only ever route to
+names it's told about), and that's the whole integration;
+`dispatch_node`/`compose_node` need no changes. The Calendar agent
+(`CalendarAgentGraph`, `"calendar"` key) was added exactly this way —
+see `edit-calendar-agent`'s "Cross-agent integration" section for the
+three places it touched.
 
 ## `_default_llm()`/`_log` are shared via `src/agent_common.py`
 

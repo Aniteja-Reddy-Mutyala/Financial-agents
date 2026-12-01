@@ -1,0 +1,63 @@
+"""Shared prompt text for the Calendar agent (calendar_agent.py). Mirrors
+research_prompts.py's shape (one *_SYSTEM_PROMPT constant + one
+build_*_message function per LLM call). Both calls use
+BedrockSummarizer/GroqSummarizer's generic .chat() method, same as
+research_prompts.py/orchestrator_prompts.py.
+"""
+import json
+
+# `today` is injected by the caller (CalendarAgentGraph.handle's `today`
+# param, defaulting to the real date) and passed through to the model
+# for context, but NOT for it to do date arithmetic with — this
+# project measured the model's own relative-date math to be unreliable
+# ("next Tuesday" resolved to an actual Saturday), so the model only
+# extracts the date phrase verbatim; calendar_agent.py's
+# resolve_date_phrase() does the actual resolution in code. See that
+# function's docstring and edit-calendar-agent for the full history.
+PARSE_REQUEST_SYSTEM_PROMPT = (
+    "You read a user's calendar-related request and return ONLY a JSON "
+    "object (no markdown, no commentary) with these keys:\n"
+    '- "intent": one of "schedule", "check_availability", "list_events".\n'
+    '- "date_phrase": the exact word(s) in the request that refer to a '
+    'date, lowercased — e.g. "today", "tomorrow", "next tuesday", '
+    '"this friday", or an explicit "YYYY-MM-DD" if the user gave one in '
+    "that exact form. Do NOT calculate an actual calendar date yourself "
+    "— just extract the phrase as written. Required for every intent; "
+    'if the request names no date at all, use "today".\n'
+    '- "start_time": a 24-hour "HH:MM" string if the request names or '
+    'implies a specific time, otherwise "".\n'
+    '- "duration_minutes": an integer. Use the request\'s own duration '
+    "if given, otherwise 30 for \"schedule\", otherwise 0.\n"
+    '- "title": a short meeting title for "schedule" requests (invent '
+    'a reasonable one if none was given, e.g. "Meeting with Jane"), '
+    'otherwise "".\n'
+    '- "attendees": a list of attendee names/emails mentioned, or [] if '
+    "none.\n"
+    "Only use information actually present in the request — never "
+    "invent a time, title, or attendee the request doesn't support."
+)
+
+
+def build_parse_request_message(request: str, today: str) -> str:
+    return f"Today's date: {today}\nUser request: {request}\n\nReturn the JSON object described above."
+
+
+CALENDAR_SYNTHESIS_SYSTEM_PROMPT = (
+    "You write a short, natural-language reply to a user's calendar "
+    "request, given the structured outcome of looking it up against "
+    "their calendar. Be direct and conversational — state what "
+    "happened (booked, free, conflict, or the list of events) without "
+    "repeating the raw JSON. If a conflict or suggested alternative "
+    "times are present, mention them. Always end with one short line "
+    "noting this is a local demo calendar, not a connected real one. "
+    "Never invent an event, time, or attendee not present in the data "
+    "you're given."
+)
+
+
+def build_synthesis_message(parsed: dict, result: dict) -> str:
+    return (
+        f"Parsed request: {json.dumps(parsed)}\n"
+        f"Calendar lookup result: {json.dumps(result)}\n\n"
+        "Write the reply described above."
+    )
