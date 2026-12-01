@@ -53,6 +53,10 @@ CASES = [
     ("book a 30 minute meeting with Jane next Tuesday at 2pm", {"calendar"}),
     ("escalate case 4 to high priority and notify the CCO about it", {"case", "notification"}),
     ("email Jane the audit summary and also open a case for the missing SOX control evidence", {"email", "case"}),
+    ("submit the HIPAA access log for review", {"document"}),
+    ("approve document review 2", {"document"}),
+    ("reject review 3, the signature is missing", {"document"}),
+    ("approve review 2 and notify the CCO that it is signed off", {"document", "notification"}),
     ("send Bob an email thanking him for the report", {"email"}),  # email, not notification
     ("page the compliance analyst about the missing access log", {"notification"}),  # notification, not email
 ]
@@ -120,3 +124,38 @@ def test_live_planner_routes_majority_to_expected_agents(planner, llm, query, ex
         hits += agents == expected
     print(f"\n{hits}/{RUNS} correct for {query!r} (expected {sorted(expected)}): {observed}")
     assert hits >= MAJORITY, f"only {hits}/{RUNS} runs routed to {sorted(expected)}: {observed}"
+
+
+SELF_CONTAINED_QUERY = "approve document 1 with notes: log verified, and notify the compliance officer that it's done"
+
+
+def test_live_planner_later_subtasks_are_self_contained(planner, llm):
+    """Each subtask is dispatched alone, so the notification subtask must
+    carry the concrete detail (document 1 / approved) — otherwise the
+    Notification agent has no subject to send. Checks the text as
+    OrchestratorGraph would actually dispatch it: the planner may leave
+    "it's done" (~40% self-contained on Groq), and dispatch_node's
+    _with_context then appends the earlier subtasks."""
+    from orchestrator_agent import _with_context
+
+    hits = 0
+    observed = []
+    for _ in range(RUNS):
+        for attempt in range(INFRA_RETRIES):
+            _REAL_SLEEP(PACE_SECONDS)
+            subtasks = planner.handle(SELF_CONTAINED_QUERY).subtasks
+            if not llm.failed:
+                break
+            _REAL_SLEEP(15 * (attempt + 1))
+        else:
+            pytest.skip("LLM kept failing (rate limit/outage) — not a routing result")
+        earlier, dispatched = [], []
+        for t in subtasks:
+            if t["agent"] == "notification":
+                dispatched.append(_with_context(t["task"], earlier))
+            earlier.append(t["task"])
+        text = " ".join(dispatched).lower()
+        observed.append(text)
+        hits += bool(text) and ("document" in text or "1" in text) and ("approv" in text or "sign" in text)
+    print(f"\n{hits}/{RUNS} self-contained notification subtasks: {observed}")
+    assert hits >= MAJORITY, f"only {hits}/{RUNS} dispatched notification subtasks carried the concrete detail: {observed}"

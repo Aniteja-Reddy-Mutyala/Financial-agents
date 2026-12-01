@@ -422,6 +422,27 @@ Its own page is `pages/7_Notification_Agent.py`; it is registered with
 the top-level Orchestrator/Planner under `"notification"` — see
 `edit-notification-agent`.
 
+## Document Review Agent
+
+An eighth, fully independent agent — `src/document_agent.py`'s
+`DocumentAgentGraph` — with a **local-simulation document-review
+tracker** (`src/document_store.py`, a JSON-file-backed store; no real
+document-management or e-signature system). It tracks FDA 21 CFR Part 11
+/ HIPAA record and access-log reviews: it parses a request into
+submit / sign off (approve or reject) / search / list, acts on the local
+store, and synthesizes a reply.
+
+```bash
+python3 document_demo.py "submit the HIPAA access log for Q3 for review"
+python3 document_demo.py "approve document review 1"
+python3 document_demo.py "list pending reviews"
+LLM_PROVIDER=groq python3 document_demo.py "..."
+```
+
+Its own page is `pages/8_Document_Agent.py`; it is registered with the
+top-level Orchestrator/Planner under `"document"` — see
+`edit-document-agent`.
+
 ## Testing
 
 ```bash
@@ -477,6 +498,10 @@ The Notification agent is covered the same way
 (`tests/test_notification_store.py`, `tests/test_notification_agent.py`)
 — no separate live-call test; see `edit-notification-agent`.
 
+The Document agent is covered the same way
+(`tests/test_document_store.py`, `tests/test_document_agent.py`) — no
+separate live-call test; see `edit-document-agent`.
+
 The Case agent is covered the same way (`tests/test_case_store.py`,
 `tests/test_case_agent.py`) — no separate live-call test; see
 `edit-case-agent`.
@@ -529,6 +554,10 @@ src/notification_agent.py seventh, independent LangGraph agent — Notification/
 src/notification_store.py local-simulation notification log — JSON-file-backed, severity-routed
 src/notification_prompts.py shared prompt text for the Notification agent's two LLM calls
 notification_demo.py    CLI entry point for the Notification agent
+src/document_agent.py   eighth, independent LangGraph agent — Document Review agent (see above)
+src/document_store.py   local-simulation document-review tracker — JSON-file-backed
+src/document_prompts.py shared prompt text for the Document agent's two LLM calls
+document_demo.py        CLI entry point for the Document agent
 src/email_agent.py      fourth, independent LangGraph agent — Email agent (see above)
 src/email_store.py      local-simulation mailbox — JSON-file-backed, no real API/OAuth
 src/email_prompts.py    shared prompt text for the Email agent's two LLM calls
@@ -901,3 +930,24 @@ CLAUDE.md               project guide for Claude Code
   instead of failing open to a billed dispatch; a genuine, deliberate
   plan the Verifier simply disagrees with every time still fails open
   to dispatch, unchanged.
+- **(Mitigated — tracked as [GitHub issue #12](https://github.com/Aniteja-Reddy-Mutyala/Financial-agents/issues/12))**
+  The top-level Planner didn't reliably split multi-part requests
+  ("approve document 1 ..., and notify the compliance officer that
+  it's done"): sometimes the whole request went to `compliance` as one
+  task. The planner prompt now requires one line per agent, with a
+  worked example. That fixed routing on both Groq (`gpt-oss-20b`) and
+  Bedrock (Nova Micro) in manual runs and the full gated live planner
+  test. A second weakness remained: each subtask is dispatched alone,
+  and the planner LLM sometimes leaves a later subtask vague ("notify
+  the compliance officer that it's done") — about 40% self-contained on
+  Groq even with a prompt rule. `OrchestratorGraph.dispatch_node` now
+  detects a later subtask that has a pronoun and no id/number and
+  appends the earlier subtasks as passive context ("it" refers to the
+  outcome of this other request: ...); no extra LLM call, and
+  single-subtask or self-contained plans are untouched. Checked on Groq
+  with real Document + Notification agents on temp stores: 8/8 runs sent
+  exactly one notification naming document 1. The Notification message
+  wording is still LLM-written, so it can read slightly awkwardly
+  (e.g. just "approve document 1 with notes: log verified"), and the
+  detection is a heuristic — a vague subtask with an id, or a missing
+  referent that isn't a pronoun, isn't caught.
