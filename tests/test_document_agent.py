@@ -95,8 +95,21 @@ def test_submit_explicit_reviewer_and_invalid_values_cleaned(store):
 
 def test_submit_without_title_uses_static_fallback(store):
     r = _agent(store, [_parse("submit")]).handle("x")
-    assert "couldn't understand" in r.answer
+    assert "need a title" in r.answer
     assert store.list_documents() == []
+
+
+@pytest.mark.parametrize("title", ["Document for Review", "document", "A Record for Review", "  ", "Untitled"])
+def test_submit_with_invented_placeholder_title_creates_no_record_and_asks_for_title(store, title):
+    # e2e failure:missing-title — the LLM invented "Document for Review".
+    r = _agent(store, [_parse("submit", title=title)]).handle("submit a document for review")
+    assert "need a title" in r.answer
+    assert store.list_documents() == []
+
+
+def test_submit_with_real_title_containing_generic_words_is_kept(store):
+    r = _agent(store, [_parse("submit", title="Q3 HIPAA access log review"), "ok"]).handle("x")
+    assert store.get_document(1)["title"] == "Q3 HIPAA access log review"
 
 
 def test_sign_off_approves(store):
@@ -186,7 +199,7 @@ def test_parse_failure_on_bad_reply(store, reply):
 
 
 _REPLIES = [
-    (_parse("submit", title="A"), "submit_document"),
+    (_parse("submit", title="Q3 log"), "submit_document"),
     (_parse("sign_off", document_id=1, decision="approved"), "review_document"),
     (_parse("search", query="a"), "search_documents"),
     (_parse("list"), "list_documents"),
@@ -230,7 +243,7 @@ def test_default_llm_provider_selection(monkeypatch):
         _default_llm()
 
 
-# --- Case-id check (warn, never block) --------------------------------------
+# --- Case-id check (positively-missing case blocks the submit) --------------------------------------
 
 
 @pytest.fixture(autouse=True)
@@ -265,33 +278,38 @@ def _submit(store, case_store, reply="ok", **fields):
     return DocumentAgentGraph(llm=llm, store=store, case_store=case_store).handle("x"), llm
 
 
-def test_submit_with_existing_case_has_no_warning(store):
+def test_submit_with_existing_case_still_submits(store):
     spy = _SpyCaseStore(cases={1: {"id": 1}})
     r, _ = _submit(store, spy, case_id=1)
-    assert "case_warning" not in r.result
+    assert "submitted_document" in r.result and "submit_blocked" not in r.result
+    assert store.get_document(1)["case_id"] == 1
     assert spy.lookups == [1]
 
 
-def test_submit_with_missing_case_warns_but_still_submits(store):
-    r, llm = _submit(store, _SpyCaseStore(), case_id=42)
-    assert r.result["case_warning"] == "no case with id 42"
-    assert store.get_document(1)["case_id"] == 42
-    assert "case_warning" in llm.calls[1]
-    assert "no case with id 42" in r.answer  # inserted even though the fake LLM said just "ok"
-    assert any("case warning" in line for line in r.trace)
+def test_submit_with_missing_case_is_blocked_no_record_no_synthesis_call(store):
+    r, llm = _submit(store, _SpyCaseStore(), reply="Submitted document #1 for review!", case_id=42)
+    assert r.result == {"submit_blocked": "no case with id 42"}
+    assert store.list_documents() == []  # nothing created
+    assert len(llm.calls) == 1  # only the parse call; no synthesis call
+    assert "no case with id 42" in r.answer
+    assert "didn't submit" in r.answer
+    assert "Submitted document" not in r.answer
+    assert any("submit blocked" in line for line in r.trace)
 
 
-def test_missing_case_warning_appears_in_template_fallback(store):
+def test_blocked_submit_answer_never_says_submitted_even_when_llm_down(store):
     agent = DocumentAgentGraph(
         llm=_ParseThenFail(_parse("submit", title="T", case_id=9)), store=store, case_store=_SpyCaseStore()
     )
-    assert "no case with id 9" in agent.handle("x").answer
+    answer = agent.handle("x").answer
+    assert "no case with id 9" in answer and "didn't submit" in answer
+    assert store.list_documents() == []
 
 
 @pytest.mark.parametrize("exc", [OSError("disk gone"), json.JSONDecodeError("bad", "", 0)])
 def test_broken_case_store_degrades_to_no_check(store, exc):
     r, _ = _submit(store, _SpyCaseStore(exc=exc), case_id=1)
-    assert "case_warning" not in r.result
+    assert "submit_blocked" not in r.result
     assert store.get_document(1)["status"] == "pending"
 
 
@@ -299,12 +317,12 @@ def test_submit_without_case_id_does_no_lookup(store):
     spy = _SpyCaseStore()
     r, _ = _submit(store, spy)
     assert spy.lookups == []
-    assert "case_warning" not in r.result
+    assert "submit_blocked" not in r.result and store.get_document(1)["status"] == "pending"
 
 
 def test_default_case_store_not_created_as_side_effect(store, tmp_path):
     import document_agent
 
     r, _ = _submit(store, None, case_id=5)
-    assert "case_warning" not in r.result
+    assert "submit_blocked" not in r.result
     assert not document_agent.DEFAULT_CASE_STORE_PATH.exists()

@@ -21,6 +21,9 @@ PARSE_REQUEST_SYSTEM_PROMPT = (
     'or "none" if the request is not clearly one of those (gibberish, '
     "punctuation only, a greeting, or something unrelated) — never guess "
     "an intent for a request that doesn't ask for one.\n"
+    'Use "list_events" for "what\'s on my calendar", "show my events", '
+    '"list my meetings" style requests; "check_availability" only for '
+    '"am I free"/"is X open" style requests.\n'
     '- "date_phrase": the exact word(s) in the request that refer to a '
     'date, lowercased — e.g. "today", "tomorrow", "next tuesday", '
     '"this friday", or an explicit "YYYY-MM-DD" if the user gave one in '
@@ -28,7 +31,9 @@ PARSE_REQUEST_SYSTEM_PROMPT = (
     "— just extract the phrase as written. Required for every intent; "
     'if the request names no date at all, use "today".\n'
     '- "start_time": a 24-hour "HH:MM" string if the request names or '
-    'implies a specific time, otherwise "".\n'
+    'implies a specific time, otherwise "". Never invent one.\n'
+    '- "end_time": a 24-hour "HH:MM" string ONLY if the request names an '
+    'explicit end time ("from 5pm to 4pm"), otherwise "".\n'
     '- "duration_minutes": an integer. Use the request\'s own duration '
     "if given, otherwise 30 for \"schedule\", otherwise 0.\n"
     '- "title": a short meeting title for "schedule" requests (invent '

@@ -74,6 +74,16 @@ dispatch), `answer`, `trace`.
   `available_agents = self.agents.keys()`, but if you ever decouple
   those two (e.g. a static agent list instead of `self.agents.keys()`),
   re-add a guard.
+  **A domain agent that raises is contained:** `dispatch_node` wraps `.handle()` in try/except and degrades that subtask to an error answer (other subtasks still run). Test: `tests/test_robustness.py`.
+  **A one-subtask plan dispatches the user's ORIGINAL query, not the
+  planner's `task` text.** The planner lowercases/strips punctuation/
+  rewords (4 of 82 sampled single-agent plans verbatim; 47% of the
+  differing ones changed the compliance agent's top-3 retrieved sections;
+  eval case 1383 lost 45 CFR 164.512 when lowercased), so for a single
+  subtask the planner text is used only for routing/composer/trace. Multi-
+  subtask plans still dispatch each planner subtask (+ `_with_context`).
+  Tests: `tests/test_orchestrator_agent.py`
+  (`test_single_subtask_plan_dispatches_the_users_original_query_...`).
   **Vague later subtasks get context (issue #12).** Before calling an
   agent, `dispatch_node` runs `_with_context`: a later subtask with a
   pronoun (`it/its/this/they/them/those/these`) and no digit (`_is_vague`)
@@ -189,3 +199,13 @@ constructor actually receives `self.llm`, without building a real
 added, it should call the real `OrchestratorGraph()` end-to-end and get
 its own env-var gate, same reasoning as `test_live_research.py`'s
 `RUN_LIVE_RESEARCH_TESTS` being separate from `RUN_LIVE_BEDROCK_TESTS`.
+
+## Planner fallback with a roster lacking `compliance`
+
+`plan_node` (planner_agent.py) used to fall back to `DEFAULT_AGENT` even if
+`compliance` was not in `available_agents`, so dispatch hit `KeyError`. Now,
+if the default agent is missing from the roster, the fallback is the `none`
+plan (`used_fallback=True`) and the orchestrator answers with its
+clarification. Tests: `tests/test_orchestrator_agent.py` (roster-lacking-compliance
+cases). This also removes the "KeyErrors if a custom roster lacks that agent"
+caveat noted in run-evaluation-suite.

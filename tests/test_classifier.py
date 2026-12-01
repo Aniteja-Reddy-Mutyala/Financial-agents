@@ -39,6 +39,16 @@ CLEAR_CASES = [
     ("minimum necessary standard for disclosing patient health information", "hipaa_privacy_security"),
     ("does the CEO need to certify internal control over financial reporting", "sox_internal_controls"),
     ("sox 404 management assessment of internal controls", "sox_internal_controls"),
+    # Judge-triage regressions: incidental words ("file", "wire transfer",
+    # "filing", "financial", "customer identification") used to outvote the
+    # real topic word.
+    ("do we need to file a CTR for this deposit?", "ctr_filing"),
+    ("what is the CTR threshold for a wire transfer?", "ctr_filing"),
+    ("when is a currency transaction report filing due", "ctr_filing"),
+    ("are we permitted to disclose SAR information to a grand jury", "info_sharing"),
+    ("can we share customer identification information with a correspondent bank", "info_sharing"),
+    ("what financial reporting controls must the CFO certify", "sox_internal_controls"),
+    ("what safeguards apply when PHI is shared with a business associate", "hipaa_privacy_security"),
 ]
 
 

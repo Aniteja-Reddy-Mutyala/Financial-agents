@@ -149,7 +149,8 @@ def test_verifier_rejects_once_then_accepts_on_retry():
     result = orch.handle("look up Kubernetes security")
 
     assert fake_compliance.calls == []
-    assert fake_research.calls == ["Kubernetes security"]
+    # single-subtask plan -> the user's original query, not the planner's text
+    assert fake_research.calls == ["look up Kubernetes security"]
     assert len(fake_llm.calls) == 4
     # The retried planner call must include the verifier's feedback.
     assert "should route to research instead" in fake_llm.calls[2]["user_message"]
@@ -171,7 +172,7 @@ def test_verifier_rejects_every_time_proceeds_anyway_after_max_retries():
 
     result = orch.handle("some query")
 
-    assert fake_compliance.calls == ["a"]
+    assert fake_compliance.calls == ["some query"]
     assert len(fake_llm.calls) == 6
     assert result.answer == "Compliance answer"
     assert any("proceeding with unverified plan after 2 retries" in line for line in result.trace)
@@ -298,7 +299,7 @@ def test_verifier_rejects_a_deliberate_plan_every_time_still_fails_open_to_dispa
 
     result = orch.handle("some query")
 
-    assert fake_compliance.calls == ["a"]
+    assert fake_compliance.calls == ["some query"]
     assert result.answer == "Compliance answer"
     assert any("proceeding with unverified plan after 2 retries" in line for line in result.trace)
 
@@ -495,3 +496,83 @@ def test_single_vague_subtask_is_not_given_context():
     from orchestrator_agent import _with_context
 
     assert _with_context("notify the compliance officer that it's done", []) == "notify the compliance officer that it's done"
+
+
+def test_single_subtask_plan_dispatches_the_users_original_query_not_the_planner_paraphrase():
+    # Regression (HIPAA subpoena eval case 1383): the planner lowercased and
+    # stripped the "?" from the user's question before it reached the
+    # compliance agent, which changes dense retrieval (measured: top-3 evidence
+    # reordered for ~47% of rewritten single-agent plans).
+    original = "Does HIPAA require notification when PHI is disclosed in response to a subpoena?"
+    fake_llm = _FakeChatSummarizer(replies=[
+        "compliance: does HIPAA require notification when PHI is disclosed in response to a subpoena",
+        "VALID",
+    ])
+    compliance = _FakeDomainAgent()
+    orch = OrchestratorGraph(llm=fake_llm, agents={"compliance": compliance})
+
+    result = orch.handle(original)
+
+    assert compliance.calls == [original]
+    assert any(original in line and "dispatched to compliance" in line for line in result.trace)
+
+
+def test_multi_subtask_plan_still_dispatches_each_planner_subtask():
+    fake_llm = _FakeChatSummarizer(replies=[
+        "compliance: do we need to file a SAR\nresearch: look up Kubernetes guidance",
+        "VALID",
+        "composed",
+    ])
+    compliance, research = _FakeDomainAgent(), _FakeDomainAgent()
+    orch = OrchestratorGraph(llm=fake_llm, agents={"compliance": compliance, "research": research})
+
+    orch.handle("Do we need to file a SAR, and also look up Kubernetes guidance?")
+
+    assert compliance.calls == ["do we need to file a SAR"]
+    assert research.calls == ["look up Kubernetes guidance"]
+
+
+def test_composer_prompt_forbids_claiming_unconfirmed_actions():
+    # Regression: "close case 9999 and notify the CCO" -> case agent said no such case,
+    # but the composed answer claimed the case was closed. The composer must only
+    # report an action as done if that agent's own answer says so.
+    from orchestrator_prompts import COMPOSER_SYSTEM_PROMPT
+
+    assert "ONLY if that agent's own answer says" in COMPOSER_SYSTEM_PROMPT
+    assert "was not done" in COMPOSER_SYSTEM_PROMPT
+
+
+# --- custom roster without the default agent (planner fallback KeyError) ---
+
+
+def test_planner_fallback_with_roster_lacking_compliance_clarifies_instead_of_keyerror():
+    # Garbage planner output -> fallback. DEFAULT_AGENT ("compliance") is not
+    # in this roster; this used to KeyError in dispatch.
+    fake_llm = _FakeChatSummarizer(replies="total nonsense with no agent lines")
+    email = _FakeDomainAgent(answer="should not be called")
+    orch = OrchestratorGraph(llm=fake_llm, agents={"email": email})
+
+    result = orch.handle("do something vague")
+
+    assert email.calls == []
+    assert "rephrase" in result.answer
+
+
+def test_planner_llm_failure_with_roster_lacking_compliance_clarifies():
+    from bedrock_llm import BedrockUnavailable
+
+    orch = OrchestratorGraph(
+        llm=_FailingChatSummarizer(BedrockUnavailable("down")),
+        agents={"email": _FakeDomainAgent(), "case": _FakeDomainAgent()},
+    )
+    result = orch.handle("anything")
+    assert "rephrase" in result.answer
+
+
+def test_planner_fallback_still_picks_compliance_when_in_roster():
+    from planner_agent import PlannerGraph
+
+    planner = PlannerGraph(llm=_FakeChatSummarizer(replies="garbage"), available_agents=["compliance", "email"])
+    result = planner.handle("a query")
+    assert result.used_fallback is True
+    assert result.subtasks == [{"agent": DEFAULT_AGENT, "task": "a query"}]

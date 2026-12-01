@@ -16,8 +16,11 @@ PARSE_REQUEST_SYSTEM_PROMPT = (
     '- "document_id": the integer id of the document for a "sign_off" '
     'request (e.g. "document 3", "#3"), otherwise null.\n'
     '- "decision": for "sign_off", "approved" or "rejected", else "".\n'
-    '- "title": a short title for a "submit" request (invent a '
-    'reasonable one from what was described), otherwise "".\n'
+    '- "title": a short title for a "submit" request, taken from the '
+    "specific document the request names or describes (e.g. \"Q3 HIPAA "
+    "access log\"). If the request names no specific document (e.g. just "
+    '"submit a document for review"), use "" — never invent or use a '
+    'generic placeholder title. Otherwise "".\n'
     '- "doc_type": "fda_record" (FDA/21 CFR Part 11 electronic record), '
     '"hipaa_access_log" (HIPAA access/audit log), or "other" — for '
     '"submit" the type; for "list"/"search" a filter only if the '
@@ -61,9 +64,7 @@ DOCUMENT_SYNTHESIS_SYSTEM_PROMPT = (
     "the request actually specified. Always end with one short line "
     "noting this is a local demo review log: nothing was sent to a real "
     "reviewer or signed in a real system. Never invent a document, id, "
-    "reviewer, or detail not present in the data you're given. If the "
-    "result contains a \"case_warning\", mention it briefly (the document "
-    "was still submitted)."
+    "reviewer, or detail not present in the data you're given."
 )
 
 

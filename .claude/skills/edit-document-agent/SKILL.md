@@ -59,13 +59,25 @@ read-only below the chat). Tests: `tests/test_document_store.py` and
 `tmp_path`, own `_default_llm`/Langfuse coverage). No live-test file: its
 only live boundary is the shared LLM call.
 
-## case_id check (warn, never block)
+## Missing title (found by the e2e eval)
 
-`submit_node` does a best-effort `CaseStore.get_case` lookup (same
-`_case_warning` pattern as `edit-notification-agent`): a missing case adds
-`case_warning` to the result, a note in the answer (inserted even if the
-LLM omits it) and the template fallback, but the document is still
-submitted. `DocumentAgentGraph` takes an optional `case_store`; with none
-injected, the default `data/cases.json` is consulted only if it already
-exists (never created). Store trouble means "no check". Tests monkeypatch
-`DEFAULT_CASE_STORE_PATH` (autouse fixture) so none touch the real file.
+The parse prompt no longer lets the LLM invent a title, and
+`parse_request_node` also rejects placeholder titles
+(`_is_placeholder_title`: empty, or only words like "document"/"review"/
+"record"/"for") so "submit a document for review" creates no record.
+`parse_error_node` answers "I need a title" for that case (matched on
+the "had no title" error text) instead of the generic rephrase message.
+
+## case_id check (positively-missing case blocks the submit)
+
+Same behavior as `edit-notification-agent`. `submit_node` does a best-effort
+`CaseStore.get_case` lookup (`_case_warning`) **before** creating anything:
+if the Case store positively says "no case with id N", the submit is
+**blocked** - no record is created, `result = {"submit_blocked": ...}`, and
+`synthesize_node` returns fixed wording ("I didn't submit that document for
+review: ...") with **no LLM call**, so a model can't claim it was submitted.
+A missing/unreadable Case store (OSError/bad JSON) means "no check" and the
+document is submitted; no `case_id` means no lookup. `DocumentAgentGraph`
+takes an optional `case_store`; with none injected, the default
+`data/cases.json` is consulted only if it already exists (never created).
+Tests monkeypatch `DEFAULT_CASE_STORE_PATH` (autouse fixture).

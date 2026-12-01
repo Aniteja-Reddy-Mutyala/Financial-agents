@@ -156,3 +156,29 @@ Never add a domain-relevance assertion to `test_retriever.py` or
 `test_agents_integration.py` expecting it to pass for free — it can't,
 since real relevance requires a real embedding call. It belongs in
 `test_live_rag.py`.
+
+## Soft ranking bias, stub penalty, leading chunk (judge-triage fixes)
+
+- `Retriever.search(query, top_k, prefer=(), demote=())`: prefix-based soft
+  boost/penalty (`DOMAIN_BOOST` 0.10; `DEMOTE_PENALTY` 0.3, deliberately large -- 31 CFR 1010.330 scores ~0.2 above the bank CTR rule on "currency" wording) added for ORDERING
+  only; each hit's `score` is the raw cosine, so `MIN_SCORE` calibration holds.
+  `STUB_SOURCES` (explicit list of 28-58-word "see subpart X" pointer sections:
+  1010.210/.220/.310/.320, 1020.200/.400) always take `STUB_PENALTY`. They are
+  penalized, not removed or merged; update the list if `kb.json` changes.
+- `_text_with_neighbors` now also prepends the section's FIRST chunk when it is
+  not already the best chunk or its neighbor (the threshold/applicability clause
+  usually lives there, e.g. 31 CFR 1020.410's $3,000 rule). Bound is now at most
+  3 extra chunks per hit. Works from the existing `embeddings.npz`/meta (chunk
+  order), so no re-embedding was needed.
+
+## Opt-in structure-aware chunking (measured, not the shipped default)
+
+`src/chunker.py` + `Chunk.heading`/`embed_text` + `load_chunks(kb_path)` +
+`Retriever.build(data_dir=)` + `build_embeddings.py <data_dir>` let you build
+and evaluate a structure-aware index in a scratch directory without touching
+`data/`. It only activates when a `kb.json` record carries `paragraphs`
+(`parse_ecfr.py --structure`); the shipped `data/kb.json` has none, so
+behaviour is the word-window chunking above. Result of the experiment: not
+better (see `edit-compliance-graph` "Tested but NOT shipped"). Shipping it
+means copying kb.json/embeddings.npz/embeddings_meta.json from the scratch dir
+into `data/` and revisiting `_text_with_neighbors`.

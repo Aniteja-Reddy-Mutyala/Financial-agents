@@ -214,6 +214,13 @@ def send_node(
     state: NotificationState, *, notification_store: NotificationStore, case_store: Optional[CaseStore] = None
 ) -> dict:
     p = state["parsed"]
+    # A case_id the Case store positively says doesn't exist blocks the send
+    # (nothing is created). A missing/unreadable Case store is "no check" and
+    # still sends — see _case_warning.
+    warning = _case_warning(p["case_id"], case_store)
+    if warning:
+        trace = _log(state, "NotificationSummarizer", f"send blocked: {warning}")
+        return {"result": {"send_blocked": warning}, "trace": trace}
     # Severity: an explicit one wins; else the named recipient's own level;
     # "medium" only when neither was given.
     severity = p["severity"] or RECIPIENT_DEFAULT_SEVERITY.get(p["recipient"], "medium")
@@ -224,14 +231,8 @@ def send_node(
     except StoreUnavailable as exc:
         trace = _log(state, "NotificationSummarizer", f"notification store unavailable ({exc})")
         return {"result": {"error": str(exc)}, "trace": trace}
-    result = {"sent_notification": notification}
-    warning = _case_warning(p["case_id"], case_store)
-    if warning:
-        result["case_warning"] = warning
     trace = _log(state, "NotificationSummarizer", f"sent notification: {notification}")
-    if warning:
-        trace = _log({"trace": trace}, "NotificationSummarizer", f"case warning: {warning}")
-    return {"result": result, "trace": trace}
+    return {"result": {"sent_notification": notification}, "trace": trace}
 
 
 def acknowledge_node(state: NotificationState, *, notification_store: NotificationStore) -> dict:
@@ -301,8 +302,8 @@ def _template_draft(state: NotificationState) -> str:
         lines.append(
             f"Sent notification #{n['id']} ('{n['subject']}', {n['severity']} severity) to {n['recipient']}."
         )
-        if result.get("case_warning"):
-            lines.append(f"Warning: {result['case_warning']} (the notification was still sent).")
+    elif "send_blocked" in result:
+        lines.append(_send_blocked_answer(result["send_blocked"]))
     elif "acknowledged_notification" in result:
         n = result["acknowledged_notification"]
         lines.append(f"Notification #{n['id']} ('{n['subject']}') is acknowledged by {n['recipient']}.")
@@ -328,37 +329,23 @@ def _template_draft(state: NotificationState) -> str:
     return "\n".join(lines)
 
 
-_WARNING_WORDS = ("no case", "not exist", "doesn't exist", "does not", "not found", "couldn't find", "no such")
-
-
-def _mentions_warning(answer: str) -> bool:
-    """Whether the model's reply already tells the user the case is missing."""
-    lowered = answer.lower().replace("’", "'")
-    return any(w in lowered for w in _WARNING_WORDS)
-
-
-def _insert_before_disclaimer(answer: str, note: str) -> str:
-    """Puts `note` ahead of the closing "local demo ..." line when the reply
-    ends with one, else at the end."""
-    lines = answer.rstrip().split("\n")
-    # Only a line that IS the disclaimer counts — one that merely contains
-    # it (the model often ends a paragraph with it) must stay in place.
-    if lines[-1].strip().lower().lstrip("(").startswith(("local demo", "this is a local demo")):
-        return "\n".join(lines[:-1] + [note, lines[-1]])
-    return answer.rstrip() + "\n" + note
+def _send_blocked_answer(warning: str) -> str:
+    return (
+        f"I didn't send that notification: {warning}. Check the case id (or open the case first) "
+        "and try again. (Local demo notification log — nothing was sent.)"
+    )
 
 
 def synthesize_node(state: NotificationState, *, llm: Chatter) -> dict:
+    if "send_blocked" in state["result"]:
+        # Fixed wording, no LLM call: a model must never be able to say "sent" here.
+        trace = _log(state, "NotificationSummarizer", "send blocked; fixed answer (no LLM call)")
+        return {"answer": _send_blocked_answer(state["result"]["send_blocked"]), "trace": trace}
     try:
         answer = llm.chat(
             NOTIFICATION_SYNTHESIS_SYSTEM_PROMPT, build_synthesis_message(state["parsed"], state["result"])
         )
         trace = _log(state, "NotificationSummarizer", f"generated via {llm.model_id}")
-        # The model is asked to mention a case_warning but doesn't reliably
-        # (Nova dropped it on live Bedrock) — the user must always see it.
-        warning = state["result"].get("case_warning")
-        if warning and not _mentions_warning(answer):
-            answer = _insert_before_disclaimer(answer, f"Note: {warning} — the notification was still sent.")
     except ChatterUnavailable as exc:
         answer = _template_draft(state)
         trace = _log(state, "NotificationSummarizer", f"LLM unavailable ({exc}); using template fallback")

@@ -23,16 +23,21 @@ capability. This was the "Notification/Escalation" candidate listed in
 `CLAUDE.md`; its shape (intents, severity routing) was proposed to and
 accepted by the user. Nothing is ever delivered to a real person, and a
 notification's `case_id` is a plain reference. On `send`, a `case_id` is
-checked **best-effort** against the Case store: a missing case adds a
-`case_warning` ("no case with id N") to the result — the notification
-is still sent, `_template_draft` mentions the warning, and the
-synthesis prompt tells the LLM to. The check never blocks and never
-creates `data/cases.json`: `NotificationAgentGraph(case_store=...)`
-injects a store; otherwise the module-level `DEFAULT_CASE_STORE_PATH`
-is used only if that file already exists; any case-store failure
-(OSError/bad JSON) means "no check". Tests monkeypatch
+checked against the Case store **before** anything is created: if the
+store positively says "no case with id N", the send is **blocked** —
+no notification is created, `result = {"send_blocked": ...}`, and
+`synthesize_node` returns fixed wording ("I didn't send that
+notification: ...") with **no LLM call**, so a model can never claim it
+was sent (found via the Orchestrator e2e case "close case 9999 and
+notify the CCO", which used to log a misleading "Case 9999 Closed"
+notification). The check stays best-effort otherwise and never creates
+`data/cases.json`: `NotificationAgentGraph(case_store=...)` injects a
+store; otherwise the module-level `DEFAULT_CASE_STORE_PATH` is used only
+if that file already exists; any case-store failure (OSError/bad JSON)
+means "no check" and the notification is sent. Tests monkeypatch
 `DEFAULT_CASE_STORE_PATH` (autouse fixture) so none touch the real
-file. The stores remain otherwise independent.
+file. The Document agent now blocks the same way (see
+`edit-document-agent`). The stores remain otherwise independent.
 
 ## `src/notification_store.py`
 

@@ -19,6 +19,7 @@ store error — it's a normal "rejected" outcome that still goes through
 synthesize (same asymmetry as notification_agent.acknowledge_node).
 """
 import json
+import re
 from pathlib import Path
 from types import SimpleNamespace
 from typing import List, Optional, TypedDict, Union
@@ -77,6 +78,19 @@ def _optional_int(value):
         return None
 
 
+# Words that, on their own, are a placeholder rather than a real document
+# name — the LLM sometimes invents "Document for Review" when none was given.
+_PLACEHOLDER_WORDS = {
+    "a", "an", "the", "for", "of", "to", "document", "documents", "record", "records",
+    "review", "reviews", "submission", "untitled", "new", "item", "file", "doc",
+}
+
+
+def _is_placeholder_title(title) -> bool:
+    words = re.findall(r"[a-z0-9]+", str(title or "").lower())
+    return not words or all(w in _PLACEHOLDER_WORDS for w in words)
+
+
 def parse_request_node(state: DocumentState, *, llm: Chatter) -> dict:
     try:
         raw = llm.chat(PARSE_REQUEST_SYSTEM_PROMPT, build_parse_request_message(state["request"]))
@@ -84,7 +98,7 @@ def parse_request_node(state: DocumentState, *, llm: Chatter) -> dict:
         intent = parsed.get("intent")
         if intent not in VALID_INTENTS:
             raise ValueError(f"malformed parse result: {parsed!r}")
-        if intent == "submit" and not (parsed.get("title") or "").strip():
+        if intent == "submit" and _is_placeholder_title(parsed.get("title")):
             raise ValueError(f"'submit' request had no title: {parsed!r}")
         if intent == "sign_off":
             try:
@@ -116,11 +130,17 @@ def route_after_parse(state: DocumentState) -> str:
 
 def parse_error_node(state: DocumentState) -> dict:
     error = state["parsed"].get("error", "unknown")
-    answer = (
+    if "had no title" in error:
+        answer = (
+            "I didn't submit anything: I need a title for the document. "
+            "What record or access log should I submit for review (for example, \"Q3 HIPAA access log\")?"
+        )
+    else:
+        answer = (
         "I couldn't understand that document review request well enough to act on it. "
         "Could you rephrase it — what record or access log to submit for review, or a "
         "document number to approve or reject? You can also ask me to search or list documents."
-    )
+        )
     trace = _log(state, "DocumentSummarizer", f"parse error ({error}) — static fallback answer")
     return {"answer": answer, "trace": trace}
 
@@ -162,6 +182,13 @@ def _case_warning(case_id, case_store: Optional[CaseStore]) -> Optional[str]:
 
 def submit_node(state: DocumentState, *, document_store: DocumentStore, case_store: Optional[CaseStore] = None) -> dict:
     p = state["parsed"]
+    # A case_id the Case store positively says doesn't exist blocks the submit
+    # (no record is created). A missing/unreadable Case store is "no check" and
+    # still submits — see _case_warning.
+    warning = _case_warning(p["case_id"], case_store)
+    if warning:
+        trace = _log(state, "DocumentSummarizer", f"submit blocked: {warning}")
+        return {"result": {"submit_blocked": warning}, "trace": trace}
     try:
         document = document_store.submit_document(
             p["title"], p["doc_type"] or "other", reviewer=p["reviewer"], notes=p["notes"], case_id=p["case_id"]
@@ -169,14 +196,8 @@ def submit_node(state: DocumentState, *, document_store: DocumentStore, case_sto
     except StoreUnavailable as exc:
         trace = _log(state, "DocumentSummarizer", f"document store unavailable ({exc})")
         return {"result": {"error": str(exc)}, "trace": trace}
-    result = {"submitted_document": document}
-    warning = _case_warning(p["case_id"], case_store)
-    if warning:
-        result["case_warning"] = warning
     trace = _log(state, "DocumentSummarizer", f"submitted document: {document}")
-    if warning:
-        trace = trace + [f"[DocumentSummarizer] case warning: {warning}"]
-    return {"result": result, "trace": trace}
+    return {"result": {"submitted_document": document}, "trace": trace}
 
 
 def sign_off_node(state: DocumentState, *, document_store: DocumentStore) -> dict:
@@ -246,8 +267,8 @@ def _template_draft(state: DocumentState) -> str:
     if "submitted_document" in result:
         d = result["submitted_document"]
         lines.append(f"Submitted document #{d['id']} ('{d['title']}', {d['doc_type']}) to {d['reviewer']} for review.")
-        if result.get("case_warning"):
-            lines.append(f"Warning: {result['case_warning']} (the document was still submitted).")
+    elif "submit_blocked" in result:
+        lines.append(_submit_blocked_answer(result["submit_blocked"]))
     elif "reviewed_document" in result:
         d = result["reviewed_document"]
         lines.append(f"Document #{d['id']} ('{d['title']}') is {d['status']} by {d['reviewer']}.")
@@ -275,33 +296,21 @@ def _template_draft(state: DocumentState) -> str:
     return "\n".join(lines)
 
 
-_WARNING_WORDS = ("no case", "not exist", "doesn't exist", "does not", "not found", "couldn't find", "no such")
-
-
-def _mentions_warning(answer: str) -> bool:
-    """Whether the model's reply already tells the user the case is missing."""
-    lowered = answer.lower().replace("’", "'")
-    return any(w in lowered for w in _WARNING_WORDS)
-
-
-def _insert_before_disclaimer(answer: str, note: str) -> str:
-    """Puts `note` ahead of the closing "local demo ..." line when the reply
-    ends with one, else at the end."""
-    lines = answer.rstrip().split("\n")
-    if lines[-1].strip().lower().lstrip("(").startswith(("local demo", "this is a local demo", "this is just a local demo")):
-        return "\n".join(lines[:-1] + [note, lines[-1]])
-    return answer.rstrip() + "\n" + note
+def _submit_blocked_answer(warning: str) -> str:
+    return (
+        f"I didn't submit that document for review: {warning}. Check the case id (or open the case first) "
+        "and try again. (Local demo document review log — nothing was submitted.)"
+    )
 
 
 def synthesize_node(state: DocumentState, *, llm: Chatter) -> dict:
+    if "submit_blocked" in state["result"]:
+        # Fixed wording, no LLM call: a model must never be able to say "submitted" here.
+        trace = _log(state, "DocumentSummarizer", "submit blocked; fixed answer (no LLM call)")
+        return {"answer": _submit_blocked_answer(state["result"]["submit_blocked"]), "trace": trace}
     try:
         answer = llm.chat(DOCUMENT_SYNTHESIS_SYSTEM_PROMPT, build_synthesis_message(state["parsed"], state["result"]))
         trace = _log(state, "DocumentSummarizer", f"generated via {llm.model_id}")
-        # The model is asked to mention a case_warning but may not — the
-        # user must always see it.
-        warning = state["result"].get("case_warning")
-        if warning and not _mentions_warning(answer):
-            answer = _insert_before_disclaimer(answer, f"Note: {warning} — the document was still submitted.")
     except ChatterUnavailable as exc:
         answer = _template_draft(state)
         trace = _log(state, "DocumentSummarizer", f"LLM unavailable ({exc}); using template fallback")

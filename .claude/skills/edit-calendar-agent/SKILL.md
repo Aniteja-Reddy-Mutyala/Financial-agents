@@ -99,6 +99,18 @@ in `calendar_agent.py` for every variant), `answer`, `trace`.
   checked, not time-of-day — "book a meeting today at 9am" when it's
   already 3pm still succeeds, since the agent has no notion of the
   current time, only the current date (`today`).
+- **Parse-time validation (found by the e2e eval).** After parsing,
+  `parse_request_node` (all in code, LLM output is untrusted):
+  (a) `start_time`/`end_time` must be valid `HH:MM` else `""`;
+  (b) a `check_availability` with no time whose request reads like
+  "what's on / show / list" (and not free/available/open/busy) is
+  corrected to `list_events`; (c) an explicit `end_time` not after
+  `start_time` -> `parsed={"intent":"unavailable","kind":"invalid_range"}`,
+  otherwise `end_time` sets `duration_minutes`; (d) `schedule` with no
+  `start_time` -> `kind":"missing_time"` (previously fell through to
+  `book_event_node` and raised `KeyError: 'start_time'`). Both kinds
+  route to `parse_error_node`, which gives each its own message and
+  books nothing; no synthesize call.
 - **`check_availability_node`** (Verifier role, pure Python, no LLM):
   when `start_time` is given, computes `end_time` from
   `duration_minutes` and calls `CalendarStore.find_conflict`. When no

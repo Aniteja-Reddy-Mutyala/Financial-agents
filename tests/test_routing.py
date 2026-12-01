@@ -182,7 +182,7 @@ class _ScriptedRetriever:
     def __init__(self, by_query):
         self.by_query = by_query
 
-    def search(self, query, top_k=3):
+    def search(self, query, top_k=3, **_bias):
         return self.by_query.get(query, [])[:top_k]
 
 
@@ -240,7 +240,7 @@ def test_retriever_node_skips_redundant_search_when_planner_did_not_pad():
     search_calls = []
 
     class _CountingRetriever:
-        def search(self, query, top_k=3):
+        def search(self, query, top_k=3, **_bias):
             search_calls.append(query)
             return [_evidence("31 CFR 1010.100", 0.15)]
 
@@ -258,7 +258,7 @@ def test_retriever_node_degrades_to_no_evidence_when_embedding_unavailable():
     # like a real "nothing matched" result, which routes to escalate_node's
     # existing LLM-or-static fallback instead of a traceback reaching the UI.
     class _FailingRetriever:
-        def search(self, query, top_k=3):
+        def search(self, query, top_k=3, **_bias):
             raise BedrockEmbeddingUnavailable("simulated: retries exhausted")
 
     state = {"query": "do we need to file a SAR?", "plan": {"retrieval_query": "do we need to file a SAR?", "top_k": 3}, "trace": []}
@@ -333,3 +333,153 @@ def test_planner_still_pads_non_broad_intents_with_signal():
     }
     result = planner_node(state)
     assert result["plan"]["retrieval_query"] == "do we need to file a SAR SAR filing obligations"
+
+
+# --- soft retrieval bias (domain boost / non-bank demotion) ----------------
+
+
+def _bias_state(intent, query, has_signal=True):
+    return {
+        "query": query,
+        "intent": {"intent": intent, "description": "d", "has_signal": has_signal},
+        "trace": [],
+    }
+
+
+def test_planner_prefers_fda_part_11_sections_for_fda_intent():
+    plan = planner_node(_bias_state("fda_e_records", "audit trail requirements"))["plan"]
+    assert plan["prefer"] == ("21 CFR 11.",)
+
+
+def test_planner_prefers_matching_cfr_title_for_each_intent():
+    from agents import INTENT_DOMAIN_PREFIXES
+    from classifier import LABEL_DESCRIPTIONS
+
+    assert set(INTENT_DOMAIN_PREFIXES) == set(LABEL_DESCRIPTIONS)
+    assert planner_node(_bias_state("hipaa_privacy_security", "q"))["plan"]["prefer"] == ("45 CFR",)
+    assert planner_node(_bias_state("sox_internal_controls", "q"))["plan"]["prefer"] == ("17 CFR",)
+
+
+def test_planner_applies_no_bias_without_signal():
+    plan = planner_node(_bias_state("fda_e_records", "pizza", has_signal=False))["plan"]
+    assert plan["prefer"] == () and plan["demote"] == ()
+
+
+def test_planner_demotes_nonbank_sections_for_bank_ctr_question():
+    plan = planner_node(_bias_state("ctr_filing", "what is the CTR threshold for a deposit"))["plan"]
+    assert "31 CFR 1010.330" in plan["demote"] and "31 CFR 1010.331" in plan["demote"]
+
+
+def test_planner_keeps_nonbank_sections_when_query_is_about_trade_or_business():
+    plan = planner_node(_bias_state("ctr_filing", "Form 8300 for cash received in a trade or business"))["plan"]
+    assert plan["demote"] == ()
+
+
+def test_planner_never_demotes_for_non_bsa_intent():
+    assert planner_node(_bias_state("fda_e_records", "q"))["plan"]["demote"] == ()
+
+
+def test_retriever_node_passes_bias_to_both_searches():
+    seen = []
+
+    class _R:
+        def search(self, query, top_k=3, prefer=(), demote=()):
+            seen.append((query, prefer, demote))
+            return [_evidence("21 CFR 11.10", 0.5)]
+
+    plan = {"retrieval_query": "q padded", "top_k": 3, "prefer": ("21 CFR 11.",), "demote": ("x",)}
+    retriever_node({"query": "q", "plan": plan, "trace": []}, retriever=_R())
+    assert seen == [("q", ("21 CFR 11.",), ("x",)), ("q padded", ("21 CFR 11.",), ("x",))]
+
+
+# --- citation footer: only sections the answer actually references ---------
+
+
+def test_cited_in_answer_matches_section_numbers_with_boundaries():
+    from agents import _cited_in_answer
+
+    ids = ["31 CFR 1010.311", "31 CFR 1010.330", "21 CFR 11.10", "21 CFR 11.100", "17 CFR 240.13a-14", "17 CFR 240.13a-1"]
+    ans = "Under 31 CFR 1010.311 and § 11.100, plus 240.13a-14(a) applies."
+    assert _cited_in_answer(ans, ids) == ["31 CFR 1010.311", "21 CFR 11.100", "17 CFR 240.13a-14"]
+
+
+def test_summarizer_footer_lists_only_referenced_citations_and_updates_verification():
+    from agents import summarizer_node
+
+    class _LLM:
+        model_id = "fake"
+
+        def summarize(self, **_):
+            return "A CTR is required under 31 CFR 1010.311."
+
+    ev = [_evidence("31 CFR 1010.311", 0.6), _evidence("31 CFR 1010.330", 0.5)]
+    state = {
+        "query": "q",
+        "intent": {"intent": "ctr_filing", "description": "d", "confidence": 0.5},
+        "evidence": ev,
+        "verification": {"grounded": True, "citations": ["31 CFR 1010.311", "31 CFR 1010.330"], "reason": ""},
+        "trace": [],
+    }
+    out = summarizer_node(state, llm=_LLM())
+    assert out["answer"].endswith("Citations: 31 CFR 1010.311")
+    assert out["verification"]["citations"] == ["31 CFR 1010.311"]
+    assert out["verification"]["retrieved_citations"] == ["31 CFR 1010.311", "31 CFR 1010.330"]
+    assert out["verification"]["grounded"] is True
+
+
+def test_summarizer_footer_falls_back_to_all_retrieved_when_none_referenced():
+    from agents import summarizer_node
+
+    class _LLM:
+        model_id = "fake"
+
+        def summarize(self, **_):
+            return "No section numbers mentioned here."
+
+    state = {
+        "query": "q",
+        "intent": {"intent": "ctr_filing", "description": "d", "confidence": 0.5},
+        "evidence": [_evidence("31 CFR 1010.311", 0.6), _evidence("31 CFR 1010.330", 0.5)],
+        "verification": {"grounded": True, "citations": ["31 CFR 1010.311", "31 CFR 1010.330"], "reason": ""},
+        "trace": [],
+    }
+    out = summarizer_node(state, llm=_LLM())
+    assert out["answer"].endswith("Citations: 31 CFR 1010.311, 31 CFR 1010.330")
+
+
+def test_template_fallback_still_lists_every_retrieved_citation():
+    from agents import SummarizerUnavailable, summarizer_node
+
+    class _Down:
+        model_id = "fake"
+
+        def summarize(self, **_):
+            raise SummarizerUnavailable[0]("down")
+
+    state = {
+        "query": "q",
+        "intent": {"intent": "ctr_filing", "description": "d", "confidence": 0.5},
+        "evidence": [_evidence("31 CFR 1010.311", 0.6), _evidence("31 CFR 1010.330", 0.5)],
+        "verification": {"grounded": True, "citations": ["31 CFR 1010.311", "31 CFR 1010.330"], "reason": ""},
+        "trace": [],
+    }
+    out = summarizer_node(state, llm=_Down())
+    assert "Citations: 31 CFR 1010.311, 31 CFR 1010.330" in out["answer"]
+    assert "verification" not in out
+
+
+# --- answer prompt: applicability + numeric comparison ---------------------
+
+
+def test_system_prompt_has_applicability_and_numeric_comparison_rules():
+    from llm_prompts import SYSTEM_PROMPT
+
+    assert "non-bank" in SYSTEM_PROMPT
+    assert "strictly greater" in SYSTEM_PROMPT
+
+
+def test_system_prompt_has_worked_amount_example_and_verified_hint_rule():
+    from llm_prompts import SYSTEM_PROMPT
+
+    assert "$10,500 and $15,000 ARE" in SYSTEM_PROMPT
+    assert "Computed amount check" in SYSTEM_PROMPT and "Clarification" in SYSTEM_PROMPT

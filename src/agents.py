@@ -19,12 +19,14 @@ greeting or an honest "I don't have grounded evidence for that" for a real
 but uncovered compliance question, without ever being able to hallucinate
 a citation (there's structurally nothing for it to cite from).
 """
+import re
 from types import SimpleNamespace
 from typing import List, Optional, TypedDict, Union
 
 from langgraph.graph import END, StateGraph
 
 from agent_common import default_llm as _default_llm
+from answer_hints import answer_hints as _answer_hints
 from agent_common import get_langfuse_handler as _get_langfuse_handler
 from agent_common import log_step as _log
 from agent_common import traced_invocation as _traced_invocation
@@ -54,6 +56,29 @@ SummarizerUnavailable = (BedrockUnavailable, GroqUnavailable)
 # the wrong evidence. hipaa_privacy_security (102 sections) has the same
 # shape of problem, likely worse. See planner_node.
 NO_PAD_INTENTS = {"fda_e_records", "hipaa_privacy_security"}
+
+# Soft retrieval bias per classified intent (see retriever.Retriever.search):
+# source_id prefixes whose sections get a small ranking boost. Without it,
+# FDA queries mostly retrieved 31/45 CFR sections because 21 CFR Part 11 is
+# only 10 of the 215 sections. Soft, so a misclassified intent can't hide a
+# clearly better match, and scores/MIN_SCORE are unaffected.
+INTENT_DOMAIN_PREFIXES = {
+    "sar_filing": ("31 CFR",),
+    "ctr_filing": ("31 CFR",),
+    "recordkeeping": ("31 CFR",),
+    "aml_program": ("31 CFR",),
+    "info_sharing": ("31 CFR",),
+    "fda_e_records": ("21 CFR 11.",),
+    "hipaa_privacy_security": ("45 CFR",),
+    "sox_internal_controls": ("17 CFR",),
+}
+# 1010.330/.331 apply to non-bank trades/businesses and court clerks (Form
+# 8300), not banks, but outrank the bank CTR/SAR sections on "cash over
+# $10,000" wording. Demoted for BSA bank intents unless the query is
+# plainly about that non-bank scenario.
+NONBANK_SECTIONS = ("31 CFR 1010.330", "31 CFR 1010.331")
+NONBANK_QUERY_RE = re.compile(r"trade or business|8300|bail|clerk|non-?bank|nonfinancial", re.I)
+BANK_BSA_INTENTS = {"sar_filing", "ctr_filing", "recordkeeping", "aml_program", "info_sharing"}
 
 # Tuned for dense Bedrock Titan-embedding cosine similarity, NOT the old
 # TF-IDF cosine scale (was 0.08). Measured against the real built index:
@@ -122,7 +147,12 @@ def planner_node(state: ComplianceState) -> dict:
         # crutch (measured: 5 of 6 deliberately vague-but-legitimate test
         # queries already cleared MIN_SCORE on the raw query alone).
         query = state["query"]
-    plan = {"retrieval_query": query, "top_k": top_k}
+    prefer, demote = (), ()
+    if state["intent"]["has_signal"]:
+        prefer = INTENT_DOMAIN_PREFIXES.get(intent, ())
+        if intent in BANK_BSA_INTENTS and not NONBANK_QUERY_RE.search(state["query"]):
+            demote = NONBANK_SECTIONS
+    plan = {"retrieval_query": query, "top_k": top_k, "prefer": prefer, "demote": demote}
     trace = _log(
         state,
         "Planner",
@@ -135,8 +165,9 @@ def planner_node(state: ComplianceState) -> dict:
 def retriever_node(state: ComplianceState, *, retriever: Retriever) -> dict:
     top_k = state["plan"]["top_k"]
     retrieval_query = state["plan"]["retrieval_query"]
+    bias = {"prefer": state["plan"].get("prefer", ()), "demote": state["plan"].get("demote", ())}
     try:
-        raw_hits = retriever.search(state["query"], top_k=top_k)
+        raw_hits = retriever.search(state["query"], top_k=top_k, **bias)
         if retrieval_query == state["query"]:
             # planner_node already decided not to pad (has_signal=False) —
             # searching the identical string again would just repeat the same
@@ -153,7 +184,7 @@ def retriever_node(state: ComplianceState, *, retriever: Retriever) -> dict:
             # section that genuinely matches what the user actually asked
             # still competes for and usually wins the top slots, even when the
             # intent classifier guessed wrong (but still had real signal).
-            planned_hits = retriever.search(retrieval_query, top_k=top_k)
+            planned_hits = retriever.search(retrieval_query, top_k=top_k, **bias)
             best_by_source = {}
             for hit in raw_hits + planned_hits:
                 existing = best_by_source.get(hit["source_id"])
@@ -212,17 +243,41 @@ def _template_draft(state: ComplianceState, evidence) -> str:
     return "\n".join(lines)
 
 
+def _cited_in_answer(answer: str, citations: List[str]) -> List[str]:
+    """Subset of `citations` whose section number the answer text actually
+    mentions (e.g. "1010.311" for "31 CFR 1010.311"). Boundaries keep
+    "11.10" from matching inside "11.100". Judge triage found ~42% of the
+    old footer's citations were retrieved but never used in the answer.
+    """
+    used = []
+    for source_id in citations:
+        number = source_id.split()[-1]
+        if re.search(rf"(?<![\w.]){re.escape(number)}(?!\w|-\d)", answer):
+            used.append(source_id)
+    return used
+
+
 def summarizer_node(state: ComplianceState, *, llm: Summarizer) -> dict:
     evidence = _unique_evidence(state)
+    # Deterministic amount-vs-threshold fact + section clarifications, passed
+    # via the intent description so the .summarize() interface is unchanged.
+    hints = _answer_hints(state["query"], state["intent"].get("intent"), [e["source_id"] for e in evidence])
+    intent_description = state["intent"]["description"] + (f"\n{hints}" if hints else "")
     try:
         llm_answer = llm.summarize(
             query=state["query"],
-            intent_description=state["intent"]["description"],
+            intent_description=intent_description,
             evidence=evidence,
         )
         trace = _log(state, "Summarizer", f"generated via {llm.model_id}")
-        citations = ", ".join(state["verification"]["citations"])
-        answer = f"{llm_answer}\n\nCitations: {citations}"
+        retrieved = state["verification"]["citations"]
+        # Footer lists only what the answer references; if none match (the
+        # model cited loosely), keep the full retrieved list. The template
+        # fallback below always lists everything, since it quotes it all.
+        cited = _cited_in_answer(llm_answer, retrieved) or retrieved
+        answer = f"{llm_answer}\n\nCitations: {', '.join(cited)}"
+        verification = {**state["verification"], "citations": cited, "retrieved_citations": retrieved}
+        return {"answer": answer, "verification": verification, "trace": trace}
     except SummarizerUnavailable as exc:
         trace = _log(state, "Summarizer", f"LLM unavailable ({exc}); using template fallback")
         answer = _template_draft(state, evidence)

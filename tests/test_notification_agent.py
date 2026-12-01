@@ -517,7 +517,7 @@ def test_parse_prompt_no_longer_defaults_severity_to_medium():
     assert "do not default" in PARSE_REQUEST_SYSTEM_PROMPT
 
 
-# --- Case-id check (warn, never block) --------------------------------------
+# --- Case-id check (blocks only on a positive "no such case") ---------------
 
 
 class _SpyCaseStore:
@@ -547,32 +547,30 @@ def _send(store, case_store, **fields):
 def test_send_with_existing_case_has_no_warning(store):
     spy = _SpyCaseStore(cases={1: {"id": 1}})
     result, _ = _send(store, spy, case_id=1)
-    assert "case_warning" not in result.result
+    assert "send_blocked" not in result.result
     assert spy.lookups == [1]
 
 
-def test_send_with_missing_case_warns_but_still_sends(store):
+def test_send_with_missing_case_is_blocked_and_creates_nothing(store):
     result, llm = _send(store, _SpyCaseStore(), case_id=42)
-    assert result.result["case_warning"] == "no case with id 42"
-    assert len(store.list_notifications()) == 1
-    assert store.list_notifications()[0]["case_id"] == 42
-    assert "case_warning" in llm.calls[1]["user_message"]
-    assert any("case warning" in line for line in result.trace)
+    assert result.result == {"send_blocked": "no case with id 42"}
+    assert store.list_notifications() == []
+    assert len(llm.calls) == 1  # parse only; the blocked answer is fixed text, no synthesis call
+    assert "didn't send" in result.answer and "no case with id 42" in result.answer
+    assert any("send blocked" in line for line in result.trace)
 
 
-def test_missing_case_warning_appears_in_template_fallback(store):
-    agent = NotificationAgentGraph(
-        llm=_ParseThenFail(_parse_reply("send", subject="S", case_id=9)),
-        notification_store=store,
-        case_store=_SpyCaseStore(),
-    )
-    assert "no case with id 9" in agent.handle("notify").answer
+def test_blocked_send_answer_never_claims_it_was_sent_even_if_llm_would(store):
+    llm = _FakeChatSummarizer(replies=[_parse_reply("send", subject="S", case_id=9), "Sent #1 to the CCO."])
+    agent = NotificationAgentGraph(llm=llm, notification_store=store, case_store=_SpyCaseStore())
+    answer = agent.handle("notify").answer
+    assert "Sent #1" not in answer and "didn't send" in answer
 
 
 @pytest.mark.parametrize("exc", [OSError("disk gone"), json.JSONDecodeError("bad", "", 0)])
 def test_broken_case_store_degrades_to_no_check(store, exc):
     result, _ = _send(store, _SpyCaseStore(exc=exc), case_id=1)
-    assert "case_warning" not in result.result
+    assert "send_blocked" not in result.result
     assert len(store.list_notifications()) == 1
 
 
@@ -580,7 +578,7 @@ def test_send_without_case_id_does_no_lookup(store):
     spy = _SpyCaseStore()
     result, _ = _send(store, spy)
     assert spy.lookups == []
-    assert "case_warning" not in result.result
+    assert "send_blocked" not in result.result
 
 
 def test_default_case_store_is_used_only_if_its_file_exists(store, tmp_path, monkeypatch):
@@ -591,7 +589,7 @@ def test_default_case_store_is_used_only_if_its_file_exists(store, tmp_path, mon
     missing = tmp_path / "cases_dir" / "cases.json"
     monkeypatch.setattr(notification_agent, "DEFAULT_CASE_STORE_PATH", missing)
     result, _ = _send(store, None, case_id=5)
-    assert "case_warning" not in result.result
+    assert "send_blocked" not in result.result
     assert not missing.exists() and not missing.parent.exists()
 
     # File exists (empty): the missing case is flagged.
@@ -599,68 +597,12 @@ def test_default_case_store_is_used_only_if_its_file_exists(store, tmp_path, mon
     CaseStore(path)
     monkeypatch.setattr(notification_agent, "DEFAULT_CASE_STORE_PATH", path)
     result, _ = _send(store, None, case_id=5)
-    assert result.result["case_warning"] == "no case with id 5"
+    assert result.result["send_blocked"] == "no case with id 5"
 
     # Corrupt file: silently no check.
     path.write_text("{not json")
     result, _ = _send(store, None, case_id=5)
-    assert "case_warning" not in result.result
-
-
-# --- Case warning always reaches the user; synthesis hygiene -------------------
-
-
-def _send_with_missing_case(store, model_reply):
-    reply = _parse_reply("send", subject="Wire check", recipient="Chief Compliance Officer", severity="high", case_id=888)
-    fake_llm = _FakeChatSummarizer(replies=[reply, model_reply])
-    return NotificationAgentGraph(llm=fake_llm, notification_store=store, case_store=_EmptyCaseStore()).handle(
-        "notify the CCO about the wire check on case 888, it's urgent"
-    )
-
-
-class _EmptyCaseStore:
-    def get_case(self, case_id):
-        from case_store import CaseStoreError
-
-        raise CaseStoreError(f"no case with id {case_id}")
-
-
-def test_case_warning_is_appended_when_the_model_omits_it(store):
-    # Regression from live Bedrock testing: Nova's reply for a notification
-    # about a nonexistent case never mentioned it.
-    result = _send_with_missing_case(
-        store, "Sent #1 to the CCO about case 888.\n(Local demo notification log — nothing delivered.)"
-    )
-
-    assert "no case with id 888" in result.answer
-    assert "the notification was still sent" in result.answer
-    assert result.answer.rstrip().endswith("nothing delivered.)")  # disclaimer stays last
-
-
-def test_case_warning_goes_after_a_paragraph_that_ends_with_the_disclaimer(store):
-    # Live Bedrock replied with one paragraph ending in the disclaimer; the
-    # note must not be inserted above the whole paragraph.
-    model_reply = "Sent #1 about case 888. This is a local demo notification log: nothing was delivered."
-    result = _send_with_missing_case(store, model_reply)
-
-    assert result.answer.startswith(model_reply)
-    assert result.answer.endswith("the notification was still sent.")
-
-
-def test_case_warning_without_a_disclaimer_line_is_appended_at_the_end(store):
-    result = _send_with_missing_case(store, "Sent #1 to the CCO about case 888.")
-
-    assert result.answer.endswith("the notification was still sent.")
-
-
-@pytest.mark.parametrize(
-    "model_reply",
-    ["Sent. Note case 888 does not exist.", "Sent; I couldn't find case 888.", "Sent. There is no case with id 888."],
-)
-def test_case_warning_is_not_duplicated_when_the_model_already_says_it(store, model_reply):
-    result = _send_with_missing_case(store, model_reply)
-
-    assert result.answer == model_reply
+    assert "send_blocked" not in result.result
 
 
 def test_no_warning_note_is_added_without_a_case_warning(store):

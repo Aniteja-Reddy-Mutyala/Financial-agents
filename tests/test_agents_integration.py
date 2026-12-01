@@ -35,7 +35,7 @@ class _FakeSummarizer:
 class _EmptyRetriever:
     """Always returns zero hits, forcing the verifier to deny grounding."""
 
-    def search(self, query, top_k=3):
+    def search(self, query, top_k=3, **_bias):
         return []
 
 
@@ -306,3 +306,36 @@ def test_handle_passes_langfuse_callback_when_configured(monkeypatch, grounded_r
         },
         {"type": "span_update", "output": {"answer": "the final answer"}, "usage_details": None},
     ]
+
+
+def test_summarizer_node_passes_computed_amount_fact_to_llm():
+    """The hint rides in intent_description (interface unchanged) so Nova can't misread $10,500."""
+    from agents import summarizer_node
+
+    llm = _FakeSummarizer()
+    state = {
+        "query": "A customer made a $10,500 cash deposit - do we need a CTR?",
+        "intent": {"intent": "ctr_filing", "description": "CTR filing"},
+        "evidence": [{"source_id": "31 CFR 1010.311", "title": "t", "text": "x", "score": 0.9}],
+        "verification": {"citations": ["31 CFR 1010.311"]},
+        "trace": [],
+    }
+    out = summarizer_node(state, llm=llm)
+    desc = llm.calls[0]["intent_description"]
+    assert desc.startswith("CTR filing") and "$10,500 is MORE than $10,000" in desc
+    assert "Citations:" in out["answer"]
+
+
+def test_summarizer_node_without_hints_leaves_description_unchanged():
+    from agents import summarizer_node
+
+    llm = _FakeSummarizer()
+    state = {
+        "query": "hello there",
+        "intent": {"intent": "ctr_filing", "description": "CTR filing"},
+        "evidence": [{"source_id": "31 CFR 1010.311", "title": "t", "text": "x", "score": 0.9}],
+        "verification": {"citations": ["31 CFR 1010.311"]},
+        "trace": [],
+    }
+    summarizer_node(state, llm=llm)
+    assert llm.calls[0]["intent_description"] == "CTR filing"

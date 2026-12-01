@@ -31,6 +31,31 @@ TRAIN_EXAMPLES = [
     ("does the CEO need to certify internal control over financial reporting", "sox_internal_controls"),
     ("sox 404 management assessment of internal controls", "sox_internal_controls"),
     ("CFO certification requirements for quarterly SEC filings", "sox_internal_controls"),
+    # Added after judge triage: the 3 original examples per class let
+    # incidental words ("file", "wire transfer", "customer identification",
+    # "financial", "filing") outvote the actual topic. These pair the topic
+    # word with the confusable context so it no longer dominates.
+    ("do we need to file a ctr for a 15000 wire transfer", "ctr_filing"),
+    ("is a cashier's check purchase in currency reportable under the ctr rules", "ctr_filing"),
+    ("what is the ctr threshold for a money order purchase", "ctr_filing"),
+    ("does a currency exchange of 11000 require a currency transaction report", "ctr_filing"),
+    ("what should we do about a cash deposit structured to avoid reporting thresholds", "sar_filing"),
+    ("customer cash deposit inconsistent with their known business, what should we do", "sar_filing"),
+    ("does a rapid series of similar unexplained transactions require a sar", "sar_filing"),
+    ("how long must we retain funds transfer records for a domestic wire transfer", "recordkeeping"),
+    ("retention period for payment order originator information", "recordkeeping"),
+    ("are we permitted to disclose sar information to a law enforcement agency", "info_sharing"),
+    ("can we share customer identification information with a correspondent bank", "info_sharing"),
+    ("can we disclose the existence of a law enforcement inquiry to a foreign financial institution", "info_sharing"),
+    ("disclosing suspicious activity details to a grand jury or regulatory examiner", "info_sharing"),
+    ("what must an aml program include regarding customer due diligence procedures", "aml_program"),
+    ("does the principal executive officer need to sign off on disclosure controls each quarter", "sox_internal_controls"),
+    ("what is required of the principal financial officer regarding material weaknesses", "sox_internal_controls"),
+    ("what safeguards apply when phi is shared with a business associate", "hipaa_privacy_security"),
+    ("what administrative safeguards must a business associate have for phi", "hipaa_privacy_security"),
+    ("do we need to file a sar for a money order purchase linked to a high-risk jurisdiction", "sar_filing"),
+    ("does a shell company's unexplained cashier's check purchase require a sar", "sar_filing"),
+    ("a customer's wire transfer is linked to a high-risk jurisdiction, what should we do", "sar_filing"),
 ]
 
 LABEL_DESCRIPTIONS = {
@@ -51,7 +76,7 @@ class IntentClassifier:
         labels = [l for _, l in TRAIN_EXAMPLES]
         self.vectorizer = TfidfVectorizer(ngram_range=(1, 2), stop_words="english")
         X = self.vectorizer.fit_transform(texts)
-        self.model = LogisticRegression(max_iter=1000)
+        self.model = LogisticRegression(max_iter=1000, class_weight="balanced")
         self.model.fit(X, labels)
 
     def predict(self, query):

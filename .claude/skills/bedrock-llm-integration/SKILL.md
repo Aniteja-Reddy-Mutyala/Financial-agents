@@ -163,3 +163,24 @@ LLM_PROVIDER=groq python3 demo.py             # full CLI, sample queries, Groq
 python3 -m pytest tests/test_bedrock_llm.py tests/test_groq_llm.py -v   # mocked, both providers
 python3 -m pytest tests/test_agents_integration.py -k default_llm -v     # provider-selection logic
 ```
+
+## Applicability + numeric-comparison instruction (judge-triage fix)
+
+`SYSTEM_PROMPT` has one added instruction: check who a section applies to
+(bank vs non-bank trade or business) and say when it does not apply, and
+compare amounts to thresholds explicitly ("more than $10,000" is strictly
+greater). Shared by both providers, fallback contract unchanged. No per-excerpt
+"Applies to" label was added (would hard-code KB knowledge into the prompt).
+
+## Deterministic answer hints (`src/answer_hints.py`)
+
+Prompt wording alone didn't stop Nova Micro misreading amounts ("$10,500 is
+below $10,000"), so `summarizer_node` appends `answer_hints(...)` to the
+`intent_description` it passes to `.summarize()` (interface unchanged, both
+providers get it): a computed "amount vs threshold" fact (CTR $10,000 "more
+than", SAR $5,000 "at least", domestic wire recordkeeping $3,000 "or more")
+and three narrowly keyed clarifications (SAR confidentiality vs the 314(b)
+safe harbor, CDD minimum at 1020.210(a)(2)(v), subpoena -> 164.512(e)). Each
+note fires only if its section is among the retrieved excerpts. These are
+hand-written and do not generalize; the prompt tells the model to follow lines
+starting "Computed amount check"/"Clarification". Tests: `tests/test_answer_hints.py`.

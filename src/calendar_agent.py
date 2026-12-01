@@ -63,6 +63,12 @@ StoreUnavailable = (OSError, json.JSONDecodeError, CalendarStoreError)
 
 VALID_INTENTS = {"schedule", "check_availability", "list_events"}
 
+# A "what's on my calendar" style request is a list, not an availability
+# check — the LLM sometimes picks check_availability for it (e2e case
+# lookup:list), so correct it in code when no specific time was named.
+_LIST_PHRASE_RE = re.compile(r"\b(what'?s|what is|what do i have|show|list|agenda|schedule for|events?)\b", re.I)
+_AVAILABILITY_PHRASE_RE = re.compile(r"\b(free|available|availability|open|busy)\b", re.I)
+
 # today/tomorrow/yesterday plus bare or "next"/"this"/"coming"-qualified
 # weekday names — the deliberately small, deterministic vocabulary
 # resolve_date_phrase() understands. Anything else (an absolute "December
@@ -130,6 +136,19 @@ def _add_minutes(hhmm: str, minutes: int) -> str:
     return (datetime.strptime(hhmm, "%H:%M") + timedelta(minutes=minutes)).strftime("%H:%M")
 
 
+def _valid_hhmm(value) -> str:
+    """A well-formed 24-hour "HH:MM" string, else "" (LLM output is untrusted)."""
+    try:
+        return datetime.strptime(str(value or "").strip(), "%H:%M").strftime("%H:%M")
+    except ValueError:
+        return ""
+
+
+def _minutes(hhmm: str) -> int:
+    t = datetime.strptime(hhmm, "%H:%M")
+    return t.hour * 60 + t.minute
+
+
 def parse_request_node(state: CalendarState, *, llm: Chatter) -> dict:
     try:
         raw = llm.chat(PARSE_REQUEST_SYSTEM_PROMPT, build_parse_request_message(state["request"], state["today"]))
@@ -159,10 +178,36 @@ def parse_request_node(state: CalendarState, *, llm: Chatter) -> dict:
         trace = _log(state, "CalendarOrchestrator", f"parse failed ({exc})")
         return {"parsed": parsed, "trace": trace}
 
-    parsed.setdefault("start_time", "")
+    parsed["start_time"] = _valid_hhmm(parsed.get("start_time"))
+    parsed["end_time"] = _valid_hhmm(parsed.pop("end_time", ""))
     parsed.setdefault("duration_minutes", 30 if parsed["intent"] == "schedule" else 0)
     parsed.setdefault("title", "")
     parsed.setdefault("attendees", [])
+
+    if (
+        parsed["intent"] == "check_availability"
+        and not parsed["start_time"]
+        and _LIST_PHRASE_RE.search(state["request"])
+        and not _AVAILABILITY_PHRASE_RE.search(state["request"])
+    ):
+        parsed["intent"] = "list_events"
+
+    problem = None
+    if parsed["start_time"] and parsed["end_time"]:
+        span = _minutes(parsed["end_time"]) - _minutes(parsed["start_time"])
+        if span <= 0:
+            problem = (
+                "invalid_range",
+                f"end time {parsed['end_time']} is not after start time {parsed['start_time']}",
+            )
+        else:
+            parsed["duration_minutes"] = span
+    if problem is None and parsed["intent"] == "schedule" and not parsed["start_time"]:
+        problem = ("missing_time", "no start time was given")
+    if problem:
+        parsed = {"intent": "unavailable", "error": problem[1], "kind": problem[0]}
+        trace = _log(state, "CalendarOrchestrator", f"request not actionable ({problem[1]})")
+        return {"parsed": parsed, "trace": trace}
     trace = _log(state, "CalendarOrchestrator", f"parsed -> {parsed}")
     return {"parsed": parsed, "trace": trace}
 
@@ -178,7 +223,17 @@ def route_after_parse(state: CalendarState) -> str:
 
 def parse_error_node(state: CalendarState) -> dict:
     error = state["parsed"].get("error", "unknown")
-    if "in the past" in error:
+    kind = state["parsed"].get("kind")
+    if kind == "invalid_range":
+        answer = (
+            f"I didn't book anything: the {error}. Please give an end time that is after the start time."
+        )
+    elif kind == "missing_time":
+        answer = (
+            "I didn't book anything: I need a start time for the meeting "
+            "(and a date if it isn't today). What day and time should I schedule it?"
+        )
+    elif "in the past" in error:
         # A distinct cause from a genuine parse failure — the request
         # WAS understood, it just named a date that's already gone for
         # a "schedule" intent. Don't tell the user to "rephrase with a

@@ -156,8 +156,8 @@ def test_search_does_not_pull_in_a_different_sections_chunk_as_neighbor():
 
 def test_search_neighbor_expansion_bounded_regardless_of_section_length():
     # A section with many chunks (simulating a long real section, e.g. a
-    # 5,000+ word SOX section) must still only ever contribute at most 3
-    # chunks' worth of text to one hit (best + 1 before + 1 after) — never
+    # 5,000+ word SOX section) must still only ever contribute at most 4
+    # chunks' worth of text to one hit (best + 1 before + 1 after + leading) — never
     # the whole section.
     chunks = [_chunk("A", str(i), text=f"chunk{i}text") for i in range(20)]
     # Make chunk 10 score highest; the rest point in an orthogonal
@@ -169,7 +169,9 @@ def test_search_neighbor_expansion_bounded_regardless_of_section_length():
     hits = r.search("query", top_k=1)
     assert len(hits) == 1
     included = sum(1 for i in range(20) if f"chunk{i}text" in hits[0]["text"])
-    assert included == 3  # chunk 9, 10, 11 only
+    # chunk 9, 10, 11 plus the section's leading chunk 0 (bounded: 4, not 20)
+    assert included == 4
+    assert "chunk0text" in hits[0]["text"]
 
 
 def test_search_neighbor_expansion_handles_edge_chunk_with_no_following_neighbor():
@@ -332,3 +334,55 @@ def test_load_chunks_21_cfr_11_100_keeps_identity_verification_sentence_whole():
         and "Before an organization establishes" in c.text
         for c in chunks
     ), "the identity-verification sentence should appear whole, with its own sentence intact"
+
+
+def test_search_leading_chunk_not_duplicated_when_already_adjacent():
+    # Best chunk is #1: chunk 0 is already its "before" neighbor, so the
+    # leading-chunk add must not repeat it.
+    chunks = [_chunk("A", str(i), text=f"chunk{i}text") for i in range(5)]
+    rows = [[0, 1, 0]] * 5
+    rows[1] = [1, 0, 0]
+    r = Retriever(chunks, _unit_matrix(rows), _FakeEmbedder(vector=[1, 0, 0]))
+    text = r.search("query", top_k=1)[0]["text"]
+    assert text.count("chunk0text") == 1
+
+
+def test_search_prefer_prefix_breaks_near_ties_but_returns_raw_score():
+    chunks = [_chunk("31 CFR 1010.311"), _chunk("21 CFR 11.10")]
+    # 31 CFR is slightly closer to the query than 21 CFR.
+    matrix = _unit_matrix([[1, 0.10, 0], [1, 0.12, 0]])
+    r = Retriever(chunks, matrix, _FakeEmbedder(vector=[1, 0, 0]))
+    plain = r.search("q", top_k=2)
+    assert plain[0]["source_id"] == "31 CFR 1010.311"
+    boosted = r.search("q", top_k=2, prefer=("21 CFR 11.",))
+    assert boosted[0]["source_id"] == "21 CFR 11.10"
+    # returned score is the raw cosine similarity, not the boosted one
+    raw = float((matrix @ np.array([1, 0, 0], dtype=np.float32))[1])
+    assert boosted[0]["score"] == pytest.approx(raw)
+
+
+def test_search_prefer_is_soft_not_a_filter():
+    chunks = [_chunk("31 CFR 1010.311"), _chunk("21 CFR 11.10")]
+    matrix = _unit_matrix([[1, 0, 0], [0, 1, 0]])  # 21 CFR is orthogonal
+    r = Retriever(chunks, matrix, _FakeEmbedder(vector=[1, 0, 0]))
+    hits = r.search("q", top_k=2, prefer=("21 CFR 11.",))
+    assert hits[0]["source_id"] == "31 CFR 1010.311"  # clear match still wins
+
+
+def test_search_demote_prefix_pushes_section_down_softly():
+    chunks = [_chunk("31 CFR 1010.330"), _chunk("31 CFR 1010.311")]
+    matrix = _unit_matrix([[1, 0.10, 0], [1, 0.12, 0]])
+    r = Retriever(chunks, matrix, _FakeEmbedder(vector=[1, 0, 0]))
+    assert r.search("q", top_k=2)[0]["source_id"] == "31 CFR 1010.330"
+    hits = r.search("q", top_k=2, demote=("31 CFR 1010.330",))
+    assert [h["source_id"] for h in hits] == ["31 CFR 1010.311", "31 CFR 1010.330"]
+
+
+def test_search_penalizes_known_stub_sections_only():
+    stub = sorted(retriever_mod.STUB_SOURCES)[0]
+    chunks = [_chunk(stub), _chunk("31 CFR 1010.311")]
+    matrix = _unit_matrix([[1, 0.05, 0], [1, 0.10, 0]])  # stub slightly closer
+    r = Retriever(chunks, matrix, _FakeEmbedder(vector=[1, 0, 0]))
+    assert r.search("q", top_k=2)[0]["source_id"] == "31 CFR 1010.311"
+    # a stub still surfaces if nothing else matches (penalty, not exclusion)
+    assert stub in [h["source_id"] for h in r.search("q", top_k=2)]

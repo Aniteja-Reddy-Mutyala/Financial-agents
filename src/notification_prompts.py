@@ -65,9 +65,7 @@ NOTIFICATION_SYNTHESIS_SYSTEM_PROMPT = (
     "list reply include EVERY notification in the result — never drop or "
     "summarize away any, and never narrow the list to one recipient. "
     "Mention only what the request actually specified, not empty "
-    "fields. If the result includes a "
-    "\"case_warning\", mention it briefly (the notification was still "
-    "sent). Never invent a notification, id, "
+    "fields. Never invent a notification, id, "
     "recipient, or detail not present in the data you're given."
 )
 

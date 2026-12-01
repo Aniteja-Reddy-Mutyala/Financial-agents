@@ -55,17 +55,23 @@ def _embed_with_backoff(embedder: BedrockEmbedder, text: str) -> list:
     raise last_exc
 
 
-def _load_checkpoint():
-    if CHECKPOINT_PATH.exists():
-        data = json.loads(CHECKPOINT_PATH.read_text())
+def _load_checkpoint(path=CHECKPOINT_PATH):
+    if path.exists():
+        data = json.loads(path.read_text())
         return {int(k): v for k, v in data.items()}
     return {}
 
 
-def build(embedder: BedrockEmbedder = None):
+def build(embedder: BedrockEmbedder = None, data_dir=None):
+    """`data_dir` (default data/) must hold kb.json; the index is written
+    next to it — lets an experimental index be built without touching data/."""
     embedder = embedder or BedrockEmbedder()
-    chunks = load_chunks()
-    done = _load_checkpoint()
+    data_dir = Path(data_dir) if data_dir else DATA_DIR
+    embeddings_path = data_dir / EMBEDDINGS_PATH.name
+    meta_path = data_dir / META_PATH.name
+    checkpoint_path = data_dir / CHECKPOINT_PATH.name
+    chunks = load_chunks(data_dir / "kb.json")
+    done = _load_checkpoint(checkpoint_path)
     if done:
         print(f"Resuming from checkpoint: {len(done)}/{len(chunks)} chunks already embedded.")
 
@@ -77,7 +83,7 @@ def build(embedder: BedrockEmbedder = None):
     completed_since_checkpoint = 0
     with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
         future_to_idx = {
-            pool.submit(_embed_with_backoff, embedder, f"{c.title}\n\n{c.text}"): i
+            pool.submit(_embed_with_backoff, embedder, c.embed_text): i
             for i, c in remaining.items()
         }
         for future in as_completed(future_to_idx):
@@ -85,28 +91,30 @@ def build(embedder: BedrockEmbedder = None):
             done[idx] = future.result()
             completed_since_checkpoint += 1
             if completed_since_checkpoint >= CHECKPOINT_EVERY:
-                CHECKPOINT_PATH.write_text(json.dumps(done))
+                checkpoint_path.write_text(json.dumps(done))
                 completed_since_checkpoint = 0
             if len(done) % 100 == 0 or len(done) == len(chunks):
                 print(f"  {len(done)}/{len(chunks)} embedded ({time.time() - t0:.0f}s elapsed this run)")
 
-    CHECKPOINT_PATH.write_text(json.dumps(done))  # final checkpoint before finalizing
+    checkpoint_path.write_text(json.dumps(done))  # final checkpoint before finalizing
 
     vectors = [done[i] for i in range(len(chunks))]
     matrix = np.array(vectors, dtype=np.float32)
-    DATA_DIR.mkdir(exist_ok=True)
-    np.savez_compressed(EMBEDDINGS_PATH, matrix=matrix)
+    data_dir.mkdir(exist_ok=True)
+    np.savez_compressed(embeddings_path, matrix=matrix)
     meta = [
-        {"chunk_id": c.chunk_id, "source_id": c.source_id, "title": c.title, "text": c.text}
+        {"chunk_id": c.chunk_id, "source_id": c.source_id, "title": c.title, "text": c.text, "heading": c.heading}
         for c in chunks
     ]
-    META_PATH.write_text(json.dumps(meta))
-    CHECKPOINT_PATH.unlink(missing_ok=True)  # no longer needed once the final files exist
+    meta_path.write_text(json.dumps(meta))
+    checkpoint_path.unlink(missing_ok=True)  # no longer needed once the final files exist
 
-    print(f"\nWrote {matrix.shape} matrix to {EMBEDDINGS_PATH} ({EMBEDDINGS_PATH.stat().st_size / 1e6:.2f} MB)")
-    print(f"Wrote metadata for {len(meta)} chunks to {META_PATH}")
+    print(f"\nWrote {matrix.shape} matrix to {embeddings_path} ({embeddings_path.stat().st_size / 1e6:.2f} MB)")
+    print(f"Wrote metadata for {len(meta)} chunks to {meta_path}")
     print(f"Total time this run: {time.time() - t0:.0f}s")
 
 
 if __name__ == "__main__":
-    build()
+    import sys
+
+    build(data_dir=sys.argv[1] if len(sys.argv) > 1 else None)

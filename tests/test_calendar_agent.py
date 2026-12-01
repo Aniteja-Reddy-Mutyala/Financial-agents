@@ -50,8 +50,9 @@ class _FailingChatSummarizer:
         raise self.exc
 
 
-def _parse_reply(intent, date_phrase=TODAY, start_time="14:00", duration_minutes=30, title="Meeting with Jane", attendees=None):
+def _parse_reply(intent, date_phrase=TODAY, start_time="14:00", duration_minutes=30, title="Meeting with Jane", attendees=None, end_time=""):
     return json.dumps({
+        "end_time": end_time,
         "intent": intent,
         "date_phrase": date_phrase,
         "start_time": start_time,
@@ -79,6 +80,50 @@ def test_schedule_free_slot_books_event(store):
     assert store.list_events(TODAY)[0]["title"] == "Meeting with Jane"
     assert result.answer == "Booked it for you."
     assert any("CalendarVerifier" in line for line in result.trace)
+
+
+# --- e2e-found bugs: list-vs-availability, missing time, bad range -------
+
+
+def test_whats_on_my_calendar_is_listed_even_if_llm_says_check_availability(store):
+    store.create_event("2026-12-03", "14:00", "15:30", "Board prep")
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("check_availability", date_phrase="2026-12-03", start_time=""), "ok"])
+    r = CalendarAgentGraph(llm=fake_llm, calendar_store=store).handle("what's on my calendar on 2026-12-03?", today=TODAY)
+    assert [e["title"] for e in r.result["events"]] == ["Board prep"]
+
+
+def test_am_i_free_without_time_stays_an_availability_check(store):
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("check_availability", start_time=""), "ok"])
+    r = CalendarAgentGraph(llm=fake_llm, calendar_store=store).handle("am I free today?", today=TODAY)
+    assert "events" not in r.result and "suggested_slots" in r.result
+
+
+def test_schedule_without_start_time_books_nothing_and_asks_for_it(store):
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("schedule", start_time="")])
+    r = CalendarAgentGraph(llm=fake_llm, calendar_store=store).handle("book a meeting with Jane", today=TODAY)
+    assert "start time" in r.answer
+    assert store.list_events(TODAY) == []
+    assert len(fake_llm.calls) == 1  # no synthesize call
+
+
+def test_schedule_with_garbage_start_time_is_treated_as_missing(store):
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("schedule", start_time="soon")])
+    r = CalendarAgentGraph(llm=fake_llm, calendar_store=store).handle("book a meeting", today=TODAY)
+    assert "start time" in r.answer and store.list_events(TODAY) == []
+
+
+@pytest.mark.parametrize("end", ["16:00", "17:00"])
+def test_end_before_or_equal_start_books_nothing_and_explains(store, end):
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("schedule", start_time="17:00", end_time=end)])
+    r = CalendarAgentGraph(llm=fake_llm, calendar_store=store).handle("book 5pm to 4pm", today=TODAY)
+    assert "not after start" in r.answer and "didn't book" in r.answer
+    assert store.list_events(TODAY) == []
+
+
+def test_explicit_end_time_sets_duration(store):
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("schedule", start_time="16:00", end_time="17:30"), "ok"])
+    r = CalendarAgentGraph(llm=fake_llm, calendar_store=store).handle("book 4pm to 5:30pm", today=TODAY)
+    assert r.result["booked_event"]["end_time"] == "17:30"
 
 
 # --- Schedule: conflict --------------------------------------------------

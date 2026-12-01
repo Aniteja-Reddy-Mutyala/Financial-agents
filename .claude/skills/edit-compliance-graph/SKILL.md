@@ -204,3 +204,63 @@ fails — `SummarizerUnavailable`) is unchanged from before: the templated
 "could not confidently ground this answer... recommend routing to a
 human compliance officer" message, so a provider outage degrades the
 same way it always has rather than showing nothing.
+
+## Judge-triage fixes: soft domain bias, citation footer
+
+Found by triaging 175 judge-flagged answers (see README's Honest limitations):
+
+- **Soft retrieval bias.** `planner_node` puts `prefer`/`demote` source-id
+  prefix tuples into `plan` (only when `has_signal`): `INTENT_DOMAIN_PREFIXES`
+  boosts the intent's CFR title (FDA -> `"21 CFR 11."`), and for the five
+  bank-BSA intents `NONBANK_SECTIONS` (31 CFR 1010.330/.331, Form 8300 / court
+  clerks) are demoted unless the query mentions trade or business/8300/bail/
+  clerk. `retriever_node` passes them to both searches. It is a ranking nudge
+  in `Retriever.search`; returned scores stay raw, so `MIN_SCORE` is unaffected.
+  Test fakes' `search()` must accept `**_bias`.
+- **Citation footer = cited only.** `summarizer_node` lists in the footer only
+  retrieved sections whose number appears in the LLM answer (`_cited_in_answer`,
+  boundary-safe so `11.10` != `11.100`); falls back to all retrieved if none
+  match. It also returns an updated `verification` (`citations` = cited subset,
+  `retrieved_citations` = full list; `grounded` untouched), so the eval's
+  `citation_domain_correct` scores what the answer actually used. The template
+  (no-LLM) path still lists everything.
+
+
+## Tested but NOT shipped (HIPAA/#1383 investigation)
+
+On a 44-case held-out set these were neutral, so they are not in the code:
+acronym expansion of the retrieval query (PHI -> protected health
+information, ePHI, SAR, CTR, ...), and `top_k=4` for `hipaa_privacy_security`.
+Both raised section hits on the tuning set (HIPAA subpoena -> 164.512, ePHI
+safeguards -> 164.306/164.312 instead of 164.530 only). Root causes found:
+164.512 is ~100 chunks and the best-chunk +/- 1 evidence window usually
+misses the (e) paragraph; Security Rule safeguards are split over
+164.306/.308/.310/.312/.314 and compete with Privacy's 164.530 "safeguards"
+standard. (The structure-aware chunking below was the "likely real fix" and
+was then tried; it did not clear the ship bar.)
+`answer_hints.py` is hand-tuned to eval cases; do not extend it.
+
+**Structure-aware chunking + heading breadcrumbs (tried, NOT shipped).**
+`src/chunker.py` (kept, opt-in) packs the CFR's own `<P>` paragraphs
+(`parse_ecfr.py --structure` stores them with their `(e)`/`(1)`/`(i)` markers
+and italic captions) into <=150-word chunks along paragraph boundaries, a new
+chunk at every `(a)`-level paragraph, splitting only paragraphs >150 words, and
+prefixes each with "45 CFR 164.512 — <title> — (e) Standard: Disclosures for
+judicial and administrative proceedings > (1) Permitted disclosures", which is
+what gets embedded. 1,594 chunks (old 2,048), ~$0.005 to embed (~27 min,
+throttled). Index built in /tmp, `data/` untouched. Old vs new, same plans,
+Nova Micro temp 0, Bedrock judge, hints on/off: two held-out sets (44 + 64
+cases) tied within noise (1-3 judge flips each way; judged 91-93% vs 91-93% on
+set 1, 83-86% vs 84% on set 2); tuning set judged 98/96% old vs 93/98% new.
+Targeted retrieval metrics were mixed, not better: subpoena queries retrieving
+164.512 at all 16/25 -> 15/25; best chunk inside (e)(1) 2/25 -> 8/25 (real but
+small gain; answers naming 164.512(e) with hints OFF 2 -> 6); ePHI safeguards
+queries with .308/.310/.312 in evidence 14/21 -> 11/21 (worse; the ePHI
+control improved, .105 -> .310); #1383 ("notification ... subpoena") lost
+164.512 entirely to the Breach Notification sections (164.404/.408/.410,
+whose headings now say "Notification..."). Non-HIPAA domains unchanged. MIN_SCORE
+0.25 still valid (top-1 mean 0.596 -> 0.584; off-topic max 0.19 vs 0.25).
+Parser limit: captions exist only where the XML italicizes them; deep
+`(i)`/`(A)` paragraphs get bare markers. To try it again:
+`python3 src/parse_ecfr.py --structure /tmp/x/kb.json && python3
+src/build_embeddings.py /tmp/x`.

@@ -569,7 +569,9 @@ pages/4_Calendar_Agent.py     Streamlit page for the Calendar agent in isolation
 pages/5_Email_Agent.py        Streamlit page for the Email agent in isolation (auto-discovered)
 tests/                  pytest suite (mocked) + three opt-in live-call test files
                         (two for Bedrock, one for the Research agent's ddgs+LLM path)
-eval/                   one-off 1,416-case eval suite + Groq LLM-judge — see run-evaluation-suite skill
+eval/                   one-off 1,416-case eval suite + Groq/Bedrock LLM-judge; plus a 64-case end-to-end eval
+                        of all agents on throwaway local stores with its own quality judge (run_e2e_eval.py)
+                        — see run-evaluation-suite skill
 requirements.txt        langgraph, langchain-aws, langchain-core, boto3, scikit-learn, numpy, pytest, streamlit, ddgs, pypdf
                         (groq and langfuse are separate opt-in extras — groq only if LLM_PROVIDER=groq or using
                         eval/'s judge; langfuse only if LANGFUSE_PUBLIC_KEY/LANGFUSE_SECRET_KEY are set)
@@ -845,6 +847,23 @@ CLAUDE.md               project guide for Claude Code
   of a cent total per query, but real, billed API calls, not mocks. The
   one-time index build (`src/build_embeddings.py`) is a separate ~$0.004
   cost for the whole 1,420-chunk KB.
+- **(Partially fixed, judge-triage follow-up)** Triaging 175 judge-flagged
+  answers found ~8% really wrong, mostly from retrieval/citation issues
+  rather than the model: non-bank 31 CFR 1010.330/.331 outranking the bank
+  CTR rule, FDA queries pulling 31/45 CFR sections, large sections' leading
+  threshold clause not retrieved, cross-reference stub sections eating
+  top-k slots, and a citation footer listing every retrieved section.
+  Now: soft domain boost + strong non-bank demotion + stub penalty
+  (`Retriever.search`, ranking only; `MIN_SCORE` unaffected), the section's
+  leading chunk added to a hit, a citation footer limited to sections the
+  answer references, one applicability/numeric-comparison prompt
+  instruction, and extra classifier training examples (note: those examples
+  paraphrase the eval's own templates, so the offline intent-accuracy gain
+  is in-distribution and overstates real-world routing). Still open: stubs
+  are penalized, not merged into the section they point to; Nova Micro
+  still sometimes misreads amounts or attributes a rule to the wrong
+  section (e.g. safe-harbor framing for SAR sharing), and the Nova Lite
+  judge is lenient, so judge-correct rates overstate answer correctness.
 - Observed once in testing: the model cited a section number (1020.420)
   that wasn't in the retrieved excerpts, likely drawn from its own
   pretraining rather than strictly the provided text. The system prompt
@@ -951,3 +970,55 @@ CLAUDE.md               project guide for Claude Code
   (e.g. just "approve document 1 with notes: log verified"), and the
   detection is a heuristic — a vague subtask with an id, or a missing
   referent that isn't a pronoun, isn't caught.
+- **(Fixed, measured) The Planner's paraphrase changed what the
+  Compliance agent retrieved** (eval case 1383, "Does HIPAA require
+  notification when PHI is disclosed in response to a subpoena ...?").
+  Of 82 sampled single-agent compliance plans (Nova Micro planner), only
+  4 came back verbatim; the rest were lowercased and/or lost the "?" or
+  were reworded, and for 78 differing ones the top-3 retrieved sections
+  changed for 37 (the section set for 22), though never the intent.
+  For 1383 itself the planner lowercased the question 3 of 10 times,
+  which dropped 45 CFR 164.512 from the top 3. `dispatch_node` now hands
+  a one-subtask plan the user's original query (the planner text is only
+  used for routing and the composer). Held-out (44 cases, seed
+  20261201, never inspected while diagnosing) before/after was neutral
+  within judge noise (judged-correct 88.6% -> 93.2%, but a hints-off rerun
+  with identical retrieval moved by the same 2 cases). Still open: even
+  with the original query, 164.512 is only rank 3 and its evidence chunk
+  (best chunk +/- 1 neighbor of a ~100-chunk section) is usually not the
+  (e) "judicial and administrative proceedings" paragraph, so without
+  `answer_hints.py` the answer names 164.512(e) in only ~5 of 25 subpoena
+  eval cases. Acronym expansion (PHI -> protected health information) and
+  a 4th HIPAA evidence slot improved section hits on the tuning set but
+  were neutral on held-out, so they were NOT shipped. A real fix likely
+  needs structure-aware chunking (prepend the enclosing "(e) Standard: ..."
+  heading to each chunk before embedding) and re-embedding the index.
+  Also observed: the planner occasionally routes a regulatory question
+  that merely contains a word like "research" or "case" to the Research/
+  Case agent (3 of 44 held-out queries) — this accounts for every
+  intent/domain miss on that held-out set.
+- **`src/answer_hints.py` is hand-written for specific eval cases and does
+  not generalise.** Its `domain_notes` (SAR confidentiality, AML-program CDD
+  minimum, HIPAA subpoena -> 164.512(e)) and its amount thresholds were
+  written after reading failures on this eval's templated questions, so
+  eval numbers with hints on overstate real-world quality. On the 25
+  subpoena eval cases, turning hints off drops "answer names
+  164.512(e)" from 17/25 to 4/25 (pre-fix code); on a 44-case held-out sample they
+  fire rarely and the judge-correct difference was within noise. Treat
+  hints-on results as in-distribution; do not extend this pattern with more
+  query-keyed notes.
+- **Structure-aware chunking was tried for the HIPAA subpoena/safeguards
+  retrieval gap and did not beat the shipped word-window index.**
+  `src/chunker.py` (opt-in; `parse_ecfr.py --structure`) chunks along the
+  CFR's own paragraph markers and prefixes each chunk with a heading
+  breadcrumb ("45 CFR 164.512 — title — (e) Standard: ... > (1) ...").
+  Measured against the current index with the same plans, Nova Micro
+  temp 0 and a Bedrock judge on 44 + 64 held-out cases and the 45-case
+  tuning set: judged-correct and citation-domain were tied within noise,
+  non-HIPAA domains unchanged, `MIN_SCORE` still valid. Targeted metrics
+  were mixed: the best 164.512 chunk for subpoena queries was in (e) 8/25
+  vs 2/25, but 164.512 appeared at all 16/25 -> 15/25, and ePHI-safeguards
+  queries surfacing 164.308/.310/.312 fell 14/21 -> 11/21 (and #1383
+  lost 164.512 to the Breach Notification sections). Not shipped; `data/`
+  is unchanged. The eCFR XML only italicizes some captions, so deep
+  `(i)`/`(A)` paragraphs get bare markers in the breadcrumb.

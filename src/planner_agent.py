@@ -128,7 +128,13 @@ def plan_node(state: PlannerState, *, llm: Chatter, available_agents, feedback: 
     # happens to reject (see GitHub issue #9).
     used_fallback = not subtasks
     if used_fallback:
-        subtasks = [{"agent": DEFAULT_AGENT, "task": query}]
+        if DEFAULT_AGENT in available_agents:
+            subtasks = [{"agent": DEFAULT_AGENT, "task": query}]
+        else:
+            # Custom roster without the default agent: dispatching to it
+            # would KeyError in OrchestratorGraph. Degrade to the "none"
+            # plan so the orchestrator answers with a clarification.
+            subtasks = [{"agent": NONE_AGENT, "task": "planner produced no usable plan"}]
 
     trace = _log(state, "Planner", f"plan -> {subtasks}")
     return {"subtasks": subtasks, "used_fallback": used_fallback, "answer": _format_plan(subtasks), "trace": trace}

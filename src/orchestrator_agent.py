@@ -180,12 +180,29 @@ def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dic
     results = []
     trace = list(state.get("trace", []))
     earlier: list = []
+    single = len(state["subtasks"]) == 1
     for subtask in state["subtasks"]:
         agent = agents[subtask["agent"]]
-        task = _with_context(subtask["task"], earlier)
-        result = agent.handle(task)
+        if single:
+            # A one-subtask plan IS the whole request, so hand the agent
+            # the user's own words, not the planner's paraphrase: the
+            # planner measurably lowercases/strips punctuation/rewords
+            # (only 4 of 82 sampled single-agent plans came back
+            # verbatim), and a compliance agent's retrieval is sensitive
+            # to that (see edit-orchestrator-agent). The planner text is
+            # still used for routing and shown to the composer/trace.
+            task = state["query"]
+        else:
+            task = _with_context(subtask["task"], earlier)
+        try:
+            result = agent.handle(task)
+        except Exception as exc:  # never let one domain agent's crash escape .handle()
+            result = SimpleNamespace(
+                answer=f"The {subtask['agent']} agent hit an unexpected error and could not complete this request ({type(exc).__name__}).",
+                trace=[f"agent raised {type(exc).__name__}: {exc}; degraded to error answer"],
+            )
         results.append({**subtask, "answer": result.answer, "trace": list(result.trace)})
-        if task != subtask["task"]:
+        if not single and task != subtask["task"]:
             trace.append(f"[Orchestrator] vague subtask for {subtask['agent']}; added context from earlier subtasks")
         trace.append(f"[Planner] dispatched to {subtask['agent']}: '{task}'")
         trace.extend(f"  [{subtask['agent']}] {line}" for line in result.trace)

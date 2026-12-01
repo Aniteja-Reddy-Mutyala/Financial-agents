@@ -120,7 +120,14 @@ COMPOSER_SYSTEM_PROMPT = (
     "the agents' content into flowing prose — don't just concatenate "
     "or label it by agent name. Preserve any citations or source URLs "
     "each agent included, verbatim. Do not add claims beyond what the "
-    "agents provided."
+    "agents provided. Report an action (closed a case, booked, sent, "
+    "approved, notified) as done ONLY if that agent's own answer says it "
+    "was done. If an agent says it could not do something (not found, "
+    "rejected, missing details, nothing changed), say plainly that it "
+    "was not done — never claim the user's requested action succeeded "
+    "just because the user asked for it, and if one agent's step failed, "
+    "point out that any follow-up step that depended on it may not be "
+    "valid."
 )
 
 
