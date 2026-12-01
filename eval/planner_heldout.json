@@ -1,0 +1,384 @@
+[
+ {
+  "case_id": 0,
+  "category": "heldout",
+  "query": "What is the SAR filing deadline after detecting suspicious activity?",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 1,
+  "category": "heldout",
+  "query": "How long must a bank retain CTR records?",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 2,
+  "category": "heldout",
+  "query": "Does HIPAA require encryption of ePHI at rest?",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 3,
+  "category": "heldout",
+  "query": "What do audit trail requirements say in 21 CFR Part 11?",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 4,
+  "category": "heldout",
+  "query": "Who must certify financial reports under SOX section 302?",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 5,
+  "category": "heldout",
+  "query": "Is a customer identification program required for new accounts?",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 6,
+  "category": "heldout",
+  "query": "What is the breach notification timeline under HIPAA?",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 7,
+  "category": "heldout",
+  "query": "Do electronic signatures need to be linked to their records under Part 11?",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 8,
+  "category": "heldout",
+  "query": "\u00bfCu\u00e1nto tiempo hay que conservar los registros de transacciones seg\u00fan la BSA?",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 9,
+  "category": "heldout",
+  "query": "Quels sont les d\u00e9lais de notification d'une violation de donn\u00e9es HIPAA ?",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 10,
+  "category": "heldout",
+  "query": "what's the dollar amount that triggers currency transaction reporting",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 11,
+  "category": "heldout",
+  "query": "minimum necessary standard hipaa meaning",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 12,
+  "category": "heldout",
+  "query": "Find the latest news about FinCEN enforcement actions this month",
+  "expected_agents": [
+   "research"
+  ]
+ },
+ {
+  "case_id": 13,
+  "category": "heldout",
+  "query": "Research recent trends in ransomware attacks against hospitals",
+  "expected_agents": [
+   "research"
+  ]
+ },
+ {
+  "case_id": 14,
+  "category": "heldout",
+  "query": "Look up what analysts are saying about the new SEC climate disclosure rule",
+  "expected_agents": [
+   "research"
+  ]
+ },
+ {
+  "case_id": 15,
+  "category": "heldout",
+  "query": "Summarize public articles on the 2024 Basel III endgame proposal",
+  "expected_agents": [
+   "research"
+  ]
+ },
+ {
+  "case_id": 16,
+  "category": "heldout",
+  "query": "Open a case for suspected structuring on account 5521",
+  "expected_agents": [
+   "case"
+  ]
+ },
+ {
+  "case_id": 17,
+  "category": "heldout",
+  "query": "Close case 12, investigation complete",
+  "expected_agents": [
+   "case"
+  ]
+ },
+ {
+  "case_id": 18,
+  "category": "heldout",
+  "query": "Show me all high priority cases",
+  "expected_agents": [
+   "case"
+  ]
+ },
+ {
+  "case_id": 19,
+  "category": "heldout",
+  "query": "Add a note to case 4 that the customer was contacted",
+  "expected_agents": [
+   "case"
+  ]
+ },
+ {
+  "case_id": 20,
+  "category": "heldout",
+  "query": "Alert the compliance officer that a wire transfer was flagged, it's urgent",
+  "expected_agents": [
+   "notification"
+  ]
+ },
+ {
+  "case_id": 21,
+  "category": "heldout",
+  "query": "Acknowledge notification 7",
+  "expected_agents": [
+   "notification"
+  ]
+ },
+ {
+  "case_id": 22,
+  "category": "heldout",
+  "query": "List all unacknowledged notifications",
+  "expected_agents": [
+   "notification"
+  ]
+ },
+ {
+  "case_id": 23,
+  "category": "heldout",
+  "query": "Submit the SOX control test results for review",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 24,
+  "category": "heldout",
+  "query": "Find document reviews about the HIPAA risk assessment",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 25,
+  "category": "heldout",
+  "query": "Approve review 5, everything checks out",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 26,
+  "category": "heldout",
+  "query": "Search pending reviews for the FDA validation report",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 27,
+  "category": "heldout",
+  "query": "List rejected document reviews",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 28,
+  "category": "heldout",
+  "query": "Book a 45 minute call with Mark tomorrow at 10am",
+  "expected_agents": [
+   "calendar"
+  ]
+ },
+ {
+  "case_id": 29,
+  "category": "heldout",
+  "query": "Am I free Friday afternoon?",
+  "expected_agents": [
+   "calendar"
+  ]
+ },
+ {
+  "case_id": 30,
+  "category": "heldout",
+  "query": "What meetings do I have next week?",
+  "expected_agents": [
+   "calendar"
+  ]
+ },
+ {
+  "case_id": 31,
+  "category": "heldout",
+  "query": "Email Priya the audit summary",
+  "expected_agents": [
+   "email"
+  ]
+ },
+ {
+  "case_id": 32,
+  "category": "heldout",
+  "query": "Search my inbox for messages from legal",
+  "expected_agents": [
+   "email"
+  ]
+ },
+ {
+  "case_id": 33,
+  "category": "heldout",
+  "query": "Show my sent emails to the board",
+  "expected_agents": [
+   "email"
+  ]
+ },
+ {
+  "case_id": 34,
+  "category": "heldout",
+  "query": "hello there",
+  "expected_agents": [
+   "none"
+  ]
+ },
+ {
+  "case_id": 35,
+  "category": "heldout",
+  "query": "what's the capital of Australia?",
+  "expected_agents": [
+   "none"
+  ]
+ },
+ {
+  "case_id": 36,
+  "category": "heldout",
+  "query": "???",
+  "expected_agents": [
+   "none"
+  ]
+ },
+ {
+  "case_id": 37,
+  "category": "heldout",
+  "query": "thanks!",
+  "expected_agents": [
+   "none"
+  ]
+ },
+ {
+  "case_id": 38,
+  "category": "heldout",
+  "query": "Write me a poem about autumn",
+  "expected_agents": [
+   "none"
+  ]
+ },
+ {
+  "case_id": 39,
+  "category": "heldout",
+  "query": "Open a case for the structuring pattern and notify the compliance officer it's urgent",
+  "expected_agents": [
+   "case",
+   "notification"
+  ]
+ },
+ {
+  "case_id": 40,
+  "category": "heldout",
+  "query": "Approve document review 3 and email Jane that it passed",
+  "expected_agents": [
+   "document",
+   "email"
+  ]
+ },
+ {
+  "case_id": 41,
+  "category": "heldout",
+  "query": "What is the CTR threshold, and also book a meeting with Sam Monday 3pm",
+  "expected_agents": [
+   "calendar",
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 42,
+  "category": "heldout",
+  "query": "Explain SAR requirements and then open a case for account 88",
+  "expected_agents": [
+   "case",
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 43,
+  "category": "heldout",
+  "query": "Which regulation covers audit logs for patient records, and research recent HIPAA fines",
+  "expected_agents": [
+   "compliance",
+   "research"
+  ]
+ },
+ {
+  "case_id": 44,
+  "category": "heldout",
+  "query": "Reject review 2 because the signature is missing and notify the compliance officer",
+  "expected_agents": [
+   "document",
+   "notification"
+  ]
+ },
+ {
+  "case_id": 45,
+  "category": "heldout",
+  "query": "Is SOX section 404 about internal controls?",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 46,
+  "category": "heldout",
+  "query": "Look up open pending cases for account 1010",
+  "expected_agents": [
+   "case"
+  ]
+ }
+]
