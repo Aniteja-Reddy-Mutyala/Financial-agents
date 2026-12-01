@@ -22,3 +22,7 @@ data/calendar_events.json
 # Email agent's local-simulation mailbox — mutable local state (emails
 # sent during demo/UI runs), not a checked-in seed/artifact.
 data/emails.json
+
+# Case agent's local-simulation case tracker — mutable local state (cases
+# opened during demo/UI runs), not a checked-in seed/artifact.
+data/cases.json

@@ -42,6 +42,7 @@ from agent_common import traced_invocation as _traced_invocation
 from agents import ComplianceAgentGraph
 from bedrock_llm import BedrockSummarizer, BedrockUnavailable
 from calendar_agent import CalendarAgentGraph
+from case_agent import CaseAgentGraph
 from email_agent import EmailAgentGraph
 from groq_llm import GroqSummarizer, GroqUnavailable
 from orchestrator_prompts import COMPOSER_SYSTEM_PROMPT, build_composer_message
@@ -146,8 +147,8 @@ def compose_node(state: OrchestratorState, *, llm: Chatter) -> dict:
 class OrchestratorGraph:
     """Builds and runs the top-level Orchestrator -> Planner -> domain
     agents -> Orchestrator graph. `agents` defaults to one each of
-    ComplianceAgentGraph, ResearchAgentGraph, CalendarAgentGraph, and
-    EmailAgentGraph, keyed by the same names the planner is told about
+    ComplianceAgentGraph, ResearchAgentGraph, CalendarAgentGraph,
+    EmailAgentGraph, and CaseAgentGraph, keyed by the same names the planner is told about
     — override for tests, or to add a future agent without touching
     this class. `planner` defaults to a PlannerGraph built with this
     orchestrator's own `llm` and `agents.keys()` — override only for
@@ -175,6 +176,7 @@ class OrchestratorGraph:
             "research": ResearchAgentGraph(llm=self.llm),
             "calendar": CalendarAgentGraph(llm=self.llm),
             "email": EmailAgentGraph(llm=self.llm),
+            "case": CaseAgentGraph(llm=self.llm),
         }
         # Same reasoning applies to the planner: build it with this
         # orchestrator's own llm (not PlannerGraph's own _default_llm())

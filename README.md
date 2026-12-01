@@ -374,6 +374,27 @@ Planner under the `"email"` key — see "Web UI" above and
 `.chat(system_prompt, user_message)` method both `BedrockSummarizer`
 and `GroqSummarizer` expose.
 
+## Case/Ticket Agent
+
+A sixth, fully independent agent — `src/case_agent.py`'s
+`CaseAgentGraph` — with a **local-simulation case tracker**
+(`src/case_store.py`, a JSON-file-backed store, no real case-management
+system; scope confirmed before this was built). It parses a request
+into `open` / `update` / `search` / `list`, acts on the local tracker
+(a case has a domain, priority, status of open/in_review/escalated/
+closed, and timestamped notes), and synthesizes a reply. "Escalated"
+is only a status — nothing is routed to a real person.
+
+```bash
+python3 case_demo.py "open a high priority BSA case for structuring on account 1234"
+python3 case_demo.py "escalate case 1 and note it was referred to the compliance officer"
+python3 case_demo.py "list open cases"
+LLM_PROVIDER=groq python3 case_demo.py "..."
+```
+
+Its own page is `pages/6_Case_Agent.py`; it is registered with the
+top-level Orchestrator/Planner under `"case"` — see `edit-case-agent`.
+
 ## Testing
 
 ```bash
@@ -416,6 +437,10 @@ Bedrock/Groq LLM call the other agents already make (the calendar
 store itself is local file I/O, not a network call), so it has no
 separate live-call test file or env var; see `edit-calendar-agent`.
 
+The Case agent is covered the same way (`tests/test_case_store.py`,
+`tests/test_case_agent.py`) — no separate live-call test; see
+`edit-case-agent`.
+
 The Email agent is covered the same way (`tests/test_email_store.py`,
 `tests/test_email_agent.py`) — its only live boundary is the same
 Bedrock/Groq LLM call the other agents already make (the mailbox
@@ -456,6 +481,10 @@ src/calendar_agent.py   third, independent LangGraph agent — Calendar agent (s
 src/calendar_store.py   local-simulation calendar — JSON-file-backed, no real API/OAuth
 src/calendar_prompts.py shared prompt text for the Calendar agent's two LLM calls
 calendar_demo.py        CLI entry point for the Calendar agent
+src/case_agent.py       sixth, independent LangGraph agent — Case/Ticket agent (see above)
+src/case_store.py       local-simulation case tracker — JSON-file-backed
+src/case_prompts.py     shared prompt text for the Case agent's two LLM calls
+case_demo.py            CLI entry point for the Case agent
 src/email_agent.py      fourth, independent LangGraph agent — Email agent (see above)
 src/email_store.py      local-simulation mailbox — JSON-file-backed, no real API/OAuth
 src/email_prompts.py    shared prompt text for the Email agent's two LLM calls

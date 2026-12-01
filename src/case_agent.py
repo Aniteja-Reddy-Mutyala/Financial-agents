@@ -1,0 +1,303 @@
+"""Case/Ticket agent — a sixth, fully independent domain agent alongside
+agents.py's ComplianceAgentGraph, research_agent.py's
+ResearchAgentGraph, calendar_agent.py's CalendarAgentGraph, and
+email_agent.py's EmailAgentGraph (see .claude/skills/edit-case-agent).
+Scope confirmed with the user before this was built: a
+**local-simulation** case tracker (src/case_store.py — JSON-file-backed,
+no real case-management system) for BSA/AML SAR-style compliance case
+tracking with an **open/update/search/list** capability.
+
+Given a request like "open a high priority BSA case for structuring on
+account 1234", "escalate case 3 and note it was referred to the
+compliance officer", "search cases for structuring", or "list open
+cases", it classifies the intent and extracts the fields in one LLM
+call, acts on CaseStore, and synthesizes a natural reply.
+
+Graph shape:
+
+    parse_request --[open]----> open_case ---[ok]---> synthesize --> END
+    parse_request --[update]--> update_case --[ok]---> synthesize --> END
+    parse_request --[search]--> search_cases -[ok]---> synthesize --> END
+    parse_request --[list]----> list_cases --[ok]---> synthesize --> END
+    parse_request --[parse failed / unknown intent]--> parse_error --> END
+    (any case-touching node, on a corrupted/unreadable store) --[store error]--> store_error --> END
+
+An `update` naming a case id that doesn't exist is NOT a store error —
+it's a normal, well-formed outcome ("rejected") that still goes through
+synthesize, so the user is told which id was wrong.
+
+Deliberately does NOT share the other agents' state or node functions,
+but DOES share agent_common.py's default_llm()/log_step()/Langfuse
+helpers and the `.chat()` method BedrockSummarizer/GroqSummarizer
+already expose.
+"""
+import json
+from types import SimpleNamespace
+from typing import List, Optional, TypedDict, Union
+
+from langgraph.graph import END, StateGraph
+
+from agent_common import default_llm as _default_llm
+from agent_common import get_langfuse_handler as _get_langfuse_handler
+from agent_common import log_step as _log
+from agent_common import traced_invocation as _traced_invocation
+from bedrock_llm import BedrockSummarizer, BedrockUnavailable
+from case_prompts import (
+    CASE_SYNTHESIS_SYSTEM_PROMPT,
+    PARSE_REQUEST_SYSTEM_PROMPT,
+    build_parse_request_message,
+    build_synthesis_message,
+)
+from case_store import (
+    VALID_DOMAINS,
+    VALID_PRIORITIES,
+    VALID_STATUSES,
+    CaseStore,
+    CaseStoreError,
+)
+from groq_llm import GroqSummarizer, GroqUnavailable
+
+Chatter = Union[BedrockSummarizer, GroqSummarizer]
+ChatterUnavailable = (BedrockUnavailable, GroqUnavailable)
+# A corrupted/unreadable data/cases.json (OSError, bad JSON) or a
+# malformed store request (CaseStoreError) — degrade to a static answer,
+# never crash .handle(). Same convention as email_agent.py.
+StoreUnavailable = (OSError, json.JSONDecodeError, CaseStoreError)
+
+VALID_INTENTS = {"open", "update", "search", "list"}
+
+
+class CaseState(TypedDict, total=False):
+    request: str
+    parsed: dict
+    result: dict
+    answer: str
+    trace: List[str]
+
+
+# --- Node functions ---------------------------------------------------------
+
+
+def _clean(value, valid: set):
+    """Normalizes an optional enum-like field: the valid value if it is
+    one, else None (the LLM returns "" for "not specified")."""
+    return value if value in valid else None
+
+
+def parse_request_node(state: CaseState, *, llm: Chatter) -> dict:
+    try:
+        raw = llm.chat(PARSE_REQUEST_SYSTEM_PROMPT, build_parse_request_message(state["request"]))
+        parsed = json.loads(raw)
+        intent = parsed.get("intent")
+        if intent not in VALID_INTENTS:
+            raise ValueError(f"malformed parse result: {parsed!r}")
+        if intent == "open" and not (parsed.get("title") or "").strip():
+            raise ValueError(f"'open' request had no title: {parsed!r}")
+        if intent == "update":
+            try:
+                parsed["case_id"] = int(parsed.get("case_id"))
+            except (TypeError, ValueError):
+                raise ValueError(f"'update' request named no case id: {parsed!r}")
+            has_change = (
+                _clean(parsed.get("status"), VALID_STATUSES)
+                or _clean(parsed.get("priority"), VALID_PRIORITIES)
+                or (parsed.get("note") or "").strip()
+            )
+            if not has_change:
+                raise ValueError(f"'update' request changed nothing: {parsed!r}")
+    except (BedrockUnavailable, GroqUnavailable, ValueError, json.JSONDecodeError, AttributeError) as exc:
+        # Nothing structured to route on — covers both "the LLM call
+        # itself failed" and "it returned something we can't act on."
+        parsed = {"intent": "unavailable", "error": str(exc)}
+        trace = _log(state, "CaseOrchestrator", f"parse failed ({exc})")
+        return {"parsed": parsed, "trace": trace}
+
+    parsed["title"] = (parsed.get("title") or "").strip()
+    parsed["description"] = parsed.get("description") or ""
+    parsed["note"] = (parsed.get("note") or "").strip()
+    parsed["query"] = parsed.get("query") or ""
+    parsed["domain"] = _clean(parsed.get("domain"), VALID_DOMAINS) or "other"
+    # None = "not specified". For "open", priority defaults to medium
+    # in open_case_node; for "update"/"list"/"search" it's a filter/
+    # change only if the request actually named one.
+    parsed["priority"] = _clean(parsed.get("priority"), VALID_PRIORITIES)
+    parsed["status"] = _clean(parsed.get("status"), VALID_STATUSES)
+    trace = _log(state, "CaseOrchestrator", f"parsed -> {parsed}")
+    return {"parsed": parsed, "trace": trace}
+
+
+def route_after_parse(state: CaseState) -> str:
+    intent = state["parsed"].get("intent")
+    if intent in VALID_INTENTS:
+        return intent
+    return "parse_error"
+
+
+def parse_error_node(state: CaseState) -> dict:
+    error = state["parsed"].get("error", "unknown")
+    answer = (
+        "I couldn't understand that case request well enough to act on it "
+        f"(reason: {error}). Could you rephrase it — a title for a new case, "
+        "or a case number and what to change for an update?"
+    )
+    trace = _log(state, "CaseSummarizer", "parse error — static fallback answer")
+    return {"answer": answer, "trace": trace}
+
+
+def store_error_node(state: CaseState) -> dict:
+    error = state["result"].get("error", "unknown")
+    answer = (
+        "I couldn't reach the local case tracker, so I can't open or look up cases right now "
+        f"(reason: {error}). Please try again in a moment."
+    )
+    trace = _log(state, "CaseSummarizer", "case store error — static fallback answer")
+    return {"answer": answer, "trace": trace}
+
+
+def route_after_store_op(state: CaseState) -> str:
+    return "store_error" if "error" in state["result"] else "synthesize"
+
+
+def open_case_node(state: CaseState, *, case_store: CaseStore) -> dict:
+    p = state["parsed"]
+    try:
+        case = case_store.create_case(p["title"], p["description"], p["domain"], p["priority"] or "medium")
+    except StoreUnavailable as exc:
+        trace = _log(state, "CaseSummarizer", f"case store unavailable ({exc})")
+        return {"result": {"error": str(exc)}, "trace": trace}
+    trace = _log(state, "CaseSummarizer", f"opened case: {case}")
+    return {"result": {"opened_case": case}, "trace": trace}
+
+
+def update_case_node(state: CaseState, *, case_store: CaseStore) -> dict:
+    p = state["parsed"]
+    try:
+        case = case_store.update_case(p["case_id"], status=p["status"], priority=p["priority"], note=p["note"])
+    except (OSError, json.JSONDecodeError) as exc:
+        trace = _log(state, "CaseSummarizer", f"case store unavailable ({exc})")
+        return {"result": {"error": str(exc)}, "trace": trace}
+    except CaseStoreError as exc:
+        # A well-formed request the store can't honor (e.g. no such case
+        # id) — a normal outcome, not an outage; synthesize explains it.
+        trace = _log(state, "CaseSummarizer", f"update rejected ({exc})")
+        return {"result": {"rejected": str(exc)}, "trace": trace}
+    trace = _log(state, "CaseSummarizer", f"updated case: {case}")
+    return {"result": {"updated_case": case}, "trace": trace}
+
+
+def search_cases_node(state: CaseState, *, case_store: CaseStore) -> dict:
+    p = state["parsed"]
+    try:
+        cases = case_store.search_cases(p["query"], status=p["status"])
+    except StoreUnavailable as exc:
+        trace = _log(state, "CaseRetriever", f"case store unavailable ({exc})")
+        return {"result": {"error": str(exc)}, "trace": trace}
+    trace = _log(state, "CaseRetriever", f"found {len(cases)} case(s) matching {p['query']!r}")
+    return {"result": {"query": p["query"], "status": p["status"], "cases": cases}, "trace": trace}
+
+
+def list_cases_node(state: CaseState, *, case_store: CaseStore) -> dict:
+    p = state["parsed"]
+    try:
+        cases = case_store.list_cases(status=p["status"])
+    except StoreUnavailable as exc:
+        trace = _log(state, "CaseRetriever", f"case store unavailable ({exc})")
+        return {"result": {"error": str(exc)}, "trace": trace}
+    trace = _log(state, "CaseRetriever", f"found {len(cases)} case(s)")
+    return {"result": {"status": p["status"], "cases": cases}, "trace": trace}
+
+
+def _case_line(c: dict) -> str:
+    return f"  • #{c['id']} [{c['status']}, {c['priority']}, {c['domain']}] {c['title']}"
+
+
+def _template_draft(state: CaseState) -> str:
+    """Non-LLM fallback — branches on which structured result field is
+    present, same "render the structured data directly" pattern as the
+    other agents' _template_draft."""
+    result = state.get("result", {})
+    lines = []
+    if "opened_case" in result:
+        c = result["opened_case"]
+        lines.append(f"Opened case #{c['id']}: '{c['title']}' ({c['domain']}, {c['priority']} priority).")
+    elif "updated_case" in result:
+        c = result["updated_case"]
+        lines.append(f"Updated case #{c['id']} '{c['title']}' — now {c['status']}, {c['priority']} priority.")
+        if c["notes"]:
+            lines.append(f"  Latest note: {c['notes'][-1]['text']}")
+    elif "rejected" in result:
+        lines.append(f"Couldn't update that case: {result['rejected']}.")
+    elif "cases" in result:
+        scope = f" with status '{result['status']}'" if result.get("status") else ""
+        if not result["cases"]:
+            if "query" in result:
+                lines.append(f"No cases{scope} matching '{result['query']}'.")
+            else:
+                lines.append(f"No cases{scope}.")
+        else:
+            lines.append(f"Cases{scope}:")
+            lines.extend(_case_line(c) for c in result["cases"])
+    else:
+        lines.append("Nothing to report.")
+    lines.append("(Local demo case tracker — not connected to a real case management system.)")
+    return "\n".join(lines)
+
+
+def synthesize_node(state: CaseState, *, llm: Chatter) -> dict:
+    try:
+        answer = llm.chat(CASE_SYNTHESIS_SYSTEM_PROMPT, build_synthesis_message(state["parsed"], state["result"]))
+        trace = _log(state, "CaseSummarizer", f"generated via {llm.model_id}")
+    except ChatterUnavailable as exc:
+        answer = _template_draft(state)
+        trace = _log(state, "CaseSummarizer", f"LLM unavailable ({exc}); using template fallback")
+    return {"answer": answer, "trace": trace}
+
+
+class CaseAgentGraph:
+    def __init__(self, llm: Optional[Chatter] = None, case_store: Optional[CaseStore] = None):
+        self.llm = llm or _default_llm()
+        self.case_store = case_store or CaseStore()
+        self.langfuse_handler = _get_langfuse_handler()
+        self.app = self._build_graph()
+
+    def _build_graph(self):
+        graph = StateGraph(CaseState)
+        graph.add_node("parse_request", lambda s: parse_request_node(s, llm=self.llm))
+        graph.add_node("parse_error", parse_error_node)
+        graph.add_node("store_error", store_error_node)
+        graph.add_node("open", lambda s: open_case_node(s, case_store=self.case_store))
+        graph.add_node("update", lambda s: update_case_node(s, case_store=self.case_store))
+        graph.add_node("search", lambda s: search_cases_node(s, case_store=self.case_store))
+        graph.add_node("list", lambda s: list_cases_node(s, case_store=self.case_store))
+        graph.add_node("synthesize", lambda s: synthesize_node(s, llm=self.llm))
+
+        graph.set_entry_point("parse_request")
+        graph.add_conditional_edges(
+            "parse_request",
+            route_after_parse,
+            {"open": "open", "update": "update", "search": "search", "list": "list", "parse_error": "parse_error"},
+        )
+        graph.add_edge("parse_error", END)
+        graph.add_edge("store_error", END)
+        for node in ("open", "update", "search", "list"):
+            graph.add_conditional_edges(
+                node, route_after_store_op, {"synthesize": "synthesize", "store_error": "store_error"}
+            )
+        graph.add_edge("synthesize", END)
+        return graph.compile()
+
+    def handle(self, request: str) -> SimpleNamespace:
+        with _traced_invocation(
+            self.langfuse_handler, "CaseAgentGraph", ["case"], {"request": request}
+        ) as (config, set_answer):
+            final_state = self.app.invoke({"request": request, "trace": []}, config=config)
+            set_answer(final_state.get("answer"))
+        return SimpleNamespace(**final_state)
+
+
+if __name__ == "__main__":
+    agent = CaseAgentGraph()
+    result = agent.handle("open a high priority BSA case for structuring on account 1234")
+    print("\n".join(result.trace))
+    print("\n--- ANSWER ---\n")
+    print(result.answer)

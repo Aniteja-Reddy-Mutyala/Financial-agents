@@ -240,7 +240,7 @@ def test_default_agent_is_compliance():
 
 def test_default_agents_are_built_with_the_orchestrators_llm(monkeypatch):
     # Regression test for a real bug caught by manually testing the
-    # Streamlit page: the default compliance/research/calendar/email
+    # Streamlit page: the default compliance/research/calendar/email/case
     # agents must be constructed with this orchestrator's own `llm`,
     # not left to call their own _default_llm() (which reads
     # LLM_PROVIDER from the process env and would silently ignore a
@@ -263,6 +263,10 @@ def test_default_agents_are_built_with_the_orchestrators_llm(monkeypatch):
         def __init__(self, llm=None):
             captured["calendar_llm"] = llm
 
+    class _FakeCaseGraph:
+        def __init__(self, llm=None):
+            captured["case_llm"] = llm
+
     class _FakeEmailGraph:
         def __init__(self, llm=None):
             captured["email_llm"] = llm
@@ -271,6 +275,7 @@ def test_default_agents_are_built_with_the_orchestrators_llm(monkeypatch):
     monkeypatch.setattr(orchestrator_agent, "ResearchAgentGraph", _FakeResearchGraph)
     monkeypatch.setattr(orchestrator_agent, "CalendarAgentGraph", _FakeCalendarGraph)
     monkeypatch.setattr(orchestrator_agent, "EmailAgentGraph", _FakeEmailGraph)
+    monkeypatch.setattr(orchestrator_agent, "CaseAgentGraph", _FakeCaseGraph)
 
     fake_llm = _FakeChatSummarizer()
     orchestrator_agent.OrchestratorGraph(llm=fake_llm)
@@ -279,6 +284,7 @@ def test_default_agents_are_built_with_the_orchestrators_llm(monkeypatch):
     assert captured["research_llm"] is fake_llm
     assert captured["calendar_llm"] is fake_llm
     assert captured["email_llm"] is fake_llm
+    assert captured["case_llm"] is fake_llm
 
 
 def test_default_planner_is_built_with_the_orchestrators_llm_and_agent_keys():
