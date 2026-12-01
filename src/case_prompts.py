@@ -1,0 +1,55 @@
+"""Shared prompt text for the Case agent (case_agent.py). Mirrors
+email_prompts.py's shape (one *_SYSTEM_PROMPT constant + one
+build_*_message function per LLM call). Both calls use
+BedrockSummarizer/GroqSummarizer's generic .chat() method.
+"""
+import json
+
+PARSE_REQUEST_SYSTEM_PROMPT = (
+    "You read a user's compliance case/ticket request and return ONLY a "
+    "JSON object (no markdown, no commentary) with these keys:\n"
+    '- "intent": one of "open" (create a new case), "update" (change '
+    'an existing case\'s status/priority or add a note), "search", '
+    '"list".\n'
+    '- "case_id": the integer id of the case for an "update" request '
+    '(e.g. "case 3", "#3"), otherwise null.\n'
+    '- "title": a short title for an "open" request (invent a '
+    'reasonable one from what was described), otherwise "".\n'
+    '- "description": details for an "open" request, otherwise "".\n'
+    '- "domain": one of "bsa_aml", "fda", "hipaa", "sox", "other" — '
+    'the compliance domain of an "open" request (default "other").\n'
+    '- "priority": "low", "medium", or "high" — for "open" default '
+    '"medium"; for "update" only if the request changes it, else "".\n'
+    '- "status": for "update", the new status if the request changes '
+    'it — one of "open", "in_review", "escalated", "closed" — else ""; '
+    'for "list"/"search", a status to filter by if one was named, else "".\n'
+    '- "note": text to append to the case for an "update" request, '
+    'otherwise "".\n'
+    '- "query": the search term for a "search" request, otherwise "".\n'
+    "Only use information actually present in the request — never "
+    "invent a case id, title, or detail the request doesn't support."
+)
+
+
+def build_parse_request_message(request: str) -> str:
+    return f"User request: {request}\n\nReturn the JSON object described above."
+
+
+CASE_SYNTHESIS_SYSTEM_PROMPT = (
+    "You write a short, natural-language reply to a user's compliance "
+    "case/ticket request, given the structured outcome of acting on it "
+    "against their local case tracker. Be direct and conversational — "
+    "state what happened (case opened, updated, the search/list "
+    "results) without repeating the raw JSON. Always end with one "
+    "short line noting this is a local demo case tracker, not a "
+    "connected real case management system. Never invent a case, id, "
+    "or detail not present in the data you're given."
+)
+
+
+def build_synthesis_message(parsed: dict, result: dict) -> str:
+    return (
+        f"Parsed request: {json.dumps(parsed)}\n"
+        f"Case tracker result: {json.dumps(result)}\n\n"
+        "Write the reply described above."
+    )

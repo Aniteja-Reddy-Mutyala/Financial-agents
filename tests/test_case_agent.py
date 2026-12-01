@@ -1,0 +1,383 @@
+"""Full-graph integration tests for CaseAgentGraph with a fake LLM and a
+real CaseStore on a tmp_path file (no network calls, no AWS cost, never
+the real data/cases.json) — tests the graph's PLUMBING (intent routing,
+parse-failure/synthesize-failure fallbacks, store-failure fallbacks),
+not real NL understanding. Mirrors test_email_agent.py's pattern.
+"""
+import json
+
+import pytest
+
+from case_agent import CaseAgentGraph, _default_llm
+from case_store import CaseStore
+
+
+class _FakeChatSummarizer:
+    """Stands in for BedrockSummarizer/GroqSummarizer — same .chat()
+    interface, no network."""
+
+    model_id = "fake-test-model"
+
+    def __init__(self, replies=None):
+        self.replies = replies
+        self.calls = []
+        self._call_index = 0
+
+    def chat(self, system_prompt, user_message):
+        self.calls.append({"system_prompt": system_prompt, "user_message": user_message})
+        if isinstance(self.replies, list):
+            reply = self.replies[self._call_index]
+            self._call_index += 1
+            return reply
+        return self.replies or "fake synthesized answer"
+
+
+class _FailingChatSummarizer:
+    model_id = "fake-test-model"
+
+    def __init__(self, exc):
+        self.exc = exc
+        self.calls = []
+
+    def chat(self, system_prompt, user_message):
+        self.calls.append({"system_prompt": system_prompt, "user_message": user_message})
+        raise self.exc
+
+
+def _parse_reply(intent, **fields):
+    base = {
+        "intent": intent,
+        "case_id": None,
+        "title": "",
+        "description": "",
+        "domain": "other",
+        "priority": "",
+        "status": "",
+        "note": "",
+        "query": "",
+    }
+    base.update(fields)
+    return json.dumps(base)
+
+
+@pytest.fixture
+def store(tmp_path):
+    return CaseStore(tmp_path / "cases.json")
+
+
+# --- Open --------------------------------------------------------------
+
+
+def test_open_creates_case(store):
+    reply = _parse_reply("open", title="Structuring on acct 1234", domain="bsa_aml", priority="high")
+    fake_llm = _FakeChatSummarizer(replies=[reply, "Opened it."])
+    agent = CaseAgentGraph(llm=fake_llm, case_store=store)
+
+    result = agent.handle("open a high priority BSA case for structuring on account 1234")
+
+    assert result.result["opened_case"]["domain"] == "bsa_aml"
+    assert store.list_cases()[0]["priority"] == "high"
+    assert result.answer == "Opened it."
+
+
+def test_open_defaults_priority_to_medium_and_unknown_domain_to_other(store):
+    reply = _parse_reply("open", title="Something", domain="not-a-domain", priority="")
+    agent = CaseAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "ok"]), case_store=store)
+
+    result = agent.handle("open a case")
+
+    assert result.result["opened_case"]["priority"] == "medium"
+    assert result.result["opened_case"]["domain"] == "other"
+
+
+def test_open_without_title_uses_static_fallback(store):
+    agent = CaseAgentGraph(llm=_FakeChatSummarizer(replies=[_parse_reply("open", title="  ")]), case_store=store)
+
+    result = agent.handle("open a case")
+
+    assert "couldn't understand" in result.answer
+    assert store.list_cases() == []
+
+
+# --- Update --------------------------------------------------------------
+
+
+def test_update_changes_status_and_adds_note(store):
+    case = store.create_case("Case A")
+    reply = _parse_reply("update", case_id=case["id"], status="escalated", note="Referred to officer")
+    agent = CaseAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "Escalated."]), case_store=store)
+
+    result = agent.handle("escalate case 1, note it was referred to the officer")
+
+    assert result.result["updated_case"]["status"] == "escalated"
+    assert store.get_case(case["id"])["notes"][0]["text"] == "Referred to officer"
+
+
+def test_update_accepts_string_case_id(store):
+    case = store.create_case("Case A")
+    reply = _parse_reply("update", case_id=str(case["id"]), status="closed")
+    agent = CaseAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "Closed."]), case_store=store)
+
+    agent.handle("close case 1")
+
+    assert store.get_case(case["id"])["status"] == "closed"
+
+
+def test_update_unknown_case_id_is_explained_not_a_store_error(store):
+    reply = _parse_reply("update", case_id=42, status="closed")
+    fake_llm = _FakeChatSummarizer(replies=[reply, "No such case."])
+    agent = CaseAgentGraph(llm=fake_llm, case_store=store)
+
+    result = agent.handle("close case 42")
+
+    assert "rejected" in result.result
+    assert len(fake_llm.calls) == 2  # reached synthesize
+    assert "couldn't reach" not in result.answer
+
+
+def test_update_rejected_template_fallback_names_the_problem(store):
+    from groq_llm import GroqUnavailable
+
+    class _FirstOkThenFailing:
+        model_id = "fake-test-model"
+
+        def __init__(self):
+            self.calls = 0
+
+        def chat(self, system_prompt, user_message):
+            self.calls += 1
+            if self.calls == 1:
+                return _parse_reply("update", case_id=42, status="closed")
+            raise GroqUnavailable("simulated outage")
+
+    result = CaseAgentGraph(llm=_FirstOkThenFailing(), case_store=store).handle("close case 42")
+
+    assert "Couldn't update that case" in result.answer
+    assert "42" in result.answer
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        _parse_reply("update", status="closed"),  # no case id
+        _parse_reply("update", case_id=1),  # nothing to change
+        _parse_reply("update", case_id=1, status="archived"),  # invalid status only -> nothing valid to change
+    ],
+)
+def test_update_unactionable_parse_uses_static_fallback(store, reply):
+    store.create_case("Case A")
+    agent = CaseAgentGraph(llm=_FakeChatSummarizer(replies=[reply]), case_store=store)
+
+    result = agent.handle("update something")
+
+    assert "couldn't understand" in result.answer
+    assert store.get_case(1)["status"] == "open"
+
+
+# --- Search --------------------------------------------------------------
+
+
+def test_search_returns_matching_cases(store):
+    store.create_case("Structuring pattern")
+    reply = _parse_reply("search", query="structuring")
+    agent = CaseAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "Found it."]), case_store=store)
+
+    result = agent.handle("search cases for structuring")
+
+    assert result.result["cases"][0]["title"] == "Structuring pattern"
+
+
+def test_search_no_match_returns_empty_list(store):
+    reply = _parse_reply("search", query="nonexistent")
+    agent = CaseAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "Nothing."]), case_store=store)
+
+    assert agent.handle("search cases for nonexistent").result["cases"] == []
+
+
+# --- List -----------------------------------------------------------------
+
+
+def test_list_filters_by_status(store):
+    a = store.create_case("A")
+    store.create_case("B")
+    store.update_case(a["id"], status="closed")
+    reply = _parse_reply("list", status="open")
+    fake_llm = _FakeChatSummarizer(replies=[reply, "Here."])
+    agent = CaseAgentGraph(llm=fake_llm, case_store=store)
+
+    result = agent.handle("list open cases")
+
+    assert [c["title"] for c in result.result["cases"]] == ["B"]
+    assert len(fake_llm.calls) == 2
+
+
+def test_list_invalid_status_is_ignored_not_an_error(store):
+    store.create_case("A")
+    reply = _parse_reply("list", status="bogus")
+    agent = CaseAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "Here."]), case_store=store)
+
+    result = agent.handle("list cases")
+
+    assert len(result.result["cases"]) == 1
+
+
+# --- Parse failure ----------------------------------------------------------
+
+
+def test_parse_failure_on_llm_unavailable_uses_static_fallback(store):
+    from bedrock_llm import BedrockUnavailable
+
+    fake_llm = _FailingChatSummarizer(exc=BedrockUnavailable("simulated provider outage"))
+    agent = CaseAgentGraph(llm=fake_llm, case_store=store)
+
+    result = agent.handle("open a case")
+
+    assert "couldn't understand" in result.answer
+    assert len(fake_llm.calls) == 1
+    assert any("parse failed" in line for line in result.trace)
+
+
+@pytest.mark.parametrize("reply", ["not json at all", json.dumps({"intent": "delete_everything"}), "[1, 2]", "null"])
+def test_parse_failure_on_bad_reply_uses_static_fallback(store, reply):
+    agent = CaseAgentGraph(llm=_FakeChatSummarizer(replies=[reply]), case_store=store)
+
+    assert "couldn't understand" in agent.handle("do something").answer
+
+
+# --- Synthesize failure ------------------------------------------------------
+
+
+def test_synthesize_llm_failure_falls_back_to_template_for_open_and_list(store):
+    from groq_llm import GroqUnavailable
+
+    class _ParseThenFail:
+        model_id = "fake-test-model"
+
+        def __init__(self, parse_reply):
+            self.parse_reply = parse_reply
+            self.calls = 0
+
+        def chat(self, system_prompt, user_message):
+            self.calls += 1
+            if self.calls == 1:
+                return self.parse_reply
+            raise GroqUnavailable("simulated outage")
+
+    opened = CaseAgentGraph(
+        llm=_ParseThenFail(_parse_reply("open", title="Structuring", domain="bsa_aml", priority="high")),
+        case_store=store,
+    ).handle("open a case")
+    assert "Opened case #1: 'Structuring'" in opened.answer
+    assert "Local demo case tracker" in opened.answer
+    assert any("LLM unavailable" in line for line in opened.trace)
+
+    listed = CaseAgentGraph(llm=_ParseThenFail(_parse_reply("list")), case_store=store).handle("list cases")
+    assert "#1 [open, high, bsa_aml] Structuring" in listed.answer
+
+
+# --- Store failure -----------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "reply, method",
+    [
+        (_parse_reply("open", title="A"), "create_case"),
+        (_parse_reply("update", case_id=1, status="closed"), "update_case"),
+        (_parse_reply("search", query="a"), "search_cases"),
+        (_parse_reply("list"), "list_cases"),
+    ],
+)
+def test_store_oserror_falls_back_to_static_answer(store, monkeypatch, reply, method):
+    def _broken(*args, **kwargs):
+        raise OSError("simulated disk error")
+
+    monkeypatch.setattr(store, method, _broken)
+    fake_llm = _FakeChatSummarizer(replies=[reply])
+    agent = CaseAgentGraph(llm=fake_llm, case_store=store)
+
+    result = agent.handle("anything")
+
+    assert "couldn't reach the local case tracker" in result.answer
+    assert len(fake_llm.calls) == 1  # never reached synthesize
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        _parse_reply("open", title="A"),
+        _parse_reply("update", case_id=1, status="closed"),
+        _parse_reply("search", query="a"),
+        _parse_reply("list"),
+    ],
+)
+def test_corrupted_store_file_falls_back_to_static_answer(tmp_path, reply):
+    store_path = tmp_path / "cases.json"
+    store_path.write_text("{not valid json!!!")
+    agent = CaseAgentGraph(llm=_FakeChatSummarizer(replies=[reply]), case_store=CaseStore(store_path))
+
+    result = agent.handle("anything")
+
+    assert "couldn't reach the local case tracker" in result.answer
+    assert any("case store unavailable" in line for line in result.trace)
+
+
+# --- Provider selection (mirrors test_email_agent.py's _default_llm coverage) ---
+
+
+def test_default_llm_is_bedrock_when_unset(monkeypatch):
+    monkeypatch.delenv("LLM_PROVIDER", raising=False)
+    from bedrock_llm import BedrockSummarizer
+
+    assert isinstance(_default_llm(), BedrockSummarizer)
+
+
+def test_default_llm_is_groq_when_set(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "groq")
+    from groq_llm import GroqSummarizer
+
+    assert isinstance(_default_llm(), GroqSummarizer)
+
+
+def test_default_llm_is_case_insensitive(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "GROQ")
+    from groq_llm import GroqSummarizer
+
+    assert isinstance(_default_llm(), GroqSummarizer)
+
+
+def test_default_llm_raises_on_unknown_provider(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "something-else")
+    with pytest.raises(ValueError):
+        _default_llm()
+
+
+# --- Langfuse tracing wiring (opt-in, additive) -----------------------------
+
+
+def test_handle_passes_langfuse_callback_when_configured(monkeypatch, fake_langfuse, store):
+    monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "pk-test")
+    monkeypatch.setenv("LANGFUSE_SECRET_KEY", "sk-test")
+
+    agent = CaseAgentGraph(llm=_FakeChatSummarizer(), case_store=store)
+    assert isinstance(agent.langfuse_handler, fake_langfuse.handler_cls)
+
+    captured = {}
+
+    def _fake_invoke(state, config=None):
+        captured["config"] = config
+        return {"answer": "the final answer", "trace": []}
+
+    agent.app.invoke = _fake_invoke
+    agent.handle("open something")
+    assert captured["config"] == {"callbacks": [agent.langfuse_handler]}
+    assert fake_langfuse.calls == [
+        {"type": "propagate_attributes", "trace_name": "CaseAgentGraph", "tags": ["case"]},
+        {
+            "type": "span_open",
+            "as_type": "span",
+            "name": "CaseAgentGraph",
+            "input": {"request": "open something"},
+            "model": None,
+        },
+        {"type": "span_update", "output": {"answer": "the final answer"}, "usage_details": None},
+    ]
