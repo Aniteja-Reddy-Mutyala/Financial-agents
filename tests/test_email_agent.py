@@ -176,6 +176,23 @@ def test_send_with_no_recipient_uses_static_fallback(store):
     assert store.list_emails("sent") == []
 
 
+def test_none_intent_and_hidden_raw_error_email(store):
+    # Regression: the parse prompt offers "none" for non-requests (a
+    # mis-parsed "!!!" used to be guessed into a real intent), it must land
+    # on the friendly static reply, and the raw parse error (which embeds
+    # the parsed dict) must be in the trace only, never the answer.
+    fake_llm = _FakeChatSummarizer(replies=[json.dumps({"intent": "none"})])
+    agent = EmailAgentGraph(llm=fake_llm, email_store=store)
+
+    result = agent.handle("!!!")
+
+    assert "couldn't understand" in result.answer
+    assert "reason" not in result.answer and "{" not in result.answer
+    assert any("parse error (" in line and "none" in line for line in result.trace)
+    assert len(fake_llm.calls) == 1  # never reached synthesize
+    assert '"none"' in fake_llm.calls[0]["system_prompt"]
+
+
 # --- Synthesize failure ------------------------------------------------------
 
 

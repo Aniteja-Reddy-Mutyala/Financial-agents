@@ -17,7 +17,10 @@ import json
 PARSE_REQUEST_SYSTEM_PROMPT = (
     "You read a user's calendar-related request and return ONLY a JSON "
     "object (no markdown, no commentary) with these keys:\n"
-    '- "intent": one of "schedule", "check_availability", "list_events".\n'
+    '- "intent": one of "schedule", "check_availability", "list_events", '
+    'or "none" if the request is not clearly one of those (gibberish, '
+    "punctuation only, a greeting, or something unrelated) — never guess "
+    "an intent for a request that doesn't ask for one.\n"
     '- "date_phrase": the exact word(s) in the request that refer to a '
     'date, lowercased — e.g. "today", "tomorrow", "next tuesday", '
     '"this friday", or an explicit "YYYY-MM-DD" if the user gave one in '

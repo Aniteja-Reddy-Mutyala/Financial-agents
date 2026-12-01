@@ -244,6 +244,23 @@ def test_parse_failure_on_bad_reply_uses_static_fallback(store, reply):
     assert "couldn't understand" in agent.handle("do something").answer
 
 
+def test_none_intent_and_hidden_raw_error_case(store):
+    # Regression: the parse prompt offers "none" for non-requests (a
+    # mis-parsed "!!!" used to be guessed into a real intent), it must land
+    # on the friendly static reply, and the raw parse error (which embeds
+    # the parsed dict) must be in the trace only, never the answer.
+    fake_llm = _FakeChatSummarizer(replies=[json.dumps({"intent": "none"})])
+    agent = CaseAgentGraph(llm=fake_llm, case_store=store)
+
+    result = agent.handle("!!!")
+
+    assert "couldn't understand" in result.answer
+    assert "reason" not in result.answer and "{" not in result.answer
+    assert any("parse error (" in line and "none" in line for line in result.trace)
+    assert len(fake_llm.calls) == 1  # never reached synthesize
+    assert '"none"' in fake_llm.calls[0]["system_prompt"]
+
+
 # --- Synthesize failure ------------------------------------------------------
 
 
@@ -381,3 +398,47 @@ def test_handle_passes_langfuse_callback_when_configured(monkeypatch, fake_langf
         },
         {"type": "span_update", "output": {"answer": "the final answer"}, "usage_details": None},
     ]
+
+
+# --- Synthesis input hygiene (regression from live Bedrock testing) ----------
+
+
+@pytest.mark.parametrize(
+    "intent, fields",
+    [
+        ("list", {"status": "open"}),
+        ("search", {"query": "structuring"}),
+        ("update", {"case_id": 1, "status": "closed"}),
+    ],
+)
+def test_domain_is_not_defaulted_for_non_open_intents(store, intent, fields):
+    # Defaulting domain to "other" for every intent leaked a meaningless
+    # value into the synthesis message and Nova narrated "the 'other'
+    # domain" in a plain "list open cases" reply.
+    store.create_case("Case A")
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply(intent, **fields), "ok"])
+
+    result = CaseAgentGraph(llm=fake_llm, case_store=store).handle("do it")
+
+    assert result.parsed["domain"] is None
+    assert "domain" not in json.loads(fake_llm.calls[1]["user_message"].split("\n")[0].split(": ", 1)[1])
+
+
+def test_synthesis_message_omits_unspecified_fields(store):
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("list", status="open"), "ok"])
+
+    CaseAgentGraph(llm=fake_llm, case_store=store).handle("list open cases")
+
+    sent = json.loads(fake_llm.calls[1]["user_message"].split("\n")[0].split(": ", 1)[1])
+    assert sent == {"intent": "list", "status": "open"}
+
+
+def test_synthesis_prompt_asks_for_ids_and_complete_lists(store):
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("list"), "ok"])
+
+    CaseAgentGraph(llm=fake_llm, case_store=store).handle("list cases")
+
+    prompt = fake_llm.calls[1]["system_prompt"]
+    assert "state the case id" in prompt
+    assert "EVERY case" in prompt
+

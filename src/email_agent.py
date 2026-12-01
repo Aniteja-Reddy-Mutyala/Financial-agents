@@ -108,11 +108,12 @@ def route_after_parse(state: EmailState) -> str:
 
 def parse_error_node(state: EmailState) -> dict:
     error = state["parsed"].get("error", "unknown")
+    # The raw parse error goes to the trace only, not the user-facing answer.
     answer = (
-        "I couldn't understand that email request well enough to act on it "
-        f"(reason: {error}). Could you rephrase it, naming a recipient for a send request?"
+        "I couldn't understand that email request well enough to act on it. "
+        "Could you rephrase it, naming a recipient for a send request?"
     )
-    trace = _log(state, "EmailSummarizer", "parse error — static fallback answer")
+    trace = _log(state, "EmailSummarizer", f"parse error ({error}) — static fallback answer")
     return {"answer": answer, "trace": trace}
 
 

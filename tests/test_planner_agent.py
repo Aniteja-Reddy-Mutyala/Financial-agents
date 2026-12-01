@@ -103,7 +103,7 @@ def test_default_agent_is_compliance():
 
 def test_available_agents_defaults_when_not_given():
     planner = PlannerGraph(llm=_FakeChatSummarizer())
-    assert planner.available_agents == ["compliance", "research", "calendar", "email", "case"]
+    assert planner.available_agents == ["compliance", "research", "calendar", "email", "case", "notification"]
 
 
 # --- Provider selection (mirrors test_research_agent.py's _default_llm coverage) ---
@@ -161,3 +161,23 @@ def test_handle_passes_langfuse_callback_when_configured(monkeypatch, fake_langf
         },
         {"type": "span_update", "output": {"answer": "the final answer"}, "usage_details": None},
     ]
+
+
+# --- Roster display names ---------------------------------------------------
+
+
+def test_every_default_agent_has_a_display_name_and_appears_in_roster_phrase():
+    from planner_agent import AGENT_DISPLAY_NAMES, DEFAULT_AVAILABLE_AGENTS, roster_phrase
+
+    phrase = roster_phrase()
+    for agent in DEFAULT_AVAILABLE_AGENTS:
+        assert agent in AGENT_DISPLAY_NAMES, f"{agent!r} needs an AGENT_DISPLAY_NAMES entry"
+        assert AGENT_DISPLAY_NAMES[agent] in phrase
+
+
+def test_roster_phrase_formatting():
+    from planner_agent import roster_phrase
+
+    assert roster_phrase() == "Compliance, Research, Calendar, Email, Case, or Notification"
+    assert roster_phrase(("email", "case")) == "Email or Case"
+    assert roster_phrase(("email",)) == "Email"

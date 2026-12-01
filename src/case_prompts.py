@@ -10,7 +10,9 @@ PARSE_REQUEST_SYSTEM_PROMPT = (
     "JSON object (no markdown, no commentary) with these keys:\n"
     '- "intent": one of "open" (create a new case), "update" (change '
     'an existing case\'s status/priority or add a note), "search", '
-    '"list".\n'
+    '"list", or "none" if the request is not clearly one of those '
+    "(gibberish, punctuation only, a greeting, or something unrelated) "
+    "— never guess an intent for a request that doesn't ask for one.\n"
     '- "case_id": the integer id of the case for an "update" request '
     '(e.g. "case 3", "#3"), otherwise null.\n'
     '- "title": a short title for an "open" request (invent a '
@@ -42,14 +44,25 @@ CASE_SYNTHESIS_SYSTEM_PROMPT = (
     "state what happened (case opened, updated, the search/list "
     "results) without repeating the raw JSON. Always end with one "
     "short line noting this is a local demo case tracker, not a "
-    "connected real case management system. Never invent a case, id, "
-    "or detail not present in the data you're given."
+    "connected real case management system. Always state the case id "
+    "(e.g. \"#3\") when a case is opened or updated, and for a search or "
+    "list reply include EVERY case in the result — never drop or "
+    "summarize away any, and never narrow the list to one category. "
+    "Mention only what the request actually specified, not defaulted or "
+    "empty fields. Never invent a case, id, or detail not present in the "
+    "data you're given."
 )
+
+
+def _specified(parsed: dict) -> dict:
+    """The parsed fields the request actually filled in — empty/None ones
+    are "not specified" and only invite the model to narrate them."""
+    return {k: v for k, v in parsed.items() if v not in (None, "")}
 
 
 def build_synthesis_message(parsed: dict, result: dict) -> str:
     return (
-        f"Parsed request: {json.dumps(parsed)}\n"
+        f"Parsed request: {json.dumps(_specified(parsed))}\n"
         f"Case tracker result: {json.dumps(result)}\n\n"
         "Write the reply described above."
     )

@@ -17,6 +17,7 @@ import streamlit as st  # noqa: E402
 
 from groq_llm import GroqSummarizer  # noqa: E402
 from orchestrator_agent import OrchestratorGraph  # noqa: E402
+from planner_agent import roster_phrase  # noqa: E402
 
 # Same st.secrets -> os.environ bridge as app_ui.py / pages/1_Research_Agent.py
 # — each Streamlit page script runs independently, so this needs to be
@@ -43,9 +44,10 @@ def _load_agent(use_bedrock: bool) -> OrchestratorGraph:
 
 st.title("🧭 Orchestrator Agent")
 st.caption(
-    "Give it a request that may span the Compliance agent, the Research "
-    "agent, or both — it plans which agent(s) are needed, runs each via "
-    "its existing pipeline, and composes one final answer."
+    f"Give it a request that may span the {roster_phrase()} agents — it "
+    "plans which agent(s) are "
+    "needed, runs each via its existing pipeline, and composes one final "
+    "answer."
 )
 
 with st.sidebar:
@@ -57,7 +59,7 @@ with st.sidebar:
             "On = Amazon Nova Micro plans and (if more than one agent "
             "runs) composes the final answer. Off = Groq's open-weight "
             "model instead (needs GROQ_API_KEY). Either provider choice "
-            "is also used by the Compliance and Research agents this "
+            "is also used by the domain agents this "
             "page builds. The Compliance agent's retrieval step is "
             "always a real, billed Bedrock embedding call regardless of "
             "this toggle."
@@ -67,8 +69,10 @@ with st.sidebar:
         "⚠️ Up to ~7 extra LLM calls (plan + verify, retried up to twice "
         "each, + compose) on top of whichever agent(s) the plan "
         "dispatches to — the Compliance agent's own LLM call and/or the "
-        "Research agent's up to 2 LLM calls, plus any real Bedrock "
-        "retrieval/web-search calls those agents make."
+        "Research agent's up to 2 LLM calls, and/or the local-simulation "
+        "Calendar/Email/Case/Notification agents' LLM calls against their "
+        "local stores, plus any real Bedrock retrieval/web-search calls "
+        "those agents make."
     )
     st.divider()
     st.caption(
