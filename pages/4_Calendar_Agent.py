@@ -4,6 +4,14 @@ agent (local-simulation calendar, scheduling-assistant capability — see
 .claude/skills/edit-calendar-agent). Auto-discovered by Streamlit's
 multipage convention; app_ui.py needs no changes for this to appear.
 
+Chat-style interface mirroring app_ui.py's main page (chat bubbles,
+turn history, example questions, "Clear conversation") — a UI-only
+change: each turn still calls CalendarAgentGraph.handle() independently
+and gets no context from earlier turns, since this project has no
+LangGraph checkpointer/memory wired in for any agent yet (see
+CLAUDE.md's "Target end product" — don't add real cross-turn memory
+here as a side effect of this page's UI).
+
 Presentation layer only — all business logic stays in
 src/calendar_agent.py/src/calendar_store.py. See the
 edit-calendar-agent skill before changing this file.
@@ -42,13 +50,21 @@ def _load_agent(use_bedrock: bool) -> CalendarAgentGraph:
     return CalendarAgentGraph(llm=llm)
 
 
+EXAMPLE_QUERIES = [
+    "Book a 30 minute meeting with Jane next Tuesday at 2pm",
+    "Am I free next Tuesday afternoon?",
+    "What's on my calendar next week?",
+]
+
 st.title("📅 Calendar Agent")
 st.caption(
     "A local-simulation calendar (no real calendar connected) — ask it "
     "to book a meeting, check availability, or list what's on a given "
     "day. It parses the request, checks the local calendar, and either "
     "books the slot, suggests free alternatives on conflict, or lists "
-    "events."
+    "events. Each message is handled independently — like the other "
+    "per-agent pages, this page has no memory of earlier turns in the "
+    "conversation (see CLAUDE.md's \"Target end product\")."
 )
 
 with st.sidebar:
@@ -74,23 +90,49 @@ with st.sidebar:
         "within this demo."
     )
 
+    st.divider()
+    if st.button("Clear conversation"):
+        st.session_state.calendar_history = []
+        st.rerun()
+
 agent = _load_agent(use_bedrock)
 
-request = st.text_input(
-    "What would you like to do?",
-    placeholder="e.g. book a 30 minute meeting with Jane next Tuesday at 2pm",
-)
+if "calendar_history" not in st.session_state:
+    st.session_state.calendar_history = []
 
-if st.button("Ask Calendar Agent", type="primary"):
-    if not request:
-        st.warning("Enter a request first.")
-    else:
+if not st.session_state.calendar_history:
+    st.markdown("**Try an example request:**")
+    for q in EXAMPLE_QUERIES:
+        if st.button(q, key=f"example::{q}", use_container_width=True):
+            st.session_state.pending_calendar_request = q
+            st.rerun()
+
+for turn in st.session_state.calendar_history:
+    with st.chat_message("user"):
+        st.write(turn["request"])
+    with st.chat_message("assistant"):
+        st.write(turn["answer"])
+        with st.expander("Show reasoning trace"):
+            st.code("\n".join(turn["trace"]), language=None)
+
+pending = st.session_state.pop("pending_calendar_request", None)
+typed = st.chat_input("What would you like to do? (e.g. book a 30 minute meeting with Jane next Tuesday at 2pm)")
+request = pending or typed
+
+if request:
+    with st.chat_message("user"):
+        st.write(request)
+    with st.chat_message("assistant"):
         with st.spinner("Parsing request, checking the calendar, synthesizing…"):
             result = agent.handle(request)
-
         st.write(result.answer)
         with st.expander("Show reasoning trace"):
             st.code("\n".join(result.trace), language=None)
+
+    st.session_state.calendar_history.append(
+        {"request": request, "answer": result.answer, "trace": result.trace}
+    )
+    st.rerun()
 
 st.divider()
 st.subheader("Today's events")
