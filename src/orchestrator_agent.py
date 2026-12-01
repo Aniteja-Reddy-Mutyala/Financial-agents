@@ -11,15 +11,24 @@ entry point, and compose their answers into one final response.
 
 Graph shape:
 
-    plan -> dispatch -> compose -> END
+    plan -> verify -> dispatch -> compose -> END
+              ^           |
+              |__ (retry, with feedback, if the Verifier rejects the
+                   plan and MAX_PLAN_RETRIES hasn't been reached yet)
 
 `plan` delegates to `planner_agent.PlannerGraph` — its own standalone
 agent module — to split the query into subtasks, one per agent that's
-actually needed. `dispatch` calls each assigned agent's `.handle(...)`
-in turn — no per-agent special-casing, just a lookup in self.agents
-keyed by the planner's own agent names. `compose` returns a single
-agent's answer untouched (no extra LLM call needed) or, when more than
-one agent ran, asks the LLM to weave them into one coherent answer.
+actually needed. `verify` delegates to `verifier_agent.VerifierGraph`
+to judge whether that plan is a sensible decomposition; if it isn't and
+retries remain, the graph loops back to `plan` with the verifier's
+feedback so the planner can correct itself, up to `MAX_PLAN_RETRIES`
+times, after which it proceeds anyway (fail open — a plan rejected
+every time is still better than never answering). `dispatch` calls each
+assigned agent's `.handle(...)` in turn — no per-agent special-casing,
+just a lookup in self.agents keyed by the planner's own agent names.
+`compose` returns a single agent's answer untouched (no extra LLM call
+needed) or, when more than one agent ran, asks the LLM to weave them
+into one coherent answer.
 """
 from types import SimpleNamespace
 from typing import Dict, List, Optional, TypedDict, Union
@@ -38,15 +47,24 @@ from groq_llm import GroqSummarizer, GroqUnavailable
 from orchestrator_prompts import COMPOSER_SYSTEM_PROMPT, build_composer_message
 from planner_agent import PlannerGraph
 from research_agent import ResearchAgentGraph
+from verifier_agent import VerifierGraph
 
 Chatter = Union[BedrockSummarizer, GroqSummarizer]
 ChatterUnavailable = (BedrockUnavailable, GroqUnavailable)
+
+# How many times a rejected plan gets sent back to the planner with the
+# verifier's feedback before the orchestrator gives up and dispatches
+# the last plan anyway (fail open — see route_after_verify below).
+MAX_PLAN_RETRIES = 2
 
 
 class OrchestratorState(TypedDict, total=False):
     query: str
     subtasks: list  # [{"agent": str, "task": str}, ...]
     subtask_results: list  # same, plus {"answer": str, "trace": list}
+    retry_count: int
+    verifier_feedback: str
+    valid: bool
     answer: str
     trace: List[str]
 
@@ -55,10 +73,41 @@ class OrchestratorState(TypedDict, total=False):
 
 
 def planner_dispatch_node(state: OrchestratorState, *, planner: PlannerGraph) -> dict:
-    result = planner.handle(state["query"])
+    result = planner.handle(state["query"], feedback=state.get("verifier_feedback", ""))
     trace = list(state.get("trace", []))
     trace.extend(result.trace)
     return {"subtasks": result.subtasks, "trace": trace}
+
+
+def verify_dispatch_node(state: OrchestratorState, *, verifier: VerifierGraph) -> dict:
+    result = verifier.handle(state["query"], state["subtasks"])
+    trace = list(state.get("trace", []))
+    trace.extend(result.trace)
+    return {"valid": result.valid, "verifier_feedback": result.feedback, "trace": trace}
+
+
+def route_after_verify(state: OrchestratorState) -> str:
+    if state.get("valid", True):
+        return "dispatch"
+    retry_count = state.get("retry_count", 0)
+    if retry_count < MAX_PLAN_RETRIES:
+        return "retry"
+    return "give_up"
+
+
+def increment_retry_node(state: OrchestratorState) -> dict:
+    retry_count = state.get("retry_count", 0) + 1
+    trace = _log(state, "Orchestrator", f"plan rejected ({state.get('verifier_feedback', '')}); retry {retry_count}/{MAX_PLAN_RETRIES}")
+    return {"retry_count": retry_count, "trace": trace}
+
+
+def give_up_node(state: OrchestratorState) -> dict:
+    trace = _log(
+        state,
+        "Orchestrator",
+        f"proceeding with unverified plan after {state.get('retry_count', 0)} retries",
+    )
+    return {"trace": trace}
 
 
 def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dict:
@@ -102,13 +151,16 @@ class OrchestratorGraph:
     — override for tests, or to add a future agent without touching
     this class. `planner` defaults to a PlannerGraph built with this
     orchestrator's own `llm` and `agents.keys()` — override only for
-    tests that need to inspect/stub planning behavior directly."""
+    tests that need to inspect/stub planning behavior directly.
+    `verifier` defaults the same way to a VerifierGraph checking each
+    plan before dispatch; see MAX_PLAN_RETRIES above for the retry cap."""
 
     def __init__(
         self,
         llm: Optional[Chatter] = None,
         agents: Optional[Dict[str, object]] = None,
         planner: Optional[PlannerGraph] = None,
+        verifier: Optional[VerifierGraph] = None,
     ):
         self.llm = llm or _default_llm()
         # Pass self.llm down to the default agents too — otherwise each
@@ -129,17 +181,31 @@ class OrchestratorGraph:
         # and this orchestrator's own agent keys, so the two stay in
         # sync without this class special-casing agent names.
         self.planner = planner or PlannerGraph(llm=self.llm, available_agents=list(self.agents.keys()))
+        # Same reasoning as the planner above: pass this orchestrator's
+        # own llm and agent keys down explicitly rather than letting
+        # VerifierGraph resolve its own defaults.
+        self.verifier = verifier or VerifierGraph(llm=self.llm, available_agents=list(self.agents.keys()))
         self.langfuse_handler = _get_langfuse_handler()
         self.app = self._build_graph()
 
     def _build_graph(self):
         graph = StateGraph(OrchestratorState)
         graph.add_node("plan", lambda s: planner_dispatch_node(s, planner=self.planner))
+        graph.add_node("verify", lambda s: verify_dispatch_node(s, verifier=self.verifier))
+        graph.add_node("retry", increment_retry_node)
+        graph.add_node("give_up", give_up_node)
         graph.add_node("dispatch", lambda s: dispatch_node(s, agents=self.agents))
         graph.add_node("compose", lambda s: compose_node(s, llm=self.llm))
 
         graph.set_entry_point("plan")
-        graph.add_edge("plan", "dispatch")
+        graph.add_edge("plan", "verify")
+        graph.add_conditional_edges(
+            "verify",
+            route_after_verify,
+            {"dispatch": "dispatch", "retry": "retry", "give_up": "give_up"},
+        )
+        graph.add_edge("retry", "plan")
+        graph.add_edge("give_up", "dispatch")
         graph.add_edge("dispatch", "compose")
         graph.add_edge("compose", END)
         return graph.compile()

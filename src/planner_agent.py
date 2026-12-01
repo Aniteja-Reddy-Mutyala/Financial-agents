@@ -49,6 +49,7 @@ DEFAULT_AVAILABLE_AGENTS = ("compliance", "research", "calendar", "email")
 
 class PlannerState(TypedDict, total=False):
     query: str
+    feedback: str
     subtasks: list  # [{"agent": str, "task": str}, ...]
     answer: str
     trace: List[str]
@@ -74,10 +75,10 @@ def _format_plan(subtasks: list) -> str:
     return "\n".join(f"{s['agent']}: {s['task']}" for s in subtasks)
 
 
-def plan_node(state: PlannerState, *, llm: Chatter, available_agents) -> dict:
+def plan_node(state: PlannerState, *, llm: Chatter, available_agents, feedback: str = "") -> dict:
     query = state["query"]
     try:
-        raw = llm.chat(PLANNER_SYSTEM_PROMPT, build_planner_message(query))
+        raw = llm.chat(PLANNER_SYSTEM_PROMPT, build_planner_message(query, feedback))
         subtasks = _parse_plan(raw, available_agents)
     except ChatterUnavailable:
         subtasks = []
@@ -109,16 +110,19 @@ class PlannerGraph:
 
     def _build_graph(self):
         graph = StateGraph(PlannerState)
-        graph.add_node("plan", lambda s: plan_node(s, llm=self.llm, available_agents=self.available_agents))
+        graph.add_node(
+            "plan",
+            lambda s: plan_node(s, llm=self.llm, available_agents=self.available_agents, feedback=s.get("feedback", "")),
+        )
         graph.set_entry_point("plan")
         graph.add_edge("plan", END)
         return graph.compile()
 
-    def handle(self, query: str) -> SimpleNamespace:
+    def handle(self, query: str, feedback: str = "") -> SimpleNamespace:
         with _traced_invocation(
-            self.langfuse_handler, "PlannerGraph", ["planner"], {"query": query}
+            self.langfuse_handler, "PlannerGraph", ["planner"], {"query": query, "feedback": feedback}
         ) as (config, set_answer):
-            final_state = self.app.invoke({"query": query, "trace": []}, config=config)
+            final_state = self.app.invoke({"query": query, "feedback": feedback, "trace": []}, config=config)
             set_answer(final_state.get("answer"))
         return SimpleNamespace(**final_state)
 

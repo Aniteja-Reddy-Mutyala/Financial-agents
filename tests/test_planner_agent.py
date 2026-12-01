@@ -156,7 +156,7 @@ def test_handle_passes_langfuse_callback_when_configured(monkeypatch, fake_langf
             "type": "span_open",
             "as_type": "span",
             "name": "PlannerGraph",
-            "input": {"query": "do we need to file a SAR"},
+            "input": {"query": "do we need to file a SAR", "feedback": ""},
             "model": None,
         },
         {"type": "span_update", "output": {"answer": "the final answer"}, "usage_details": None},

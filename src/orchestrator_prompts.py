@@ -34,8 +34,14 @@ PLANNER_SYSTEM_PROMPT = (
 )
 
 
-def build_planner_message(query: str) -> str:
-    return f"User request: {query}\n\nSplit this into subtasks for the agents above."
+def build_planner_message(query: str, feedback: str = "") -> str:
+    message = f"User request: {query}\n\nSplit this into subtasks for the agents above."
+    if feedback:
+        message += (
+            f"\n\nA previous attempt at this plan was rejected by review with this "
+            f"feedback: {feedback}\nProduce a corrected plan."
+        )
+    return message
 
 
 COMPOSER_SYSTEM_PROMPT = (

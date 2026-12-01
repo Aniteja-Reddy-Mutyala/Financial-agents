@@ -67,7 +67,7 @@ class _FakeDomainAgent:
 
 
 def test_single_agent_plan_forwards_its_answer_with_no_composer_llm_call():
-    fake_llm = _FakeChatSummarizer(replies="compliance: do we need a SAR")
+    fake_llm = _FakeChatSummarizer(replies=["compliance: do we need a SAR", "VALID"])
     fake_compliance = _FakeDomainAgent(answer="You need to file a SAR because...")
     fake_research = _FakeDomainAgent(answer="should not be called")
     orch = OrchestratorGraph(llm=fake_llm, agents={"compliance": fake_compliance, "research": fake_research})
@@ -76,9 +76,9 @@ def test_single_agent_plan_forwards_its_answer_with_no_composer_llm_call():
 
     assert fake_compliance.calls == ["do we need a SAR"]
     assert fake_research.calls == []
-    # Only the planner call — compose_node must skip the LLM entirely
-    # when there's exactly one subtask result.
-    assert len(fake_llm.calls) == 1
+    # Only the planner + verifier calls — compose_node must skip the LLM
+    # entirely when there's exactly one subtask result.
+    assert len(fake_llm.calls) == 2
     assert result.answer == "You need to file a SAR because..."
     assert any("single agent (compliance)" in line for line in result.trace)
 
@@ -89,6 +89,7 @@ def test_single_agent_plan_forwards_its_answer_with_no_composer_llm_call():
 def test_multi_agent_plan_dispatches_to_each_and_composes_via_llm():
     fake_llm = _FakeChatSummarizer(replies=[
         "compliance: do we need a SAR\nresearch: Kubernetes security",
+        "VALID",
         "A single composed answer covering both.",
     ])
     fake_compliance = _FakeDomainAgent(answer="SAR answer")
@@ -99,7 +100,7 @@ def test_multi_agent_plan_dispatches_to_each_and_composes_via_llm():
 
     assert fake_compliance.calls == ["do we need a SAR"]
     assert fake_research.calls == ["Kubernetes security"]
-    assert len(fake_llm.calls) == 2
+    assert len(fake_llm.calls) == 3
     assert result.answer == "A single composed answer covering both."
     assert any("dispatched to compliance" in line for line in result.trace)
     assert any("dispatched to research" in line for line in result.trace)
@@ -129,6 +130,78 @@ def test_composer_llm_failure_falls_back_to_concatenating_agent_answers():
     assert "Compliance answer" in result.answer
     assert "Research answer" in result.answer
     assert any("LLM unavailable" in line for line in result.trace)
+
+
+# --- Verifier retry loop ----------------------------------------------------
+
+
+def test_verifier_rejects_once_then_accepts_on_retry():
+    fake_llm = _FakeChatSummarizer(replies=[
+        "compliance: wrong subtask",  # plan #1
+        "INVALID\nFeedback: should route to research instead",  # verify #1
+        "research: Kubernetes security",  # plan #2 (retry)
+        "VALID",  # verify #2
+    ])
+    fake_compliance = _FakeDomainAgent(answer="should not be called")
+    fake_research = _FakeDomainAgent(answer="Kubernetes answer")
+    orch = OrchestratorGraph(llm=fake_llm, agents={"compliance": fake_compliance, "research": fake_research})
+
+    result = orch.handle("look up Kubernetes security")
+
+    assert fake_compliance.calls == []
+    assert fake_research.calls == ["Kubernetes security"]
+    assert len(fake_llm.calls) == 4
+    # The retried planner call must include the verifier's feedback.
+    assert "should route to research instead" in fake_llm.calls[2]["user_message"]
+    assert any("plan rejected" in line for line in result.trace)
+    assert result.answer == "Kubernetes answer"
+
+
+def test_verifier_rejects_every_time_proceeds_anyway_after_max_retries():
+    fake_llm = _FakeChatSummarizer(replies=[
+        "compliance: a",  # plan #1
+        "INVALID\nFeedback: no good",  # verify #1
+        "compliance: a",  # plan #2 (retry 1)
+        "INVALID\nFeedback: still no good",  # verify #2
+        "compliance: a",  # plan #3 (retry 2 == MAX_PLAN_RETRIES)
+        "INVALID\nFeedback: still no good",  # verify #3
+    ])
+    fake_compliance = _FakeDomainAgent(answer="Compliance answer")
+    orch = OrchestratorGraph(llm=fake_llm, agents={"compliance": fake_compliance, "research": _FakeDomainAgent()})
+
+    result = orch.handle("some query")
+
+    assert fake_compliance.calls == ["a"]
+    assert len(fake_llm.calls) == 6
+    assert result.answer == "Compliance answer"
+    assert any("proceeding with unverified plan after 2 retries" in line for line in result.trace)
+
+
+def test_verifier_llm_failure_fails_open_with_no_retry():
+    from bedrock_llm import BedrockUnavailable
+
+    class _PlanThenVerifierFailSummarizer:
+        model_id = "fake-test-model"
+
+        def __init__(self):
+            self.calls = []
+
+        def chat(self, system_prompt, user_message):
+            self.calls.append(user_message)
+            if len(self.calls) == 1:
+                return "compliance: do we need a SAR"
+            raise BedrockUnavailable("simulated verifier outage")
+
+    fake_llm = _PlanThenVerifierFailSummarizer()
+    fake_compliance = _FakeDomainAgent(answer="Compliance answer")
+    orch = OrchestratorGraph(llm=fake_llm, agents={"compliance": fake_compliance, "research": _FakeDomainAgent()})
+
+    result = orch.handle("do we need a SAR")
+
+    assert fake_compliance.calls == ["do we need a SAR"]
+    assert len(fake_llm.calls) == 2
+    assert result.answer == "Compliance answer"
+    assert not any("plan rejected" in line for line in result.trace)
 
 
 # --- Planner fallback ------------------------------------------------------

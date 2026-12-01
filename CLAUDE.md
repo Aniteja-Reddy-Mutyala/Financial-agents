@@ -37,6 +37,8 @@ shape:
   domain agent itself. See "Target end product" below.
 - `src/planner_agent.py` (`PlannerGraph`) — standalone top-level Planner
   that `OrchestratorGraph` delegates subtask-splitting to.
+- `src/verifier_agent.py` (`VerifierGraph`) — standalone top-level
+  Verifier that `OrchestratorGraph` delegates plan-checking to.
 
 ## Target end product
 
@@ -50,12 +52,17 @@ levels — **don't conflate them**:
 - **Per-agent internal node roles** — `classify_intent_node`/
   `verifier_node`/`planner_node` etc. *inside* each domain agent. Each new
   agent gets its own version of these, not a shared instance.
-- **Top-level, cross-agent Orchestrator + Planner** — `OrchestratorGraph`
-  + standalone `PlannerGraph`. **Done**, backs `app_ui.py`'s main chat
-  page. Load `edit-orchestrator-agent`/`edit-planner-agent` before
-  changing any of this — both have real regression history worth reading
-  first (a provider-not-reaching-domain-agents bug; measured planner
-  routing non-determinism).
+- **Top-level, cross-agent Orchestrator + Planner + Verifier** —
+  `OrchestratorGraph` + standalone `PlannerGraph` + standalone
+  `VerifierGraph`. **Done**, backs `app_ui.py`'s main chat page. The
+  Orchestrator's graph now loops `plan -> verify -> (dispatch | retry
+  with feedback -> plan)`, capped at `MAX_PLAN_RETRIES`, then dispatches
+  anyway (fail open) if the plan is still rejected. Load
+  `edit-orchestrator-agent`/`edit-planner-agent`/`edit-verifier-agent`
+  before changing any of this — all three have real regression history
+  worth reading first (a provider-not-reaching-domain-agents bug;
+  measured planner routing non-determinism; the Verifier's fail-open
+  LLM-failure contract).
 
 Status of the rest of the roster: **Compliance**, **Research**,
 **Calendar**, and **Email** agents — done, all four registered with the
@@ -63,7 +70,9 @@ top-level Orchestrator/Planner (see `edit-calendar-agent`/
 `edit-email-agent`). Email's scope (local-simulation mailbox, no OAuth/
 real email API) was confirmed with the user before it was built, the
 same way Research's and Calendar's scope was confirmed before each of
-those. **Memory persistence** — not implemented for any agent (no
+those. The top-level **Verifier** is also now done (see above) — it
+only checks the Planner's plan, not the domain agents' final answers.
+**Memory persistence** — not implemented for any agent (no
 LangGraph checkpointer wired in; nothing survives between `.handle()`
 calls except what a UI's own chat history re-sends — including the
 Calendar/Email pages' chat UI, which is presentation-only, not real
@@ -92,8 +101,9 @@ python3 research_demo.py "a topic"           # CLI: Research agent, query only
 python3 research_demo.py --doc resume.pdf "focus on cloud skills"
 python3 calendar_demo.py "book a 30 minute meeting with Jane next Tuesday at 2pm"
 python3 email_demo.py "send Jane an email about the Q3 numbers"
-python3 orchestrator_demo.py "a query"       # CLI: top-level Orchestrator — plans across all domain agents, composes one answer
+python3 orchestrator_demo.py "a query"       # CLI: top-level Orchestrator — plans, verifies, dispatches across all domain agents, composes one answer
 python3 planner_demo.py "a query"            # CLI: top-level Planner alone — cheapest entry point, one LLM call
+python3 verifier_demo.py "a query"           # CLI: top-level Verifier alone — plans via PlannerGraph first, then reviews the plan
 LLM_PROVIDER=groq python3 <any of the above>.py "..."   # same provider toggle on every entry point
 
 python3 -m pytest                            # full suite — no AWS calls, no cost
@@ -152,6 +162,7 @@ and `eval/` aren't part of this deploy target.
 - **`edit-email-agent`** — `src/email_agent.py`, `src/email_store.py`, `src/email_prompts.py`, `pages/5_Email_Agent.py`.
 - **`edit-orchestrator-agent`** — `src/orchestrator_agent.py` / `src/orchestrator_prompts.py`.
 - **`edit-planner-agent`** — `src/planner_agent.py`.
+- **`edit-verifier-agent`** — `src/verifier_agent.py` / `src/verifier_prompts.py`.
 - **`run-ui`** — launching the Streamlit UI (any page) — just use `preview_start`, don't ask first.
 - **`langfuse`** (vendored from upstream `langfuse/skills`) — any Langfuse-related task.
 - Before touching `src/agent_common.py` — all six agent modules re-export its helpers under their own names and assert on that in tests; change it once here and re-run the **full** suite, not just one agent's.

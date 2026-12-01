@@ -1,0 +1,182 @@
+"""Tests for VerifierGraph (the top-level Verifier agent in
+src/verifier_agent.py) with a fake LLM — no real AWS/LLM/network
+calls. Owns _parse_verification's parsing rules, verify_node's
+LLM-failure fail-open fallback, and VerifierGraph.handle's return
+shape (including valid/feedback), mirroring test_planner_agent.py's
+pattern.
+"""
+import pytest
+
+from verifier_agent import VerifierGraph, _default_llm, _parse_verification
+
+
+class _FakeChatSummarizer:
+    """Stands in for BedrockSummarizer/GroqSummarizer — same .chat()
+    interface, no network."""
+
+    model_id = "fake-test-model"
+
+    def __init__(self, replies=None):
+        self.replies = replies
+        self.calls = []
+
+    def chat(self, system_prompt, user_message):
+        self.calls.append({"system_prompt": system_prompt, "user_message": user_message})
+        return self.replies or "VALID"
+
+
+class _FailingChatSummarizer:
+    model_id = "fake-test-model"
+
+    def __init__(self, exc):
+        self.exc = exc
+        self.calls = []
+
+    def chat(self, system_prompt, user_message):
+        self.calls.append({"system_prompt": system_prompt, "user_message": user_message})
+        raise self.exc
+
+
+# --- _parse_verification --------------------------------------------------
+
+
+def test_parse_verification_valid():
+    assert _parse_verification("VALID") == (True, "")
+
+
+def test_parse_verification_valid_is_case_insensitive():
+    assert _parse_verification("valid") == (True, "")
+
+
+def test_parse_verification_invalid_extracts_feedback():
+    raw = "INVALID\nFeedback: the research subtask should go to compliance instead"
+    valid, feedback = _parse_verification(raw)
+    assert valid is False
+    assert feedback == "the research subtask should go to compliance instead"
+
+
+def test_parse_verification_invalid_is_case_insensitive():
+    raw = "invalid\nfeedback: fix it"
+    valid, feedback = _parse_verification(raw)
+    assert valid is False
+    assert feedback == "fix it"
+
+
+def test_parse_verification_invalid_with_no_feedback_line_defaults_to_empty():
+    valid, feedback = _parse_verification("INVALID")
+    assert valid is False
+    assert feedback == ""
+
+
+def test_parse_verification_unparseable_reply_fails_open_as_valid():
+    assert _parse_verification("something unexpected") == (True, "")
+
+
+def test_parse_verification_empty_reply_fails_open_as_valid():
+    assert _parse_verification("") == (True, "")
+
+
+# --- verify_node / VerifierGraph.handle -----------------------------------
+
+
+def test_handle_returns_valid_verdict():
+    fake_llm = _FakeChatSummarizer(replies="VALID")
+    verifier = VerifierGraph(llm=fake_llm, available_agents=["compliance", "research"])
+
+    result = verifier.handle("some query", [{"agent": "compliance", "task": "some query"}])
+
+    assert result.valid is True
+    assert result.feedback == ""
+    assert result.answer == "VALID"
+    assert any("verdict -> VALID" in line for line in result.trace)
+
+
+def test_handle_returns_invalid_verdict_with_feedback():
+    fake_llm = _FakeChatSummarizer(replies="INVALID\nFeedback: wrong agent assigned")
+    verifier = VerifierGraph(llm=fake_llm, available_agents=["compliance", "research"])
+
+    result = verifier.handle("some query", [{"agent": "research", "task": "some query"}])
+
+    assert result.valid is False
+    assert result.feedback == "wrong agent assigned"
+    assert result.answer == "INVALID: wrong agent assigned"
+
+
+def test_handle_fails_open_on_llm_failure():
+    from bedrock_llm import BedrockUnavailable
+
+    fake_llm = _FailingChatSummarizer(exc=BedrockUnavailable("simulated outage"))
+    verifier = VerifierGraph(llm=fake_llm, available_agents=["compliance", "research"])
+
+    result = verifier.handle("some query", [{"agent": "compliance", "task": "some query"}])
+
+    assert result.valid is True
+    assert result.feedback == ""
+    assert any("LLM unavailable" in line for line in result.trace)
+
+
+def test_available_agents_defaults_when_not_given():
+    verifier = VerifierGraph(llm=_FakeChatSummarizer())
+    assert verifier.available_agents == ["compliance", "research", "calendar", "email"]
+
+
+# --- Provider selection (mirrors test_planner_agent.py's _default_llm coverage) ---
+
+
+def test_default_llm_is_bedrock_when_unset(monkeypatch):
+    monkeypatch.delenv("LLM_PROVIDER", raising=False)
+    from bedrock_llm import BedrockSummarizer
+
+    assert isinstance(_default_llm(), BedrockSummarizer)
+
+
+def test_default_llm_is_groq_when_set(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "groq")
+    from groq_llm import GroqSummarizer
+
+    assert isinstance(_default_llm(), GroqSummarizer)
+
+
+def test_default_llm_raises_on_unknown_provider(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "something-else")
+    with pytest.raises(ValueError):
+        _default_llm()
+
+
+# --- Langfuse tracing wiring (opt-in, additive) -----------------------------
+
+
+def test_handle_passes_langfuse_callback_when_configured(monkeypatch, fake_langfuse):
+    monkeypatch.setenv("LANGFUSE_PUBLIC_KEY", "pk-test")
+    monkeypatch.setenv("LANGFUSE_SECRET_KEY", "sk-test")
+
+    verifier = VerifierGraph(llm=_FakeChatSummarizer(), available_agents=["compliance", "research"])
+    assert isinstance(verifier.langfuse_handler, fake_langfuse.handler_cls)
+
+    captured = {}
+
+    def _fake_invoke(state, config=None):
+        captured["config"] = config
+        return {"answer": "VALID", "valid": True, "feedback": "", "trace": []}
+
+    verifier.app.invoke = _fake_invoke
+    verifier.handle("do we need to file a SAR", [{"agent": "compliance", "task": "do we need to file a SAR"}])
+    assert captured["config"] == {"callbacks": [verifier.langfuse_handler]}
+    assert fake_langfuse.calls == [
+        {
+            "type": "propagate_attributes",
+            "trace_name": "VerifierGraph",
+            "tags": ["verifier"],
+        },
+        {
+            "type": "span_open",
+            "as_type": "span",
+            "name": "VerifierGraph",
+            "input": {
+                "query": "do we need to file a SAR",
+                "subtasks": [{"agent": "compliance", "task": "do we need to file a SAR"}],
+            },
+            "model": None,
+        },
+        {"type": "span_update", "output": {"answer": "VALID"}, "usage_details": None},
+    ]
