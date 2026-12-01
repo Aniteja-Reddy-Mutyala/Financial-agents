@@ -70,7 +70,7 @@ with st.sidebar:
         "each, + compose) on top of whichever agent(s) the plan "
         "dispatches to — the Compliance agent's own LLM call and/or the "
         "Research agent's up to 2 LLM calls, and/or the local-simulation "
-        "Calendar/Email/Case/Notification agents' LLM calls against their "
+        "Calendar/Email/Case/Notification/Document agents' LLM calls against their "
         "local stores, plus any real Bedrock retrieval/web-search calls "
         "those agents make."
     )

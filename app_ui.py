@@ -91,6 +91,7 @@ _ROSTER_DESCRIPTIONS = {
     "email": "local-simulation mailbox",
     "case": "local-simulation case tracker",
     "notification": "local-simulation notification log",
+    "document": "local-simulation document-review tracker",
 }
 _roster = ", ".join(
     f"the {AGENT_DISPLAY_NAMES[a]} agent ({_ROSTER_DESCRIPTIONS[a]})"
@@ -131,7 +132,7 @@ with st.sidebar:
             "agent(s) the plan dispatches to — the Compliance agent's "
             "own call and real embedding retrieval, and/or the Research "
             "agent's calls and web search, and/or the local-simulation "
-            "Calendar/Email/Case/Notification agents' calls against "
+            "Calendar/Email/Case/Notification/Document agents' calls against "
             "their local stores."
         )
     else:
@@ -142,7 +143,7 @@ with st.sidebar:
             "and real, billed embedding retrieval (no free retrieval "
             "mode), and/or the Research agent's Groq calls and free web "
             "search, and/or the local-simulation Calendar/Email/Case/"
-            "Notification agents' Groq calls against their local stores."
+            "Notification/Document agents' Groq calls against their local stores."
         )
 
     st.divider()

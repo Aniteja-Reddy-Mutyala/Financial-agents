@@ -422,6 +422,27 @@ Its own page is `pages/7_Notification_Agent.py`; it is registered with
 the top-level Orchestrator/Planner under `"notification"` — see
 `edit-notification-agent`.
 
+## Document Review Agent
+
+An eighth, fully independent agent — `src/document_agent.py`'s
+`DocumentAgentGraph` — with a **local-simulation document-review
+tracker** (`src/document_store.py`, a JSON-file-backed store; no real
+document-management or e-signature system). It tracks FDA 21 CFR Part 11
+/ HIPAA record and access-log reviews: it parses a request into
+submit / sign off (approve or reject) / search / list, acts on the local
+store, and synthesizes a reply.
+
+```bash
+python3 document_demo.py "submit the HIPAA access log for Q3 for review"
+python3 document_demo.py "approve document review 1"
+python3 document_demo.py "list pending reviews"
+LLM_PROVIDER=groq python3 document_demo.py "..."
+```
+
+Its own page is `pages/8_Document_Agent.py`; it is registered with the
+top-level Orchestrator/Planner under `"document"` — see
+`edit-document-agent`.
+
 ## Testing
 
 ```bash
@@ -477,6 +498,10 @@ The Notification agent is covered the same way
 (`tests/test_notification_store.py`, `tests/test_notification_agent.py`)
 — no separate live-call test; see `edit-notification-agent`.
 
+The Document agent is covered the same way
+(`tests/test_document_store.py`, `tests/test_document_agent.py`) — no
+separate live-call test; see `edit-document-agent`.
+
 The Case agent is covered the same way (`tests/test_case_store.py`,
 `tests/test_case_agent.py`) — no separate live-call test; see
 `edit-case-agent`.
@@ -529,6 +554,10 @@ src/notification_agent.py seventh, independent LangGraph agent — Notification/
 src/notification_store.py local-simulation notification log — JSON-file-backed, severity-routed
 src/notification_prompts.py shared prompt text for the Notification agent's two LLM calls
 notification_demo.py    CLI entry point for the Notification agent
+src/document_agent.py   eighth, independent LangGraph agent — Document Review agent (see above)
+src/document_store.py   local-simulation document-review tracker — JSON-file-backed
+src/document_prompts.py shared prompt text for the Document agent's two LLM calls
+document_demo.py        CLI entry point for the Document agent
 src/email_agent.py      fourth, independent LangGraph agent — Email agent (see above)
 src/email_store.py      local-simulation mailbox — JSON-file-backed, no real API/OAuth
 src/email_prompts.py    shared prompt text for the Email agent's two LLM calls

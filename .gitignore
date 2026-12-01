@@ -30,3 +30,7 @@ data/cases.json
 # Notification agent's local-simulation notification log — mutable local
 # state (notifications sent during demo/UI runs), not a checked-in seed.
 data/notifications.json
+
+# Document agent's local-simulation document-review tracker — mutable local
+# state (reviews submitted during demo/UI runs), not a checked-in seed.
+data/documents.json

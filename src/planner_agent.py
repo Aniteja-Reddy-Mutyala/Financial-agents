@@ -53,7 +53,7 @@ DEFAULT_AGENT = "compliance"
 # dispatching junk input to a billed Compliance retrieval call).
 NONE_AGENT = "none"
 
-DEFAULT_AVAILABLE_AGENTS = ("compliance", "research", "calendar", "email", "case", "notification")
+DEFAULT_AVAILABLE_AGENTS = ("compliance", "research", "calendar", "email", "case", "notification", "document")
 
 # Human-readable names for UI captions — add an entry here whenever a new
 # agent joins DEFAULT_AVAILABLE_AGENTS (tests/test_planner_agent.py fails if not).
@@ -64,11 +64,12 @@ AGENT_DISPLAY_NAMES = {
     "email": "Email",
     "case": "Case",
     "notification": "Notification",
+    "document": "Document",
 }
 
 
 def roster_phrase(agents: Sequence[str] = DEFAULT_AVAILABLE_AGENTS) -> str:
-    """"Compliance, Research, Calendar, Email, Case, or Notification" —
+    """"Compliance, Research, Calendar, Email, Case, Notification, or Document" —
     the roster as an English "or" list, for UI intro captions."""
     names = [AGENT_DISPLAY_NAMES.get(a, a.capitalize()) for a in agents]
     if len(names) <= 2:

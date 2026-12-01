@@ -131,7 +131,7 @@ def test_handle_treats_none_route_as_valid_without_an_llm_call():
 
 def test_available_agents_defaults_when_not_given():
     verifier = VerifierGraph(llm=_FakeChatSummarizer())
-    assert verifier.available_agents == ["compliance", "research", "calendar", "email", "case", "notification"]
+    assert verifier.available_agents == ["compliance", "research", "calendar", "email", "case", "notification", "document"]
 
 
 # --- Provider selection (mirrors test_planner_agent.py's _default_llm coverage) ---

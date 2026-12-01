@@ -8,7 +8,7 @@ tests when planner_node/_parse_plan moved into their own agent module.
 """
 import pytest
 
-from planner_agent import DEFAULT_AGENT, NONE_AGENT, PlannerGraph, _default_llm, _parse_plan
+from planner_agent import DEFAULT_AGENT, DEFAULT_AVAILABLE_AGENTS, NONE_AGENT, PlannerGraph, _default_llm, _parse_plan
 
 
 class _FakeChatSummarizer:
@@ -146,7 +146,7 @@ def test_default_agent_is_compliance():
 
 def test_available_agents_defaults_when_not_given():
     planner = PlannerGraph(llm=_FakeChatSummarizer())
-    assert planner.available_agents == ["compliance", "research", "calendar", "email", "case", "notification"]
+    assert planner.available_agents == ["compliance", "research", "calendar", "email", "case", "notification", "document"]
 
 
 # --- Provider selection (mirrors test_research_agent.py's _default_llm coverage) ---
@@ -221,6 +221,28 @@ def test_every_default_agent_has_a_display_name_and_appears_in_roster_phrase():
 def test_roster_phrase_formatting():
     from planner_agent import roster_phrase
 
-    assert roster_phrase() == "Compliance, Research, Calendar, Email, Case, or Notification"
+    assert roster_phrase() == "Compliance, Research, Calendar, Email, Case, Notification, or Document"
     assert roster_phrase(("email", "case")) == "Email or Case"
     assert roster_phrase(("email",)) == "Email"
+
+
+def test_parse_plan_accepts_document_route():
+    subtasks = _parse_plan("document: submit the HIPAA access log for review", set(DEFAULT_AVAILABLE_AGENTS))
+    assert subtasks == [{"agent": "document", "task": "submit the HIPAA access log for review"}]
+
+
+def test_planner_prompt_describes_document_route_and_neighbors():
+    from orchestrator_prompts import PLANNER_SYSTEM_PROMPT
+
+    assert "- document:" in PLANNER_SYSTEM_PROMPT
+    # separated from its neighbors, as notification was from email/case
+    assert "not compliance" in PLANNER_SYSTEM_PROMPT
+    assert "notification" in PLANNER_SYSTEM_PROMPT
+
+
+def test_planner_prompt_requires_self_contained_subtasks():
+    from orchestrator_prompts import PLANNER_SYSTEM_PROMPT
+
+    assert "self-contained" in PLANNER_SYSTEM_PROMPT
+    assert "sees ONLY that one line" in PLANNER_SYSTEM_PROMPT
+    assert "copy the concrete details" in PLANNER_SYSTEM_PROMPT

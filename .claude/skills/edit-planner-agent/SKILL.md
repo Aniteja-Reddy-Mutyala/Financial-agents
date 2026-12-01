@@ -152,4 +152,8 @@ constructing a real `PlannerGraph`'s own `_default_llm()`.
 
 ## Roster display names
 
-`planner_agent.AGENT_DISPLAY_NAMES` + `roster_phrase()` build the "Compliance, Research, ..., or Notification" intro captions in `app_ui.py`, `pages/2_Orchestrator_Agent.py`, and `pages/3_Planner_Agent.py`. Adding an agent to `DEFAULT_AVAILABLE_AGENTS` requires a display-name entry (a test enforces it); the main page also has `_ROSTER_DESCRIPTIONS` in `app_ui.py`. Routing quality can be spot-checked live with `tests/test_live_planner.py` (`RUN_LIVE_PLANNER_TESTS=1`).
+`planner_agent.AGENT_DISPLAY_NAMES` + `roster_phrase()` build the "Compliance, Research, ..., Notification, or Document" intro captions in `app_ui.py`, `pages/2_Orchestrator_Agent.py`, and `pages/3_Planner_Agent.py`. Adding an agent to `DEFAULT_AVAILABLE_AGENTS` requires a display-name entry (a test enforces it); the main page also has `_ROSTER_DESCRIPTIONS` in `app_ui.py`. Routing quality can be spot-checked live with `tests/test_live_planner.py` (`RUN_LIVE_PLANNER_TESTS=1`).
+
+## Subtasks must be self-contained
+
+`OrchestratorGraph` dispatches each subtask to its domain agent in isolation — the agent sees only that line, not the original query or the other subtasks. A later subtask that leans on an earlier one ("notify the compliance officer that it's done") leaves the agent without a subject, and e.g. the Notification agent sends nothing. The planner prompt therefore requires each subtask to restate the concrete details (document/case id, title, decision) it needs. `tests/test_live_planner.py::test_live_planner_later_subtasks_are_self_contained` checks this live (majority of 3) for "approve document 1 ..., and notify the compliance officer that it's done". The orchestrator passes subtask text through unchanged (existing dispatch tests assert it), so fixes belong in the planner prompt.
