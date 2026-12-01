@@ -78,6 +78,14 @@ calls except what a UI's own chat history re-sends — including the
 Calendar/Email pages' chat UI, which is presentation-only, not real
 memory). Don't add this silently as a side effect of unrelated work.
 
+Possible future domain agents (not built, not scoped — just candidates
+discussed, same local-simulation/JSON-store pattern as Calendar/Email):
+a **Case/Ticket** agent (BSA/AML SAR-style case tracking), a **Document
+Review** agent (FDA/HIPAA record/access-log review sign-off), and a
+**Notification/Escalation** agent (routes a flagged item to a simulated
+compliance officer). Confirm scope with the user before building any of
+these, same as Email/Calendar/Research were.
+
 ## Extending this codebase with a new agent
 
 `src/agent_common.py` holds what's shared across every agent:
