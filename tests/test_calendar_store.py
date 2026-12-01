@@ -105,3 +105,17 @@ def test_suggest_slots_no_capacity_returns_fewer_than_n(store):
     slots = store.suggest_slots("2026-12-01", 30, n=3)
 
     assert slots == ["16:30"]
+
+
+def test_corrupted_store_file_raises_jsondecodeerror_on_read(tmp_path):
+    # Documents the contract calendar_agent.py's nodes rely on to catch
+    # and degrade from a corrupted store file (see its StoreUnavailable
+    # tuple) rather than this surfacing as some other, unhandled shape.
+    import json
+
+    store_path = tmp_path / "events.json"
+    store_path.write_text("{not valid json!!!")
+    store = CalendarStore(store_path)
+
+    with pytest.raises(json.JSONDecodeError):
+        store.list_events("2026-12-01")
