@@ -78,6 +78,7 @@ EXAMPLE_QUERIES = [
     "What safeguards does HIPAA require for protected health information?",
     "Look up recent guidance on Kubernetes security best practices",
     "Do we need to file a SAR for a structured cash deposit, and also look up recent Kubernetes security guidance",
+    "Book a 30 minute meeting with the compliance officer next Tuesday at 2pm",
 ]
 
 st.title("🧭 Multi-Agent Assistant")
@@ -85,7 +86,8 @@ st.caption(
     "Ask anything — this routes through the top-level Orchestrator, which "
     "plans whether your question needs the Compliance agent (BSA/AML, FDA "
     "e-records, HIPAA, SOX — grounded via Amazon Bedrock), the Research "
-    "agent (open web search), or both, runs whichever agent(s) it picks, "
+    "agent (open web search), the Calendar agent (a local-simulation "
+    "calendar), or a combination, runs whichever agent(s) it picks, "
     "and composes one final answer."
 )
 
@@ -97,13 +99,13 @@ with st.sidebar:
         help=(
             "On = Amazon Nova Micro plans the request, composes the final "
             "answer (if more than one agent runs), and is passed down as "
-            "the Compliance/Research agents' own LLM too. Off = Groq's "
-            "open-weight model instead (needs GROQ_API_KEY — see "
+            "the Compliance/Research/Calendar agents' own LLM too. Off = "
+            "Groq's open-weight model instead (needs GROQ_API_KEY — see "
             ".env.example; nothing auto-loads it, source it before running "
             "`streamlit run`). If that key is missing or the Groq call "
             "fails, each step falls back to its own tested fallback "
-            "(templated draft for Compliance, concatenated per-agent "
-            "answers for the composer) rather than crashing. The "
+            "(templated draft for Compliance/Calendar, concatenated "
+            "per-agent answers for the composer) rather than crashing. The "
             "Compliance agent's retrieval step is always a real, billed "
             "Bedrock embedding call regardless of this toggle — there is "
             "no free retrieval mode."
@@ -114,7 +116,8 @@ with st.sidebar:
             "⚠️ Up to 2 extra real, billed AWS calls (plan + compose) on "
             "top of whichever agent(s) the plan dispatches to — the "
             "Compliance agent's own call and real embedding retrieval, "
-            "and/or the Research agent's calls and web search."
+            "and/or the Research agent's calls and web search, and/or "
+            "the Calendar agent's calls against the local calendar."
         )
     else:
         st.caption(
@@ -122,7 +125,8 @@ with st.sidebar:
             "whichever agent(s) the plan dispatches to — the Compliance "
             "agent's own Groq call and real, billed embedding retrieval "
             "(no free retrieval mode), and/or the Research agent's Groq "
-            "calls and free web search."
+            "calls and free web search, and/or the Calendar agent's Groq "
+            "calls against the local calendar."
         )
 
     st.divider()
