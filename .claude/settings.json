@@ -1,0 +1,26 @@
+{
+  "disableArtifact": true,
+  "disableWorkflows": true,
+  "disableRemoteControl": true,
+  "disableClaudeAiConnectors": true,
+  "permissions": {
+    "deny": [
+      "Artifact",
+      "ArtifactComments",
+      "ArtifactData",
+      "DesignSync",
+      "PushNotification",
+      "RemoteTrigger",
+      "SearchPlugins",
+      "SuggestPluginInstall",
+      "SuggestSkills",
+      "ListPlugins",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "mcp__easel__chart",
+      "mcp__visualize__read_me",
+      "mcp__visualize__show_widget"
+    ]
+  }
+}
