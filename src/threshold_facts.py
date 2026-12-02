@@ -28,7 +28,8 @@ from dataclasses import dataclass
 
 _AMOUNT_RE = re.compile(
     r"\$\s*(\d[\d,]*(?:\.\d+)?)\s*(k|thousand|million|m)?\b"
-    r"|\b(\d[\d,]*(?:\.\d+)?)\s*(k|thousand|million)?\s+dollars\b",
+    r"|\b(\d[\d,]*(?:\.\d+)?)\s*(k|thousand|million)?\s+(?:dollars|usd)\b"
+    r"|\busd\s*(\d[\d,]*(?:\.\d+)?)\b",
     re.IGNORECASE,
 )
 _MULT = {"k": 1_000, "thousand": 1_000, "m": 1_000_000, "million": 1_000_000}
@@ -40,7 +41,12 @@ def extract_amounts(query) -> list:
     """Dollar amounts mentioned in `query`, in order, as floats."""
     amounts = []
     for m in _AMOUNT_RE.finditer(str(query or "")):
-        raw, mult = (m.group(1), m.group(2)) if m.group(1) else (m.group(3), m.group(4))
+        if m.group(1):
+            raw, mult = m.group(1), m.group(2)
+        elif m.group(3):
+            raw, mult = m.group(3), m.group(4)
+        else:
+            raw, mult = m.group(5), None
         try:
             value = float(raw.replace(",", ""))
         except ValueError:
@@ -171,6 +177,49 @@ def _fact_text(fact: ThresholdFact, amounts: list, query: str) -> str:
     )
 
 
+_COUNT_RE = re.compile(r"\b(\d+)\s+(?:[\w-]+\s+){0,2}?(?:transactions?|deposits?|withdrawals?|payments?|transfers?|wires?)\b", re.I)
+_MANY_RE = re.compile(r"\b(?:multiple|several|repeated|keeps|consecutive)\b", re.I)
+MULTI_TXN_PAD = "multiple currency transactions treated as a single transaction during one business day"
+MULTI_TXN_QUERY = "structure or assist in structuring a transaction to evade currency transaction reporting requirements"
+
+
+def multi_amounts(query) -> list:
+    """Per-transaction amounts when the query describes several transactions: a count with one amount
+    ("4 transactions each of 5000 usd" -> [5000]*4), one amount with an unstated count ("keeps wiring
+    6,000" -> [6000]), or several amounts joined by an aggregation cue. Else []."""
+    q = str(query or "")
+    amounts, m = extract_amounts(q), _COUNT_RE.search(q)
+    if len(amounts) == 1 and m and 2 <= int(m.group(1)) <= 100:
+        return amounts * int(m.group(1))
+    if len(amounts) == 1 and _MANY_RE.search(q):
+        return amounts
+    return amounts if len(amounts) >= 2 and _AGGREGATE_RE.search(q) else []
+
+
+def multi_txn_note(amounts, source_ids) -> str:
+    """Computed total plus the aggregation / structuring / SAR rules for several transactions; each
+    sentence only when its KB section was retrieved, so it adds no unseen citation."""
+    ids = {str(s) for s in source_ids or []}
+    ctr, sar = (next(f for f in THRESHOLD_FACTS if f.concept == c) for c in ("currency_transaction_report", "sar_dollar_minimum"))
+    total = sum(amounts)
+    out = [f"These {len(amounts)} transactions total {_money(total)} (computed in code)."] if len(amounts) > 1 else []
+    if ctr.section in ids:
+        out.append(f"CTR ({ctr.section}): the largest single one - " + _verdict(max(amounts), ctr))
+    if "31 CFR 1010.313" in ids:
+        out.append("31 CFR 1010.313(b) aggregates multiple CURRENCY transactions by one person only within ONE business "
+                   "day, so spread over several days (or by check/wire) they are not automatically one transaction; "
+                   + (f"if all were cash on one business day, then {_verdict(total, ctr)}" if len(amounts) > 1 else ""))
+    struct = next((x for x in ("31 CFR 1010.314", "31 CFR 1020.314") if x in ids), None)
+    if struct:
+        out.append(f"Structuring to evade reporting is itself prohibited ({struct}) even when no single transaction or "
+                   "day reaches the CTR threshold; repeated just-below-threshold activity is a red flag to review, "
+                   "not proof.")
+    if sar.section in ids:
+        out.append(f"SAR ({sar.section}): {_verdict(total, sar)} Suspicion, not amount alone, triggers a SAR; "
+                   "never tell the customer (31 CFR 1020.320(e)); escalate to the BSA/AML officer.")
+    return " ".join(out)
+
+
 def threshold_facts(query, source_ids) -> list:
     """Computed, verified amount-vs-threshold sentences (possibly empty)."""
     try:
@@ -187,6 +236,9 @@ def threshold_facts(query, source_ids) -> list:
 def threshold_block(query, source_ids) -> str:
     """The facts as one block starting 'Computed amount check' ('' if none)."""
     facts = threshold_facts(query, source_ids)
+    multi = multi_amounts(query)
+    note = multi_txn_note(multi, source_ids) if multi else ""
+    facts += [note] if note else []
     if not facts:
         return ""
     return "Computed amount check (verified arithmetic, trust it over your own comparison):\n" + "\n".join(

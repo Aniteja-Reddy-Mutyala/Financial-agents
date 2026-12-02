@@ -30,7 +30,7 @@ from agent_common import log_step as _log
 from agent_common import traced_invocation as _traced_invocation
 from bedrock_llm import BedrockSummarizer, BedrockUnavailable
 from groq_llm import GroqSummarizer, GroqUnavailable
-from planner_agent import DEFAULT_AVAILABLE_AGENTS, NONE_AGENT
+from planner_agent import _TXN_AMOUNT, DEFAULT_AGENT, DEFAULT_AVAILABLE_AGENTS, NONE_AGENT
 from verifier_prompts import VERIFIER_SYSTEM_PROMPT, build_verifier_message
 
 Chatter = Union[BedrockSummarizer, GroqSummarizer]
@@ -77,6 +77,14 @@ def verify_node(state: VerifierState, *, llm: Chatter, available_agents) -> dict
         # the LLM call entirely rather than asking it to judge a plan
         # that routes nowhere (see GitHub issue #9).
         trace = _log(state, "Verifier", "plan routes to no agent; valid by definition, skipping LLM call")
+        return {"valid": True, "feedback": "", "answer": "VALID", "trace": trace}
+    if len(subtasks) == 1 and subtasks[0]["agent"] == DEFAULT_AGENT and _TXN_AMOUNT.match(query):
+        # A transaction report routed whole to compliance is the plan the
+        # planner's issue-#24 guard exists to produce. Measured: the LLM
+        # verifier rejects it ~100% (asks for calendar/document "pieces" the
+        # user never requested), and the retry then drops the transaction
+        # details and adds an unrequested case/document agent.
+        trace = _log(state, "Verifier", "transaction report routed to compliance; valid by definition, skipping LLM call")
         return {"valid": True, "feedback": "", "answer": "VALID", "trace": trace}
     try:
         raw = llm.chat(

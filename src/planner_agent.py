@@ -22,6 +22,7 @@ its own module, mirroring agents.py/research_agent.py's shape, per
 CLAUDE.md's rule that every agent exposes a plain
 `.handle(...) -> SimpleNamespace(answer=..., trace=...)` entry point.
 """
+import re
 from types import SimpleNamespace
 from typing import List, Optional, Sequence, TypedDict, Union
 
@@ -107,6 +108,19 @@ def _parse_plan(raw: str, available_agents) -> list:
     return subtasks
 
 
+# Issue #24 guard: "4 transactions each of 5000 usd, what should I do?" has no
+# regulation keyword, so the LLM planner answers "none" and the user gets a
+# clarification, not a BSA/AML plan. A "none" plan for a query naming a
+# transaction event AND an amount is overridden to compliance (known false
+# positive: "my transfer of 200 usd hasn't arrived" - cheaper than dropping a
+# real structuring report).
+_TXN_AMOUNT = re.compile(
+    r"(?=.*\b(?:transactions?|deposit(?:s|ed)?|withdraw\w*|wire[sd]?|transfer\w*|payments?|cash)\b)"
+    r"(?=.*(?:\$\s*\d|\d,\d{3}|\d{4,}|\d\s?k\b|usd|dollars|thousand|hundred))",
+    re.I | re.S,
+)
+
+
 def _format_plan(subtasks: list) -> str:
     return "\n".join(f"{s['agent']}: {s['task']}" for s in subtasks)
 
@@ -126,6 +140,9 @@ def plan_node(state: PlannerState, *, llm: Chatter, available_agents, feedback: 
     # genuine "none" plan so OrchestratorGraph can tell a real fallback
     # that the Verifier keeps rejecting apart from a deliberate plan it
     # happens to reject (see GitHub issue #9).
+    if subtasks and all(s["agent"] == NONE_AGENT for s in subtasks) and DEFAULT_AGENT in available_agents and _TXN_AMOUNT.match(query):
+        subtasks = [{"agent": DEFAULT_AGENT, "task": query}]
+
     used_fallback = not subtasks
     if used_fallback:
         if DEFAULT_AGENT in available_agents:

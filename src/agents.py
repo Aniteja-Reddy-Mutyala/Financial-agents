@@ -27,6 +27,7 @@ from langgraph.graph import END, StateGraph
 
 from agent_common import default_llm as _default_llm
 from answer_hints import answer_hints as _answer_hints
+from threshold_facts import MULTI_TXN_PAD, MULTI_TXN_QUERY, multi_amounts
 from agent_common import get_langfuse_handler as _get_langfuse_handler
 from agent_common import log_step as _log
 from agent_common import traced_invocation as _traced_invocation
@@ -147,12 +148,17 @@ def planner_node(state: ComplianceState) -> dict:
         # crutch (measured: 5 of 6 deliberately vague-but-legitimate test
         # queries already cleared MIN_SCORE on the raw query alone).
         query = state["query"]
+    extra = ""
+    if multi_amounts(state["query"]):
+        # The intent description alone retrieves only the SAR/CTR rule: pad the query with the
+        # aggregation rule and search the structuring rule standalone, with two more slots.
+        query, extra, top_k = f"{query} {MULTI_TXN_PAD}", MULTI_TXN_QUERY, top_k + 2
     prefer, demote = (), ()
     if state["intent"]["has_signal"]:
         prefer = INTENT_DOMAIN_PREFIXES.get(intent, ())
         if intent in BANK_BSA_INTENTS and not NONBANK_QUERY_RE.search(state["query"]):
             demote = NONBANK_SECTIONS
-    plan = {"retrieval_query": query, "top_k": top_k, "prefer": prefer, "demote": demote}
+    plan = {"retrieval_query": query, "top_k": top_k, "prefer": prefer, "demote": demote, "extra_query": extra}
     trace = _log(
         state,
         "Planner",
@@ -168,7 +174,9 @@ def retriever_node(state: ComplianceState, *, retriever: Retriever) -> dict:
     bias = {"prefer": state["plan"].get("prefer", ()), "demote": state["plan"].get("demote", ())}
     try:
         raw_hits = retriever.search(state["query"], top_k=top_k, **bias)
-        if retrieval_query == state["query"]:
+        extra = state["plan"].get("extra_query")
+        extra_hits = retriever.search(extra, top_k=top_k, **bias) if extra else []
+        if retrieval_query == state["query"] and not extra:
             # planner_node already decided not to pad (has_signal=False) —
             # searching the identical string again would just repeat the same
             # real, billed embedding call for no new information.
@@ -184,9 +192,9 @@ def retriever_node(state: ComplianceState, *, retriever: Retriever) -> dict:
             # section that genuinely matches what the user actually asked
             # still competes for and usually wins the top slots, even when the
             # intent classifier guessed wrong (but still had real signal).
-            planned_hits = retriever.search(retrieval_query, top_k=top_k, **bias)
+            planned_hits = retriever.search(retrieval_query, top_k=top_k, **bias) if retrieval_query != state["query"] else []
             best_by_source = {}
-            for hit in raw_hits + planned_hits:
+            for hit in raw_hits + planned_hits + extra_hits:
                 existing = best_by_source.get(hit["source_id"])
                 if existing is None or hit["score"] > existing["score"]:
                     best_by_source[hit["source_id"]] = hit

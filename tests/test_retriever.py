@@ -412,3 +412,36 @@ def test_search_penalizes_known_stub_sections_only():
     assert r.search("q", top_k=2)[0]["source_id"] == "31 CFR 1010.311"
     # a stub still surfaces if nothing else matches (penalty, not exclusion)
     assert stub in [h["source_id"] for h in r.search("q", top_k=2)]
+
+
+# --- Lexical (BM25) term in section ranking ----------------------------------
+
+
+def _two_section_retriever():
+    # Both chunks are equally similar to the query vector; only wording differs.
+    chunks = [
+        _chunk("A 1", text="general rules about storage of records and notices"),
+        _chunk("B 1", text="emergency access procedure for electronic systems"),
+    ]
+    return Retriever(chunks, _unit_matrix([[1, 0, 0], [1, 0, 0]]), _FakeEmbedder())
+
+
+def test_lexical_term_breaks_a_dense_tie_toward_matching_words():
+    hits = _two_section_retriever().search("emergency access procedure", top_k=2)
+    assert _source_ids(hits) == ["B 1", "A 1"]
+    assert hits[0]["score"] == pytest.approx(1.0)  # returned score stays the raw cosine
+
+
+def test_lexical_term_is_zero_without_overlap_and_does_not_filter():
+    r = _two_section_retriever()
+    assert not r._lexical("zzz qqq").any()
+    assert len(r.search("zzz qqq", top_k=2)) == 2  # still returned on dense score alone
+
+
+def test_lexical_term_cannot_override_a_clearly_better_dense_match():
+    chunks = [
+        _chunk("A 1", text="unrelated words entirely"),
+        _chunk("B 1", text="emergency access procedure"),
+    ]
+    r = Retriever(chunks, _unit_matrix([[1, 0, 0], [0.3, 1, 0]]), _FakeEmbedder())
+    assert _source_ids(r.search("emergency access procedure", top_k=2)) == ["A 1", "B 1"]

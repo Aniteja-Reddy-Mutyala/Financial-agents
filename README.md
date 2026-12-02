@@ -76,6 +76,8 @@ full-context fact pattern. Try any of these via `python3 demo.py
 | Intent classification / financial query understanding          | `LogisticRegression` + TF-IDF in [`src/classifier.py`](src/classifier.py) |
 | Regulatory compliance data (SOC2, GDPR, HIPAA, SOX, 21 CFR 11)  | Real text pulled from the eCFR API: BSA/AML (31 CFR 1010/1020), FDA e-records (21 CFR 11), HIPAA (45 CFR 160/164), SOX-implementing SEC rules (17 CFR). GDPR and SOC2 are intentionally **not** included — see Honest limitations |
 | Data governance / auditability for AI systems in finance        | Every graph node appends to `state["trace"]`; answers carry citations |
+
+- **Multi-transaction / structuring queries (issue #24 follow-up).** `threshold_facts.multi_amounts` detects "N transactions of X" (or several amounts / "keeps wiring X"), `multi_txn_note` computes the total in code and adds a guarded fact block (CTR aggregation is per business day, structuring, SAR minimum), and `planner_node` pads the retrieval query with the aggregation rule, adds a standalone structuring search and two more slots. On a 10-query held-out set (`eval/multi_txn_heldout.json`, Nova Micro, 3 reps, keyword scoring) element hits went 66.7% -> ~88% (the first, larger implementation measured 85.2%; same-run noise is about +-2 hits). Nova Micro still compresses the caveats (e.g. may say the aggregate exceeds $10,000 without the one-business-day condition), and the scorer is keyword-based, not a judge.
 | Error recovery / consensus building                            | LangGraph conditional edge: `verify` routes to `escalate` (human-in-the-loop) when retrieval isn't grounded, instead of to `summarize` |
 
 ## Dataset
@@ -959,6 +961,20 @@ CLAUDE.md               project guide for Claude Code
   instead of failing open to a billed dispatch; a genuine, deliberate
   plan the Verifier simply disagrees with every time still fails open
   to dispatch, unchanged.
+- **(Mitigated — tracked as GitHub issue #24)** A vaguely-worded
+  transaction report ("4 transactions each of 5000 usd over 2 days, what
+  should I do?") has no regulation keyword, so the LLM Planner (Nova
+  Micro) answered `none` for ~half of such phrasings (35/75 correct on a
+  hand-written set, `eval/planner_heldout_txn.json`) and the user got a
+  clarification instead of a BSA/AML plan of action. A deterministic guard
+  in `planner_agent.plan_node` now overrides a `none` plan to `compliance`
+  when the query mentions both a transaction term and an amount (75/75
+  after). Known cost: personal-banking chatter with an amount ("my
+  transfer of 200 usd hasn't arrived") is also routed to compliance
+  (0/15 correct on three such hard negatives; the 15 plain off-topic
+  queries stay `none`). Answer quality for the vague query is still only
+  as good as retrieval plus the small model: it cites SAR rules but may
+  not mention structuring/CTR aggregation correctly.
 - **(Mitigated — tracked as [GitHub issue #12](https://github.com/Aniteja-Reddy-Mutyala/Financial-agents/issues/12))**
   The top-level Planner didn't reliably split multi-part requests
   ("approve document 1 ..., and notify the compliance officer that

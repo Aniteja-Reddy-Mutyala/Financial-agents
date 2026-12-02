@@ -1,0 +1,170 @@
+[
+ {
+  "case_id": 0,
+  "query": "So,a couple of transactions occured over 2 days.They were 4 transactions each of 5000 usd.What should I do?.",
+  "expected": "compliance"
+ },
+ {
+  "case_id": 1,
+  "query": "a customer made 3 cash deposits of $4,000 over two days. what do we do?",
+  "expected": "compliance"
+ },
+ {
+  "case_id": 2,
+  "query": "we noticed several withdrawals just under ten thousand dollars last week, how should we handle it",
+  "expected": "compliance"
+ },
+ {
+  "case_id": 3,
+  "query": "One client wired 9,500 on Monday and 9,200 on Tuesday, is that a problem?",
+  "expected": "compliance"
+ },
+ {
+  "case_id": 4,
+  "query": "5 deposits of 3000 dollars in 3 days from the same person, advice please",
+  "expected": "compliance"
+ },
+ {
+  "case_id": 5,
+  "query": "Someone came in twice today and deposited 6000 cash each time. What now?",
+  "expected": "compliance"
+ },
+ {
+  "case_id": 6,
+  "query": "multiple payments of 2,500 each were made to an account over the weekend, what should I do next",
+  "expected": "compliance"
+ },
+ {
+  "case_id": 7,
+  "query": "There were two cash transactions of $7,000 yesterday by the same customer, do I need to report anything?",
+  "expected": "compliance"
+ },
+ {
+  "case_id": 8,
+  "query": "a few transfers occurred in one day each around 9k, unsure what steps to take",
+  "expected": "compliance"
+ },
+ {
+  "case_id": 9,
+  "query": "my teller saw a guy break up a 20000 deposit into four smaller ones. what's the procedure",
+  "expected": "compliance"
+ },
+ {
+  "case_id": 10,
+  "query": "customer deposited 8000 monday, 8000 tuesday, 8000 wednesday. should we be worried?",
+  "expected": "compliance"
+ },
+ {
+  "case_id": 11,
+  "query": "we had 10 small cash deposits of 1,000 dollars across different branches in one day, what is our obligation",
+  "expected": "compliance"
+ },
+ {
+  "case_id": 12,
+  "query": "A couple of large withdrawals happened over 2 days, 12000 each. What should I do?",
+  "expected": "compliance"
+ },
+ {
+  "case_id": 13,
+  "query": "Several transactions of 4500 usd each were made in a single day. How do I proceed?",
+  "expected": "compliance"
+ },
+ {
+  "case_id": 14,
+  "query": "an account got 6 incoming wires of 3,000 within 48 hours, what should compliance do",
+  "expected": "compliance"
+ },
+ {
+  "case_id": 100,
+  "query": "hello there",
+  "expected": "none"
+ },
+ {
+  "case_id": 101,
+  "query": "what's the capital of Australia?",
+  "expected": "none"
+ },
+ {
+  "case_id": 102,
+  "query": "???",
+  "expected": "none"
+ },
+ {
+  "case_id": 103,
+  "query": "thanks!",
+  "expected": "none"
+ },
+ {
+  "case_id": 104,
+  "query": "Write me a poem about autumn",
+  "expected": "none"
+ },
+ {
+  "case_id": 105,
+  "query": "How do I bake sourdough bread?",
+  "expected": "none"
+ },
+ {
+  "case_id": 106,
+  "query": "what's the weather like in Chicago tomorrow",
+  "expected": "none"
+ },
+ {
+  "case_id": 107,
+  "query": "tell me a joke",
+  "expected": "none"
+ },
+ {
+  "case_id": 108,
+  "query": "Who won the world cup in 2018?",
+  "expected": "none"
+ },
+ {
+  "case_id": 109,
+  "query": "my laptop keeps freezing, what should I do?",
+  "expected": "none"
+ },
+ {
+  "case_id": 110,
+  "query": "Can you recommend a good sci-fi novel?",
+  "expected": "none"
+ },
+ {
+  "case_id": 111,
+  "query": "how many calories are in a banana",
+  "expected": "none"
+ },
+ {
+  "case_id": 112,
+  "query": "I paid 5000 dollars for a used car, is that a fair price?",
+  "expected": "none"
+ },
+ {
+  "case_id": 113,
+  "query": "I spent 4 days on a trip and 300 usd on food, what should I pack next time?",
+  "expected": "none"
+ },
+ {
+  "case_id": 114,
+  "query": "translate 'good morning' into French",
+  "expected": "none"
+ },
+ {
+  "case_id": 200,
+  "query": "how do I make a deposit of 500 dollars using my banking app?",
+  "expected": "none",
+  "note": "hard negative: txn words + amount, personal banking"
+ },
+ {
+  "case_id": 201,
+  "query": "my transfer of 200 usd to my friend hasn't arrived yet, what should I do?",
+  "expected": "none",
+  "note": "hard negative: txn words + amount, personal banking"
+ },
+ {
+  "case_id": 202,
+  "query": "what is the best way to track 3 payments of 40 dollars for my gym membership",
+  "expected": "none",
+  "note": "hard negative: txn words + amount, personal banking"
+ }
+]

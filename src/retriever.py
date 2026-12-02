@@ -45,6 +45,13 @@ DOMAIN_BOOST = 0.10
 # fill a slot when nothing else matches.
 DEMOTE_PENALTY = 0.3
 STUB_PENALTY = 0.06
+# Weight of the query's chunk-level BM25 score (max-normalized to 0..1 per
+# query) added to a chunk's similarity for ORDERING only. Dense embeddings
+# blur exact regulatory vocabulary ("risk analysis", "emergency access"):
+# measured offline (eval/retrieval_eval.py 1,272 cases + retrieval_harness.py)
+# 0.1 lifts HIPAA section-hit 88.3 -> 93.3% and held-out Security-Rule
+# recall@3 0.783 -> 0.850; 0.05-0.2 are similar, 0.4 starts to hurt.
+LEXICAL_WEIGHT = 0.10
 
 # Cross-reference "see subpart X" pointer sections (10-60 words, no
 # substantive rule text). They embed close to generic queries and used to
@@ -196,6 +203,16 @@ class Retriever:
         n = max(len(chunks), 1)
         self._idf = {w: math.log(1 + (n - d + 0.5) / (d + 0.5)) for w, d in df.items()}
         self._avg_len = (sum(len(t) for t in self._toks) / n) or 1.0
+        # Inverted index of per-term BM25 contributions, for search()'s lexical term.
+        k1, b = 1.2, 0.75
+        self._postings = {}
+        for i, toks in enumerate(self._toks):
+            tf = {}
+            for w in toks:
+                tf[w] = tf.get(w, 0) + 1
+            for w, f in tf.items():
+                weight = self._idf[w] * f * (k1 + 1) / (f + k1 * (1 - b + b * len(toks) / self._avg_len))
+                self._postings.setdefault(w, []).append((i, weight))
         self._stub_adj = np.array(
             [-STUB_PENALTY if c.source_id in STUB_SOURCES else 0.0 for c in chunks],
             dtype=np.float32,
@@ -263,6 +280,15 @@ class Retriever:
             parts.insert(0, self.chunks[first].text)
         return " ".join(parts)
 
+    def _lexical(self, query):
+        """BM25 of `query` against every chunk, scaled so the best chunk is 1."""
+        out = np.zeros(len(self.chunks), dtype=np.float32)
+        for w in set(_tokens(query)):
+            for i, weight in self._postings.get(w, ()):
+                out[i] += weight
+        top = out.max() if len(out) else 0.0
+        return out / top if top > 0 else out
+
     def _bm25(self, qtoks, idx, k1=1.2, b=0.75):
         toks = self._toks[idx]
         if not toks:
@@ -317,7 +343,7 @@ class Retriever:
             return []  # short-circuit: don't spend a Bedrock call on nothing
         query_vec = np.asarray(self.embedder.embed_query(query), dtype=np.float32)
         sims = self.matrix @ query_vec  # dot product == cosine sim (both L2-normalized)
-        adjusted = sims + self._stub_adj
+        adjusted = sims + self._stub_adj + LEXICAL_WEIGHT * self._lexical(query)
         if prefer or demote:
             prefer, demote = tuple(prefer), tuple(demote)
             adjusted = adjusted + np.array(

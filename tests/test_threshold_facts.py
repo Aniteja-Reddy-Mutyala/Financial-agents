@@ -5,7 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from threshold_facts import THRESHOLD_FACTS, extract_amounts, meets, threshold_block, threshold_facts
+from agents import planner_node, retriever_node
+from threshold_facts import THRESHOLD_FACTS, extract_amounts, meets, multi_amounts, multi_txn_note, threshold_block, threshold_facts
 
 KB = json.loads((Path(__file__).resolve().parent.parent / "data" / "kb.json").read_text())
 KB_TEXT = {e["id"]: re.sub(r"\s+", " ", e["text"]) for e in KB}
@@ -141,3 +142,94 @@ def test_block_has_the_prefix_the_system_prompt_looks_for():
 def test_never_raises():
     assert threshold_facts(object(), None) == [] or isinstance(threshold_facts(object(), None), list)
     assert threshold_block(None, None) == ""
+
+
+# --- multi-transaction awareness (GitHub issue #24) ---------------------------
+ISSUE_Q = "So,a couple of transactions occured over 2 days.They were 4 transactions each of 5000 usd.What should I do?."
+ALL_IDS = ["31 CFR 1020.320", "31 CFR 1010.313", "31 CFR 1010.314", "31 CFR 1010.311"]
+
+
+def test_usd_amounts_extracted():
+    assert extract_amounts("each of 5000 usd") == [5000.0]
+    assert extract_amounts("paid USD 7,500 today") == [7500.0]
+    assert extract_amounts("9,500 usd and $200") == [9500.0, 200.0]
+
+
+@pytest.mark.parametrize("q,expected", [
+    (ISSUE_Q, [5000.0] * 4),
+    ("3 night-drop deposits of $4,000 each", [4000.0] * 3),
+    ("2 withdrawals, $6,000 and $5,500, on the same day", [6000.0, 5500.0]),
+    ("a client keeps wiring in 6,000 dollars", [6000.0]),
+    ("what records must a bank keep for transfers of $3,000 or more?", []),  # "keep" is not "keeps"
+    ("a single $9,000 deposit", []),
+    ("1 deposit of $9,000", []),
+    ("what is the CTR threshold, I have $12,000 and $3,000", []),
+    ("4 transactions", []),
+    ("", []),
+    (None, []),
+])
+def test_multi_amounts(q, expected):
+    assert multi_amounts(q) == expected
+
+
+def test_note_computes_total_and_only_cites_retrieved_sections():
+    note = multi_txn_note([5000.0] * 4, ALL_IDS)
+    assert "total $20,000" in note and "$5,000 is less than $10,000" in note
+    assert "ONE business day" in note and "$20,000 is greater than $10,000" in note
+    assert "1010.314" in note and "structuring" in note.lower() and "1020.320(e)" in note
+    assert "1010.314" not in multi_txn_note([5000.0] * 4, ["31 CFR 1020.320"])
+    assert "1010.313" not in multi_txn_note([5000.0] * 4, ["31 CFR 1020.320"])
+    assert "1020.314" in multi_txn_note([5000.0] * 4, ["31 CFR 1020.314"])
+    assert multi_txn_note([5000.0] * 4, []) == "These 4 transactions total $20,000 (computed in code)."
+    assert threshold_block("keeps wiring 6,000 dollars", []) == ""
+
+
+def test_note_for_unstated_count_makes_no_total():
+    note = multi_txn_note([6000.0], ALL_IDS)
+    assert "total" not in note.split("1010.313")[0] and "then $" not in note
+
+
+def test_note_is_part_of_threshold_block_for_multi_txn_only():
+    assert "$20,000" in threshold_block(ISSUE_Q, ALL_IDS)
+    assert "ONE business day" not in threshold_block("a $10,500 cash deposit, CTR?", ALL_IDS)
+
+
+def test_quoted_rule_text_still_in_kb():
+    assert "any one business day" in KB_TEXT["31 CFR 1010.313"]
+    assert "Structure" in KB_TEXT["31 CFR 1010.314"]
+
+
+def _state(q):
+    return {"query": q, "trace": [], "intent": {"intent": "sar_filing", "description": "SAR", "confidence": 0.5, "has_signal": True}}
+
+
+def test_planner_adds_extra_query_and_slots_only_for_multi_txn():
+    plan = planner_node(_state(ISSUE_Q))["plan"]
+    assert plan["top_k"] == 5 and plan["extra_query"] and "single transaction" in plan["retrieval_query"]
+    plain = planner_node(_state("what is the SAR filing deadline"))["plan"]
+    assert plain["top_k"] == 3 and plain["extra_query"] == ""
+
+
+class _Ret:
+    def __init__(self):
+        self.queries = []
+
+    def search(self, query, top_k=3, **_bias):
+        self.queries.append(query)
+        src, score = (("31 CFR 1010.314", 0.7) if query.startswith("structure") else
+                      ("31 CFR 1010.313", 0.75) if "single transaction" in query else ("31 CFR 1020.320", 0.6))
+        return [{"source_id": src, "title": "t", "text": "x", "score": score}]
+
+
+def test_retriever_node_runs_extra_query_and_merges():
+    state = _state(ISSUE_Q)
+    state["plan"] = planner_node(state)["plan"]
+    r = _Ret()
+    ids = [h["source_id"] for h in retriever_node(state, retriever=r)["evidence"]]
+    assert ids == ["31 CFR 1010.313", "31 CFR 1010.314", "31 CFR 1020.320"]
+    assert len(r.queries) == 3  # raw + padded + structuring
+    # unpadded plan (no intent signal) + extra still searches raw once plus the extra
+    state["plan"] = {"retrieval_query": state["query"], "top_k": 5, "extra_query": "structure x"}
+    r = _Ret()
+    retriever_node(state, retriever=r)
+    assert r.queries == [ISSUE_Q, "structure x"]

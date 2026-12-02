@@ -256,6 +256,19 @@ def test_none_plan_answers_with_clarification_with_no_dispatch_or_llm_compose():
     assert any("routes to no agent" in line for line in result.trace)
 
 
+def test_issue_24_vague_transaction_report_is_dispatched_to_compliance_not_clarified():
+    q = "So,a couple of transactions occured over 2 days.They were 4 transactions each of 5000 usd.What should I do?."
+    fake_llm = _FakeChatSummarizer(replies=["none: <short reason>", "VALID"])
+    fake_compliance = _FakeDomainAgent(answer="Aggregate $20,000: CTR/structuring/SAR guidance")
+    orch = OrchestratorGraph(llm=fake_llm, agents={"compliance": fake_compliance, "research": _FakeDomainAgent()})
+
+    result = orch.handle(q)
+
+    assert fake_compliance.calls == [q]
+    assert "rephrase" not in result.answer
+    assert "SAR" in result.answer
+
+
 def test_verifier_rejects_hopeless_fallback_plan_every_time_answers_with_clarification():
     # Mirrors test_verifier_rejects_every_time_proceeds_anyway_after_max_retries,
     # but here the planner's own output never parses into any known

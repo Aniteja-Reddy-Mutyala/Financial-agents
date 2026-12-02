@@ -1,0 +1,12 @@
+[
+ {"id":1,"query":"A customer made three cash deposits of $4,000 on Monday, Tuesday and Wednesday. Do we need to file anything?","total":12000,"expect":["S","A","R","P","T"]},
+ {"id":2,"query":"Someone deposited $9,000 in cash at one branch and $2,500 at another branch the same day. What are our obligations?","total":11500,"expect":["A","R","T"]},
+ {"id":3,"query":"A client keeps wiring in 6,000 dollars every day for a week. Should we be worried?","total":null,"expect":["S","P"]},
+ {"id":4,"query":"Five cash deposits of $3,000 each were made into one account within a single business day. What should the bank do?","total":15000,"expect":["A","R","T"]},
+ {"id":5,"query":"A customer asked the teller to split a $15,000 cash deposit into two deposits of $7,500 so no form is filed. What do we do?","total":15000,"expect":["S","R","P"]},
+ {"id":6,"query":"Over the weekend there were 3 night-drop deposits of $4,000 each from the same business. Is a CTR needed?","total":12000,"expect":["A","R","T"]},
+ {"id":7,"query":"I noticed multiple small cash transactions of 9,500 usd on consecutive days by the same person. How should I handle it?","total":null,"expect":["S","P"]},
+ {"id":8,"query":"Two unrelated customers each deposited $6,000 in cash today. Is any report required?","total":null,"expect":["R"],"forbid":["S"]},
+ {"id":9,"query":"One account received 8 cash deposits of $1,200 across two weeks. Is that reportable?","total":9600,"expect":["P","T"]},
+ {"id":10,"query":"A customer made 2 cash withdrawals, $6,000 and $5,500, on the same day. Is a CTR required?","total":11500,"expect":["A","R","T"]}
+]

@@ -272,3 +272,42 @@ def test_planner_prompt_review_lookup_override_has_topic_examples_not_naming_res
     head = PLANNER_SYSTEM_PROMPT.split("Available agents:")[0]
     assert "are both document" in head
     assert "research" not in head
+
+
+# --- transaction-report guard (GitHub issue #24) -----------------------------
+
+ISSUE_24_QUERY = "So,a couple of transactions occured over 2 days.They were 4 transactions each of 5000 usd.What should I do?."
+
+
+@pytest.mark.parametrize("query,overridden", [
+    (ISSUE_24_QUERY, True),
+    ("a customer made 3 cash deposits of $4,000 over two days. what do we do?", True),
+    ("One client wired 9,500 on Monday and 9,200 on Tuesday, is that a problem?", True),
+    ("a few transfers occurred in one day each around 9k, unsure what steps to take", True),
+    ("Write me a poem about autumn", False),
+    ("I paid 5000 dollars for a used car, is that a fair price?", False),  # amount, no transaction term
+    ("several transactions happened yesterday", False),                    # transaction term, no amount
+    ("", False),
+])
+def test_none_plan_overridden_only_for_transaction_plus_amount(query, overridden):
+    planner = PlannerGraph(llm=_FakeChatSummarizer(replies="none: x"), available_agents=["compliance", "research"])
+    agents = [s["agent"] for s in planner.handle(query).subtasks]
+    assert agents == ([DEFAULT_AGENT] if overridden else [NONE_AGENT])
+
+
+def test_guard_does_not_touch_a_plan_that_already_names_an_agent():
+    fake_llm = _FakeChatSummarizer(replies="case: open a case for 4 deposits of 5000 usd")
+    planner = PlannerGraph(llm=fake_llm, available_agents=["compliance", "case"])
+
+    result = planner.handle("open a case for 4 deposits of 5000 usd")
+
+    assert [s["agent"] for s in result.subtasks] == ["case"]
+
+
+def test_guard_does_not_apply_when_roster_lacks_compliance():
+    fake_llm = _FakeChatSummarizer(replies="none: nope")
+    planner = PlannerGraph(llm=fake_llm, available_agents=["research"])
+
+    result = planner.handle(ISSUE_24_QUERY)
+
+    assert [s["agent"] for s in result.subtasks] == [NONE_AGENT]

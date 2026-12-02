@@ -129,6 +129,43 @@ def test_handle_treats_none_route_as_valid_without_an_llm_call():
     assert any("routes to no agent" in line for line in result.trace)
 
 
+_TXN_QUERY = "4 transactions each of 5000 usd over 2 days. What should I do?"
+
+
+def test_handle_skips_llm_for_a_transaction_report_routed_whole_to_compliance():
+    # Measured: the LLM verifier rejected this plan ~100%, and the retry lost
+    # the transaction details and added an unrequested case/document agent.
+    fake_llm = _FakeChatSummarizer(replies="INVALID\nFeedback: add a calendar agent")
+    verifier = VerifierGraph(llm=fake_llm, available_agents=["compliance", "case", "calendar"])
+
+    result = verifier.handle(_TXN_QUERY, [{"agent": "compliance", "task": _TXN_QUERY}])
+
+    assert result.valid is True
+    assert fake_llm.calls == []
+    assert any("valid by definition" in line for line in result.trace)
+
+
+@pytest.mark.parametrize(
+    "query, subtasks",
+    [
+        # no transaction + amount in the query: still judged by the LLM
+        ("what is the CTR threshold?", [{"agent": "compliance", "task": "what is the CTR threshold?"}]),
+        # a multi-part plan is still judged by the LLM
+        (_TXN_QUERY, [{"agent": "compliance", "task": _TXN_QUERY}, {"agent": "case", "task": "open a case"}]),
+        # a transaction report routed somewhere else is still judged
+        (_TXN_QUERY, [{"agent": "research", "task": _TXN_QUERY}]),
+    ],
+)
+def test_handle_still_calls_llm_outside_the_transaction_shortcut(query, subtasks):
+    fake_llm = _FakeChatSummarizer(replies="INVALID\nFeedback: nope")
+    verifier = VerifierGraph(llm=fake_llm, available_agents=["compliance", "case", "research"])
+
+    result = verifier.handle(query, subtasks)
+
+    assert result.valid is False
+    assert len(fake_llm.calls) == 1
+
+
 def test_available_agents_defaults_when_not_given():
     verifier = VerifierGraph(llm=_FakeChatSummarizer())
     assert verifier.available_agents == ["compliance", "research", "calendar", "email", "case", "notification", "document"]
