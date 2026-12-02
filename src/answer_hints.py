@@ -10,7 +10,9 @@
   confidentiality, where the AML-program CDD minimum lives, which HIPAA
   section governs subpoenas). NOT generalised: they are non-numeric, the
   generic mechanism does not cover them, and they stay only because issue #16
-  measured them helping (subpoena: 17/25 vs 4/25; not re-measured here). Do not add more. Each is emitted
+  measured them helping (re-measured on origin/main, eval/answer_notes_heldout.json,
+  3 reps: note-firing queries 39/45 with vs 31/45 without; a generic per-excerpt
+  paragraph pointer reached 33/45 and was reverted). Do not add more. Each is emitted
   ONLY when its query pattern matches AND the section it points to is among
   the retrieved excerpts. Never raises.
 """

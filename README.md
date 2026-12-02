@@ -1073,9 +1073,16 @@ CLAUDE.md               project guide for Claude Code
   remaining misses are retrieval (e.g. 1010.330 is demoted for bank intents
   unless the query says "trade or business"/"8300", so dealer questions
   never see the section). The SAR/CDD/subpoena `domain_notes` are NOT
-  covered by the generic mechanism and were not re-measured; they still
-  inflate in-distribution numbers (subpoena: 17/25 vs 4/25 with/without).
-  Do not add more query-keyed notes.
+  covered by the generic mechanism; they still inflate in-distribution
+  numbers. Re-measured on 30 hand-written queries
+  (`eval/answer_notes_heldout.json`, Bedrock Nova Micro, 3 reps, identical
+  retrieval): queries where a note fires 39/45 with notes vs 31/45 without
+  (subpoena 17/24 vs 11/24); paraphrases where no note fires are ~equal
+  (17/27 vs 16/27), i.e. the notes do not generalise. One generic candidate (a
+  per-excerpt "best-matching paragraph" pointer computed from the retrieved
+  chunk) reached only 33/45 and was reverted. Several misses are retrieval
+  (subpoena phrasings that never retrieve 164.512). Do not add more
+  query-keyed notes.
 - **Structure-aware chunking was tried for the HIPAA subpoena/safeguards
   retrieval gap and did not beat the shipped word-window index.**
   `src/chunker.py` (opt-in; `parse_ecfr.py --structure`) chunks along the

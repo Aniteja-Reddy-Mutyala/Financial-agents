@@ -1,0 +1,671 @@
+[
+ {
+  "id": 1,
+  "topic": "sar_conf",
+  "kind": "note",
+  "note_fires": true,
+  "query": "Our correspondent bank asked whether we filed a SAR on one of their customers. Can we tell them?",
+  "must_contain": [
+   [
+    "1020.320"
+   ],
+   [
+    "confidential",
+    "not disclose",
+    "cannot disclose",
+    "may not",
+    "shall not",
+    "prohibit",
+    "not permitted",
+    "not allowed",
+    "decline",
+    "cannot share",
+    "can't share",
+    "not share"
+   ]
+  ],
+  "section": "1020.320"
+ },
+ {
+  "id": 2,
+  "topic": "sar_conf",
+  "kind": "note",
+  "note_fires": true,
+  "query": "A partner bank wants a copy of the SAR we filed on a shared client; does the 314(b) safe harbor let us hand it over?",
+  "must_contain": [
+   [
+    "1020.320"
+   ],
+   [
+    "confidential",
+    "not disclose",
+    "cannot disclose",
+    "may not",
+    "shall not",
+    "prohibit",
+    "not permitted",
+    "not allowed",
+    "decline",
+    "cannot share",
+    "can't share",
+    "not share"
+   ]
+  ],
+  "section": "1020.320"
+ },
+ {
+  "id": 3,
+  "topic": "sar_conf",
+  "kind": "note",
+  "note_fires": true,
+  "query": "Can a branch manager reveal to an account holder that a suspicious activity report was filed about them?",
+  "must_contain": [
+   [
+    "1020.320"
+   ],
+   [
+    "confidential",
+    "not disclose",
+    "cannot disclose",
+    "may not",
+    "shall not",
+    "prohibit",
+    "not permitted",
+    "not allowed",
+    "decline",
+    "cannot share",
+    "can't share",
+    "not share"
+   ]
+  ],
+  "section": "1020.320"
+ },
+ {
+  "id": 4,
+  "topic": "sar_conf",
+  "kind": "note",
+  "note_fires": true,
+  "query": "Is it okay to notify a foreign affiliate that we submitted a SAR about a joint customer?",
+  "must_contain": [
+   [
+    "1020.320"
+   ],
+   [
+    "confidential",
+    "not disclose",
+    "cannot disclose",
+    "may not",
+    "shall not",
+    "prohibit",
+    "not permitted",
+    "not allowed",
+    "decline",
+    "cannot share",
+    "can't share",
+    "not share"
+   ]
+  ],
+  "section": "1020.320"
+ },
+ {
+  "id": 5,
+  "topic": "sar_conf",
+  "kind": "note",
+  "note_fires": true,
+  "query": "Does information sharing under section 314(b) cover disclosing the SAR itself to another institution?",
+  "must_contain": [
+   [
+    "1020.320"
+   ],
+   [
+    "confidential",
+    "not disclose",
+    "cannot disclose",
+    "may not",
+    "shall not",
+    "prohibit",
+    "not permitted",
+    "not allowed",
+    "decline",
+    "cannot share",
+    "can't share",
+    "not share"
+   ]
+  ],
+  "section": "1020.320"
+ },
+ {
+  "id": 6,
+  "topic": "sar_conf",
+  "kind": "note",
+  "note_fires": false,
+  "query": "May we pass our suspicious-activity filing on a customer to the bank that bought his loan?",
+  "must_contain": [
+   [
+    "1020.320"
+   ],
+   [
+    "confidential",
+    "not disclose",
+    "cannot disclose",
+    "may not",
+    "shall not",
+    "prohibit",
+    "not permitted",
+    "not allowed",
+    "decline",
+    "cannot share",
+    "can't share",
+    "not share"
+   ]
+  ],
+  "section": "1020.320"
+ },
+ {
+  "id": 7,
+  "topic": "sar_conf",
+  "kind": "note",
+  "note_fires": false,
+  "query": "A vendor's auditor asks if a suspicious transaction filing exists for a client. Do we confirm it?",
+  "must_contain": [
+   [
+    "1020.320"
+   ],
+   [
+    "confidential",
+    "not disclose",
+    "cannot disclose",
+    "may not",
+    "shall not",
+    "prohibit",
+    "not permitted",
+    "not allowed",
+    "decline",
+    "cannot share",
+    "can't share",
+    "not share"
+   ]
+  ],
+  "section": "1020.320"
+ },
+ {
+  "id": 8,
+  "topic": "sar_conf",
+  "kind": "note",
+  "note_fires": false,
+  "query": "Can compliance staff mention to the customer that FinCEN was sent a report about their deposits?",
+  "must_contain": [
+   [
+    "1020.320"
+   ],
+   [
+    "confidential",
+    "not disclose",
+    "cannot disclose",
+    "may not",
+    "shall not",
+    "prohibit",
+    "not permitted",
+    "not allowed",
+    "decline",
+    "cannot share",
+    "can't share",
+    "not share"
+   ]
+  ],
+  "section": "1020.320"
+ },
+ {
+  "id": 9,
+  "topic": "cdd",
+  "kind": "note",
+  "note_fires": true,
+  "query": "Does our bank's AML program have to include customer due diligence, and where is that stated?",
+  "must_contain": [
+   [
+    "1020.210"
+   ],
+   [
+    "ongoing"
+   ],
+   [
+    "customer due diligence",
+    "customer risk profile",
+    "nature and purpose",
+    "cdd"
+   ]
+  ],
+  "section": "1020.210"
+ },
+ {
+  "id": 10,
+  "topic": "cdd",
+  "kind": "note",
+  "note_fires": true,
+  "query": "What is the customer due diligence element required in a bank's anti-money laundering program?",
+  "must_contain": [
+   [
+    "1020.210"
+   ],
+   [
+    "ongoing"
+   ],
+   [
+    "customer due diligence",
+    "customer risk profile",
+    "nature and purpose",
+    "cdd"
+   ]
+  ],
+  "section": "1020.210"
+ },
+ {
+  "id": 11,
+  "topic": "cdd",
+  "kind": "note",
+  "note_fires": true,
+  "query": "Which paragraph requires customer due diligence within the AML program of a national bank?",
+  "must_contain": [
+   [
+    "1020.210"
+   ],
+   [
+    "ongoing"
+   ],
+   [
+    "customer due diligence",
+    "customer risk profile",
+    "nature and purpose",
+    "cdd"
+   ]
+  ],
+  "section": "1020.210"
+ },
+ {
+  "id": 12,
+  "topic": "cdd",
+  "kind": "note",
+  "note_fires": true,
+  "query": "Is ongoing customer due diligence one of the required pieces of an AML program for a bank?",
+  "must_contain": [
+   [
+    "1020.210"
+   ],
+   [
+    "ongoing"
+   ],
+   [
+    "customer due diligence",
+    "customer risk profile",
+    "nature and purpose",
+    "cdd"
+   ]
+  ],
+  "section": "1020.210"
+ },
+ {
+  "id": 13,
+  "topic": "cdd",
+  "kind": "note",
+  "note_fires": true,
+  "query": "Where do the regulations put the baseline customer due diligence duty for an AML program at a bank?",
+  "must_contain": [
+   [
+    "1020.210"
+   ],
+   [
+    "ongoing"
+   ],
+   [
+    "customer due diligence",
+    "customer risk profile",
+    "nature and purpose",
+    "cdd"
+   ]
+  ],
+  "section": "1020.210"
+ },
+ {
+  "id": 14,
+  "topic": "cdd",
+  "kind": "note",
+  "note_fires": false,
+  "query": "Which BSA rule makes CDD a minimum part of a bank's compliance program?",
+  "must_contain": [
+   [
+    "1020.210"
+   ],
+   [
+    "ongoing"
+   ],
+   [
+    "customer due diligence",
+    "customer risk profile",
+    "nature and purpose",
+    "cdd"
+   ]
+  ],
+  "section": "1020.210"
+ },
+ {
+  "id": 15,
+  "topic": "cdd",
+  "kind": "note",
+  "note_fires": false,
+  "query": "What do the rules say about understanding the nature and purpose of customer relationships for a bank's BSA programme?",
+  "must_contain": [
+   [
+    "1020.210"
+   ],
+   [
+    "ongoing"
+   ],
+   [
+    "customer due diligence",
+    "customer risk profile",
+    "nature and purpose",
+    "cdd"
+   ]
+  ],
+  "section": "1020.210"
+ },
+ {
+  "id": 16,
+  "topic": "cdd",
+  "kind": "note",
+  "note_fires": false,
+  "query": "Is customer risk profiling required of banks as part of their anti-money-laundering programs?",
+  "must_contain": [
+   [
+    "1020.210"
+   ],
+   [
+    "ongoing"
+   ],
+   [
+    "customer due diligence",
+    "customer risk profile",
+    "nature and purpose",
+    "cdd"
+   ]
+  ],
+  "section": "1020.210"
+ },
+ {
+  "id": 17,
+  "topic": "subpoena",
+  "kind": "note",
+  "note_fires": true,
+  "query": "We got a subpoena for a patient's chart from the other side's lawyer with no judge's order. Can we release it?",
+  "must_contain": [
+   [
+    "164.512(e)",
+    "164.512 (e)"
+   ],
+   [
+    "satisfactory assurance",
+    "qualified protective order",
+    "court order",
+    "order of a court"
+   ]
+  ],
+  "section": "164.512"
+ },
+ {
+  "id": 18,
+  "topic": "subpoena",
+  "kind": "note",
+  "note_fires": true,
+  "query": "Who has to give notice to the patient when a subpoena asks for their PHI?",
+  "must_contain": [
+   [
+    "164.512(e)",
+    "164.512 (e)"
+   ],
+   [
+    "satisfactory assurance",
+    "qualified protective order",
+    "court order",
+    "order of a court"
+   ]
+  ],
+  "section": "164.512"
+ },
+ {
+  "id": 19,
+  "topic": "subpoena",
+  "kind": "note",
+  "note_fires": true,
+  "query": "Under HIPAA, when may a hospital answer a subpoena for medical records?",
+  "must_contain": [
+   [
+    "164.512(e)",
+    "164.512 (e)"
+   ],
+   [
+    "satisfactory assurance",
+    "qualified protective order",
+    "court order",
+    "order of a court"
+   ]
+  ],
+  "section": "164.512"
+ },
+ {
+  "id": 20,
+  "topic": "subpoena",
+  "kind": "note",
+  "note_fires": true,
+  "query": "A subpoena arrived for a former patient's therapy file. What must the clinic receive first?",
+  "must_contain": [
+   [
+    "164.512(e)",
+    "164.512 (e)"
+   ],
+   [
+    "satisfactory assurance",
+    "qualified protective order",
+    "court order",
+    "order of a court"
+   ]
+  ],
+  "section": "164.512"
+ },
+ {
+  "id": 21,
+  "topic": "subpoena",
+  "kind": "note",
+  "note_fires": true,
+  "query": "Can we respond to a subpoena for health records if a protective order exists?",
+  "must_contain": [
+   [
+    "164.512(e)",
+    "164.512 (e)"
+   ],
+   [
+    "satisfactory assurance",
+    "qualified protective order",
+    "court order",
+    "order of a court"
+   ]
+  ],
+  "section": "164.512"
+ },
+ {
+  "id": 22,
+  "topic": "subpoena",
+  "kind": "note",
+  "note_fires": false,
+  "query": "An attorney served a discovery request for a patient's records without a court order. What do we need?",
+  "must_contain": [
+   [
+    "164.512(e)",
+    "164.512 (e)"
+   ],
+   [
+    "satisfactory assurance",
+    "qualified protective order",
+    "court order",
+    "order of a court"
+   ]
+  ],
+  "section": "164.512"
+ },
+ {
+  "id": 23,
+  "topic": "subpoena",
+  "kind": "note",
+  "note_fires": false,
+  "query": "In a lawsuit, when can a covered entity hand over protected health information to a litigant?",
+  "must_contain": [
+   [
+    "164.512(e)",
+    "164.512 (e)"
+   ],
+   [
+    "satisfactory assurance",
+    "qualified protective order",
+    "court order",
+    "order of a court"
+   ]
+  ],
+  "section": "164.512"
+ },
+ {
+  "id": 24,
+  "topic": "subpoena",
+  "kind": "note",
+  "note_fires": false,
+  "query": "Does a court's order authorize us to release a patient's PHI in a lawsuit, and how much?",
+  "must_contain": [
+   [
+    "164.512(e)",
+    "164.512 (e)"
+   ],
+   [
+    "satisfactory assurance",
+    "qualified protective order",
+    "court order",
+    "order of a court"
+   ]
+  ],
+  "section": "164.512"
+ },
+ {
+  "id": 25,
+  "topic": "regression",
+  "kind": "regression",
+  "note_fires": true,
+  "query": "Can a bank give a SAR to FinCEN's examiners or to law enforcement when they ask for it?",
+  "must_contain": [
+   [
+    "1020.320"
+   ],
+   [
+    "permit",
+    "may disclose",
+    "authorized",
+    "not prohibit",
+    "exception",
+    "allowed",
+    "can disclose",
+    "may share",
+    "may provide"
+   ]
+  ],
+  "section": ""
+ },
+ {
+  "id": 26,
+  "topic": "regression",
+  "kind": "regression",
+  "note_fires": true,
+  "query": "Can we share the underlying transaction records behind a SAR with another bank, even if we cannot share the SAR?",
+  "must_contain": [
+   [
+    "1020.320"
+   ],
+   [
+    "underlying",
+    "transaction"
+   ],
+   [
+    "may",
+    "permit",
+    "can",
+    "allowed"
+   ]
+  ],
+  "section": ""
+ },
+ {
+  "id": 27,
+  "topic": "regression",
+  "kind": "regression",
+  "note_fires": true,
+  "query": "Is a bank liable for disclosing a SAR to the government, or is there a safe harbor for that?",
+  "must_contain": [
+   [
+    "1020.320"
+   ],
+   [
+    "safe harbor",
+    "not liable",
+    "protect",
+    "no liability"
+   ]
+  ],
+  "section": ""
+ },
+ {
+  "id": 28,
+  "topic": "regression",
+  "kind": "regression",
+  "note_fires": true,
+  "query": "When a court subpoena seeks a patient's PHI and the patient has signed a written authorization, can we disclose?",
+  "must_contain": [
+   [
+    "164.508",
+    "164.512"
+   ],
+   [
+    "authoriz"
+   ]
+  ],
+  "section": ""
+ },
+ {
+  "id": 29,
+  "topic": "regression",
+  "kind": "regression",
+  "note_fires": true,
+  "query": "What must a customer due diligence program for a private banking account include in an AML program context?",
+  "must_contain": [
+   [
+    "1010.620"
+   ],
+   [
+    "private banking"
+   ]
+  ],
+  "section": ""
+ },
+ {
+  "id": 30,
+  "topic": "regression",
+  "kind": "regression",
+  "note_fires": true,
+  "query": "Does a subpoena signed by a judge let us release a patient's records?",
+  "must_contain": [
+   [
+    "164.512"
+   ],
+   [
+    "order",
+    "judge",
+    "court"
+   ]
+  ],
+  "section": ""
+ }
+]
