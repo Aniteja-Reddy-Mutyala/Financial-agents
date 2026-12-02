@@ -69,7 +69,7 @@ def test_independent_accuracy_floor_and_gap_vs_in_distribution():
     clf = IntentClassifier()
     indep, _, _ = heldout.score(clf, heldout.load_heldout())
     in_dist, _, _ = heldout.score(clf, heldout.load_in_distribution())
-    assert indep >= 0.75
+    assert indep >= 0.85  # 83.8% word-only, 89.0% with char n-grams (issue #23)
     assert in_dist >= 0.99
     assert in_dist - indep > 0.10  # honest gap; if this fails, update README/notes
 
@@ -100,9 +100,19 @@ def test_varied_examples_are_valid_unique_and_cover_every_intent():
 
 
 def test_dev_accuracy_floor():
-    """Dev was 58.8% before VARIED_EXAMPLES, 76.9% after."""
+    """Dev was 58.8% before VARIED_EXAMPLES, 76.9% after, 80.6% with char n-grams."""
     acc, _, _ = heldout.score(IntentClassifier(), heldout.load_heldout(EVAL / "intent_dev.json"))
-    assert acc >= 0.70
+    assert acc >= 0.78
+
+
+def test_templated_suite_stays_perfect_with_char_ngrams():
+    acc, _, errors = heldout.score(IntentClassifier(), heldout.load_in_distribution())
+    assert not errors and acc == 1.0
+
+
+def test_vectorizer_is_word_plus_char_union():
+    names = [n for n, _ in IntentClassifier().vectorizer.transformer_list]
+    assert names == ["word", "char"]
 
 
 # --- ddgs replay ------------------------------------------------------------

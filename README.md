@@ -624,8 +624,16 @@ CLAUDE.md               project guide for Claude Code
   swap with each other); `hipaa_privacy_security` 76%. The held-out gain
   is probably a bit optimistic because the held-out errors had been
   viewed once before the new phrasings were written; dev (never viewed
-  during writing) moved similarly. The tiny TF-IDF + logistic regression
-  model has a ceiling here; further gains likely need embeddings. The research
+  during writing) moved similarly. A follow-up added a char 3-5gram
+  TF-IDF feature union next to the word 1-2grams: dev 76.9% -> 80.6%,
+  held-out 83.8% -> 89.0% (`sar_filing` 65% -> 76%, `info_sharing` 71% ->
+  82%), templated stays 100%. `sar_filing` (76% held-out, 60% dev) and
+  `info_sharing` (82% / 60%) are still the weakest and still swap with
+  each other; a few other configs were probed (including on held-out)
+  before settling on the default-regularization one, so treat 89.0% as
+  mildly optimistic. The tiny TF-IDF + logistic regression
+  model has a ceiling here; further gains likely need embeddings (Titan,
+  billed; not tried). The research
   e2e cases can now replay recorded `ddgs` results
   (`WEB_SEARCH_REPLAY=eval/fixtures/ddgs_research_e2e.json`), but live
   research answers remain LLM-non-deterministic.

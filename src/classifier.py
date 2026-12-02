@@ -5,6 +5,7 @@ original project. Trained on a handful of labeled example queries so the
 pipeline has a real (if small) ML component instead of hand-written if/else.
 """
 from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.pipeline import FeatureUnion
 from sklearn.linear_model import LogisticRegression
 
 TRAIN_EXAMPLES = [
@@ -169,7 +170,13 @@ class IntentClassifier:
         examples = TRAIN_EXAMPLES + VARIED_EXAMPLES
         texts = [t for t, _ in examples]
         labels = [l for _, l in examples]
-        self.vectorizer = TfidfVectorizer(ngram_range=(1, 2), stop_words="english")
+        # Word 1-2grams plus char 3-5grams (issue #23): the char grams
+        # catch morphology/paraphrase ("report"/"reported"/"reporting")
+        # that the small word vocabulary misses on conversational queries.
+        self.vectorizer = FeatureUnion([
+            ("word", TfidfVectorizer(ngram_range=(1, 2), stop_words="english")),
+            ("char", TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5))),
+        ])
         X = self.vectorizer.fit_transform(texts)
         self.model = LogisticRegression(max_iter=1000, class_weight="balanced")
         self.model.fit(X, labels)
@@ -184,7 +191,7 @@ class IntentClassifier:
             "description": LABEL_DESCRIPTIONS.get(label, label),
             "confidence": confidence,
             # Whether the query shared ANY vocabulary with the training
-            # set (X.nnz > 0) — not the same thing as `confidence`. A
+            # set (word-vocabulary nnz > 0; char grams match almost any text) — not the same thing as `confidence`. A
             # genuinely correct classification can legitimately have low
             # confidence (softmax over 8 classes with a tiny training
             # set), but has_signal=False means the model had literally
@@ -192,7 +199,7 @@ class IntentClassifier:
             # driven noise. planner_node uses this to decide whether the
             # intent description is trustworthy enough to pad the
             # retrieval query with — see edit-compliance-graph.
-            "has_signal": bool(X.nnz > 0),
+            "has_signal": bool(self.vectorizer.transformer_list[0][1].transform([query]).nnz > 0),
         }
 
 
