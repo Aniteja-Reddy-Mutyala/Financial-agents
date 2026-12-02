@@ -204,6 +204,11 @@ issue comments (#14-#22) — read them before starting an issue.
   reps to validate.
 - **Sample, don't re-run everything.** Validate the judge or a metric on
   ~100 queries, not all 1,416; run the full suite once, after fixes.
+- **No Langfuse tracing during evals/tests.** Eval runs blew through the
+  50,000 traces/month limit (unavailable until ~Dec 30). After sourcing
+  `.env`, run `unset LANGFUSE_PUBLIC_KEY LANGFUSE_SECRET_KEY LANGFUSE_HOST`
+  before any eval, planner/ecosystem run or test command (tracing is a
+  no-op without the keys). Only enable it for deliberate tracing work.
 - Fix measurement first (#19: section-level metrics, evidence-aware
   judge) so later issues are cheap to evaluate. Never edit eval datasets
   or ground truth to raise numbers.
