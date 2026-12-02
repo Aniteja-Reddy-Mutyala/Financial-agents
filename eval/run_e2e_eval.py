@@ -254,6 +254,7 @@ def run_case(case, llm, shared, tmp_root):
             row["raised"] = f"{type(exc).__name__}: {exc}"
         after = snapshot(stores)
         row["store_diff"] = diff_snapshots(before, after)
+        row["store_state"] = after  # lets the judge grade read-only lookups (empty diff)
         row["checks"], row["passed"] = score_case(case, before, after, row["answer"], row["raised"], row["routed"])
     except Exception as exc:  # noqa: BLE001 — harness-level failure, still never aborts the run
         row.update(raised=row["raised"] or f"harness {type(exc).__name__}: {exc}", checks=[], passed=False,
@@ -336,10 +337,27 @@ def build_judge(provider, model_id=None):
     return GroqJudge(model_id=model_id or DEFAULT_MODEL), GroqJudgeUnavailable
 
 
+def reconstruct_store_state(row):
+    """Store contents a saved row's agent saw, rebuilt from its case's seed
+    (for e2e_results.json files written before rows carried `store_state`).
+    {} when the case can't be matched (id AND query must agree) or seeding
+    fails; the judge then just sees the empty diff, as before."""
+    try:
+        case = next(c for c in build_cases() if c["case_id"] == row["case_id"] and c["query"] == row["query"])
+        with tempfile.TemporaryDirectory(prefix="e2e_state_") as tmp:
+            stores = make_stores(tmp)
+            apply_seed(stores, case.get("seed", []))
+            return snapshot(stores)
+    except Exception:  # noqa: BLE001 — best-effort enrichment, never fatal
+        return {}
+
+
 def judge_rows(rows, judge, unavailable_exc, pace=0.0, sleep=time.sleep):
     from e2e_judge import judge_row
     out = []
     for r in rows:
+        if "store_state" not in r and not r.get("store_diff"):
+            r = dict(r, store_state=reconstruct_store_state(r))
         verdict = judge_row(judge, unavailable_exc, r)
         out.append({"case_id": r["case_id"], "agent": r["agent"], "category": r["category"], "query": r["query"],
                     "deterministic_passed": r["passed"], "judge": verdict})

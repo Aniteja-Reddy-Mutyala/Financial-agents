@@ -339,3 +339,68 @@ def test_run_judge_joins_by_query_not_case_id_and_drops_stale_results():
 def test_agreement_rate_ignores_unparsed_pairs():
     assert run_judge.agreement_rate([True, False, None, True], [True, True, True, None]) == (0.5, 2)
     assert run_judge.agreement_rate([None], [True]) == (None, 0)
+
+
+def test_content_text_flattens_str_and_block_lists():
+    assert llm_judge._content_text("  hi ") == "hi"
+    assert llm_judge._content_text([{"type": "text", "text": "a"}, {"type": "reasoning", "text": "no"}, "b"]) == "ab"
+    assert llm_judge._content_text(None) == ""
+
+
+def test_bedrock_judge_accumulates_token_usage():
+    j = llm_judge.BedrockJudge()
+    j._llm = SimpleNamespace(invoke=lambda msgs: SimpleNamespace(
+        content=[{"type": "text", "text": "{}"}], usage_metadata={"input_tokens": 100, "output_tokens": 7}))
+    assert j.complete("s", "u") == "{}"
+    j.complete("s", "u")
+    assert (j.input_tokens, j.output_tokens) == (200, 14)
+    j._llm = SimpleNamespace(invoke=lambda msgs: SimpleNamespace(content="x"))  # no usage -> no crash
+    j.complete("s", "u")
+    assert j.input_tokens == 200
+
+
+def test_compare_runs_pairs_by_case_id_and_skips_unparsed():
+    a = [{"case_id": 1, "judge_correct": True}, {"case_id": 2, "judge_correct": True},
+         {"case_id": 3, "judge_correct": False}, {"case_id": 4, "judge_correct": None}, {"case_id": 9, "judge_correct": True}]
+    b = [{"case_id": 1, "judge_correct": True}, {"case_id": 2, "judge_correct": False},
+         {"case_id": 3, "judge_correct": True}, {"case_id": 4, "judge_correct": True}]
+    out = run_judge.compare_runs(a, b)
+    assert out["n"] == 3 and out["agreement"] == pytest.approx(1 / 3)
+    assert (out["flips_to_wrong"], out["flips_to_right"]) == (1, 1)
+    assert out["rate_first"] == pytest.approx(2 / 3) and out["rate_second"] == pytest.approx(2 / 3)
+    assert run_judge.compare_runs([{"case_id": 1, "judge_correct": None}], b) is None
+
+
+def test_run_judge_writes_to_out_path_not_the_default_file(tmp_path, monkeypatch):
+    class _J:
+        model_id = "fake-judge"
+
+        def judge(self, **kw):
+            return {"correct": True, "reasoning": "ok"}
+
+    ds = [{"case_id": 0, "query": "Q", "expected_citation_prefix": "31 CFR", "expected_keywords": ["k"]}]
+    res = [{"query": "Q", "answer": "A", "citations": ["31 CFR 1010.311"], "expected_intent": "ctr_filing",
+            "actual_intent": "ctr_filing", "citation_domain_correct": True}]
+    rp, dp, jp = tmp_path / "r.json", tmp_path / "d.json", tmp_path / "default_judge.json"
+    rp.write_text(json.dumps(res))
+    dp.write_text(json.dumps(ds))
+    monkeypatch.setattr(run_judge, "RESULTS_PATH", rp)
+    monkeypatch.setattr(run_judge, "DATASET_PATH", dp)
+    monkeypatch.setattr(run_judge, "JUDGE_RESULTS_PATH", jp)
+    monkeypatch.setattr(run_judge, "_build_judge", lambda provider, model: (_J(), RuntimeError))
+    sleeps = []
+    out = tmp_path / "scratch.json"
+    run_judge.run(5, provider="bedrock", duplicates=1, out_path=out, pace=0.5, sleep=sleeps.append)
+    rows = json.loads(out.read_text())
+    assert not jp.exists() and rows[0]["judge_correct"] is True and rows[0]["judge_correct_repeat"] is True
+    assert rows[0]["judge_model"] == "fake-judge" and sleeps == [0.5, 0.5]
+
+
+def test_backup_stale_outputs_copies_once_and_never_overwrites_a_backup(tmp_path):
+    a, b = tmp_path / "results.json", tmp_path / "judge_results.json"
+    a.write_text("old-results")
+    made = run_eval.backup_stale_outputs([a, b])  # b missing -> skipped
+    assert [m.name for m in made] == ["results.json.pre-regen.bak"]
+    a.write_text("partial-rerun")
+    assert run_eval.backup_stale_outputs([a, b]) == []  # existing backup is preserved
+    assert (tmp_path / "results.json.pre-regen.bak").read_text() == "old-results"

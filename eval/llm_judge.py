@@ -175,6 +175,20 @@ class BedrockJudgeUnavailable(Exception):
     pass
 
 
+def _content_text(content):
+    """ChatBedrockConverse returns a str for most models but a list of
+    content blocks for some (e.g. Claude); flatten either to plain text."""
+    if isinstance(content, str):
+        return content.strip()
+    parts = []
+    for block in content or []:
+        if isinstance(block, str):
+            parts.append(block)
+        elif isinstance(block, dict) and block.get("type", "text") == "text":
+            parts.append(block.get("text", ""))
+    return "".join(parts).strip()
+
+
 class BedrockJudge:
     """Judges via Amazon Bedrock instead of Groq — see module docstring
     for why the default model deliberately differs from
@@ -184,6 +198,10 @@ class BedrockJudge:
         self.model_id = model_id
         self.region = region
         self._llm = None
+        # Running token totals across every .complete() call, so a billed run
+        # can report its real usage instead of an estimate.
+        self.input_tokens = 0
+        self.output_tokens = 0
 
     @property
     def llm(self):
@@ -209,7 +227,10 @@ class BedrockJudge:
             response = self.llm.invoke(
                 [SystemMessage(content=system_prompt), HumanMessage(content=user_prompt)]
             )
-            content = response.content.strip()
+            content = _content_text(response.content)
+            usage = getattr(response, "usage_metadata", None) or {}
+            self.input_tokens += int(usage.get("input_tokens", 0) or 0)
+            self.output_tokens += int(usage.get("output_tokens", 0) or 0)
         except Exception as exc:  # noqa: BLE001 — want to degrade gracefully either way
             raise BedrockJudgeUnavailable(str(exc)) from exc
         return content

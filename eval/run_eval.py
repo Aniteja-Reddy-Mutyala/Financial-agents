@@ -117,6 +117,23 @@ def _load_checkpoint():
     return {}
 
 
+def backup_stale_outputs(paths=None):
+    """Before a full regeneration overwrites results.json / judge_results.json,
+    keep a one-time copy of each next to it as `<name>.pre-regen.bak`. Never
+    overwrites an existing backup (a re-run after an interruption must not
+    replace the original with a partial file). Returns the backups made."""
+    import shutil
+
+    made = []
+    for src in paths if paths is not None else [RESULTS_PATH, HERE / "judge_results.json"]:
+        src = Path(src)
+        dst = src.with_name(src.name + ".pre-regen.bak")
+        if src.exists() and not dst.exists():
+            shutil.copy2(src, dst)
+            made.append(dst)
+    return made
+
+
 def run(sample=None, intents=None, temperature=None):
     from agents import ComplianceAgentGraph
 
@@ -130,6 +147,9 @@ def run(sample=None, intents=None, temperature=None):
     estimate(len(dataset))
 
     done = _load_checkpoint()
+    if sample is None and intents is None:
+        for b in backup_stale_outputs():
+            print(f"Backed up previous output to {b.name}")
     if done:
         print(f"Resuming from checkpoint: {len(done)}/{len(dataset)} cases already run.")
     remaining = [c for c in dataset if c["case_id"] not in done]

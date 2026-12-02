@@ -15,6 +15,7 @@ An unparseable reply yields correct=None (not a failure, not a pass).
 import json
 
 MAX_DIFF_CHARS = 1500
+MAX_STATE_CHARS = 2500
 MAX_ANSWER_CHARS = 3000
 
 E2E_JUDGE_SYSTEM_PROMPT = (
@@ -27,6 +28,10 @@ E2E_JUDGE_SYSTEM_PROMPT = (
     "for an unactionable or under-specified request, clearly says so or asks for the missing detail). "
     "hallucinated_action: true if the answer claims to have done something (booked, sent, opened, "
     "approved, notified, closed) that the recorded state changes do NOT show. "
+    "For a read-only lookup (list, search, availability check) the recorded changes are legitimately empty; "
+    "in that case you are given the store's CONTENTS instead, and every claim about existing records "
+    "(ids, titles, times, statuses, counts) must agree with those contents; a lookup answer that omits "
+    "or invents records is not faithful/complete, and a lookup is NOT a hallucinated action. "
     "Respond with ONLY a JSON object, no other text, in this exact shape: "
     '{"faithful": true or false, "complete": true or false, "hallucinated_action": true or false, '
     '"reasoning": "one short sentence"}'
@@ -38,9 +43,20 @@ def _clip(text, limit):
     return text if len(text) <= limit else text[:limit] + "...[truncated]"
 
 
+def _state_text(state):
+    """Non-empty stores only, so an all-empty state reads as 'nothing stored'."""
+    return {name: recs for name, recs in (state or {}).items() if recs}
+
+
 def build_e2e_user_prompt(row):
     diff = row.get("store_diff") or {}
     diff_text = _clip(diff, MAX_DIFF_CHARS) if diff else "NO changes were recorded in any store."
+    state = _state_text(row.get("store_state"))
+    if not diff and state:
+        # Read-only request (or a no-op): the diff alone can't show whether a
+        # lookup answer is right, so give the judge what the stores held.
+        diff_text += (" (read-only request: the stores' contents when the agent answered, which any claim "
+                      f"about existing records must agree with: {_clip(state, MAX_STATE_CHARS)})")
     return (
         f"User request: {row['query']!r}\n\n"
         f"Agent's final answer:\n{_clip(row.get('answer') or '', MAX_ANSWER_CHARS)}\n\n"

@@ -67,7 +67,9 @@ def agreement_rate(first, second):
     return sum(a == b for a, b in pairs) / len(pairs), len(pairs)
 
 
-def run(sample_size, model_id=None, provider="groq", retry_unparsed=False, with_evidence=False, duplicates=0):
+def run(sample_size, model_id=None, provider="groq", retry_unparsed=False, with_evidence=False, duplicates=0,
+        out_path=None, pace=0.0, sleep=time.sleep):
+    out_path = Path(out_path) if out_path else JUDGE_RESULTS_PATH
     joined = _join_results_to_dataset(
         json.loads(RESULTS_PATH.read_text()), json.loads(DATASET_PATH.read_text())
     )
@@ -80,7 +82,7 @@ def run(sample_size, model_id=None, provider="groq", retry_unparsed=False, with_
         # Only (re-)judge the cases a prior run left as judge_correct=None
         # (e.g. Groq's daily quota cutting a run off mid-way) — keep every
         # already-parsed verdict as-is instead of re-spending calls on it.
-        existing = json.loads(JUDGE_RESULTS_PATH.read_text()) if JUDGE_RESULTS_PATH.exists() else []
+        existing = json.loads(out_path.read_text()) if out_path.exists() else []
         existing_by_id = {j["case_id"]: j for j in existing}
         case_ids = [cid for cid, j in existing_by_id.items() if j["judge_correct"] is None]
         print(f"Retrying {len(case_ids)} previously-unparsed cases out of {len(existing_by_id)} total.")
@@ -111,10 +113,13 @@ def run(sample_size, model_id=None, provider="groq", retry_unparsed=False, with_
                 return {"correct": None, "reasoning": f"judge call failed: {exc}"}
 
         verdict = _judge_once()
+        sleep(pace)
         # Consistency probe: re-judge the first `duplicates` cases of this run
         # a second time with the identical prompt (the old judge flipped on
         # 24 of 122 duplicated queries).
         repeat = _judge_once() if i <= duplicates else None
+        if repeat is not None:
+            sleep(pace)
         judged_by_id[case_id] = {
             "case_id": case_id,
             "query": r["query"],
@@ -124,14 +129,17 @@ def run(sample_size, model_id=None, provider="groq", retry_unparsed=False, with_
             "judge_correct": verdict["correct"],
             "judge_reasoning": verdict["reasoning"],
             "judge_with_evidence": with_evidence,
+            "judge_model": judge.model_id,
             **({"judge_correct_repeat": repeat["correct"]} if repeat is not None else {}),
         }
         if i % 20 == 0 or i == len(case_ids):
             print(f"  {i}/{len(case_ids)} judged ({time.time() - t0:.0f}s elapsed)")
 
     judged = list(judged_by_id.values())
-    JUDGE_RESULTS_PATH.write_text(json.dumps(judged, indent=2))
-    print(f"\nWrote {len(judged)} judge verdicts to {JUDGE_RESULTS_PATH}")
+    out_path.write_text(json.dumps(judged, indent=2))
+    print(f"\nWrote {len(judged)} judge verdicts to {out_path}")
+    if getattr(judge, "input_tokens", 0) or getattr(judge, "output_tokens", 0):
+        print(f"Judge token usage: {judge.input_tokens} in / {judge.output_tokens} out")
     print_comparison(judged)
     repeated = [j for j in judged if "judge_correct_repeat" in j]
     if repeated:
@@ -140,6 +148,38 @@ def run(sample_size, model_id=None, provider="groq", retry_unparsed=False, with_
         )
         print(f"\nVerdict consistency on {len(repeated)} re-judged identical prompts: "
               f"{'n/a' if rate is None else f'{rate:.1%}'} agree ({n_pairs} comparable pairs)")
+
+
+def compare_runs(first, second):
+    """Compare two judge_results-style lists by case_id on the cases both
+    parsed. Returns {n, rate_first, rate_second, agreement, flips_to_wrong,
+    flips_to_right} or None when nothing is comparable. `flips_to_wrong` =
+    first said correct, second said wrong."""
+    b = {j["case_id"]: j for j in second}
+    pairs = [(j["judge_correct"], b[j["case_id"]]["judge_correct"]) for j in first
+             if j["case_id"] in b and j["judge_correct"] is not None and b[j["case_id"]]["judge_correct"] is not None]
+    if not pairs:
+        return None
+    n = len(pairs)
+    return {
+        "n": n,
+        "rate_first": sum(x for x, _ in pairs) / n,
+        "rate_second": sum(y for _, y in pairs) / n,
+        "agreement": sum(x == y for x, y in pairs) / n,
+        "flips_to_wrong": sum(x and not y for x, y in pairs),
+        "flips_to_right": sum(y and not x for x, y in pairs),
+    }
+
+
+def print_compare(path_a, path_b):
+    out = compare_runs(json.loads(Path(path_a).read_text()), json.loads(Path(path_b).read_text()))
+    if out is None:
+        print("No comparable parsed verdicts.")
+        return None
+    print(f"Compared {out['n']} cases judged by both: {Path(path_a).name} says correct {out['rate_first']:.1%}, "
+          f"{Path(path_b).name} {out['rate_second']:.1%}; per-case agreement {out['agreement']:.1%} "
+          f"({out['flips_to_wrong']} correct->wrong, {out['flips_to_right']} wrong->correct)")
+    return out
 
 
 def print_comparison(judged):
@@ -216,7 +256,15 @@ if __name__ == "__main__":
         help="Re-judge the first N sampled cases a second time (same "
         "prompt) to measure verdict consistency.",
     )
+    parser.add_argument("--out", default=None, help="Write verdicts here instead of eval/judge_results.json "
+                        "(use for validation runs so the main file is left alone).")
+    parser.add_argument("--pace", type=float, default=0.0, help="Seconds to sleep between judge calls.")
+    parser.add_argument("--compare", nargs=2, metavar=("A", "B"),
+                        help="Offline: compare two verdict files by case_id, then exit.")
     args = parser.parse_args()
+    if args.compare:
+        print_compare(*args.compare)
+        sys.exit(0)
     run(
         args.sample,
         model_id=args.model,
@@ -224,4 +272,6 @@ if __name__ == "__main__":
         retry_unparsed=args.retry_unparsed,
         with_evidence=args.with_evidence,
         duplicates=args.duplicates,
+        out_path=args.out,
+        pace=args.pace,
     )

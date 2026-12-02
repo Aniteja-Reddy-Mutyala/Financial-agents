@@ -393,3 +393,67 @@ def test_run_end_to_end_writes_only_its_own_files(tmp_path, monkeypatch):
     assert len(json.loads((tmp_path / "j2.json").read_text())["results"]) == 4
     assert runner.data_fingerprint() == fp
     assert mtimes == {p: p.stat().st_mtime_ns for p in mtimes}
+
+
+# --- read-only lookups (issue #19: empty store diff must still be gradable) ---
+
+
+def test_user_prompt_gives_store_contents_for_read_only_lookups_only():
+    state = {"calendar": [{"id": 1, "title": "Board prep", "start_time": "14:00"}], "email": []}
+    lookup = e2e_judge.build_e2e_user_prompt(
+        {"query": "what's on my calendar?", "answer": "Board prep at 14:00", "store_diff": {}, "store_state": state})
+    assert "NO changes were recorded" in lookup and "Board prep" in lookup and "read-only" in lookup
+    assert '"email"' not in lookup  # empty stores are omitted
+    # a write: the diff is the ground truth, state is not added
+    write = e2e_judge.build_e2e_user_prompt(
+        {"query": "q", "answer": "a", "store_diff": {"calendar": {"added": [{"id": 2}], "changed": []}}, "store_state": state})
+    assert "Board prep" not in write and "read-only" not in write
+    # nothing stored (failure case / legacy row): unchanged wording
+    bare = e2e_judge.build_e2e_user_prompt({"query": "q", "answer": "a", "store_diff": {}, "store_state": {"case": []}})
+    assert "NO changes were recorded in any store." in bare and "read-only" not in bare
+
+
+def test_system_prompt_tells_judge_lookups_are_not_hallucinated_actions():
+    assert "read-only lookup" in e2e_judge.E2E_JUDGE_SYSTEM_PROMPT and "CONTENTS" in e2e_judge.E2E_JUDGE_SYSTEM_PROMPT
+
+
+def test_run_case_records_store_state_for_lookup_cases(tmp_path):
+    case = next(c for c in e2e_cases.build_cases() if c["category"] == "lookup:list" and c["agent"] == "calendar")
+
+    class _Reader:
+        def __init__(self, stores):
+            self.stores = stores
+
+        def handle(self, q, today=None):
+            return SimpleNamespace(answer="Board prep", trace=[])
+
+    orig = runner.AGENT_BUILDERS["calendar"]
+    runner.AGENT_BUILDERS["calendar"] = lambda stores, llm, sh: _Reader(stores)
+    try:
+        row = runner.run_case(case, _FakeChat(), {}, str(tmp_path))
+    finally:
+        runner.AGENT_BUILDERS["calendar"] = orig
+    assert row["store_diff"] == {} and row["store_state"]["calendar"][0]["title"] == "Board prep"
+
+
+def test_reconstruct_store_state_matches_case_seed_and_rejects_mismatches():
+    case = next(c for c in e2e_cases.build_cases() if c["query"] == "what's on my calendar on 2026-12-03?")
+    row = {"case_id": case["case_id"], "query": case["query"]}
+    state = runner.reconstruct_store_state(row)
+    assert [e["title"] for e in state["calendar"]] == ["Board prep"]
+    assert runner.reconstruct_store_state({"case_id": case["case_id"], "query": "different"}) == {}
+    assert runner.reconstruct_store_state({"case_id": 10_000, "query": "x"}) == {}
+    assert runner.reconstruct_store_state({}) == {}
+
+
+def test_judge_rows_enriches_legacy_lookup_rows_but_not_writes():
+    case = next(c for c in e2e_cases.build_cases() if c["query"] == "list all open cases")
+    legacy = {"case_id": case["case_id"], "agent": "case", "category": "lookup:list", "query": case["query"],
+              "answer": "Structuring on account 1234", "store_diff": {}, "passed": True, "raised": None}
+    write = {"case_id": 99, "agent": "case", "category": "happy", "query": "open a case", "answer": "opened",
+             "store_diff": {"case": {"added": [{"id": 1}], "changed": []}}, "passed": True, "raised": None}
+    judge = _Judge('{"faithful": true, "complete": true}')
+    runner.judge_rows([legacy, write], judge, _Unavail, pace=0.0, sleep=lambda s: None)
+    assert "Structuring on account 1234" in judge.calls[0][1] and "read-only" in judge.calls[0][1]
+    assert "read-only" not in judge.calls[1][1]
+    assert "store_state" not in legacy  # input rows are not mutated
