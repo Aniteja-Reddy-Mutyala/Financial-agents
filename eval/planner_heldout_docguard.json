@@ -1,0 +1,82 @@
+[
+ {
+  "case_id": 0,
+  "category": "doc_guard",
+  "query": "Search for reviews on the SOX 302 certification memo",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 1,
+  "category": "doc_guard",
+  "query": "Show reviews of the HIPAA security rule risk assessment",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 2,
+  "category": "doc_guard",
+  "query": "Find pending reviews for the 21 CFR Part 11 validation record",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 3,
+  "category": "doc_guard",
+  "query": "Look up reviews about the BSA transaction monitoring log",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 4,
+  "category": "doc_guard",
+  "query": "Are there any reviews for the PHI access log",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 5,
+  "category": "doc_guard",
+  "query": "Show me approved reviews for the SOX 404 walkthrough record",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 6,
+  "category": "doc_guard",
+  "query": "Find reviews of the best compliance software",
+  "expected_agents": [
+   "research"
+  ]
+ },
+ {
+  "case_id": 7,
+  "category": "doc_guard",
+  "query": "research reviews of SOX 404 audit tools online",
+  "expected_agents": [
+   "research"
+  ]
+ },
+ {
+  "case_id": 8,
+  "category": "doc_guard",
+  "query": "Find recent reviews and news about HIPAA enforcement",
+  "expected_agents": [
+   "research"
+  ]
+ },
+ {
+  "case_id": 9,
+  "category": "doc_guard",
+  "query": "what are the reviews like for Italian restaurants",
+  "expected_agents": [
+   "none"
+  ]
+ }
+]

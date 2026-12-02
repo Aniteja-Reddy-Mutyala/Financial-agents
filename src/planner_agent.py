@@ -121,6 +121,20 @@ _TXN_AMOUNT = re.compile(
 )
 
 
+# Issue #22 guard: "Find reviews about the SOX section 404 control testing" is a
+# lookup of the document-review tracker, but the LLM planner answers "none" or
+# "research" every time (measured 5/5). A none/research-only plan for a query
+# asking for "reviews" (plural) of a regulation/record artifact, with no
+# web-research cue, is overridden to document. Gated on the plan so a
+# compliance/document plan is never touched.
+_DOC_REVIEWS = re.compile(
+    r"(?=.*\breviews\b)"
+    r"(?=.*(?:\b(?:sox|sarbanes|cfr|hipaa|bsa|aml|fda|phi)\b|\b(?:records?|logs?|memos?|manifests?|polic(?:y|ies)|reports?)\b))"
+    r"(?!.*\b(?:research|online|web|news|latest|recent|articles?|best|top|tools?|software|products?)\b)",
+    re.I | re.S,
+)
+
+
 def _format_plan(subtasks: list) -> str:
     return "\n".join(f"{s['agent']}: {s['task']}" for s in subtasks)
 
@@ -142,6 +156,14 @@ def plan_node(state: PlannerState, *, llm: Chatter, available_agents, feedback: 
     # happens to reject (see GitHub issue #9).
     if subtasks and all(s["agent"] == NONE_AGENT for s in subtasks) and DEFAULT_AGENT in available_agents and _TXN_AMOUNT.match(query):
         subtasks = [{"agent": DEFAULT_AGENT, "task": query}]
+
+    if (
+        subtasks
+        and all(s["agent"] in (NONE_AGENT, "research") for s in subtasks)
+        and "document" in available_agents
+        and _DOC_REVIEWS.match(query)
+    ):
+        subtasks = [{"agent": "document", "task": query}]
 
     used_fallback = not subtasks
     if used_fallback:

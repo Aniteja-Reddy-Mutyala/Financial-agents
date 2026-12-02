@@ -311,3 +311,26 @@ def test_guard_does_not_apply_when_roster_lacks_compliance():
     result = planner.handle(ISSUE_24_QUERY)
 
     assert [s["agent"] for s in result.subtasks] == [NONE_AGENT]
+
+
+# --- document-review lookup guard (GitHub issue #22) -------------------------
+
+@pytest.mark.parametrize("reply,query,agent", [
+    ("none: x", "Find reviews about the SOX section 404 control testing", "document"),
+    ("research: x", "Show me reviews related to the 21 CFR Part 11 audit trail record", "document"),
+    ("research: x", "Find recent reviews and news about HIPAA enforcement", "research"),   # research cue
+    ("research: x", "research reviews of SOX 404 audit tools online", "research"),         # research cue
+    ("none: x", "what are the reviews like for Italian restaurants", "none"),              # no regulation/record term
+    ("none: x", "Review the SOX 404 control testing", "none"),                             # singular, not a lookup
+    ("compliance: x", "Find reviews about the SOX section 404 control testing", "compliance"),  # plan untouched
+    ("document: x", "Find reviews about the SOX section 404 control testing", "document"),
+])
+def test_none_or_research_plan_overridden_to_document_only_for_review_lookup(reply, query, agent):
+    planner = PlannerGraph(llm=_FakeChatSummarizer(replies=reply), available_agents=list(DEFAULT_AVAILABLE_AGENTS))
+    assert [s["agent"] for s in planner.handle(query).subtasks] == [agent]
+
+
+def test_document_guard_does_not_apply_when_roster_lacks_document():
+    planner = PlannerGraph(llm=_FakeChatSummarizer(replies="none: x"), available_agents=["compliance", "research"])
+    result = planner.handle("Find reviews about the SOX section 404 control testing")
+    assert [s["agent"] for s in result.subtasks] == [NONE_AGENT]

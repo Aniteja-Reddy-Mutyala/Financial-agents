@@ -1,0 +1,34 @@
+[
+ {
+  "case_id": 0,
+  "category": "reg_dev",
+  "query": "SOX 404 control testing",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 1,
+  "category": "reg_dev",
+  "query": "21 CFR Part 11 audit trail",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 2,
+  "category": "reg_dev",
+  "query": "SOX 404 management assessment",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 3,
+  "category": "reg_dev",
+  "query": "HIPAA audit trail requirements",
+  "expected_agents": [
+   "compliance"
+  ]
+ }
+]

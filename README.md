@@ -583,6 +583,17 @@ CLAUDE.md               project guide for Claude Code
 
 ## Honest limitations (vs. the real project)
 
+- **Document-review lookups are routed by a narrow code guard, not the
+  LLM (GitHub issue #22).** The Nova Micro planner sends "Find reviews about
+  the SOX section 404 control testing" to `none` and "Show me reviews related
+  to the 21 CFR Part 11 audit trail record" to `research` (5/5). A none/
+  research-only plan whose query contains the plural "reviews", a
+  regulation/record term and no web-research cue (research, online, news,
+  latest, best, tools...) is overridden to `document` in
+  `planner_agent.py`. Dev 20/30 -> 30/30; a separate 10-query held-out set
+  is unchanged except one fixed miss. Paraphrases that avoid "reviews"
+  ("approval status of the SOX 404 testing doc") are not covered.
+
 - **Intent classifier accuracy is overstated by the templated eval
   (tracked as GitHub issue #21 / follow-up issue).** It scores 99.8% on the
   1,416 templated queries (which its added training examples paraphrase) but

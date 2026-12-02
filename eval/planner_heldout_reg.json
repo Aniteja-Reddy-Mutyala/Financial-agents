@@ -1,0 +1,162 @@
+[
+ {
+  "case_id": 0,
+  "category": "reg_guard",
+  "query": "SOX 302 officer certification requirements",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 1,
+  "category": "reg_guard",
+  "query": "HIPAA minimum necessary standard",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 2,
+  "category": "reg_guard",
+  "query": "21 CFR Part 11 electronic signature requirements",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 3,
+  "category": "reg_guard",
+  "query": "SOX 404 internal control over financial reporting",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 4,
+  "category": "reg_guard",
+  "query": "45 CFR 164 audit controls",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 5,
+  "category": "reg_guard",
+  "query": "BSA recordkeeping rules for funds transfers",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 6,
+  "category": "reg_guard",
+  "query": "FDA Part 11 validation of computerized systems",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 7,
+  "category": "reg_guard",
+  "query": "SOX section 802 records retention",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 8,
+  "category": "reg_guard",
+  "query": "HIPAA breach notification timeline",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 9,
+  "category": "reg_guard",
+  "query": "31 CFR 1010 recordkeeping audit trail",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 10,
+  "category": "reg_guard",
+  "query": "research recent SOX 404 enforcement actions",
+  "expected_agents": [
+   "research"
+  ]
+ },
+ {
+  "case_id": 11,
+  "category": "reg_guard",
+  "query": "look up the latest news on HIPAA fines",
+  "expected_agents": [
+   "research"
+  ]
+ },
+ {
+  "case_id": 12,
+  "category": "reg_guard",
+  "query": "research the history of 21 CFR Part 11",
+  "expected_agents": [
+   "research"
+  ]
+ },
+ {
+  "case_id": 13,
+  "category": "reg_guard",
+  "query": "find recent articles about BSA/AML technology",
+  "expected_agents": [
+   "research"
+  ]
+ },
+ {
+  "case_id": 14,
+  "category": "reg_guard",
+  "query": "search the web for 21 CFR Part 11 guidance updates",
+  "expected_agents": [
+   "research"
+  ]
+ },
+ {
+  "case_id": 15,
+  "category": "reg_guard",
+  "query": "schedule a meeting about SOX 404 testing tomorrow at 3pm",
+  "expected_agents": [
+   "calendar"
+  ]
+ },
+ {
+  "case_id": 16,
+  "category": "reg_guard",
+  "query": "open a case for the Part 11 audit trail gap",
+  "expected_agents": [
+   "case"
+  ]
+ },
+ {
+  "case_id": 17,
+  "category": "reg_guard",
+  "query": "email Jane about the HIPAA minimum necessary policy",
+  "expected_agents": [
+   "email"
+  ]
+ },
+ {
+  "case_id": 18,
+  "category": "reg_guard",
+  "query": "hello there",
+  "expected_agents": [
+   "none"
+  ]
+ },
+ {
+  "case_id": 19,
+  "category": "reg_guard",
+  "query": "what's the best pizza in Chicago",
+  "expected_agents": [
+   "none"
+  ]
+ }
+]
