@@ -414,6 +414,46 @@ def test_search_penalizes_known_stub_sections_only():
     assert stub in [h["source_id"] for h in r.search("q", top_k=2)]
 
 
+@pytest.mark.parametrize(
+    "title,expected",
+    [
+        ("§ 11.1 Scope.", True),
+        ("§ 160.102 Applicability.", True),
+        ("§ 11.3 Definitions.", True),
+        ("§ 1010.100 General definitions.", True),
+        ("§ 11.10 Controls for closed systems.", False),
+        ("§ 164.512 Uses and disclosures for which an authorization is not required.", False),
+        ("§ 160.101 Statutory basis and purpose.", False),
+    ],
+)
+def test_scope_title_pattern_is_generic_and_title_based(title, expected):
+    assert bool(retriever_mod._SCOPE_TITLE_RE.match(title)) is expected
+
+
+def test_search_demotes_scope_hub_section_by_title_softly():
+    chunks = [
+        _chunk("21 CFR 11.1", title="§ 11.1 Scope."),
+        _chunk("21 CFR 11.10", title="§ 11.10 Controls for closed systems."),
+    ]
+    matrix = _unit_matrix([[1, 0.05, 0], [1, 0.10, 0]])  # hub slightly closer
+    r = Retriever(chunks, matrix, _FakeEmbedder(vector=[1, 0, 0]))
+    hits = r.search("q", top_k=2)
+    assert hits[0]["source_id"] == "21 CFR 11.10"
+    assert "21 CFR 11.1" in [h["source_id"] for h in hits]  # penalty, not exclusion
+    # raw cosine is still what is reported
+    assert hits[1]["score"] == pytest.approx(float(matrix[0] @ np.array([1, 0, 0], dtype=np.float32)))
+
+
+def test_scope_section_still_wins_when_clearly_better_match():
+    chunks = [
+        _chunk("21 CFR 11.1", title="§ 11.1 Scope."),
+        _chunk("21 CFR 11.10", title="§ 11.10 Controls for closed systems."),
+    ]
+    matrix = _unit_matrix([[1, 0, 0], [0.3, 1, 0]])
+    r = Retriever(chunks, matrix, _FakeEmbedder(vector=[1, 0, 0]))
+    assert r.search("q", top_k=1)[0]["source_id"] == "21 CFR 11.1"
+
+
 # --- Lexical (BM25) term in section ranking ----------------------------------
 
 

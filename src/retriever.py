@@ -45,6 +45,13 @@ DOMAIN_BOOST = 0.10
 # fill a slot when nothing else matches.
 DEMOTE_PENALTY = 0.3
 STUB_PENALTY = 0.06
+# Generic "scope / applicability / definitions" sections are hubs: their text
+# names every topic of the part (21 CFR 11.1 lists records, signatures, FDA
+# submissions...), so they embed close to almost any generic query and crowd
+# out the operative section. Detected from the section TITLE, not a per-section
+# list, and penalized softly for ordering only (like stubs).
+SCOPE_PENALTY = 0.10
+_SCOPE_TITLE_RE = re.compile(r"^\W*\S+\s+\S+\s+(scope|applicability|(general )?definitions)\b", re.I)
 # Weight of the query's chunk-level BM25 score (max-normalized to 0..1 per
 # query) added to a chunk's similarity for ORDERING only. Dense embeddings
 # blur exact regulatory vocabulary ("risk analysis", "emergency access"):
@@ -214,7 +221,14 @@ class Retriever:
                 weight = self._idf[w] * f * (k1 + 1) / (f + k1 * (1 - b + b * len(toks) / self._avg_len))
                 self._postings.setdefault(w, []).append((i, weight))
         self._stub_adj = np.array(
-            [-STUB_PENALTY if c.source_id in STUB_SOURCES else 0.0 for c in chunks],
+            [
+                -STUB_PENALTY
+                if c.source_id in STUB_SOURCES
+                else -SCOPE_PENALTY
+                if _SCOPE_TITLE_RE.match(c.title)
+                else 0.0
+                for c in chunks
+            ],
             dtype=np.float32,
         )
 

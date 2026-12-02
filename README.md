@@ -876,6 +876,19 @@ CLAUDE.md               project guide for Claude Code
   still sometimes misreads amounts or attributes a rule to the wrong
   section (e.g. safe-harbor framing for SAR sharing), and the Nova Lite
   judge is lenient, so judge-correct rates overstate answer correctness.
+- **(Partially fixed, issues #14/#15 follow-up)** FDA retrieval: 21 CFR 11.1
+  (Scope) was the top hit for most generic FDA queries because a scope/
+  applicability/definitions section names every topic of its part. Now a
+  generic title pattern (`_SCOPE_TITLE_RE`: "Scope", "Applicability",
+  "(General) definitions") applies a soft ordering penalty (`SCOPE_PENALTY`
+  0.10, same mechanism as stubs; reported score unchanged), not a per-section
+  list. Offline on the 1,272-case set: FDA MRR 0.51 -> 0.66, HIPAA 0.82 ->
+  0.83, overall MRR 0.86 -> 0.88, no section-hit loss in any intent; hand-
+  written held-out sets unchanged. FDA section-hit only moved 88.3% -> 89.0%:
+  ~10% of FDA queries without "21 CFR"/"electronic" wording still never reach
+  Part 11 (dense retrieval limit), which this does not fix. A definitions
+  section can be a legitimate answer; the penalty is soft so it still
+  surfaces when nothing else matches.
 - Observed once in testing: the model cited a section number (1020.420)
   that wasn't in the retrieved excerpts, likely drawn from its own
   pretraining rather than strictly the provided text. The system prompt
