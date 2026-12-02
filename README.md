@@ -1041,3 +1041,25 @@ CLAUDE.md               project guide for Claude Code
   lost 164.512 to the Breach Notification sections). Not shipped; `data/`
   is unchanged. The eCFR XML only italicizes some captions, so deep
   `(i)`/`(A)` paragraphs get bare markers in the breadcrumb.
+- **Retrieval harness and two follow-up candidates (issues #14/#15).**
+  `eval/retrieval_harness.py` scores retrieval offline (cached query
+  embeddings, real planner/retriever path, no LLM calls) against 95
+  hand-written queries in `eval/retrieval_queries.json` (written before any
+  change): Security-Rule recall@3 over 164.308/.310/.312 (`*_s`), "right
+  section in top-3 AND the answering paragraph in the evidence text" on large
+  sections (`*_p`), and a 33-query cross-domain regression set. Baseline:
+  held-out Security-Rule recall@3 0.78 (13/20 queries get all of the right
+  sections; 164.530/164.306/164.105/164.314 crowd out the rest), paragraph in
+  evidence 15/20. **Shipped:** evidence selection inside the chosen section is
+  now the leading chunk plus the top-3 chunks by dense + BM25 (min-max
+  normalized per section) instead of best chunk +/- 1 neighbour: paragraph in
+  evidence 10/12 -> 12/12 (dev) and 15/20 -> 16/20 (held-out), no section
+  ranking change, regress set unchanged; the held-out gain is a single query,
+  so treat it as small. **Not shipped:** section-level ranking (mean of a
+  section's top-3 chunks instead of its best chunk): +2 queries on dev, but
+  held-out ePHI recall@3 0.78 -> 0.77 and paragraph evidence 15/20 -> 14/20.
+  **Still open:** ePHI-safeguard queries still miss .308/.310/.312 (held-out
+  7/20 queries missing at least one, 2 get none); #1383 still ranks 164.512
+  outside the top 3; 2 of 20 held-out large-section queries miss the section
+  entirely. A cross-encoder rerank (the remaining untried idea) needs billed
+  model calls per query and was not attempted.

@@ -171,6 +171,20 @@ since real relevance requires a real embedding call. It belongs in
   3 extra chunks per hit. Works from the existing `embeddings.npz`/meta (chunk
   order), so no re-embedding was needed.
 
+## Evidence selection is now `_evidence_text` (issues #14/#15)
+
+`search()` no longer uses best chunk +/- 1 neighbour (`_text_with_neighbors` is
+kept only as the baseline in the harness). `Retriever._evidence_text(idx, query,
+sims)` returns the section's leading chunk plus its top-3 chunks by dense + BM25
+(min-max normalized within the section), in document order: at most 4 chunks per
+hit, no new embedding call, section ranking and `score` untouched. Always
+validate retrieval changes with `eval/retrieval_harness.py` (offline, cached
+query embeddings in `eval/retrieval_query_cache.npz`; `--embed` fills misses with
+real, throttle-prone Titan calls) against `eval/retrieval_queries.json` before
+touching the index; do not edit those query sets to fit a variant. Section-level
+ranking (mean of a section's top-3 chunks) was tried and rejected; see README
+"Honest limitations".
+
 ## Opt-in structure-aware chunking (measured, not the shipped default)
 
 `src/chunker.py` + `Chunk.heading`/`embed_text` + `load_chunks(kb_path)` +
