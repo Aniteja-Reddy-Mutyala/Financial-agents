@@ -62,6 +62,7 @@ VALID_INTENTS = {"submit", "sign_off", "search", "list"}
 
 class DocumentState(TypedDict, total=False):
     request: str
+    read_only: bool
     parsed: dict
     result: dict
     answer: str
@@ -93,11 +94,60 @@ def _is_placeholder_title(title) -> bool:
     return not words or all(w in _PLACEHOLDER_WORDS for w in words)
 
 
+# Issue #26: a status lookup ("Is the Q3 audit trail sign-off done?") is often
+# mis-parsed as sign_off with no id, or as "none". Those degrade to a
+# read-only search instead of a parse error, but only when the request has a
+# review-status cue (so gibberish/greetings still get the rephrase answer).
+_STATUS_CUE = re.compile(r"\b(review\w*|sign(?:ed)?[- ]?off|approv\w*|reject\w*|pending|status)\b", re.I)
+_FUZZY_STOPWORDS = {
+    "the", "and", "for", "has", "was", "did", "does", "had", "yet", "still", "been", "any", "who",
+    "what", "where", "when", "which", "that", "this", "with", "from", "have", "can", "you", "tell",
+    "show", "check", "look", "lookup", "update", "stand", "stands", "done", "mine", "else", "not",
+    "are", "its", "our", "his", "her", "them", "they", "someone", "anyone", "about", "outcome",
+    "review", "reviews", "reviewed", "reviewing", "reviewer", "status", "sign", "signed", "off",
+    "approve", "approved", "approval", "approving", "reject", "rejected", "pending", "waiting",
+    "completed", "complete", "document", "documents", "record", "records", "log", "logs", "doc",
+    "happened", "right", "now", "please", "whether", "if", "or", "is", "of", "to", "on", "in", "my", "it",
+}
+
+
+def _fuzzy_tokens(text) -> set:
+    return {w for w in re.findall(r"[a-z0-9]+", str(text or "").lower()) if w not in _FUZZY_STOPWORDS and len(w) > 1}
+
+
+def _id_in_text(doc_id: int, text: str) -> bool:
+    return any(int(n) == doc_id for n in re.findall(r"\d+", text or ""))
+
+
+def _search_fallback(state: DocumentState, why: str) -> dict:
+    """Read-only status-lookup search: no filters, no writes."""
+    request = state["request"]
+    parsed = {
+        "intent": "search", "title": "", "notes": "", "query": "", "doc_type": None, "status": None,
+        "reviewer": None, "case_id": None, "fuzzy_text": request,
+    }
+    trace = _log(state, "DocumentOrchestrator", f"parse degraded to read-only search ({why})")
+    return {"parsed": parsed, "trace": trace}
+
+
 def parse_request_node(state: DocumentState, *, llm: Chatter) -> dict:
     try:
         raw = llm.chat(PARSE_REQUEST_SYSTEM_PROMPT, build_parse_request_message(state["request"]))
         parsed = json.loads(raw)
         intent = parsed.get("intent")
+        if state.get("read_only") and intent in ("submit", "sign_off"):
+            # Set by the Orchestrator when the planner's status-lookup guard
+            # routed here: a status-framed query must never write.
+            return _search_fallback(state, f"read-only request parsed as {intent}")
+        if _STATUS_CUE.search(state["request"] or ""):
+            if intent == "none":
+                return _search_fallback(state, "intent none on a status-style request")
+            if intent == "sign_off":
+                doc_id = _optional_int(parsed.get("document_id"))
+                if doc_id is None or parsed.get("decision") not in VALID_DECISIONS:
+                    return _search_fallback(state, "sign_off without usable id/decision")
+                if not _id_in_text(doc_id, state["request"]):
+                    return _search_fallback(state, f"sign_off id {doc_id} not in request text")
         if intent not in VALID_INTENTS:
             raise ValueError(f"malformed parse result: {parsed!r}")
         if intent == "submit" and _is_placeholder_title(parsed.get("title")):
@@ -109,6 +159,8 @@ def parse_request_node(state: DocumentState, *, llm: Chatter) -> dict:
                 raise ValueError(f"'sign_off' request named no document id: {parsed!r}")
             if parsed.get("decision") not in VALID_DECISIONS:
                 raise ValueError(f"'sign_off' request had no approve/reject decision: {parsed!r}")
+            if not _id_in_text(parsed["document_id"], state["request"]):
+                raise ValueError(f"'sign_off' id not present in request text: {parsed!r}")
     except (BedrockUnavailable, GroqUnavailable, ValueError, json.JSONDecodeError, AttributeError) as exc:
         parsed = {"intent": "unavailable", "error": str(exc)}
         trace = _log(state, "DocumentOrchestrator", f"parse failed ({exc})")
@@ -219,9 +271,18 @@ def sign_off_node(state: DocumentState, *, document_store: DocumentStore) -> dic
 def search_node(state: DocumentState, *, document_store: DocumentStore) -> dict:
     p = state["parsed"]
     try:
-        documents = document_store.search_documents(
-            p["query"], status=p["status"], doc_type=p["doc_type"], reviewer=p["reviewer"]
-        )
+        if p.get("fuzzy_text"):
+            want = _fuzzy_tokens(p["fuzzy_text"])
+            scored = [
+                (len(want & _fuzzy_tokens(d["title"])), d)
+                for d in document_store.list_documents(limit=10_000)
+            ]
+            documents = [d for n, d in sorted(scored, key=lambda x: -x[0]) if n > 0][:10]
+            p["query"] = p["fuzzy_text"]
+        else:
+            documents = document_store.search_documents(
+                p["query"], status=p["status"], doc_type=p["doc_type"], reviewer=p["reviewer"]
+            )
     except StoreUnavailable as exc:
         trace = _log(state, "DocumentRetriever", f"document store unavailable ({exc})")
         return {"result": {"error": str(exc)}, "trace": trace}
@@ -365,12 +426,12 @@ class DocumentAgentGraph:
         graph.add_edge("synthesize", END)
         return graph.compile()
 
-    def handle(self, request: str) -> SimpleNamespace:
+    def handle(self, request: str, read_only: bool = False) -> SimpleNamespace:
         with _traced_invocation(self.langfuse_handler, "DocumentAgentGraph", ["document"], {"request": request}) as (
             config,
             set_answer,
         ):
-            final_state = self.app.invoke({"request": request, "trace": []}, config=config)
+            final_state = self.app.invoke({"request": request, "read_only": read_only, "trace": []}, config=config)
             set_answer(final_state.get("answer"))
         return SimpleNamespace(**{"status": STATUS_OK, **final_state})
 

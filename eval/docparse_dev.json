@@ -1,0 +1,133 @@
+[
+ {
+  "kind": "lookup",
+  "query": "What's the status of the HIPAA access log review",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "lookup",
+  "query": "Is the Q3 audit trail sign-off done?",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "lookup",
+  "query": "Has the SOX 404 walkthrough record been approved yet?",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "lookup",
+  "query": "Check the approval status of the electronic signature manifest",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "lookup",
+  "query": "Did the Compliance Manager sign off on the FDA batch record?",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "lookup",
+  "query": "Where does the 21 CFR Part 11 validation memo stand in review?",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "lookup",
+  "query": "Is the PHI disclosure log still pending review?",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "lookup",
+  "query": "Was the BSA training record rejected?",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "lookup",
+  "query": "Has the Q3 HIPAA access log been signed off?",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "lookup",
+  "query": "Did the FDA batch record 2024-17 get approved?",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "lookup",
+  "query": "Is the Q2 access control policy approved or still pending?",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "lookup",
+  "query": "What's the sign-off status on the Q3 audit trail review?",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "lookup",
+  "query": "Was the electronic signature manifest rejected by anyone?",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "lookup",
+  "query": "Has the Chief Compliance Officer approved the audit trail review yet?",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "lookup",
+  "query": "Any word on whether the HIPAA access log was approved?",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "lookup",
+  "query": "Check whether the batch record review is signed off",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "submit",
+  "query": "submit the HIPAA access log for Q4 for review",
+  "expect_intent": "submit"
+ },
+ {
+  "kind": "submit",
+  "query": "Please submit the FDA validation protocol record for review by the Compliance Manager",
+  "expect_intent": "submit"
+ },
+ {
+  "kind": "sign_off",
+  "query": "approve document review 2",
+  "expect_intent": "sign_off",
+  "doc_id": 2,
+  "decision": "approved"
+ },
+ {
+  "kind": "sign_off",
+  "query": "reject document 5 because the audit trail is incomplete",
+  "expect_intent": "sign_off",
+  "doc_id": 5,
+  "decision": "rejected"
+ },
+ {
+  "kind": "sign_off",
+  "query": "Approve document #1, the access log looks complete",
+  "expect_intent": "sign_off",
+  "doc_id": 1,
+  "decision": "approved"
+ },
+ {
+  "kind": "search",
+  "query": "search for the signature manifest",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "search",
+  "query": "find documents about the access control policy",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "list",
+  "query": "list all pending document reviews",
+  "expect_intent": "list"
+ },
+ {
+  "kind": "list",
+  "query": "show me all approved documents",
+  "expect_intent": "list"
+ }
+]

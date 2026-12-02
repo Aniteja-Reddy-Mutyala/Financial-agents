@@ -697,3 +697,55 @@ def test_skip_note_is_built_in_code_even_when_composer_llm_is_down():
 
     assert "[case] failed answer" in result.answer and "[compliance] 30 days" in result.answer
     assert "NOT carried out" in result.answer
+
+
+# --- read-only document route from the planner's status guard (issue #26) ----
+
+
+class _ReadOnlyAwareAgent(_FakeDomainAgent):
+    def handle(self, query, read_only=False):
+        self.read_only = read_only
+        return super().handle(query)
+
+
+def test_guard_routed_document_subtask_is_dispatched_read_only_others_not():
+    from planner_agent import PlannerGraph
+
+    doc = _ReadOnlyAwareAgent()
+    planner = PlannerGraph(llm=_FakeChatSummarizer(replies="none: x"), available_agents=["document", "compliance"])
+    orch = OrchestratorGraph(llm=_FakeChatSummarizer(replies="VALID"), agents={"document": doc, "compliance": _FakeDomainAgent()}, planner=planner)
+    orch.handle("Is the Q3 audit trail sign-off done?")
+    assert doc.read_only is True
+
+    doc2 = _ReadOnlyAwareAgent()
+    planner2 = PlannerGraph(llm=_FakeChatSummarizer(replies="document: approve review 2"), available_agents=["document", "compliance"])
+    orch2 = OrchestratorGraph(llm=_FakeChatSummarizer(replies="VALID"), agents={"document": doc2, "compliance": _FakeDomainAgent()}, planner=planner2)
+    orch2.handle("approve review 2")
+    assert doc2.read_only is False
+
+
+@pytest.mark.parametrize("query", ["Has the movie review document been approved yet?", "Did my teacher sign off on my report card yet?"])
+@pytest.mark.parametrize("parse", [
+    {"intent": "submit", "title": "Movie review document"},
+    {"intent": "sign_off", "document_id": 1, "decision": "approved"},
+])
+def test_flipped_absurd_status_query_through_orchestrator_never_writes(tmp_path, query, parse):
+    import json as _json
+    from document_agent import DocumentAgentGraph
+    from document_store import DocumentStore
+    from planner_agent import PlannerGraph
+
+    store = DocumentStore(tmp_path / "d.json")
+    store.submit_document("Q3 HIPAA access log")
+    doc_llm = _FakeChatSummarizer(replies=[_json.dumps({"document_id": None, "decision": "", "title": "", "doc_type": "", "notes": "", "reviewer": "", "case_id": None, "status": "", "query": "", **parse}), "ok"])
+    planner = PlannerGraph(llm=_FakeChatSummarizer(replies="none: x"), available_agents=["document", "compliance"])
+    orch = OrchestratorGraph(
+        llm=_FakeChatSummarizer(replies="VALID"),
+        agents={"document": DocumentAgentGraph(llm=doc_llm, store=store), "compliance": _FakeDomainAgent()},
+        planner=planner,
+    )
+    # sanity: the guard must actually fire for these queries
+    assert planner.handle(query).subtasks[0].get("read_only") is True
+    orch.handle(query)
+    docs = store.list_documents()
+    assert len(docs) == 1 and docs[0]["status"] == "pending"

@@ -221,7 +221,7 @@ def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dic
         else:
             task = _with_context(subtask["task"], earlier)
         try:
-            result = agent.handle(task)
+            result = agent.handle(task, read_only=True) if subtask.get("read_only") else agent.handle(task)
         except Exception as exc:  # never let one domain agent's crash escape .handle()
             result = SimpleNamespace(
                 answer=f"The {subtask['agent']} agent hit an unexpected error and could not complete this request ({type(exc).__name__}).",

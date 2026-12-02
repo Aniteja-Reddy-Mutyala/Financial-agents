@@ -1,0 +1,155 @@
+[
+ {
+  "kind": "lookup",
+  "query": "Any update on the review of the Q2 access control policy?",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "lookup",
+  "query": "Has anyone approved the HIPAA risk assessment document yet?",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "lookup",
+  "query": "What is the sign-off status for the clinical trial audit trail export?",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "lookup",
+  "query": "Is my SOX 302 certification memo still waiting for approval?",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "lookup",
+  "query": "Look up the review for the batch record deviation report",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "lookup",
+  "query": "Show the review outcome for the 2024 privacy incident log",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "lookup",
+  "query": "Did the quarterly PHI access report get signed off?",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "lookup",
+  "query": "What happened with the review of the validation protocol record?",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "lookup",
+  "query": "Is the electronic records retention policy approved or rejected?",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "lookup",
+  "query": "Pending or approved: the Q4 transaction monitoring log review?",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "lookup",
+  "query": "Who is reviewing the FDA complaint handling record?",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "lookup",
+  "query": "Can you tell me if the data integrity audit trail review was completed?",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "lookup",
+  "query": "Is the Q3 audit trail review sign-off complete?",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "lookup",
+  "query": "Did the compliance team approve the access control policy?",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "lookup",
+  "query": "Has the signature manifest review been rejected or approved?",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "lookup",
+  "query": "Where is the HIPAA access log in the sign-off process?",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "lookup",
+  "query": "Was the FDA batch record 2024-17 signed off by the Records Analyst?",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "lookup",
+  "query": "Is there an approval yet for the Q3 HIPAA log?",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "lookup",
+  "query": "Tell me if the Q2 policy review got rejected",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "lookup",
+  "query": "Has the Q3 audit trail been approved, or is it waiting?",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "submit",
+  "query": "submit the Q4 privacy incident log for review",
+  "expect_intent": "submit"
+ },
+ {
+  "kind": "submit",
+  "query": "I'd like to send the electronic records retention policy in for review",
+  "expect_intent": "submit"
+ },
+ {
+  "kind": "sign_off",
+  "query": "approve review 3",
+  "expect_intent": "sign_off",
+  "doc_id": 3,
+  "decision": "approved"
+ },
+ {
+  "kind": "sign_off",
+  "query": "reject document 4, it is missing the required signatures",
+  "expect_intent": "sign_off",
+  "doc_id": 4,
+  "decision": "rejected"
+ },
+ {
+  "kind": "sign_off",
+  "query": "sign off on document 2 as approved",
+  "expect_intent": "sign_off",
+  "doc_id": 2,
+  "decision": "approved"
+ },
+ {
+  "kind": "sign_off",
+  "query": "Reject review #5",
+  "expect_intent": "sign_off",
+  "doc_id": 5,
+  "decision": "rejected"
+ },
+ {
+  "kind": "search",
+  "query": "look for the Q3 HIPAA access log in the review log",
+  "expect_intent": "search"
+ },
+ {
+  "kind": "list",
+  "query": "list the documents waiting for review",
+  "expect_intent": "list"
+ },
+ {
+  "kind": "list",
+  "query": "what documents are in the review queue",
+  "expect_intent": "list"
+ }
+]

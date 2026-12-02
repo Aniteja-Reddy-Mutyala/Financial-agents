@@ -369,3 +369,11 @@ def test_status_guard_leaves_research_and_other_plans_alone(reply, query, agent)
 def test_status_guard_does_not_apply_when_roster_lacks_document():
     planner = PlannerGraph(llm=_FakeChatSummarizer(replies="none: x"), available_agents=["compliance", "research"])
     assert [s["agent"] for s in planner.handle("Is the Q3 audit trail sign-off done?").subtasks] == [NONE_AGENT]
+
+
+def test_status_guard_marks_override_read_only_but_genuine_plan_is_not():
+    q = "Is the Q3 audit trail sign-off done?"
+    overridden = PlannerGraph(llm=_FakeChatSummarizer(replies="none: x"), available_agents=list(DEFAULT_AVAILABLE_AGENTS)).handle(q)
+    assert overridden.subtasks == [{"agent": "document", "task": q, "read_only": True}]
+    genuine = PlannerGraph(llm=_FakeChatSummarizer(replies="document: approve review 2"), available_agents=list(DEFAULT_AVAILABLE_AGENTS)).handle(q)
+    assert genuine.subtasks == [{"agent": "document", "task": "approve review 2"}]

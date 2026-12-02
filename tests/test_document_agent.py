@@ -114,14 +114,14 @@ def test_submit_with_real_title_containing_generic_words_is_kept(store):
 
 def test_sign_off_approves(store):
     store.submit_document("T")
-    r = _agent(store, [_parse("sign_off", document_id="1", decision="approved", notes="fine"), "ok"]).handle("x")
+    r = _agent(store, [_parse("sign_off", document_id="1", decision="approved", notes="fine"), "ok"]).handle("approve document 1")
     assert store.get_document(1)["status"] == "approved"
     assert r.answer == "ok"
 
 
 def test_sign_off_unknown_id_is_explained_not_a_store_error(store):
     fake = _Fake([_parse("sign_off", document_id=9, decision="rejected"), "no such doc"])
-    r = DocumentAgentGraph(llm=fake, store=store).handle("x")
+    r = DocumentAgentGraph(llm=fake, store=store).handle("reject document 9")
     assert r.answer == "no such doc"
     assert len(fake.calls) == 2
     assert "no document with id 9" in fake.calls[1]
@@ -131,14 +131,14 @@ def test_sign_off_already_reviewed_is_rejected_outcome(store):
     store.submit_document("T")
     store.review_document(1, "approved")
     fake = _Fake([_parse("sign_off", document_id=1, decision="rejected"), "already done"])
-    r = DocumentAgentGraph(llm=fake, store=store).handle("x")
+    r = DocumentAgentGraph(llm=fake, store=store).handle("reject document 1")
     assert r.answer == "already done"
     assert store.get_document(1)["status"] == "approved"
 
 
 def test_sign_off_template_fallback_names_problem(store):
     llm = _ParseThenFail(_parse("sign_off", document_id=5, decision="approved"))
-    r = DocumentAgentGraph(llm=llm, store=store).handle("x")
+    r = DocumentAgentGraph(llm=llm, store=store).handle("approve document 5")
     assert "no document with id 5" in r.answer
 
 
@@ -213,7 +213,7 @@ def test_store_oserror_falls_back_to_static_answer(store, monkeypatch, reply, me
 
     monkeypatch.setattr(store, method, _broken)
     fake = _Fake([reply])
-    r = DocumentAgentGraph(llm=fake, store=store).handle("x")
+    r = DocumentAgentGraph(llm=fake, store=store).handle("approve document 1 / list / search")
     assert "couldn't reach the local document review log" in r.answer
     assert len(fake.calls) == 1
 
@@ -222,7 +222,7 @@ def test_store_oserror_falls_back_to_static_answer(store, monkeypatch, reply, me
 def test_corrupted_store_file_falls_back_to_static_answer(tmp_path, reply, _method):
     p = tmp_path / "documents.json"
     p.write_text("{not valid json!!!")
-    r = DocumentAgentGraph(llm=_Fake([reply]), store=DocumentStore(p)).handle("x")
+    r = DocumentAgentGraph(llm=_Fake([reply]), store=DocumentStore(p)).handle("approve document 1 / list / search")
     assert "couldn't reach the local document review log" in r.answer
     assert any("document store unavailable" in line for line in r.trace)
 
@@ -326,3 +326,92 @@ def test_default_case_store_not_created_as_side_effect(store, tmp_path):
     r, _ = _submit(store, None, case_id=5)
     assert "submit_blocked" not in r.result
     assert not document_agent.DEFAULT_CASE_STORE_PATH.exists()
+
+
+# --- issue #26: status lookups degrade to a read-only search -----------------
+
+
+def _seeded(store):
+    store.submit_document("Q3 HIPAA access log", "hipaa_access_log")
+    store.submit_document("Q3 audit trail review", "fda_record")
+    store.submit_document("Electronic signature manifest", "fda_record")
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        _parse("sign_off"),
+        _parse("sign_off", decision="approved"),
+        _parse("sign_off", document_id=1),
+        _parse("sign_off", document_id=2, decision="approved"),  # id not in the text
+        _parse("none"),
+    ],
+)
+def test_status_lookup_misparse_degrades_to_search_and_writes_nothing(store, reply):
+    _seeded(store)
+    before = store.list_documents()
+    fake = _Fake([reply, "found it"])
+    r = DocumentAgentGraph(llm=fake, store=store).handle("Is the Q3 audit trail sign-off done?")
+    assert r.answer == "found it"
+    assert "Q3 audit trail review" in fake.calls[1]
+    assert store.list_documents() == before
+    assert all(d["status"] == "pending" for d in store.list_documents())
+
+
+def test_degraded_search_ignores_llm_filters_and_generic_words(store):
+    _seeded(store)
+    fake = _Fake([_parse("none", status="approved", doc_type="other"), "ok"])
+    DocumentAgentGraph(llm=fake, store=store).handle("What is the review status of the electronic signature manifest")
+    assert "Electronic signature manifest" in fake.calls[1] and "HIPAA" not in fake.calls[1]
+
+
+def test_degraded_search_no_match_is_empty_not_error(store):
+    _seeded(store)
+    r = DocumentAgentGraph(llm=_ParseThenFail(_parse("none")), store=store).handle("Was the BSA training record rejected?")
+    assert "No documents" in r.answer
+
+
+@pytest.mark.parametrize("request_text", ["x", "hello there", "!!!"])
+def test_none_without_status_cue_still_asks_to_rephrase(store, request_text):
+    r = _agent(store, [_parse("none")]).handle(request_text)
+    assert "couldn't understand" in r.answer
+
+
+def test_sign_off_with_id_not_in_text_and_no_cue_never_executes(store):
+    store.submit_document("T")
+    r = _agent(store, [_parse("sign_off", document_id=1, decision="approved")]).handle("looks fine, go ahead")
+    assert store.get_document(1)["status"] == "pending"
+    assert "couldn't understand" in r.answer
+
+
+@pytest.mark.parametrize("text, decision", [("approve document review 2", "approved"), ("reject document #2 because of gaps", "rejected")])
+def test_genuine_sign_off_still_executes(store, text, decision):
+    _seeded(store)
+    r = _agent(store, [_parse("sign_off", document_id=2, decision=decision), "done"]).handle(text)
+    assert store.get_document(2)["status"] == decision
+    assert r.answer == "done"
+
+
+@pytest.mark.parametrize("reply", [
+    _parse("submit", title="Movie review"),
+    _parse("sign_off", document_id=1, decision="approved"),
+])
+def test_read_only_blocks_writes_even_with_user_typed_id(store, reply):
+    store.submit_document("Q3 HIPAA access log")
+    r = DocumentAgentGraph(llm=_Fake([reply, "ok"]), store=store).handle("approve document 1", read_only=True)
+    assert [d["status"] for d in store.list_documents()] == ["pending"] and len(store.list_documents()) == 1
+    assert r.answer == "ok"
+
+
+def test_read_only_still_allows_search_and_list(store):
+    store.submit_document("Alpha log")
+    fake = _Fake([_parse("list"), "listed"])
+    DocumentAgentGraph(llm=fake, store=store).handle("show reviews", read_only=True)
+    assert "Alpha log" in fake.calls[1]
+
+
+def test_direct_genuine_actions_unchanged_when_not_read_only(store):
+    r = _agent(store, [_parse("submit", title="Q3 HIPAA access log"), "ok"]).handle("submit the Q3 HIPAA access log for review")
+    assert store.get_document(1)["title"] == "Q3 HIPAA access log"
+    _agent(store, [_parse("sign_off", document_id=1, decision="approved"), "ok"]).handle("approve review 1")
+    assert store.get_document(1)["status"] == "approved"

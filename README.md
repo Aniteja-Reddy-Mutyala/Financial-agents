@@ -620,6 +620,20 @@ CLAUDE.md               project guide for Claude Code
   file, data/documents.json, is absent on a fresh deployment, so a store
   lookup would be inert by default).
 
+  **Parse repair and read-only guarantee (GitHub issue #26).** Nova Micro
+  parsed only ~25-43% of status lookups ("is the Q3 audit trail sign-off
+  done?") as `search`; the rest became `sign_off` with no id or intent
+  `none` and ended in "please rephrase". `parse_request_node` now degrades
+  those (only when the request has a review/sign-off/approve/reject/pending/
+  status cue) to a read-only search ranked by title-word overlap with the
+  request (no filters, generic words ignored), and a `sign_off` is executed
+  only if its id literally appears in the request text. Requests routed
+  by the planner's status guard carry `read_only=True` to the document agent,
+  which can then only search/list, never submit or sign off. Residual:
+  an LLM reply that is not JSON, or a "submit" with no title, on a lookup
+  still gets the rephrase answer (about 1% of held-out lookup runs), and a
+  lookup naming a document that isn't in the store returns "No documents".
+
 - **Intent classifier accuracy is overstated by the templated eval
   (GitHub issue #21; partly mitigated in #23).** It scored 99.8% on the
   1,416 templated queries (which its training examples paraphrase) but

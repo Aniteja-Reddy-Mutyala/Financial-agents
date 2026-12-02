@@ -182,7 +182,9 @@ def plan_node(state: PlannerState, *, llm: Chatter, available_agents, feedback: 
         and "document" in available_agents
         and (_DOC_REVIEWS.match(query) or _DOC_STATUS.match(query))
     ):
-        subtasks = [{"agent": "document", "task": query}]
+        # read_only: this route came from a status-lookup guess, so the
+        # document agent must not submit/sign off (see orchestrator dispatch).
+        subtasks = [{"agent": "document", "task": query, "read_only": True}]
 
     used_fallback = not subtasks
     if used_fallback:
