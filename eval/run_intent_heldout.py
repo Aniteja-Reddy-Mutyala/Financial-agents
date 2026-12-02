@@ -45,6 +45,7 @@ def main():
     a = ap.parse_args()
     clf = IntentClassifier()
     for name, cases in (("in-distribution (eval/dataset.json)", load_in_distribution()),
+                        ("dev (eval/intent_dev.json; fine to iterate on)", load_heldout(HERE / "intent_dev.json")),
                         ("independent held-out (eval/intent_heldout.json)", load_heldout())):
         acc, per, errors = score(clf, cases)
         print(f"\n{name}: {acc:.1%} over {len(cases)} queries")

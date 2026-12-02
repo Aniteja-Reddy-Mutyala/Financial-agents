@@ -595,12 +595,22 @@ CLAUDE.md               project guide for Claude Code
   ("approval status of the SOX 404 testing doc") are not covered.
 
 - **Intent classifier accuracy is overstated by the templated eval
-  (tracked as GitHub issue #21 / follow-up issue).** It scores 99.8% on the
-  1,416 templated queries (which its added training examples paraphrase) but
+  (GitHub issue #21; partly mitigated in #23).** It scored 99.8% on the
+  1,416 templated queries (which its training examples paraphrase) but
   only 68.4% (93/136) on an independent hand-written set,
   `eval/intent_heldout.json` (`python3 eval/run_intent_heldout.py
-  --show-errors`). Weakest: `sar_filing` 47% (SAR queries that don't say
-  "SAR" go to CTR/info-sharing), `sox_internal_controls` 59%. The research
+  --show-errors`). Issue #23 added 85 varied, conversational training
+  phrasings (`VARIED_EXAMPLES` in `src/classifier.py`, written without
+  copying held-out or dev queries) and a separate dev set,
+  `eval/intent_dev.json` (160 queries): dev 58.8% -> 76.9%, held-out
+  68.4% -> 83.8% (114/136), templated 99.8% -> 100%. Still weak:
+  `sar_filing` 65% and `info_sharing` 71% on held-out (SAR queries that
+  don't say "SAR" still drift to CTR/info-sharing, and the two classes
+  swap with each other); `hipaa_privacy_security` 76%. The held-out gain
+  is probably a bit optimistic because the held-out errors had been
+  viewed once before the new phrasings were written; dev (never viewed
+  during writing) moved similarly. The tiny TF-IDF + logistic regression
+  model has a ceiling here; further gains likely need embeddings. The research
   e2e cases can now replay recorded `ddgs` results
   (`WEB_SEARCH_REPLAY=eval/fixtures/ddgs_research_e2e.json`), but live
   research answers remain LLM-non-deterministic.

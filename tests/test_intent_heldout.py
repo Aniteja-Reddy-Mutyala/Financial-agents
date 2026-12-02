@@ -17,7 +17,7 @@ sys.path.insert(0, str(EVAL))
 import e2e_cases  # noqa: E402
 import run_e2e_eval as runner  # noqa: E402
 import run_intent_heldout as heldout  # noqa: E402
-from classifier import LABEL_DESCRIPTIONS, TRAIN_EXAMPLES, IntentClassifier  # noqa: E402
+from classifier import LABEL_DESCRIPTIONS, TRAIN_EXAMPLES, VARIED_EXAMPLES, IntentClassifier  # noqa: E402
 from research_agent import ResearchAgentGraph  # noqa: E402
 from web_search import ReplayWebSearcher, WebSearchUnavailable  # noqa: E402
 
@@ -40,7 +40,7 @@ def test_heldout_covers_every_intent_with_enough_queries():
 def test_heldout_has_no_duplicates_and_no_train_overlap():
     queries = [c["query"].strip().lower() for c in heldout.load_heldout()]
     assert len(queries) == len(set(queries))
-    train = {t.strip().lower() for t, _ in TRAIN_EXAMPLES}
+    train = {t.strip().lower() for t, _ in TRAIN_EXAMPLES + VARIED_EXAMPLES}
     assert not train & set(queries)
 
 
@@ -63,14 +63,46 @@ def test_score_is_pure_and_reports_errors():
 
 def test_independent_accuracy_floor_and_gap_vs_in_distribution():
     """Loose regression floors, not a target: independent accuracy was 68.4%
-    when first measured (in-distribution 99.8%). Guards against the
+    when first measured, 83.8% after VARIED_EXAMPLES (issue #23); in-distribution
+    99.8% -> 100%. Guards against the
     classifier getting dramatically worse, and documents that the gap is real."""
     clf = IntentClassifier()
     indep, _, _ = heldout.score(clf, heldout.load_heldout())
     in_dist, _, _ = heldout.score(clf, heldout.load_in_distribution())
-    assert indep >= 0.55
-    assert in_dist >= 0.95
+    assert indep >= 0.75
+    assert in_dist >= 0.99
     assert in_dist - indep > 0.10  # honest gap; if this fails, update README/notes
+
+
+# --- dev set + varied training examples (issue #23) -------------------------
+
+
+def test_dev_set_covers_every_intent_and_is_disjoint():
+    dev = heldout.load_heldout(EVAL / "intent_dev.json")
+    by = {}
+    for c in dev:
+        by.setdefault(c["expected_intent"], []).append(c["query"])
+    assert set(by) == set(LABEL_DESCRIPTIONS)
+    assert all(len(v) >= 15 for v in by.values())
+    norm = [c["query"].strip().lower() for c in dev]
+    assert len(norm) == len(set(norm))
+    held = {c["query"].strip().lower() for c in heldout.load_heldout()}
+    train = {t.strip().lower() for t, _ in TRAIN_EXAMPLES + VARIED_EXAMPLES}
+    templated = {c["query"].strip().lower() for c in heldout.load_in_distribution()}
+    assert not set(norm) & (held | train | templated)
+
+
+def test_varied_examples_are_valid_unique_and_cover_every_intent():
+    labels = {l for _, l in VARIED_EXAMPLES}
+    assert labels == set(LABEL_DESCRIPTIONS)
+    texts = [t.strip().lower() for t, _ in TRAIN_EXAMPLES + VARIED_EXAMPLES]
+    assert len(texts) == len(set(texts))
+
+
+def test_dev_accuracy_floor():
+    """Dev was 58.8% before VARIED_EXAMPLES, 76.9% after."""
+    acc, _, _ = heldout.score(IntentClassifier(), heldout.load_heldout(EVAL / "intent_dev.json"))
+    assert acc >= 0.70
 
 
 # --- ddgs replay ------------------------------------------------------------
