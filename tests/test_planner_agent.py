@@ -256,3 +256,11 @@ def test_planner_prompt_requires_splitting_multi_agent_requests():
     # few-shot example shows a two-line plan
     assert "\ncase: close case 6" in PLANNER_SYSTEM_PROMPT
     assert "\nnotification: notify the compliance officer that case 6" in PLANNER_SYSTEM_PROMPT
+
+
+def test_planner_prompt_routes_review_lookups_to_document_over_research():
+    from orchestrator_prompts import PLANNER_SYSTEM_PROMPT
+
+    assert "overrides the descriptions" in PLANNER_SYSTEM_PROMPT
+    assert "always goes to document" in PLANNER_SYSTEM_PROMPT
+    assert "is never research" in PLANNER_SYSTEM_PROMPT

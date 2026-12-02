@@ -1,0 +1,8 @@
+[
+ {"case_id":0,"category":"dev_doclookup","query":"Find reviews about the SOX section 404 control testing","expected_agents":["document"]},
+ {"case_id":1,"category":"dev_doclookup","query":"Search pending document reviews for the HIPAA breach notification log","expected_agents":["document"]},
+ {"case_id":2,"category":"dev_doclookup","query":"Show me reviews related to the 21 CFR Part 11 audit trail record","expected_agents":["document"]},
+ {"case_id":3,"category":"dev_doclookup","query":"Look up approved reviews for the electronic signature manifest","expected_agents":["document"]},
+ {"case_id":4,"category":"dev_doclookup","query":"Find rejected document reviews mentioning the access control policy","expected_agents":["document"]},
+ {"case_id":5,"category":"dev_doclookup","query":"Search reviews for the Q2 BSA training record","expected_agents":["document"]}
+]
