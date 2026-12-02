@@ -15,6 +15,7 @@ Bedrock call per `search()` is to embed the query itself; see
 bedrock-rag-retrieval skill before changing this file.
 """
 import json
+import math
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -80,6 +81,18 @@ class Chunk:
     def embed_text(self):
         """What build_embeddings.py embeds (and what a query is matched to)."""
         return f"{self.heading}\n\n{self.text}" if self.heading else f"{self.title}\n\n{self.text}"
+
+
+_STOPWORDS = frozenset(
+    "a an and are as at be by can do does for from has have how if in is it its of on or "
+    "that the their this to under what when which who whom with must may shall any".split()
+)
+
+
+def _tokens(text):
+    """Lowercased alphanumeric tokens, stopwords dropped, trailing 's' stripped
+    (crude plural folding) — for the BM25 half of evidence selection only."""
+    return [t.rstrip("s") for t in re.findall(r"[a-z0-9]+", text.lower()) if t not in _STOPWORDS]
 
 
 def _split_sentences(text):
@@ -168,11 +181,21 @@ class Retriever:
         self.chunks = chunks
         self.matrix = matrix  # shape (n_chunks, dims), L2-normalized rows
         self.embedder = embedder
-        # Index of each section's first chunk (chunks are stored in
-        # per-section order), for _text_with_neighbors' leading-chunk add.
-        self._first_idx = {}
+        # [lo, hi) chunk range of each section (chunks are stored in
+        # per-section order), for _evidence_text.
+        self._range = {}
         for i, c in enumerate(chunks):
-            self._first_idx.setdefault(c.source_id, i)
+            lo, _ = self._range.get(c.source_id, (i, i))
+            self._range[c.source_id] = (lo, i + 1)
+        # BM25 statistics over all chunks (pure code, no embedding call).
+        self._toks = [_tokens(c.text) for c in chunks]
+        df = {}
+        for toks in self._toks:
+            for w in set(toks):
+                df[w] = df.get(w, 0) + 1
+        n = max(len(chunks), 1)
+        self._idf = {w: math.log(1 + (n - d + 0.5) / (d + 0.5)) for w, d in df.items()}
+        self._avg_len = (sum(len(t) for t in self._toks) / n) or 1.0
         self._stub_adj = np.array(
             [-STUB_PENALTY if c.source_id in STUB_SOURCES else 0.0 for c in chunks],
             dtype=np.float32,
@@ -235,10 +258,54 @@ class Retriever:
         # rule is in chunk #0). Prepend that leading chunk too — one more
         # fixed-size chunk, still bounded (at most 3 extra per hit), no new
         # embedding call and no re-embedding (uses the existing chunk order).
-        first = self._first_idx[c.source_id]
+        first = self._range[c.source_id][0]
         if first < idx - 1:
             parts.insert(0, self.chunks[first].text)
         return " ".join(parts)
+
+    def _bm25(self, qtoks, idx, k1=1.2, b=0.75):
+        toks = self._toks[idx]
+        if not toks:
+            return 0.0
+        tf = {}
+        for w in toks:
+            tf[w] = tf.get(w, 0) + 1
+        score = 0.0
+        for w in set(qtoks):
+            f = tf.get(w)
+            if f:
+                score += self._idf.get(w, 0.0) * f * (k1 + 1) / (f + k1 * (1 - b + b * len(toks) / self._avg_len))
+        return score
+
+    def _evidence_text(self, idx, query, sims):
+        """Evidence for one hit: the section's leading chunk plus its top-3
+        chunks by (dense similarity + BM25 of the query), each min-max
+        normalized within the section, in document order — at most 4 chunks
+        per hit, like `_text_with_neighbors`.
+
+        Why not just best chunk +/- 1 neighbour (GitHub issue #15): in a large
+        section (45 CFR 164.512 is ~100 chunks) the decisive paragraph is
+        often not adjacent to the single best-scoring chunk, and the lexical
+        signal pulls it in ("satisfactory assurance" for a subpoena query).
+        Measured offline (eval/retrieval_harness.py, hand-written queries,
+        paragraph-in-evidence metric): 10/12 -> 12/12 on the dev set and 15/20
+        -> 16/20 on held-out, no section-ranking change, no regression on the
+        33-query regress set. The leading chunk keeps the applicability /
+        threshold clause (31 CFR 1020.410's $3,000 rule is in chunk #0).
+        """
+        lo, hi = self._range[self.chunks[idx].source_id]
+        qtoks = _tokens(query)
+        dense = np.asarray(sims[lo:hi], dtype=np.float64)
+        lex = np.array([self._bm25(qtoks, i) for i in range(lo, hi)])
+
+        def norm(x):
+            span = x.max() - x.min()
+            return (x - x.min()) / span if span > 0 else np.zeros_like(x)
+
+        fused = norm(dense) + norm(lex)
+        keep = set(np.argsort(-fused, kind="stable")[:3].tolist())
+        keep.add(0)  # leading chunk
+        return " ".join(self.chunks[lo + j].text for j in sorted(keep))
 
     def search(self, query, top_k=3, prefer=(), demote=()):
         """`prefer`/`demote`: tuples of source_id prefixes (e.g. "45 CFR")
@@ -279,7 +346,7 @@ class Retriever:
                     "chunk_id": c.chunk_id,
                     "source_id": c.source_id,
                     "title": c.title,
-                    "text": self._text_with_neighbors(idx),
+                    "text": self._evidence_text(idx, query, sims),
                     "score": score,
                 }
             )

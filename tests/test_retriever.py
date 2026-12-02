@@ -169,9 +169,35 @@ def test_search_neighbor_expansion_bounded_regardless_of_section_length():
     hits = r.search("query", top_k=1)
     assert len(hits) == 1
     included = sum(1 for i in range(20) if f"chunk{i}text" in hits[0]["text"])
-    # chunk 9, 10, 11 plus the section's leading chunk 0 (bounded: 4, not 20)
-    assert included == 4
-    assert "chunk0text" in hits[0]["text"]
+    # top-3 chunks plus the section's leading chunk 0 (bounded: <= 4, not 20)
+    assert included <= 4
+    assert "chunk0text" in hits[0]["text"] and "chunk10text" in hits[0]["text"]
+
+
+def test_search_evidence_pulls_in_lexically_matching_chunk_far_from_best_chunk():
+    # Issue #15: in a long section the paragraph that answers the question is
+    # often nowhere near the single best-scoring chunk. A distant chunk that
+    # matches the query's words (BM25) must make it into the evidence even
+    # though it is not adjacent to the best chunk and its dense score is average.
+    chunks = [_chunk("A", str(i), text=f"filler{i}text") for i in range(30)]
+    chunks[22] = _chunk("A", "22", text="subpoena requires satisfactory assurance from the requesting party")
+    rows = [[0, 1, 0]] * 30
+    rows[5] = [1, 0, 0]  # best dense chunk, nowhere near chunk 22
+    r = Retriever(chunks, _unit_matrix(rows), _FakeEmbedder(vector=[1, 0, 0]))
+    text = r.search("subpoena satisfactory assurance", top_k=1)[0]["text"]
+    assert "satisfactory assurance" in text
+    assert "filler5text" in text  # the dense-best chunk is still shown
+    assert "filler0text" in text  # and the leading chunk
+    assert text.count("text") <= 4 + 1  # bounded (<= 4 chunks)
+
+
+def test_search_evidence_without_lexical_overlap_falls_back_to_dense_order():
+    chunks = [_chunk("A", str(i), text=f"zzz{i}") for i in range(12)]
+    rows = [[0, 1, 0]] * 12
+    rows[7] = [1, 0, 0]
+    r = Retriever(chunks, _unit_matrix(rows), _FakeEmbedder(vector=[1, 0, 0]))
+    text = r.search("unrelated query words", top_k=1)[0]["text"]
+    assert "zzz7" in text and "zzz0" in text
 
 
 def test_search_neighbor_expansion_handles_edge_chunk_with_no_following_neighbor():
