@@ -47,6 +47,34 @@ class WebSearcher:
         ]
 
 
+class ReplayWebSearcher(WebSearcher):
+    """Opt-in deterministic stand-in for WebSearcher: serves previously
+    recorded ddgs results from a JSON fixture {query: [result, ...]} (same
+    {"title","url","snippet"} shape search() returns), with no network.
+    A query with no recorded fixture raises WebSearchUnavailable, so the
+    Research agent's normal failure path is exercised instead of a silent
+    empty result. Used by eval/run_e2e_eval.py when WEB_SEARCH_REPLAY is
+    set (path to a fixture file)."""
+
+    def __init__(self, fixtures, max_results=5):
+        super().__init__(max_results=max_results)
+        self.fixtures = fixtures
+
+    @classmethod
+    def from_file(cls, path, **kwargs):
+        import json
+
+        with open(path, encoding="utf-8") as fh:
+            return cls(json.load(fh), **kwargs)
+
+    def search(self, query, max_results=None):
+        if not query or not query.strip():
+            return []
+        if query not in self.fixtures:
+            raise WebSearchUnavailable(f"no recorded ddgs fixture for query: {query!r}")
+        return [dict(r) for r in self.fixtures[query][: max_results or self.max_results]]
+
+
 if __name__ == "__main__":
     searcher = WebSearcher()
     for result in searcher.search("Python programming language", max_results=2):

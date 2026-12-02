@@ -1,0 +1,134 @@
+"""Offline checks for the independent intent held-out set
+(eval/intent_heldout.json, issue #21) and the opt-in ddgs replay mode
+(src/web_search.py ReplayWebSearcher + eval/fixtures/ddgs_research_e2e.json).
+No network, no LLM, no AWS. The held-out set is for measurement only —
+these tests assert its integrity and a loose accuracy floor, never train on it.
+"""
+import json
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+EVAL = Path(__file__).resolve().parent.parent / "eval"
+sys.path.insert(0, str(EVAL))
+
+import e2e_cases  # noqa: E402
+import run_e2e_eval as runner  # noqa: E402
+import run_intent_heldout as heldout  # noqa: E402
+from classifier import LABEL_DESCRIPTIONS, TRAIN_EXAMPLES, IntentClassifier  # noqa: E402
+from research_agent import ResearchAgentGraph  # noqa: E402
+from web_search import ReplayWebSearcher, WebSearchUnavailable  # noqa: E402
+
+FIXTURE = EVAL / "fixtures" / "ddgs_research_e2e.json"
+
+
+# --- intent held-out set ----------------------------------------------------
+
+
+def test_heldout_covers_every_intent_with_enough_queries():
+    cases = heldout.load_heldout()
+    by = {}
+    for c in cases:
+        by.setdefault(c["expected_intent"], []).append(c["query"])
+    assert set(by) == set(LABEL_DESCRIPTIONS)
+    assert all(len(v) >= 15 for v in by.values())
+    assert len(cases) >= 100
+
+
+def test_heldout_has_no_duplicates_and_no_train_overlap():
+    queries = [c["query"].strip().lower() for c in heldout.load_heldout()]
+    assert len(queries) == len(set(queries))
+    train = {t.strip().lower() for t, _ in TRAIN_EXAMPLES}
+    assert not train & set(queries)
+
+
+def test_heldout_not_templated_dataset_queries():
+    templated = {c["query"].strip().lower() for c in heldout.load_in_distribution()}
+    assert not templated & {c["query"].strip().lower() for c in heldout.load_heldout()}
+
+
+def test_score_is_pure_and_reports_errors():
+    class Fake:
+        def predict(self, q):
+            return {"intent": "a" if "x" in q else "b"}
+
+    acc, per, errors = heldout.score(
+        Fake(), [{"query": "x1", "expected_intent": "a"}, {"query": "y", "expected_intent": "a"}]
+    )
+    assert acc == 0.5 and per == {"a": (1, 2)}
+    assert errors == [("y", "a", "b")]
+
+
+def test_independent_accuracy_floor_and_gap_vs_in_distribution():
+    """Loose regression floors, not a target: independent accuracy was 68.4%
+    when first measured (in-distribution 99.8%). Guards against the
+    classifier getting dramatically worse, and documents that the gap is real."""
+    clf = IntentClassifier()
+    indep, _, _ = heldout.score(clf, heldout.load_heldout())
+    in_dist, _, _ = heldout.score(clf, heldout.load_in_distribution())
+    assert indep >= 0.55
+    assert in_dist >= 0.95
+    assert in_dist - indep > 0.10  # honest gap; if this fails, update README/notes
+
+
+# --- ddgs replay ------------------------------------------------------------
+
+
+def test_replay_returns_recorded_results_without_network():
+    s = ReplayWebSearcher({"q": [{"title": "t", "url": "u", "snippet": "s"}] * 3}, max_results=2)
+    assert s._client is None
+    out = s.search("q")
+    assert out == [{"title": "t", "url": "u", "snippet": "s"}] * 2
+    assert s._client is None  # never built a DDGS client
+
+
+def test_replay_empty_query_and_unknown_query():
+    s = ReplayWebSearcher({"q": []})
+    assert s.search("  ") == []
+    with pytest.raises(WebSearchUnavailable):
+        s.search("not recorded")
+
+
+def test_replay_from_file_roundtrip(tmp_path):
+    p = tmp_path / "f.json"
+    p.write_text(json.dumps({"q": [{"title": "a", "url": "b", "snippet": "c"}]}))
+    assert ReplayWebSearcher.from_file(p).search("q")[0]["title"] == "a"
+
+
+def test_recorded_fixture_covers_the_research_e2e_cases():
+    fixtures = json.loads(FIXTURE.read_text())
+    queries = [c["query"] for c in e2e_cases.build_cases() if c["agent"] == "research"]
+    assert len(queries) == 3
+    for q in queries:
+        assert fixtures.get(q), f"no recorded ddgs results for {q!r}"
+        assert all({"title", "url", "snippet"} <= set(r) for r in fixtures[q])
+
+
+class _CannedChat:
+    model_id = "fake"
+
+    def chat(self, system, user):
+        return "Zero trust and beneficial ownership overview [1]."
+
+
+def test_research_e2e_cases_are_deterministic_in_replay_mode(monkeypatch):
+    monkeypatch.setenv("WEB_SEARCH_REPLAY", str(FIXTURE))
+    # Any live ddgs call would blow up the test.
+    monkeypatch.setattr("web_search.WebSearcher.client", property(lambda self: pytest.fail("network used")))
+    agent = runner._b_shared("research")({}, _CannedChat(), {})
+    assert isinstance(agent.web_searcher, ReplayWebSearcher)
+    for case in e2e_cases.build_cases():
+        if case["agent"] != "research":
+            continue
+        r1 = agent.handle(case["query"])
+        r2 = agent.handle(case["query"])
+        assert r1.answer and r1.answer == r2.answer
+        assert any("results for" in t for t in r1.trace)
+
+
+def test_replay_disabled_by_default(monkeypatch):
+    monkeypatch.delenv("WEB_SEARCH_REPLAY", raising=False)
+    agent = runner._b_shared("research")({}, _CannedChat(), {})
+    assert not isinstance(agent.web_searcher, ReplayWebSearcher)

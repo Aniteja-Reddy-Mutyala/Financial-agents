@@ -166,7 +166,14 @@ def _b_shared(name):
         if name not in shared:  # built once: Retriever.build() loads the embedding index
             if name == "research":
                 from research_agent import ResearchAgentGraph
-                shared[name] = ResearchAgentGraph(llm=llm)
+                # Opt-in deterministic replay of recorded ddgs results
+                # (eval/fixtures/ddgs_research_e2e.json); default is live ddgs.
+                replay = os.environ.get("WEB_SEARCH_REPLAY")
+                searcher = None
+                if replay:
+                    from web_search import ReplayWebSearcher
+                    searcher = ReplayWebSearcher.from_file(replay)
+                shared[name] = ResearchAgentGraph(llm=llm, web_searcher=searcher)
             else:
                 from agents import ComplianceAgentGraph
                 shared[name] = ComplianceAgentGraph(llm=llm)
