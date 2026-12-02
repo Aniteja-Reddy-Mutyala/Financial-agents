@@ -1,0 +1,309 @@
+[
+ {
+  "id": 1,
+  "kind": "threshold",
+  "query": "A customer deposits $10,500 in cash at our bank. Does this require a currency transaction report?",
+  "expected": "yes",
+  "section": "1010.311"
+ },
+ {
+  "id": 2,
+  "kind": "threshold",
+  "query": "A customer deposits exactly $10,000 in cash. Is a CTR required for that single transaction?",
+  "expected": "no",
+  "section": "1010.311"
+ },
+ {
+  "id": 3,
+  "kind": "threshold",
+  "query": "A teller processes a $9,500 cash withdrawal. Does this alone require a currency transaction report?",
+  "expected": "no",
+  "section": "1010.311"
+ },
+ {
+  "id": 4,
+  "kind": "threshold",
+  "query": "Does a $10,001 cash deposit require a CTR?",
+  "expected": "yes",
+  "section": "1010.311"
+ },
+ {
+  "id": 5,
+  "kind": "threshold",
+  "query": "A customer exchanges $25,000 in currency at the bank. Is that over the CTR reporting threshold?",
+  "expected": "yes",
+  "section": "1010.311"
+ },
+ {
+  "id": 6,
+  "kind": "threshold",
+  "query": "We received $9,999.99 in cash from a customer in one transaction. Is a CTR required?",
+  "expected": "no",
+  "section": "1010.311"
+ },
+ {
+  "id": 7,
+  "kind": "threshold",
+  "query": "Is a CTR required when a customer buys a $10,000 money order with cash?",
+  "expected": "no",
+  "section": "1010.311"
+ },
+ {
+  "id": 8,
+  "kind": "threshold",
+  "query": "A business deposits $12,000 in cash in a single day. Must the bank file a CTR?",
+  "expected": "yes",
+  "section": "1010.311"
+ },
+ {
+  "id": 9,
+  "kind": "threshold",
+  "query": "Does a $7,500 cash deposit trigger a currency transaction report?",
+  "expected": "no",
+  "section": "1010.311"
+ },
+ {
+  "id": 10,
+  "kind": "threshold",
+  "query": "A customer cashes a check and receives $15,000 in currency. Is a CTR required?",
+  "expected": "yes",
+  "section": "1010.311"
+ },
+ {
+  "id": 11,
+  "kind": "threshold",
+  "query": "Does a $10.5k cash deposit need a CTR?",
+  "expected": "yes",
+  "section": "1010.311"
+ },
+ {
+  "id": 12,
+  "kind": "threshold",
+  "query": "A customer deposits $9k in cash. Is a currency transaction report needed?",
+  "expected": "no",
+  "section": "1010.311"
+ },
+ {
+  "id": 13,
+  "kind": "threshold",
+  "query": "A customer makes two cash deposits of $6,000 and $5,000 on the same business day at our branch. Is a CTR required?",
+  "expected": "yes",
+  "section": "1010.311"
+ },
+ {
+  "id": 14,
+  "kind": "threshold",
+  "query": "A customer makes two cash deposits of $4,000 and $3,000 on the same business day. Is a CTR required?",
+  "expected": "no",
+  "section": "1010.311"
+ },
+ {
+  "id": 15,
+  "kind": "threshold",
+  "query": "A bank sees a suspicious $5,000 transaction. Does the amount meet the dollar threshold for a SAR under 31 CFR 1020.320?",
+  "expected": "yes",
+  "section": "1020.320"
+ },
+ {
+  "id": 16,
+  "kind": "threshold",
+  "query": "A suspicious $4,500 transaction occurs at our bank. Does it meet the minimum dollar amount for a SAR under 1020.320?",
+  "expected": "no",
+  "section": "1020.320"
+ },
+ {
+  "id": 17,
+  "kind": "threshold",
+  "query": "A bank identifies a suspicious $6,000 wire. Does the amount meet the SAR dollar threshold in 1020.320?",
+  "expected": "yes",
+  "section": "1020.320"
+ },
+ {
+  "id": 18,
+  "kind": "threshold",
+  "query": "Our bank spots a suspicious transaction of $2,000 with no identified suspect. Does it meet the SAR dollar threshold under 1020.320?",
+  "expected": "no",
+  "section": "1020.320"
+ },
+ {
+  "id": 19,
+  "kind": "threshold",
+  "query": "A suspicious series of transactions aggregating $5,000 passes through the bank. Does the amount meet the threshold for filing a SAR?",
+  "expected": "yes",
+  "section": "1020.320"
+ },
+ {
+  "id": 20,
+  "kind": "threshold",
+  "query": "Must a bank keep records of a $3,000 funds transfer under 31 CFR 1020.410?",
+  "expected": "yes",
+  "section": "1020.410"
+ },
+ {
+  "id": 21,
+  "kind": "threshold",
+  "query": "Is a bank required to keep the funds transfer records for a $2,500 domestic wire?",
+  "expected": "no",
+  "section": "1020.410"
+ },
+ {
+  "id": 22,
+  "kind": "threshold",
+  "query": "A customer sends a $4,000 domestic wire. Does the bank's funds transfer recordkeeping rule apply?",
+  "expected": "yes",
+  "section": "1020.410"
+ },
+ {
+  "id": 23,
+  "kind": "threshold",
+  "query": "Does the travel rule in 31 CFR 1010.410 apply to a transmittal of funds for $2,999?",
+  "expected": "no",
+  "section": "1010.410"
+ },
+ {
+  "id": 24,
+  "kind": "threshold",
+  "query": "Does 1010.410(e) require travel rule information to accompany a $3,000 transmittal order?",
+  "expected": "yes",
+  "section": "1010.410"
+ },
+ {
+  "id": 25,
+  "kind": "threshold",
+  "query": "A customer buys a $3,500 cashier's check with currency. Must the bank maintain records of the purchase under 1010.415?",
+  "expected": "yes",
+  "section": "1010.415"
+ },
+ {
+  "id": 26,
+  "kind": "threshold",
+  "query": "A customer buys a $2,800 money order with currency. Do the 1010.415 recordkeeping requirements apply?",
+  "expected": "no",
+  "section": "1010.415"
+ },
+ {
+  "id": 27,
+  "kind": "threshold",
+  "query": "A traveler is carrying exactly $10,000 in currency out of the United States. Must they file a CMIR report under 1010.340?",
+  "expected": "no",
+  "section": "1010.340"
+ },
+ {
+  "id": 28,
+  "kind": "threshold",
+  "query": "A traveler is transporting $12,000 in cash out of the United States. Is a report required under 1010.340?",
+  "expected": "yes",
+  "section": "1010.340"
+ },
+ {
+  "id": 29,
+  "kind": "threshold",
+  "query": "A U.S. person's foreign financial accounts hold a total of exactly $10,000. Must they file an FBAR report under 1010.306?",
+  "expected": "no",
+  "section": "1010.306"
+ },
+ {
+  "id": 30,
+  "kind": "threshold",
+  "query": "A person has $15,000 in a foreign bank account. Does the FBAR reporting requirement in 31 CFR 1010.306 apply?",
+  "expected": "yes",
+  "section": "1010.306"
+ },
+ {
+  "id": 31,
+  "kind": "threshold",
+  "query": "A car dealer receives $10,000 in currency in one transaction. Must it file a Form 8300 report under 1010.330?",
+  "expected": "no",
+  "section": "1010.330"
+ },
+ {
+  "id": 32,
+  "kind": "threshold",
+  "query": "A jeweler receives $11,500 in cash from a customer for one purchase. Is it required to report under 31 CFR 1010.330?",
+  "expected": "yes",
+  "section": "1010.330"
+ },
+ {
+  "id": 33,
+  "kind": "threshold",
+  "query": "A coin dealer receives $8,000 in currency in a single sale. Must it report under 31 CFR 1010.330?",
+  "expected": "no",
+  "section": "1010.330"
+ },
+ {
+  "id": 34,
+  "kind": "threshold",
+  "query": "An auto dealer receives $10,000.01 in currency in a single transaction. Does 1010.330 require a report?",
+  "expected": "yes",
+  "section": "1010.330"
+ },
+ {
+  "id": 35,
+  "kind": "regression",
+  "query": "What is the CTR threshold for cash transactions at a bank?",
+  "must_contain": [
+   [
+    "10,000"
+   ]
+  ],
+  "section": "1010.311"
+ },
+ {
+  "id": 36,
+  "kind": "regression",
+  "query": "What does the HIPAA minimum necessary standard require?",
+  "must_contain": [
+   [
+    "minimum necessary"
+   ]
+  ],
+  "section": "45 CFR"
+ },
+ {
+  "id": 37,
+  "kind": "regression",
+  "query": "Does 21 CFR Part 11 require audit trails for electronic records?",
+  "must_contain": [
+   [
+    "audit trail"
+   ]
+  ],
+  "section": "11.10"
+ },
+ {
+  "id": 38,
+  "kind": "regression",
+  "query": "How long must a bank keep records of funds transfers?",
+  "must_contain": [
+   [
+    "five years",
+    "5 years"
+   ]
+  ],
+  "section": "410"
+ },
+ {
+  "id": 39,
+  "kind": "regression",
+  "query": "Within how many days must a bank file a SAR after detecting suspicious activity?",
+  "must_contain": [
+   [
+    "30"
+   ]
+  ],
+  "section": "1020.320"
+ },
+ {
+  "id": 40,
+  "kind": "regression",
+  "query": "What must an AML program include at a minimum for a bank?",
+  "must_contain": [
+   [
+    "internal controls",
+    "independent",
+    "compliance officer"
+   ]
+  ],
+  "section": "1020.210"
+ }
+]
