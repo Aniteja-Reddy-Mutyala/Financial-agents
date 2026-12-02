@@ -322,7 +322,7 @@ def test_summarizer_node_passes_computed_amount_fact_to_llm():
     }
     out = summarizer_node(state, llm=llm)
     desc = llm.calls[0]["intent_description"]
-    assert desc.startswith("CTR filing") and "$10,500 is MORE than $10,000" in desc
+    assert desc.startswith("CTR filing") and "$10,500 is greater than $10,000" in desc
     assert "Citations:" in out["answer"]
 
 

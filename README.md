@@ -1007,16 +1007,25 @@ CLAUDE.md               project guide for Claude Code
   that merely contains a word like "research" or "case" to the Research/
   Case agent (3 of 44 held-out queries) — this accounts for every
   intent/domain miss on that held-out set.
-- **`src/answer_hints.py` is hand-written for specific eval cases and does
-  not generalise.** Its `domain_notes` (SAR confidentiality, AML-program CDD
-  minimum, HIPAA subpoena -> 164.512(e)) and its amount thresholds were
-  written after reading failures on this eval's templated questions, so
-  eval numbers with hints on overstate real-world quality. On the 25
-  subpoena eval cases, turning hints off drops "answer names
-  164.512(e)" from 17/25 to 4/25 (pre-fix code); on a 44-case held-out sample they
-  fire rarely and the judge-correct difference was within noise. Treat
-  hints-on results as in-distribution; do not extend this pattern with more
-  query-keyed notes.
+- **Dollar thresholds are now code-computed from a typed table; the three
+  keyed `domain_notes` remain hand-written (issues #16/#17).**
+  `src/threshold_facts.py` declares each threshold once (section, `>` vs
+  `>=`, verbatim KB quote - tests assert the quote is still in `kb.json`)
+  and compares query amounts in code, emitting a "Computed amount check"
+  only when the section was actually retrieved. Measured on a held-out set
+  written before the change (`eval/answer_threshold_heldout.json`, 34
+  yes/no threshold questions, 3 reps, Bedrock Nova Micro, current
+  retrieval): no hints 64.7% (66/102), old keyed `amount_fact` 90.2%,
+  generic table 94.1% (96/102); 6 non-threshold regression queries 100% in
+  all three. The old helper's amount logic is removed. Caveats: the table
+  only covers 8 BSA thresholds (a new threshold is one row), the held-out
+  set was written by the same author as the table, and half of the
+  remaining misses are retrieval (e.g. 1010.330 is demoted for bank intents
+  unless the query says "trade or business"/"8300", so dealer questions
+  never see the section). The SAR/CDD/subpoena `domain_notes` are NOT
+  covered by the generic mechanism and were not re-measured; they still
+  inflate in-distribution numbers (subpoena: 17/25 vs 4/25 with/without).
+  Do not add more query-keyed notes.
 - **Structure-aware chunking was tried for the HIPAA subpoena/safeguards
   retrieval gap and did not beat the shipped word-window index.**
   `src/chunker.py` (opt-in; `parse_ecfr.py --structure`) chunks along the
