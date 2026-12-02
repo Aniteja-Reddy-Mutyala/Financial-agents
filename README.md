@@ -583,6 +583,21 @@ CLAUDE.md               project guide for Claude Code
 
 ## Honest limitations (vs. the real project)
 
+- **FDA identity-verification wording and HIPAA subpoena queries still miss
+  their section (GitHub issue #14 remainder).** "Identity verification of
+  laboratory/clinical-trial records" retrieves 45 CFR 164.514 / 31 CFR
+  1010.410 over 21 CFR 11.100 (Part 11 is 10 of 215 sections; the ~100
+  BSA/HIPAA identity sections out-score it by ~0.12 cosine), and subpoena
+  queries retrieve 160.520/164.520 over 164.512 (no heading context in the
+  chunk embeddings; 164.512 is ~100 windows). Tried and reverted: a
+  class-prior-corrected domain boost (0.10 + 0.03*log2(size ratio), FDA 0.20;
+  a flat 0.20 behaved identically). Dataset FDA section-hit 89.0 -> 95.5%,
+  but on new held-out queries FDA went 15/16 -> 14/16 and the HIPAA Security-
+  Rule held-out recall@3 0.850 -> 0.800 (the classifier calls "electronic
+  patient records" fda_e_records, so a bigger FDA boost drags 21 CFR 11.x in);
+  hold-out controls and subpoena sets were unchanged. Untried: breadcrumb
+  re-embedding, a better intent classifier. Sets: eval/retrieval_remainder_queries.json.
+
 - **Document-review lookups are routed by a narrow code guard, not the
   LLM (GitHub issue #22).** The Nova Micro planner sends "Find reviews about
   the SOX section 404 control testing" to `none` and "Show me reviews related

@@ -205,7 +205,9 @@ VARIANTS = {
 
 def load_queries(path=QUERIES_PATH):
     data = json.loads(Path(path).read_text())
-    return {k: v for k, v in data.items() if k in SET_NAMES}
+    if Path(path).resolve() == QUERIES_PATH.resolve():
+        return {k: v for k, v in data.items() if k in SET_NAMES}
+    return {k: v for k, v in data.items() if not k.startswith("_")}
 
 
 def validate_phrases(queries, kb_path=None):
@@ -282,23 +284,42 @@ def headline(name, r):
     return int(r["any"])
 
 
+def _scored(base, name, items, variants, clf):
+    """Score `items` under every variant. An item whose query embedding is not
+    cached (stale after an intent-description change; fixed with --embed) is
+    skipped for ALL variants so they stay comparable. Returns (items, {variant: results})."""
+    keep, rows = [], {v: [] for v in variants}
+    for it in items:
+        try:
+            per = {v: score_item(name, it, run_query(VARIANTS[v](base), it["q"], clf)) for v in variants}
+        except RuntimeError as exc:
+            if "not cached" not in str(exc):
+                raise
+            print(f"  (skipped, uncached) {it['q'][:60]}")
+            continue
+        keep.append(it)
+        for v in variants:
+            rows[v].append(per[v])
+    return keep, rows
+
+
 def evaluate(base, queries, variants, clf, verbose=False):
-    table = {}
-    for vname in variants:
-        r = VARIANTS[vname](base)
-        table[vname] = {
-            name: [score_item(name, it, run_query(r, it["q"], clf)) for it in items]
-            for name, items in queries.items()
-        }
+    table = {v: {} for v in variants}
+    queries = dict(queries)
+    for name, items in list(queries.items()):
+        queries[name], rows = _scored(base, name, items, variants, clf)
+        for v in variants:
+            table[v][name] = rows[v]
     for name, items in queries.items():
         print(f"\n== {name} (n={len(items)})")
         for vname in variants:
             print(f"  {vname:16s} {summarize(name, table[vname][name])}")
-        if verbose and "baseline" in table:
+        ref = next((r for r in ("baseline",) if r in table), None)
+        if verbose and ref:
             for vname in variants:
-                if vname == "baseline":
+                if vname == ref:
                     continue
-                for it, b, v in zip(items, table["baseline"][name], table[vname][name]):
+                for it, b, v in zip(items, table[ref][name], table[vname][name]):
                     hb, hv = headline(name, b), headline(name, v)
                     if hb != hv:
                         print(f"    [{vname}] {'GAIN' if hv > hb else 'LOSS'}: {it['q'][:70]}  {b['got']} -> {v['got']}")
@@ -308,12 +329,13 @@ def evaluate(base, queries, variants, clf, verbose=False):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--variants", nargs="+", default=list(VARIANTS))
-    ap.add_argument("--sets", nargs="+", default=list(SET_NAMES))
+    ap.add_argument("--sets", nargs="+", default=None, help="default: every set in the queries file")
+    ap.add_argument("--queries", default=str(QUERIES_PATH), help="queries JSON (default retrieval_queries.json; the issue #14 remainder sets are in retrieval_remainder_queries.json)")
     ap.add_argument("--embed", action="store_true", help="allow billed Bedrock query embeddings to fill the cache")
     ap.add_argument("-v", "--verbose", action="store_true", help="list per-query gains/losses vs baseline")
     args = ap.parse_args(argv)
 
-    queries = {k: v for k, v in load_queries().items() if k in args.sets}
+    queries = {k: v for k, v in load_queries(args.queries).items() if k in (args.sets or load_queries(args.queries))}
     bad = validate_phrases(queries)
     if bad:
         for b in bad:

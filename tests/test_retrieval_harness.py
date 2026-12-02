@@ -110,3 +110,33 @@ def test_shipped_query_sets_are_valid():
     qs = h.load_queries()
     assert set(qs) == set(h.SET_NAMES)
     assert h.validate_phrases(qs) == []
+
+
+def test_evaluate_skips_uncached_queries_for_all_variants():
+    class Boom(FakeEmbedder):
+        def embed_query(self, text):
+            if "uncached" in text:
+                raise RuntimeError(f"query embedding not cached: {text!r}")
+            return super().embed_query(text)
+
+    base = _retriever()
+    base.embedder = Boom((1, 1, 0))
+
+    class Clf:
+        def predict(self, q):
+            return {"intent": "x", "description": "d", "confidence": 0.1, "has_signal": False}
+
+    items = [{"q": "fine", "gold": ["A"]}, {"q": "uncached one", "gold": ["A"]}]
+    kept, rows = h._scored(base, "dev_x", items, ["baseline", "shipped"], Clf())
+    assert [i["q"] for i in kept] == ["fine"]
+    assert len(rows["baseline"]) == len(rows["shipped"]) == 1
+
+
+def test_remainder_query_sets_are_valid_and_nonoverlapping():
+    path = Path(h.__file__).resolve().parent / "retrieval_remainder_queries.json"
+    sets = h.load_queries(path)
+    assert {"dev_fda", "dev_hipaa_le", "hold_fda", "hold_hipaa_le", "hold_ctrl"} <= set(sets)
+    assert h.validate_phrases(sets) == []  # every gold section exists in the KB
+    dev = {it["q"] for k, v in sets.items() if k.startswith("dev_") for it in v}
+    held = {it["q"] for k, v in sets.items() if k.startswith("hold_") for it in v}
+    assert not dev & held

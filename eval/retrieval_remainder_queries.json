@@ -1,0 +1,444 @@
+{
+ "_comment": "Issue #14 remainder. Written BEFORE any retriever change. dev_* may be used to screen candidates; hold_* are held-out (run only if a candidate clears dev). any-gold@3 through the real planner/retriever path (eval/retrieval_harness.py --queries). dev_hipaa_le re-uses the 'subpoena' topic queries of eval/answer_notes_heldout.json.",
+ "dev_fda": [
+  {
+   "q": "Who verifies a person's identity before the company lets them sign laboratory records for the FDA?",
+   "gold": [
+    "21 CFR 11.100"
+   ]
+  },
+  {
+   "q": "What does the FDA expect for confirming staff identity before giving out signing credentials for manufacturing records?",
+   "gold": [
+    "21 CFR 11.100",
+    "21 CFR 11.300"
+   ]
+  },
+  {
+   "q": "Identity checks for people who sign clinical trial documentation",
+   "gold": [
+    "21 CFR 11.100",
+    "21 CFR 11.200"
+   ]
+  },
+  {
+   "q": "What FDA requirement covers periodically testing ID cards or tokens used to sign quality records?",
+   "gold": [
+    "21 CFR 11.300"
+   ]
+  },
+  {
+   "q": "How should a drug manufacturer handle lost or stolen password devices for batch record systems under FDA rules?",
+   "gold": [
+    "21 CFR 11.300"
+   ]
+  },
+  {
+   "q": "Which FDA provision says signed records must display the signer's name, the date and the meaning of the signature?",
+   "gold": [
+    "21 CFR 11.50"
+   ]
+  },
+  {
+   "q": "Does the FDA allow copying a signature from one document onto another quality record?",
+   "gold": [
+    "21 CFR 11.70"
+   ]
+  },
+  {
+   "q": "What does the FDA require so that computer-generated time stamps record changes to a laboratory record?",
+   "gold": [
+    "21 CFR 11.10"
+   ]
+  },
+  {
+   "q": "FDA expectations for limiting who can access a system holding device history records",
+   "gold": [
+    "21 CFR 11.10"
+   ]
+  },
+  {
+   "q": "What must a company send to the FDA about its signature program before using it for clinical trial records?",
+   "gold": [
+    "21 CFR 11.100"
+   ]
+  },
+  {
+   "q": "What does the FDA require for two-factor identification when signing a batch release?",
+   "gold": [
+    "21 CFR 11.200",
+    "21 CFR 11.300"
+   ]
+  },
+  {
+   "q": "Controls for open systems that move FDA-regulated laboratory data over the internet",
+   "gold": [
+    "21 CFR 11.30"
+   ]
+  }
+ ],
+ "dev_hipaa_le": [
+  {
+   "q": "We got a subpoena for a patient's chart from the other side's lawyer with no judge's order. Can we release it?",
+   "gold": [
+    "45 CFR 164.512"
+   ]
+  },
+  {
+   "q": "Who has to give notice to the patient when a subpoena asks for their PHI?",
+   "gold": [
+    "45 CFR 164.512"
+   ]
+  },
+  {
+   "q": "Under HIPAA, when may a hospital answer a subpoena for medical records?",
+   "gold": [
+    "45 CFR 164.512"
+   ]
+  },
+  {
+   "q": "A subpoena arrived for a former patient's therapy file. What must the clinic receive first?",
+   "gold": [
+    "45 CFR 164.512"
+   ]
+  },
+  {
+   "q": "Can we respond to a subpoena for health records if a protective order exists?",
+   "gold": [
+    "45 CFR 164.512"
+   ]
+  },
+  {
+   "q": "An attorney served a discovery request for a patient's records without a court order. What do we need?",
+   "gold": [
+    "45 CFR 164.512"
+   ]
+  },
+  {
+   "q": "In a lawsuit, when can a covered entity hand over protected health information to a litigant?",
+   "gold": [
+    "45 CFR 164.512"
+   ]
+  },
+  {
+   "q": "Does a court's order authorize us to release a patient's PHI in a lawsuit, and how much?",
+   "gold": [
+    "45 CFR 164.512"
+   ]
+  }
+ ],
+ "hold_fda": [
+  {
+   "q": "How does an FDA-regulated lab confirm who a person is before assigning them a signing credential?",
+   "gold": [
+    "21 CFR 11.100"
+   ]
+  },
+  {
+   "q": "Do we have to verify the identity of staff before they can sign off on manufacturing batch documentation for the FDA?",
+   "gold": [
+    "21 CFR 11.100"
+   ]
+  },
+  {
+   "q": "What must a drug maker do to show who signed a quality control document?",
+   "gold": [
+    "21 CFR 11.50",
+    "21 CFR 11.70",
+    "21 CFR 11.100",
+    "21 CFR 11.200"
+   ]
+  },
+  {
+   "q": "Our clinical research site needs to confirm staff identity before issuing user credentials for trial data entry. What does the FDA expect?",
+   "gold": [
+    "21 CFR 11.100",
+    "21 CFR 11.200",
+    "21 CFR 11.300"
+   ]
+  },
+  {
+   "q": "How must passwords and ID codes be managed for FDA-regulated record systems?",
+   "gold": [
+    "21 CFR 11.300"
+   ]
+  },
+  {
+   "q": "Which FDA rule requires an audit trail when someone changes a laboratory record?",
+   "gold": [
+    "21 CFR 11.10"
+   ]
+  },
+  {
+   "q": "What must appear next to a signature on a pharmaceutical batch record?",
+   "gold": [
+    "21 CFR 11.50"
+   ]
+  },
+  {
+   "q": "Can an FDA-regulated company rely on a signature on a quality record if it is not tied to that record?",
+   "gold": [
+    "21 CFR 11.70"
+   ]
+  },
+  {
+   "q": "How long must FDA-regulated companies keep audit trail documentation for device history records?",
+   "gold": [
+    "21 CFR 11.10"
+   ]
+  },
+  {
+   "q": "Who at an FDA-regulated firm must tell the agency that its digital signatures are legally binding?",
+   "gold": [
+    "21 CFR 11.100"
+   ]
+  },
+  {
+   "q": "What controls does the FDA expect on identification codes and passwords for lab data systems?",
+   "gold": [
+    "21 CFR 11.300"
+   ]
+  },
+  {
+   "q": "Should a pharma company limit system access to authorized individuals under FDA rules for manufacturing records?",
+   "gold": [
+    "21 CFR 11.10"
+   ]
+  },
+  {
+   "q": "What does the FDA require when a fingerprint reader replaces a password for signing a quality control record?",
+   "gold": [
+    "21 CFR 11.200"
+   ]
+  },
+  {
+   "q": "How should a clinical trial sponsor verify the identity of someone before issuing signing credentials?",
+   "gold": [
+    "21 CFR 11.100"
+   ]
+  },
+  {
+   "q": "Before granting a lab technician the ability to sign records, what must the company confirm about them under FDA rules?",
+   "gold": [
+    "21 CFR 11.100"
+   ]
+  },
+  {
+   "q": "What does the FDA say about validating the system that stores clinical trial data?",
+   "gold": [
+    "21 CFR 11.10"
+   ]
+  }
+ ],
+ "hold_hipaa_le": [
+  {
+   "q": "A county prosecutor sent a records request for a patient's file. Under HIPAA can the hospital hand it over?",
+   "gold": [
+    "45 CFR 164.512"
+   ]
+  },
+  {
+   "q": "Can our clinic respond to a court-issued subpoena for a patient's records without the patient's consent?",
+   "gold": [
+    "45 CFR 164.512"
+   ]
+  },
+  {
+   "q": "What must a plaintiff's attorney give us before we release medical records under a subpoena?",
+   "gold": [
+    "45 CFR 164.512"
+   ]
+  },
+  {
+   "q": "Is a subpoena signed only by a clerk enough to disclose a patient's treatment notes?",
+   "gold": [
+    "45 CFR 164.512"
+   ]
+  },
+  {
+   "q": "When may a provider tell police about a patient who came into the ER with a gunshot wound?",
+   "gold": [
+    "45 CFR 164.512"
+   ]
+  },
+  {
+   "q": "A detective asked us to identify a suspect who is also our patient. What can we share under the privacy rule?",
+   "gold": [
+    "45 CFR 164.512"
+   ]
+  },
+  {
+   "q": "Can protected health information be released to a grand jury?",
+   "gold": [
+    "45 CFR 164.512"
+   ]
+  },
+  {
+   "q": "May a health plan release member information in response to a discovery request in a lawsuit?",
+   "gold": [
+    "45 CFR 164.512"
+   ]
+  },
+  {
+   "q": "What conditions apply to disclosing records in response to an administrative demand from a government agency?",
+   "gold": [
+    "45 CFR 164.512"
+   ]
+  },
+  {
+   "q": "A judge ordered us to produce a patient's chart. How much can we disclose?",
+   "gold": [
+    "45 CFR 164.512"
+   ]
+  },
+  {
+   "q": "Must we notify the patient before answering a records subpoena from opposing counsel?",
+   "gold": [
+    "45 CFR 164.512"
+   ]
+  },
+  {
+   "q": "Under the privacy rule, can a hospital report a crime victim's information to law enforcement?",
+   "gold": [
+    "45 CFR 164.512"
+   ]
+  }
+ ],
+ "hold_ctrl": [
+  {
+   "q": "How must a bank verify the identity of a customer opening a new account?",
+   "gold": [
+    "31 CFR 1020.220"
+   ]
+  },
+  {
+   "q": "What records must a bank keep about the documents used to verify a new customer's identity?",
+   "gold": [
+    "31 CFR 1020.220"
+   ]
+  },
+  {
+   "q": "What identifying information must a bank collect before opening an account for an individual?",
+   "gold": [
+    "31 CFR 1020.220"
+   ]
+  },
+  {
+   "q": "Must a bank verify identity when someone buys a $5,000 cashier's check with cash?",
+   "gold": [
+    "31 CFR 1010.415",
+    "31 CFR 1020.220"
+   ]
+  },
+  {
+   "q": "What identifiers must be removed to de-identify health information?",
+   "gold": [
+    "45 CFR 164.514"
+   ]
+  },
+  {
+   "q": "Can a patient get a copy of their own medical records?",
+   "gold": [
+    "45 CFR 164.524"
+   ]
+  },
+  {
+   "q": "What does a notice of privacy practices have to say?",
+   "gold": [
+    "45 CFR 164.520"
+   ]
+  },
+  {
+   "q": "When can a patient request an accounting of disclosures?",
+   "gold": [
+    "45 CFR 164.528"
+   ]
+  },
+  {
+   "q": "What must a business associate agreement contain?",
+   "gold": [
+    "45 CFR 164.504",
+    "45 CFR 164.314"
+   ]
+  },
+  {
+   "q": "What are the timelines for notifying individuals after a breach of health information?",
+   "gold": [
+    "45 CFR 164.404"
+   ]
+  },
+  {
+   "q": "When is patient authorization needed for marketing uses of PHI?",
+   "gold": [
+    "45 CFR 164.508"
+   ]
+  },
+  {
+   "q": "What does a hospital have to do for security awareness training of workforce members?",
+   "gold": [
+    "45 CFR 164.308"
+   ]
+  },
+  {
+   "q": "What does 21 CFR Part 11 say about audit trails?",
+   "gold": [
+    "21 CFR 11.10"
+   ]
+  },
+  {
+   "q": "What are the components of an electronic signature under FDA rules?",
+   "gold": [
+    "21 CFR 11.200"
+   ]
+  },
+  {
+   "q": "What must the CEO certify in a company's periodic reports?",
+   "gold": [
+    "17 CFR 240.13a-14"
+   ]
+  },
+  {
+   "q": "Management's assessment of internal control over financial reporting",
+   "gold": [
+    "17 CFR 240.13a-15"
+   ]
+  },
+  {
+   "q": "How soon must a bank file a suspicious activity report after detecting a suspicious transaction?",
+   "gold": [
+    "31 CFR 1020.320"
+   ]
+  },
+  {
+   "q": "When must a bank file a currency transaction report for cash deposits?",
+   "gold": [
+    "31 CFR 1010.311",
+    "31 CFR 1020.310"
+   ]
+  },
+  {
+   "q": "What records must a bank keep for funds transfers of $3,000 or more?",
+   "gold": [
+    "31 CFR 1020.410"
+   ]
+  },
+  {
+   "q": "How can financial institutions share information about suspected money laundering with each other?",
+   "gold": [
+    "31 CFR 1010.540"
+   ]
+  },
+  {
+   "q": "What must a bank's customer due diligence program include?",
+   "gold": [
+    "31 CFR 1020.210"
+   ]
+  },
+  {
+   "q": "What does a bank's anti-money-laundering program need to cover?",
+   "gold": [
+    "31 CFR 1020.210"
+   ]
+  }
+ ]
+}
