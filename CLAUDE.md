@@ -183,6 +183,31 @@ current state, not a ceiling. Don't build production infrastructure
 (auth, real integrations, persistence) unasked, but don't dismiss real
 routing/retrieval bugs as "just a demo" either.
 
+## Run-budget rules (keep eval/measurement runs small)
+
+Repeats are needed only because LLM routing is non-deterministic; don't
+spend them where they buy nothing. Per-issue plans are in the GitHub
+issue comments (#14-#22) — read them before starting an issue.
+
+- **Offline first.** Retrieval, classifier, store and orchestration-logic
+  changes are testable with no billed LLM calls (cached query embeddings,
+  mocked tests, recorded `ddgs` fixtures, temp stores). Iterate there;
+  only the final candidate gets a live answer-quality run.
+- **Choose held-out sets before changing code**; screen a candidate on
+  the dev set with ~3 reps, run held-out (5 reps) only if it clears the
+  screen. At most 2 candidates per issue, then stop.
+- **Keep a change only if it beats the no-change baseline** on held-out
+  and doesn't regress other sets; otherwise revert and document it as a
+  known limitation in README.md.
+- **Prefer code guarantees over prompt tuning** (compute thresholds/
+  comparisons in code, deterministic guards with context) — they need no
+  reps to validate.
+- **Sample, don't re-run everything.** Validate the judge or a metric on
+  ~100 queries, not all 1,416; run the full suite once, after fixes.
+- Fix measurement first (#19: section-level metrics, evidence-aware
+  judge) so later issues are cheap to evaluate. Never edit eval datasets
+  or ground truth to raise numbers.
+
 ## Before changing specific areas, load the matching skill
 
 - **`edit-compliance-graph`** — `src/agents.py` / the LangGraph pipeline.
