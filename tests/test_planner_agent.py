@@ -264,3 +264,11 @@ def test_planner_prompt_routes_review_lookups_to_document_over_research():
     assert "overrides the descriptions" in PLANNER_SYSTEM_PROMPT
     assert "always goes to document" in PLANNER_SYSTEM_PROMPT
     assert "is never research" in PLANNER_SYSTEM_PROMPT
+
+
+def test_planner_prompt_review_lookup_override_has_topic_examples_not_naming_research():
+    from orchestrator_prompts import PLANNER_SYSTEM_PROMPT
+
+    head = PLANNER_SYSTEM_PROMPT.split("Available agents:")[0]
+    assert "are both document" in head
+    assert "research" not in head
