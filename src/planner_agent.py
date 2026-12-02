@@ -135,6 +135,25 @@ _DOC_REVIEWS = re.compile(
 )
 
 
+# Issue #22 guard, part 2: singular/paraphrased status lookups ("what's the
+# status of the HIPAA access log review", "is the Q3 audit trail sign-off
+# done?"). Needs ALL of: a review/sign-off/approval word, a document-type noun
+# (not just a regulation name), and a lookup-of-state frame (status, done,
+# yet, "review of/for X", "who is reviewing"); and NONE of the research/
+# regulatory-question/calendar/email cues. Same plan gate as _DOC_REVIEWS.
+_DOC_STATUS = re.compile(
+    r"(?=.*\b(?:reviews?|reviewed|reviewing|sign-?offs?|signed[- ]off|sign off|approvals?|approved|rejected)\b)"
+    r"(?=.*\b(?:records?|logs?|memos?|manifests?|polic(?:y|ies)|reports?|audit trails?|documents?|assessments?|"
+    r"certifications?|exports?|protocols?|walkthroughs?)\b)"
+    r"(?=.*(?:\b(?:status|outcome|update|stands?|done|completed?|yet|still|waiting|pending|approved|rejected|"
+    r"signed[- ]off|sign off|happened|reviewing)\b|\breviews?\s+(?:of|for)\b))"
+    r"(?!.*\b(?:research|online|web|news|latest|recent|articles?|best|top|tools?|software|templates?|summari[sz]e|"
+    r"meeting|schedule|free|calendar|e-?mail|send|under|requires?|required|requirements?|rules?|regulations?|"
+    r"must|should|say|says|how often|which|responsible|weather)\b)",
+    re.I | re.S,
+)
+
+
 def _format_plan(subtasks: list) -> str:
     return "\n".join(f"{s['agent']}: {s['task']}" for s in subtasks)
 
@@ -161,7 +180,7 @@ def plan_node(state: PlannerState, *, llm: Chatter, available_agents, feedback: 
         subtasks
         and all(s["agent"] in (NONE_AGENT, "research") for s in subtasks)
         and "document" in available_agents
-        and _DOC_REVIEWS.match(query)
+        and (_DOC_REVIEWS.match(query) or _DOC_STATUS.match(query))
     ):
         subtasks = [{"agent": "document", "task": query}]
 

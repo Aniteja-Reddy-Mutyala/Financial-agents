@@ -1,0 +1,114 @@
+[
+ {
+  "case_id": 0,
+  "category": "neg_docstatus",
+  "query": "Research the HIPAA access log requirements",
+  "expected_agents": [
+   "research"
+  ]
+ },
+ {
+  "case_id": 1,
+  "category": "neg_docstatus",
+  "query": "What does 21 CFR Part 11 say about audit trail review?",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 2,
+  "category": "neg_docstatus",
+  "query": "Find the latest news on HIPAA audit sign-off requirements",
+  "expected_agents": [
+   "research"
+  ]
+ },
+ {
+  "case_id": 3,
+  "category": "neg_docstatus",
+  "query": "Who is responsible for reviewing access logs under the HIPAA security rule?",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 4,
+  "category": "neg_docstatus",
+  "query": "How often must audit trails be reviewed under 21 CFR Part 11?",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 5,
+  "category": "neg_docstatus",
+  "query": "Is a documented review of access logs required under HIPAA?",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 6,
+  "category": "neg_docstatus",
+  "query": "Search the web for sign-off templates for SOX controls",
+  "expected_agents": [
+   "research"
+  ]
+ },
+ {
+  "case_id": 7,
+  "category": "neg_docstatus",
+  "query": "Has the SEC approved the new SOX rule changes?",
+  "expected_agents": [
+   "research"
+  ]
+ },
+ {
+  "case_id": 8,
+  "category": "neg_docstatus",
+  "query": "Am I free for the access log review meeting tomorrow at 3pm?",
+  "expected_agents": [
+   "calendar"
+  ]
+ },
+ {
+  "case_id": 9,
+  "category": "neg_docstatus",
+  "query": "Email Jane about the audit trail review",
+  "expected_agents": [
+   "email"
+  ]
+ },
+ {
+  "case_id": 10,
+  "category": "neg_docstatus",
+  "query": "Summarize research on HIPAA access log review best practices",
+  "expected_agents": [
+   "research"
+  ]
+ },
+ {
+  "case_id": 11,
+  "category": "neg_docstatus",
+  "query": "What approval is required before a SAR is filed?",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 12,
+  "category": "neg_docstatus",
+  "query": "What's the status of the weather in Chicago",
+  "expected_agents": [
+   "none"
+  ]
+ },
+ {
+  "case_id": 13,
+  "category": "neg_docstatus",
+  "query": "Which regulation requires management sign-off on SOX internal control reports?",
+  "expected_agents": [
+   "compliance"
+  ]
+ }
+]

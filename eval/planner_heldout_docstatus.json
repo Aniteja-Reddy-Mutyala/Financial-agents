@@ -1,0 +1,98 @@
+[
+ {
+  "case_id": 0,
+  "category": "heldout_docstatus",
+  "query": "Any update on the review of the Q2 access control policy?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 1,
+  "category": "heldout_docstatus",
+  "query": "Has anyone approved the HIPAA risk assessment document yet?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 2,
+  "category": "heldout_docstatus",
+  "query": "What is the sign-off status for the clinical trial audit trail export?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 3,
+  "category": "heldout_docstatus",
+  "query": "Is my SOX 302 certification memo still waiting for approval?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 4,
+  "category": "heldout_docstatus",
+  "query": "Look up the review for the batch record deviation report",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 5,
+  "category": "heldout_docstatus",
+  "query": "Show the review outcome for the 2024 privacy incident log",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 6,
+  "category": "heldout_docstatus",
+  "query": "Did the quarterly PHI access report get signed off?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 7,
+  "category": "heldout_docstatus",
+  "query": "What happened with the review of the validation protocol record?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 8,
+  "category": "heldout_docstatus",
+  "query": "Is the electronic records retention policy approved or rejected?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 9,
+  "category": "heldout_docstatus",
+  "query": "Pending or approved: the Q4 transaction monitoring log review?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 10,
+  "category": "heldout_docstatus",
+  "query": "Who is reviewing the FDA complaint handling record?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 11,
+  "category": "heldout_docstatus",
+  "query": "Can you tell me if the data integrity audit trail review was completed?",
+  "expected_agents": [
+   "document"
+  ]
+ }
+]

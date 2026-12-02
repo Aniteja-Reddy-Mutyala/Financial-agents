@@ -334,3 +334,38 @@ def test_document_guard_does_not_apply_when_roster_lacks_document():
     planner = PlannerGraph(llm=_FakeChatSummarizer(replies="none: x"), available_agents=["compliance", "research"])
     result = planner.handle("Find reviews about the SOX section 404 control testing")
     assert [s["agent"] for s in result.subtasks] == [NONE_AGENT]
+
+
+# --- document-review status-lookup guard, singular/paraphrased (issue #22) ---
+
+@pytest.mark.parametrize("reply", ["none: x", "research: x"])
+@pytest.mark.parametrize("query", [
+    "What's the status of the HIPAA access log review",
+    "Is the Q3 audit trail sign-off done?",
+    "Did the Compliance Manager sign off on the FDA batch record?",
+    "Look up the review for the batch record deviation report",
+    "Who is reviewing the FDA complaint handling record?",
+])
+def test_status_lookup_paraphrases_overridden_to_document(reply, query):
+    planner = PlannerGraph(llm=_FakeChatSummarizer(replies=reply), available_agents=list(DEFAULT_AVAILABLE_AGENTS))
+    assert [s["agent"] for s in planner.handle(query).subtasks] == ["document"]
+
+
+@pytest.mark.parametrize("reply,query,agent", [
+    ("research: x", "Research the HIPAA access log requirements", "research"),
+    ("research: x", "Find the latest news on HIPAA audit sign-off requirements", "research"),
+    ("research: x", "Is a documented review of access logs required under HIPAA?", "research"),
+    ("research: x", "Has the SEC approved the new SOX rule changes?", "research"),      # no document noun
+    ("research: x", "Summarize research on HIPAA access log review best practices", "research"),
+    ("none: x", "What's the status of the weather in Chicago", "none"),
+    ("compliance: x", "What's the status of the HIPAA access log review", "compliance"),  # plan untouched
+    ("calendar: x", "Am I free for the access log review meeting tomorrow at 3pm?", "calendar"),
+])
+def test_status_guard_leaves_research_and_other_plans_alone(reply, query, agent):
+    planner = PlannerGraph(llm=_FakeChatSummarizer(replies=reply), available_agents=list(DEFAULT_AVAILABLE_AGENTS))
+    assert [s["agent"] for s in planner.handle(query).subtasks] == [agent]
+
+
+def test_status_guard_does_not_apply_when_roster_lacks_document():
+    planner = PlannerGraph(llm=_FakeChatSummarizer(replies="none: x"), available_agents=["compliance", "research"])
+    assert [s["agent"] for s in planner.handle("Is the Q3 audit trail sign-off done?").subtasks] == [NONE_AGENT]

@@ -606,8 +606,19 @@ CLAUDE.md               project guide for Claude Code
   regulation/record term and no web-research cue (research, online, news,
   latest, best, tools...) is overridden to `document` in
   `planner_agent.py`. Dev 20/30 -> 30/30; a separate 10-query held-out set
-  is unchanged except one fixed miss. Paraphrases that avoid "reviews"
-  ("approval status of the SOX 404 testing doc") are not covered.
+  is unchanged except one fixed miss. A second guard (`_DOC_STATUS`)
+  covers singular/paraphrased status lookups ("what's the status of the
+  HIPAA access log review", "is the Q3 audit trail sign-off done?"): a
+  none/research-only plan whose query has a review/sign-off/approval word,
+  a document-type noun, a status frame, and no research/regulatory-question/
+  calendar/email cue becomes `document`. It was validated offline with a
+  stub planner that always emits the failure plan (eval/run_doc_guard_offline.py),
+  not against the live planner. It is regex-based: unusual phrasings
+  ("where does X stand") without a document noun, and lookups that
+  mention a regulatory cue word (rules, under, require...), still fall
+  through to research/none. It does not consult the document store (that
+  file, data/documents.json, is absent on a fresh deployment, so a store
+  lookup would be inert by default).
 
 - **Intent classifier accuracy is overstated by the templated eval
   (GitHub issue #21; partly mitigated in #23).** It scored 99.8% on the

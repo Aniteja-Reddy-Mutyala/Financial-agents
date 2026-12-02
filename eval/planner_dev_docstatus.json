@@ -1,0 +1,66 @@
+[
+ {
+  "case_id": 0,
+  "category": "dev_docstatus",
+  "query": "What's the status of the HIPAA access log review",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 1,
+  "category": "dev_docstatus",
+  "query": "Is the Q3 audit trail sign-off done?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 2,
+  "category": "dev_docstatus",
+  "query": "Has the SOX 404 walkthrough record been approved yet?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 3,
+  "category": "dev_docstatus",
+  "query": "Check the approval status of the electronic signature manifest",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 4,
+  "category": "dev_docstatus",
+  "query": "Did the Compliance Manager sign off on the FDA batch record?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 5,
+  "category": "dev_docstatus",
+  "query": "Where does the 21 CFR Part 11 validation memo stand in review?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 6,
+  "category": "dev_docstatus",
+  "query": "Is the PHI disclosure log still pending review?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 7,
+  "category": "dev_docstatus",
+  "query": "Was the BSA training record rejected?",
+  "expected_agents": [
+   "document"
+  ]
+ }
+]
