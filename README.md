@@ -581,6 +581,16 @@ CLAUDE.md               project guide for Claude Code
 
 ## Honest limitations (vs. the real project)
 
+- **Intent classifier accuracy is overstated by the templated eval
+  (tracked as GitHub issue #21 / follow-up issue).** It scores 99.8% on the
+  1,416 templated queries (which its added training examples paraphrase) but
+  only 68.4% (93/136) on an independent hand-written set,
+  `eval/intent_heldout.json` (`python3 eval/run_intent_heldout.py
+  --show-errors`). Weakest: `sar_filing` 47% (SAR queries that don't say
+  "SAR" go to CTR/info-sharing), `sox_internal_controls` 59%. The research
+  e2e cases can now replay recorded `ddgs` results
+  (`WEB_SEARCH_REPLAY=eval/fixtures/ddgs_research_e2e.json`), but live
+  research answers remain LLM-non-deterministic.
 - **(Partially fixed — tracked as [GitHub issue #1](https://github.com/Aniteja-Reddy-Mutyala/Financial-agents/issues/1))**
   Citation-domain-correctness (99.9% in `eval/REPORT.md`'s 1,415-case
   structural eval) does not mean the generated answer is actually
