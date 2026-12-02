@@ -174,6 +174,15 @@ the actual deployment and adding `GROQ_API_KEY`/AWS credentials as
 secrets in the Streamlit Cloud dashboard (never commit them). `demo.py`
 and `eval/` aren't part of this deploy target.
 
+**Production intent:** the user plans to move this into production in the
+future (beyond the Streamlit demo deploy above). Weigh work with that in
+mind: favour correctness/robustness of routing, retrieval, citations and
+failure fallbacks over polish, keep known limitations documented honestly
+in README.md, and treat the "Portfolio/demo" convention below as the
+current state, not a ceiling. Don't build production infrastructure
+(auth, real integrations, persistence) unasked, but don't dismiss real
+routing/retrieval bugs as "just a demo" either.
+
 ## Before changing specific areas, load the matching skill
 
 - **`edit-compliance-graph`** — `src/agents.py` / the LangGraph pipeline.
