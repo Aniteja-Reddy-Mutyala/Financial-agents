@@ -75,6 +75,13 @@ dispatch), `answer`, `trace`.
   those two (e.g. a static agent list instead of `self.agents.keys()`),
   re-add a guard.
   **A domain agent that raises is contained:** `dispatch_node` wraps `.handle()` in try/except and degrades that subtask to an error answer (other subtasks still run). Test: `tests/test_robustness.py`.
+  **Status gating (issue #20).** The five action agents return `.status`
+  (`ok`/`failed`/`rejected`, constants in `agent_common.py`; absent = ok).
+  Once any subtask is not ok (or an agent raises), later subtasks for agents
+  outside `INDEPENDENT_AGENTS` (compliance/research) are skipped (fail-closed:
+  they may depend on a side effect); `compose_node` appends a code-built
+  "NOT carried out" note. Tests: `tests/test_agent_status.py`, status tests
+  in `tests/test_orchestrator_agent.py`.
   **A one-subtask plan dispatches the user's ORIGINAL query, not the
   planner's `task` text.** The planner lowercases/strips punctuation/
   rewords (4 of 82 sampled single-agent plans verbatim; 47% of the

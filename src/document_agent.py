@@ -26,6 +26,7 @@ from typing import List, Optional, TypedDict, Union
 
 from langgraph.graph import END, StateGraph
 
+from agent_common import STATUS_FAILED, STATUS_OK, STATUS_REJECTED
 from agent_common import default_llm as _default_llm
 from agent_common import get_langfuse_handler as _get_langfuse_handler
 from agent_common import log_step as _log
@@ -64,6 +65,7 @@ class DocumentState(TypedDict, total=False):
     parsed: dict
     result: dict
     answer: str
+    status: str
     trace: List[str]
 
 
@@ -142,7 +144,7 @@ def parse_error_node(state: DocumentState) -> dict:
         "document number to approve or reject? You can also ask me to search or list documents."
         )
     trace = _log(state, "DocumentSummarizer", f"parse error ({error}) — static fallback answer")
-    return {"answer": answer, "trace": trace}
+    return {"answer": answer, "status": STATUS_FAILED, "trace": trace}
 
 
 def store_error_node(state: DocumentState) -> dict:
@@ -152,7 +154,7 @@ def store_error_node(state: DocumentState) -> dict:
         f"(reason: {error}). Please try again in a moment."
     )
     trace = _log(state, "DocumentSummarizer", "document store error — static fallback answer")
-    return {"answer": answer, "trace": trace}
+    return {"answer": answer, "status": STATUS_FAILED, "trace": trace}
 
 
 def route_after_store_op(state: DocumentState) -> str:
@@ -307,7 +309,7 @@ def synthesize_node(state: DocumentState, *, llm: Chatter) -> dict:
     if "submit_blocked" in state["result"]:
         # Fixed wording, no LLM call: a model must never be able to say "submitted" here.
         trace = _log(state, "DocumentSummarizer", "submit blocked; fixed answer (no LLM call)")
-        return {"answer": _submit_blocked_answer(state["result"]["submit_blocked"]), "trace": trace}
+        return {"answer": _submit_blocked_answer(state["result"]["submit_blocked"]), "status": STATUS_REJECTED, "trace": trace}
     try:
         answer = llm.chat(DOCUMENT_SYNTHESIS_SYSTEM_PROMPT, build_synthesis_message(state["parsed"], state["result"]))
         trace = _log(state, "DocumentSummarizer", f"generated via {llm.model_id}")
@@ -370,7 +372,7 @@ class DocumentAgentGraph:
         ):
             final_state = self.app.invoke({"request": request, "trace": []}, config=config)
             set_answer(final_state.get("answer"))
-        return SimpleNamespace(**final_state)
+        return SimpleNamespace(**{"status": STATUS_OK, **final_state})
 
 
 if __name__ == "__main__":

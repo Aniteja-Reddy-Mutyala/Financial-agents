@@ -219,3 +219,14 @@ def flush_langfuse():
     except ImportError:
         return
     get_client().flush()
+
+
+# Structured per-agent outcome returned on every action agent's `.handle()`
+# result (`.status`), consumed by OrchestratorGraph.dispatch_node to skip
+# dependent subtasks. "ok" = request carried out (including a plain "no
+# results"); "failed" = could not act (unparseable request, store down,
+# crash); "rejected" = understood but deliberately refused (blocked send/
+# submit, bad case id). Agents that don't set it default to "ok".
+STATUS_OK = "ok"
+STATUS_FAILED = "failed"
+STATUS_REJECTED = "rejected"

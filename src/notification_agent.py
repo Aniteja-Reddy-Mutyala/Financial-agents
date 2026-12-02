@@ -44,6 +44,7 @@ from typing import List, Optional, TypedDict, Union
 
 from langgraph.graph import END, StateGraph
 
+from agent_common import STATUS_FAILED, STATUS_OK, STATUS_REJECTED
 from agent_common import default_llm as _default_llm
 from agent_common import get_langfuse_handler as _get_langfuse_handler
 from agent_common import log_step as _log
@@ -93,6 +94,7 @@ class NotificationState(TypedDict, total=False):
     parsed: dict
     result: dict
     answer: str
+    status: str
     trace: List[str]
 
 
@@ -172,7 +174,7 @@ def parse_error_node(state: NotificationState) -> dict:
         "notifications."
     )
     trace = _log(state, "NotificationSummarizer", f"parse error ({error}) — static fallback answer")
-    return {"answer": answer, "trace": trace}
+    return {"answer": answer, "status": STATUS_FAILED, "trace": trace}
 
 
 def store_error_node(state: NotificationState) -> dict:
@@ -182,7 +184,7 @@ def store_error_node(state: NotificationState) -> dict:
         f"(reason: {error}). Please try again in a moment."
     )
     trace = _log(state, "NotificationSummarizer", "notification store error — static fallback answer")
-    return {"answer": answer, "trace": trace}
+    return {"answer": answer, "status": STATUS_FAILED, "trace": trace}
 
 
 def route_after_store_op(state: NotificationState) -> str:
@@ -340,7 +342,7 @@ def synthesize_node(state: NotificationState, *, llm: Chatter) -> dict:
     if "send_blocked" in state["result"]:
         # Fixed wording, no LLM call: a model must never be able to say "sent" here.
         trace = _log(state, "NotificationSummarizer", "send blocked; fixed answer (no LLM call)")
-        return {"answer": _send_blocked_answer(state["result"]["send_blocked"]), "trace": trace}
+        return {"answer": _send_blocked_answer(state["result"]["send_blocked"]), "status": STATUS_REJECTED, "trace": trace}
     try:
         answer = llm.chat(
             NOTIFICATION_SYNTHESIS_SYSTEM_PROMPT, build_synthesis_message(state["parsed"], state["result"])
@@ -406,7 +408,7 @@ class NotificationAgentGraph:
         ) as (config, set_answer):
             final_state = self.app.invoke({"request": request, "trace": []}, config=config)
             set_answer(final_state.get("answer"))
-        return SimpleNamespace(**final_state)
+        return SimpleNamespace(**{"status": STATUS_OK, **final_state})
 
 
 if __name__ == "__main__":

@@ -33,6 +33,7 @@ from typing import List, Optional, TypedDict, Union
 
 from langgraph.graph import END, StateGraph
 
+from agent_common import STATUS_FAILED, STATUS_OK
 from agent_common import default_llm as _default_llm
 from agent_common import get_langfuse_handler as _get_langfuse_handler
 from agent_common import log_step as _log
@@ -66,6 +67,7 @@ class EmailState(TypedDict, total=False):
     parsed: dict
     result: dict
     answer: str
+    status: str
     trace: List[str]
 
 
@@ -114,7 +116,7 @@ def parse_error_node(state: EmailState) -> dict:
         "Could you rephrase it, naming a recipient for a send request?"
     )
     trace = _log(state, "EmailSummarizer", f"parse error ({error}) — static fallback answer")
-    return {"answer": answer, "trace": trace}
+    return {"answer": answer, "status": STATUS_FAILED, "trace": trace}
 
 
 def store_error_node(state: EmailState) -> dict:
@@ -128,7 +130,7 @@ def store_error_node(state: EmailState) -> dict:
         f"(reason: {error}). Please try again in a moment."
     )
     trace = _log(state, "EmailSummarizer", "mailbox store error — static fallback answer")
-    return {"answer": answer, "trace": trace}
+    return {"answer": answer, "status": STATUS_FAILED, "trace": trace}
 
 
 def route_after_store_op(state: EmailState) -> str:
@@ -243,7 +245,7 @@ class EmailAgentGraph:
         ) as (config, set_answer):
             final_state = self.app.invoke({"request": request, "trace": []}, config=config)
             set_answer(final_state.get("answer"))
-        return SimpleNamespace(**final_state)
+        return SimpleNamespace(**{"status": STATUS_OK, **final_state})
 
 
 if __name__ == "__main__":

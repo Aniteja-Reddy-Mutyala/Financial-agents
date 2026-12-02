@@ -576,3 +576,111 @@ def test_planner_fallback_still_picks_compliance_when_in_roster():
     result = planner.handle("a query")
     assert result.used_fallback is True
     assert result.subtasks == [{"agent": DEFAULT_AGENT, "task": "a query"}]
+
+
+# --- Per-agent status gating in dispatch (GitHub issue #20) ------------------
+
+
+class _StatusAgent:
+    """Fake domain agent returning a chosen `.status` (None = no field at all,
+    like an agent that predates it)."""
+
+    def __init__(self, answer="done", status=None, exc=None):
+        self.answer, self.status, self.exc, self.calls = answer, status, exc, []
+
+    def handle(self, query):
+        from types import SimpleNamespace
+
+        self.calls.append(query)
+        if self.exc:
+            raise self.exc
+        ns = SimpleNamespace(answer=self.answer, trace=["t"])
+        if self.status is not None:
+            ns.status = self.status
+        return ns
+
+
+def _two_step(first_agent, notify_agent, extra=None, composed="composed"):
+    plan = "case: open a case for account 1234\nnotification: notify the officer that the case 1 was opened"
+    replies = [plan, "VALID"] + ([composed] if composed else [])
+    llm = _FakeChatSummarizer(replies=replies)
+    agents = {"case": first_agent, "notification": notify_agent, "compliance": _StatusAgent("c")}
+    agents.update(extra or {})
+    return OrchestratorGraph(llm=llm, agents=agents), llm
+
+
+@pytest.mark.parametrize("status", ["failed", "rejected"])
+def test_dependent_subtask_is_skipped_when_earlier_one_fails_or_is_rejected(status):
+    case = _StatusAgent("Could not open the case.", status=status)
+    notify = _StatusAgent("notified")
+    orch, llm = _two_step(case, notify)
+
+    result = orch.handle("open a case and notify the officer")
+
+    assert notify.calls == []  # never dispatched
+    assert "NOT carried out" in result.answer
+    assert "notification" in result.answer and f"case step {status}" in result.answer
+    assert "Could not open the case." in result.answer  # the failed agent's own answer is kept
+    assert len(llm.calls) == 2  # plan + verify only: one agent ran, so no composer call
+    assert any("skipped notification" in line for line in result.trace)
+
+
+def test_domain_agent_exception_counts_as_failed_and_skips_dependents():
+    case = _StatusAgent(exc=RuntimeError("boom"))
+    notify = _StatusAgent("notified")
+    orch, _ = _two_step(case, notify)
+
+    result = orch.handle("open a case and notify the officer")
+
+    assert notify.calls == []
+    assert "case step failed" in result.answer
+
+
+def test_all_ok_subtasks_still_all_run_and_compose():
+    case = _StatusAgent("opened", status="ok")
+    notify = _StatusAgent("notified")  # no status attr at all -> treated as ok
+    orch, llm = _two_step(case, notify)
+
+    result = orch.handle("open a case and notify the officer")
+
+    assert len(notify.calls) == 1
+    assert result.answer == "composed"
+    assert "NOT carried out" not in result.answer
+
+
+def test_independent_read_only_agent_still_runs_after_a_failure():
+    plan = "case: open a case\ncompliance: what is the SAR deadline\nnotification: notify the officer of case 1"
+    llm = _FakeChatSummarizer(replies=[plan, "VALID", "composed"])
+    case = _StatusAgent("failed answer", status="failed")
+    compliance = _StatusAgent("30 days")
+    notify = _StatusAgent("notified")
+    orch = OrchestratorGraph(llm=llm, agents={"case": case, "compliance": compliance, "notification": notify})
+
+    result = orch.handle("q")
+
+    assert len(compliance.calls) == 1  # fail-open for read-only agents
+    assert notify.calls == []  # fail-closed for side-effecting agents
+    assert "notification" in result.answer and "NOT carried out" in result.answer
+
+
+def test_skip_note_is_built_in_code_even_when_composer_llm_is_down():
+    plan = "case: open a case\ncompliance: what is the SAR deadline\nnotification: notify the officer of case 1"
+    llm = _FakeChatSummarizer(replies=[plan, "VALID"])
+    case = _StatusAgent("failed answer", status="failed")
+    compliance = _StatusAgent("30 days")
+    orch = OrchestratorGraph(llm=llm, agents={"case": case, "compliance": compliance, "notification": _StatusAgent()})
+    # composer call (3rd chat) will raise IndexError-free failure:
+    llm.replies = [plan, "VALID"]
+    orig = llm.chat
+
+    def chat(s, u):
+        if len(llm.calls) >= 2:
+            llm.calls.append({})
+            raise BedrockUnavailable("down")
+        return orig(s, u)
+
+    llm.chat = chat
+    result = orch.handle("q")
+
+    assert "[case] failed answer" in result.answer and "[compliance] 30 days" in result.answer
+    assert "NOT carried out" in result.answer

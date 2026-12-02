@@ -47,6 +47,7 @@ from typing import Dict, List, Optional, TypedDict, Union
 
 from langgraph.graph import END, StateGraph
 
+from agent_common import STATUS_FAILED, STATUS_OK
 from agent_common import default_llm as _default_llm
 from agent_common import get_langfuse_handler as _get_langfuse_handler
 from agent_common import log_step as _log
@@ -176,12 +177,37 @@ def _with_context(task: str, earlier_tasks: list) -> str:
     return f"{task} (\"it\" refers to the outcome of this other request: {context})"
 
 
+STATUS_SKIPPED = "skipped"
+
+# Read-only agents whose answer never depends on a side effect an earlier
+# subtask was supposed to perform, so they still run after an earlier
+# failure. Everything else (calendar/email/case/notification/document
+# actions) is treated as potentially dependent ("notify that it's done")
+# and is SKIPPED once any earlier subtask failed or was rejected. This is
+# fail-closed on purpose: wrongly running a dependent action (a
+# notification claiming a case was opened when it wasn't) costs more than
+# wrongly skipping an independent one, which the answer names so the user
+# can re-ask. See GitHub issue #20.
+INDEPENDENT_AGENTS = frozenset({"compliance", "research"})
+
+
 def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dict:
     results = []
     trace = list(state.get("trace", []))
     earlier: list = []
     single = len(state["subtasks"]) == 1
+    blocker = None  # first earlier subtask that failed/was rejected
     for subtask in state["subtasks"]:
+        if blocker is not None and subtask["agent"] not in INDEPENDENT_AGENTS:
+            reason = f"the earlier {blocker['agent']} step {blocker['status']}"
+            results.append({
+                **subtask,
+                "answer": f"Skipped: not run because {reason}.",
+                "status": STATUS_SKIPPED,
+                "trace": [],
+            })
+            trace.append(f"[Orchestrator] skipped {subtask['agent']} subtask: {reason}")
+            continue
         agent = agents[subtask["agent"]]
         if single:
             # A one-subtask plan IS the whole request, so hand the agent
@@ -199,9 +225,14 @@ def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dic
         except Exception as exc:  # never let one domain agent's crash escape .handle()
             result = SimpleNamespace(
                 answer=f"The {subtask['agent']} agent hit an unexpected error and could not complete this request ({type(exc).__name__}).",
+                status=STATUS_FAILED,
                 trace=[f"agent raised {type(exc).__name__}: {exc}; degraded to error answer"],
             )
-        results.append({**subtask, "answer": result.answer, "trace": list(result.trace)})
+        # Agents that predate the status field are treated as ok.
+        status = getattr(result, "status", STATUS_OK)
+        results.append({**subtask, "answer": result.answer, "status": status, "trace": list(result.trace)})
+        if status != STATUS_OK and blocker is None:
+            blocker = {"agent": subtask["agent"], "status": status}
         if not single and task != subtask["task"]:
             trace.append(f"[Orchestrator] vague subtask for {subtask['agent']}; added context from earlier subtasks")
         trace.append(f"[Planner] dispatched to {subtask['agent']}: '{task}'")
@@ -210,8 +241,22 @@ def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dic
     return {"subtask_results": results, "trace": trace}
 
 
+def _skipped_note(skipped: list) -> str:
+    # Built in code, not by the composer LLM, so the user is always told
+    # exactly which parts were not done (a guarantee, not a prompt hint).
+    lines = [f"- {r['agent']}: {r['task']} ({r['answer'].removeprefix('Skipped: ')})" for r in skipped]
+    return "Some requested steps were NOT carried out:\n" + "\n".join(lines)
+
+
 def compose_node(state: OrchestratorState, *, llm: Chatter) -> dict:
-    results = state["subtask_results"]
+    all_results = state["subtask_results"]
+    skipped = [r for r in all_results if r.get("status") == STATUS_SKIPPED]
+    if skipped:
+        # Compose only what actually ran, then append the skipped note.
+        ran = [r for r in all_results if r.get("status") != STATUS_SKIPPED]
+        inner = compose_node({**state, "subtask_results": ran}, llm=llm)
+        return {"answer": f"{inner['answer']}\n\n{_skipped_note(skipped)}", "trace": inner["trace"]}
+    results = all_results
     if len(results) == 1:
         # Nothing to compose — forward the one agent's answer verbatim,
         # with no extra LLM call needed (and nothing for one to add).
