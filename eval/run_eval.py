@@ -27,6 +27,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PROJECT = HERE.parent
 sys.path.insert(0, str(PROJECT / "src"))
+sys.path.insert(0, str(HERE))
+
+import scoring
 
 DATASET_PATH = HERE / "dataset.json"
 RESULTS_PATH = HERE / "results.json"
@@ -57,9 +60,10 @@ def estimate(n_cases):
 
 
 def _score_case(case, result):
-    answer_lower = result.answer.lower()
     citations = sorted(result.verification.get("citations", []))
     prefix = case["expected_citation_prefix"]
+    retrieved = [h["source_id"] for h in getattr(result, "evidence", [])]
+    expected_sections = case.get("expected_sections")
     return {
         "case_id": case["case_id"],
         "query": case["query"],
@@ -67,15 +71,21 @@ def _score_case(case, result):
         "actual_intent": result.intent["intent"],
         "intent_correct": result.intent["intent"] == case["expected_intent"],
         "grounded": result.verification["grounded"],
-        # Primary correctness signal: did it cite something from the
-        # right regulatory family (CFR title, or title+part for the
-        # narrower non-BSA/AML domains)? See generate_dataset.py's
-        # GROUND_TRUTH comment for why this is prefix-based, not an exact
-        # section match.
-        "citation_domain_correct": any(c.startswith(prefix) for c in citations),
-        # Informational only, not a pass/fail gate — phrasing varies even
-        # when the answer is correctly grounded (see generate_dataset.py).
-        "keyword_hit": any(kw.lower() in answer_lower for kw in case["expected_keywords"]),
+        # Primary structural signal: did it cite something from the right
+        # regulatory family (CFR title, or title+part for the narrower
+        # non-BSA/AML domains) AND produce a non-junk answer (not a
+        # fallback/refusal/near-empty body)? See generate_dataset.py's
+        # GROUND_TRUTH comment for why this is prefix-based; the section
+        # level check below is the finer-grained retrieval signal.
+        "citation_domain_correct": scoring.citation_domain_correct(citations, prefix, result.answer),
+        # Informational only, not a pass/fail gate. None = every keyword
+        # was already in the question (an echo, not measurable).
+        "keyword_hit": scoring.keyword_hit(case["expected_keywords"], case["query"], result.answer),
+        "junk_answer": scoring.junk_reason(result.answer),
+        # Section-level retrieval (any-of expected sections surfaced in the
+        # pipeline's retrieved evidence). None for legacy datasets.
+        "retrieved_sections": retrieved,
+        "section_hit": scoring.section_hit(expected_sections, retrieved) if expected_sections else None,
         "citations": citations,
         "answer": result.answer,
     }
@@ -160,6 +170,12 @@ def run(sample=None, intents=None, temperature=None):
     print_report(results)
 
 
+def _kw_rate(rows):
+    """Keyword-hit rate over the cases where it is measurable (not None)."""
+    measurable = [r for r in rows if r.get("keyword_hit") is not None]
+    return sum(r["keyword_hit"] for r in measurable) / len(measurable) if measurable else 0.0
+
+
 def print_report(results):
     from collections import defaultdict
 
@@ -179,7 +195,7 @@ def print_report(results):
             f"{sum(r['intent_correct'] for r in rows) / n:8.0%} "
             f"{sum(r['grounded'] for r in rows) / n:9.0%} "
             f"{sum(r['citation_domain_correct'] for r in rows) / n:8.0%} "
-            f"{sum(r['keyword_hit'] for r in rows) / n:8.0%}"
+            f"{_kw_rate(rows):8.0%}"
         )
 
     n = len(scored)
@@ -188,7 +204,7 @@ def print_report(results):
               f"{sum(r['intent_correct'] for r in scored) / n:8.0%} "
               f"{sum(r['grounded'] for r in scored) / n:9.0%} "
               f"{sum(r['citation_domain_correct'] for r in scored) / n:8.0%} "
-              f"{sum(r['keyword_hit'] for r in scored) / n:8.0%}")
+              f"{_kw_rate(scored):8.0%}")
     print("\n(Domain✓ = cited the right CFR title/part, the primary correctness check.")
     print(" Fact-kw is informational only — see generate_dataset.py's GROUND_TRUTH comment"
           " for why it's not a pass/fail gate.)")

@@ -26,6 +26,13 @@ def _prf1(tp, fp, fn):
     return precision, recall, f1
 
 
+def _kw_rate(rows):
+    """Keyword-hit rate over cases where it is measurable (hit is not None;
+    None = every keyword was echoed from the question)."""
+    measurable = [r for r in rows if r.get("keyword_hit") is not None]
+    return sum(r["keyword_hit"] for r in measurable) / len(measurable) if measurable else 0.0
+
+
 def build_report(results):
     scored = [r for r in results if "error" not in r]
     errored = [r for r in results if "error" in r]
@@ -53,7 +60,7 @@ def build_report(results):
             "f1": f1,
             "grounded_rate": sum(r["grounded"] for r in rows) / support if support else 0.0,
             "domain_correct_rate": sum(r["citation_domain_correct"] for r in rows) / support if support else 0.0,
-            "fact_keyword_rate": sum(r["keyword_hit"] for r in rows) / support if support else 0.0,
+            "fact_keyword_rate": _kw_rate(rows),
         }
 
     n = len(scored)
@@ -63,7 +70,7 @@ def build_report(results):
     macro_f1 = sum(c["f1"] for c in per_class.values()) / len(per_class) if per_class else 0.0
     overall_grounded = sum(r["grounded"] for r in scored) / n if n else 0.0
     overall_domain_correct = sum(r["citation_domain_correct"] for r in scored) / n if n else 0.0
-    overall_keyword = sum(r["keyword_hit"] for r in scored) / n if n else 0.0
+    overall_keyword = _kw_rate(scored)
 
     lines = []
     lines.append("# Evaluation Report\n")
@@ -87,7 +94,12 @@ def build_report(results):
     lines.append(f"| Macro-avg F1 | {macro_f1:.1%} |")
     lines.append(f"| Grounded rate | {overall_grounded:.1%} |")
     lines.append(f"| Citation domain-correct rate | {overall_domain_correct:.1%} |")
-    lines.append(f"| Fact-keyword mention rate (informational) | {overall_keyword:.1%} |\n")
+    lines.append(f"| Fact-keyword mention rate (informational; excludes echoed keywords) | {overall_keyword:.1%} |")
+    sec_rows = [r for r in scored if r.get("section_hit") is not None]
+    if sec_rows:
+        lines.append(f"| Section-level retrieval hit (any expected section retrieved) | {sum(r['section_hit'] for r in sec_rows) / len(sec_rows):.1%} |")
+    junk = sum(1 for r in scored if r.get("junk_answer"))
+    lines.append(f"| Junk answers (fallback/refusal/near-empty; fail the domain check) | {junk} |\n")
 
     lines.append("## Per-intent class\n")
     lines.append("| Intent | N | Precision | Recall | F1 | Grounded | Domain✓ | Fact-kw |")

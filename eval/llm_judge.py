@@ -29,6 +29,7 @@ retrieval/generation calls either way.
 """
 import json
 import os
+import re
 
 DEFAULT_MODEL = "openai/gpt-oss-20b"
 DEFAULT_BEDROCK_MODEL = "amazon.nova-lite-v1:0"
@@ -49,15 +50,52 @@ JUDGE_SYSTEM_PROMPT = (
     "and some ground-truth hints about what a correct answer should cover. "
     "Judge whether the answer is substantively correct and actually addresses "
     "the question — not just whether it name-drops the right section number. "
+    "If the retrieved regulatory text the assistant was given is included, "
+    "check the answer against it: an answer that contradicts that text, or "
+    "states a threshold, deadline or requirement the text does not support, "
+    "is incorrect. "
     "Respond with ONLY a JSON object, no other text, in this exact shape: "
     '{"correct": true or false, "reasoning": "one short sentence"}'
 )
 
 
-def _build_user_prompt(query, answer, expected_citation_prefix, expected_keywords):
+_WORD_RE = re.compile(r"[a-z0-9$]+")
+
+
+def build_evidence(source_ids, query, chunks, per_section=2, max_chars=1500):
+    """Offline evidence for the judge: for each cited section, the
+    `per_section` chunks (from data/embeddings_meta.json-style dicts with
+    `source_id`/`text`) sharing the most words with the query. Deterministic,
+    no model/embedding call; each excerpt is capped at `max_chars`."""
+    q_words = set(_WORD_RE.findall(query.lower()))
+    out = []
+    for sid in dict.fromkeys(source_ids):
+        section_chunks = [c for c in chunks if c["source_id"] == sid]
+        ranked = sorted(
+            section_chunks,
+            key=lambda c: len(q_words & set(_WORD_RE.findall(c["text"].lower()))),
+            reverse=True,
+        )[:per_section]
+        text = " [...] ".join(c["text"] for c in ranked)
+        if text:
+            out.append({"source_id": sid, "text": text[:max_chars]})
+    return out
+
+
+def _evidence_block(evidence):
+    if not evidence:
+        return ""
+    lines = ["Retrieved regulatory text the assistant was given (judge the answer against it):"]
+    for e in evidence:
+        lines.append(f"[{e['source_id']}] {e['text']}")
+    return "\n".join(lines) + "\n\n"
+
+
+def _build_user_prompt(query, answer, expected_citation_prefix, expected_keywords, evidence=None):
     return (
         f"Question: {query}\n\n"
         f"Assistant's answer: {answer}\n\n"
+        f"{_evidence_block(evidence)}"
         f"Ground-truth hints: the answer should cite a regulation starting "
         f"with \"{expected_citation_prefix}\", and ideally touches on one of: "
         f"{', '.join(expected_keywords)}.\n\n"
@@ -102,8 +140,10 @@ class GroqJudge:
             self._client = Groq(api_key=self.api_key)
         return self._client
 
-    def judge(self, query, answer, expected_citation_prefix, expected_keywords):
-        user_prompt = _build_user_prompt(query, answer, expected_citation_prefix, expected_keywords)
+    def judge(self, query, answer, expected_citation_prefix, expected_keywords, evidence=None):
+        user_prompt = _build_user_prompt(
+            query, answer, expected_citation_prefix, expected_keywords, evidence=evidence
+        )
         return _parse_verdict(self.complete(JUDGE_SYSTEM_PROMPT, user_prompt))
 
     def complete(self, system_prompt, user_prompt):
@@ -155,8 +195,10 @@ class BedrockJudge:
             )
         return self._llm
 
-    def judge(self, query, answer, expected_citation_prefix, expected_keywords):
-        user_prompt = _build_user_prompt(query, answer, expected_citation_prefix, expected_keywords)
+    def judge(self, query, answer, expected_citation_prefix, expected_keywords, evidence=None):
+        user_prompt = _build_user_prompt(
+            query, answer, expected_citation_prefix, expected_keywords, evidence=evidence
+        )
         return _parse_verdict(self.complete(JUDGE_SYSTEM_PROMPT, user_prompt))
 
     def complete(self, system_prompt, user_prompt):

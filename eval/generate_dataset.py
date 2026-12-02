@@ -81,10 +81,31 @@ GROUND_TRUTH = {
 # situation" phrasing, mirroring README's Example queries) with
 # placeholders filled from realistic value pools — combinatorial
 # expansion gives natural variety without 1,400 hand-written sentences.
+#
+# Issue #19 fixes (each pool/template below was ill-posed before):
+# - A template must only combine placeholders for which the question has a
+#   correct answer (e.g. a CTR is a *currency* report, so wire transfers
+#   are not CTR transaction types; only CEO/CFO-type officers certify under
+#   SOX 302; HIPAA breach notification applies to impermissible
+#   uses/disclosures, not to permitted ones).
+# - Ground truth can be per template: `expected_keywords` (a fact the
+#   answer should contain that is NOT already in the question) and
+#   `expected_sections` (any-of set of KB section ids that should surface
+#   in retrieval; scored offline by eval/retrieval_eval.py).
+# - Templates that ignore some placeholders used to emit identical query
+#   strings many times (122 queries appeared 2+ times, 271 surplus rows);
+#   build_dataset() now de-duplicates by query text.
 
 AMOUNTS = ["$9,500", "$10,000", "$10,500", "$12,000", "$15,000", "$25,000", "$50,000", "$100,000"]
-SMALL_AMOUNTS = ["$2,500", "$3,000", "$3,500", "$5,000", "$7,500"]
+RETENTION_THRESHOLD_AMOUNTS = ["$3,000", "$3,500", "$5,000", "$7,500", "$10,000"]
 TRANSACTION_TYPES = ["cash deposit", "wire transfer", "cashier's check purchase", "currency exchange", "money order purchase"]
+# A CTR reports transactions in *currency* (physical cash). A wire transfer
+# (or a cashier's check bought by debiting an account) is not one, so
+# "does a $50,000 wire transfer trigger a CTR?" has no well-posed answer.
+CTR_TRANSACTION_TYPES = [
+    "cash deposit", "cash withdrawal", "currency exchange",
+    "cash purchase of a cashier's check", "cash purchase of a money order",
+]
 CUSTOMER_TYPES = ["a new retail customer", "a longtime business customer", "a non-resident alien", "a shell company", "a cash-intensive business"]
 SUSPICION_DESCRIPTORS = [
     "structured to avoid reporting thresholds",
@@ -93,7 +114,10 @@ SUSPICION_DESCRIPTORS = [
     "part of a rapid series of similar transactions",
     "otherwise unexplained",
 ]
-RECORD_TYPES = ["funds transfer records", "wire transfer originator information", "payment order records", "customer due diligence records"]
+RECORD_TYPES = [
+    "funds transfer records", "wire transfer originator information", "payment order records",
+    "customer due diligence records", "copies of checks and drafts", "monetary instrument sales records",
+]
 RETENTION_CONTEXTS = ["a domestic wire transfer", "an international funds transfer", "a payment order we originated", "a payment order we received as a beneficiary's bank"]
 INSTITUTION_TYPES = [
     "a community bank", "a national bank", "a credit union", "a savings association",
@@ -118,6 +142,15 @@ PHI_ACTIONS = [
     "shared with a business associate", "disclosed in response to a subpoena",
     "transmitted electronically to another provider", "included in a research dataset",
 ]
+# Breach notification (45 CFR 164.400-414) is triggered by an impermissible
+# use/disclosure. "used for marketing", "shared with a business associate",
+# "disclosed in response to a subpoena" etc. are (potentially) permitted, so
+# asking whether HIPAA *requires notification* for them is ill-posed.
+PHI_BREACH_ACTIONS = [
+    "accessed without authorization", "disclosed to an unauthorized third party",
+    "sent to the wrong recipient by mistake", "stolen from an unencrypted laptop",
+    "exposed by a ransomware attack", "viewed by an employee with no job-related need",
+]
 ENTITY_TYPES = [
     "a hospital", "a covered entity", "a business associate", "a health plan",
     "a clearinghouse", "a physician practice", "a third-party administrator",
@@ -134,6 +167,18 @@ ROLES = [
     "the CEO", "the CFO", "the principal executive officer", "the principal financial officer",
     "the audit committee", "the registrant's management", "the controller",
 ]
+# Only the principal executive/financial officers sign the SOX 302/906
+# certifications (17 CFR 240.13a-14), and what they certify is the periodic
+# report, disclosure controls, ICFR design/changes and disclosure of
+# deficiencies/fraud — not "the scope of management's assessment" (that is
+# management's own report content under 17 CFR 229.308).
+CERTIFYING_ROLES = ["the CEO", "the CFO", "the principal executive officer", "the principal financial officer"]
+CERTIFIED_ITEMS = [
+    "internal control over financial reporting", "disclosure controls and procedures",
+    "the effectiveness of disclosure controls", "material weaknesses identified during the fiscal year",
+    "changes in internal control over financial reporting", "the accuracy of the periodic report",
+    "the fair presentation of the company's financial condition", "fraud involving management or key employees",
+]
 CONTROL_TYPES = [
     "internal control over financial reporting", "disclosure controls and procedures",
     "the effectiveness of internal controls", "material weaknesses identified during the fiscal year",
@@ -142,9 +187,45 @@ CONTROL_TYPES = [
 
 random.seed(SEED)
 
+SAR_SECTIONS = ["31 CFR 1020.320", "31 CFR 1010.320"]
+CTR_SECTIONS = ["31 CFR 1010.311", "31 CFR 1010.310", "31 CFR 1020.310", "31 CFR 1020.311", "31 CFR 1010.313", "31 CFR 1020.313"]
+RETENTION_SECTIONS = ["31 CFR 1010.430", "31 CFR 1020.410", "31 CFR 1010.410"]
+FUNDS_TRANSFER_SECTIONS = ["31 CFR 1020.410", "31 CFR 1010.410"]
+AML_SECTIONS = ["31 CFR 1020.210", "31 CFR 1010.210"]
+INFO_SHARING_SECTIONS = ["31 CFR 1010.540", "31 CFR 1020.540", "31 CFR 1010.520", "31 CFR 1020.520"]
+FDA_BY_REQUIREMENT = {
+    "audit trail": ["21 CFR 11.10"],
+    "signature validation": ["21 CFR 11.200", "21 CFR 11.100", "21 CFR 11.70", "21 CFR 11.50"],
+    "identity verification": ["21 CFR 11.100", "21 CFR 11.300", "21 CFR 11.200"],
+    "record retention": ["21 CFR 11.10"],
+    "system access control": ["21 CFR 11.10", "21 CFR 11.300"],
+    "data integrity check": ["21 CFR 11.10"],
+    "time-stamped record control": ["21 CFR 11.10"],
+}
+HIPAA_BREACH_SECTIONS = ["45 CFR 164.404", "45 CFR 164.406", "45 CFR 164.408", "45 CFR 164.410"]
+HIPAA_SAFEGUARD_SECTIONS = ["45 CFR 164.306", "45 CFR 164.308", "45 CFR 164.310", "45 CFR 164.312", "45 CFR 164.530"]
+HIPAA_ACTION_EXTRA = {
+    "used for marketing purposes": ["45 CFR 164.508"],
+    "disclosed in response to a subpoena": ["45 CFR 164.512"],
+    "shared with a business associate": ["45 CFR 164.502", "45 CFR 164.504", "45 CFR 164.314"],
+    "included in a research dataset": ["45 CFR 164.512", "45 CFR 164.514"],
+    "disclosed to a third party": ["45 CFR 164.502", "45 CFR 164.508"],
+    "transmitted electronically to another provider": ["45 CFR 164.312", "45 CFR 164.506"],
+    "accessed without authorization": ["45 CFR 164.308", "45 CFR 164.312", "45 CFR 164.404"],
+}
+SOX_CERT_SECTIONS = ["17 CFR 240.13a-14", "17 CFR 240.15d-14"]
+SOX_CONTROL_SECTIONS = ["17 CFR 240.13a-15", "17 CFR 229.308", "17 CFR 240.13a-14", "17 CFR 240.15d-14"]
+
 
 def _cap(s):
     return s[0].upper() + s[1:] if s else s
+
+
+def _case(query, sections, keywords=None):
+    c = {"query": query, "expected_sections": list(sections)}
+    if keywords is not None:
+        c["expected_keywords"] = keywords
+    return c
 
 
 def _gen_sar_filing():
@@ -158,7 +239,7 @@ def _gen_sar_filing():
     for t, amt, txn, susp, cust in itertools.product(
         templates, AMOUNTS, TRANSACTION_TYPES, SUSPICION_DESCRIPTORS, CUSTOMER_TYPES
     ):
-        cases.append(t.format(amount=amt, txn=txn, suspicion=susp, customer=cust))
+        cases.append(_case(t.format(amount=amt, txn=txn, suspicion=susp, customer=cust), SAR_SECTIONS))
     return cases
 
 
@@ -170,21 +251,29 @@ def _gen_ctr_filing():
         "is a {amount} {txn} in currency reportable under the CTR rules?",
     ]
     cases = []
-    for t, amt, txn, cust in itertools.product(templates, AMOUNTS, TRANSACTION_TYPES, CUSTOMER_TYPES):
-        cases.append(t.format(amount=amt, txn=txn, customer=cust))
+    for t, amt, txn, cust in itertools.product(templates, AMOUNTS, CTR_TRANSACTION_TYPES, CUSTOMER_TYPES):
+        cases.append(_case(t.format(amount=amt, txn=txn, customer=cust), CTR_SECTIONS))
     return cases
 
 
 def _gen_recordkeeping():
-    templates = [
+    # Retention-period questions: the checkable fact is the five-year period
+    # (31 CFR 1010.430(d)). The old shared keyword "$3,000" is the funds-
+    # transfer recordkeeping *threshold* (31 CFR 1020.410), not a retention
+    # fact, and "retain"/"retention" were echoed from the question itself.
+    retention = [
         "how long must we retain {record} for {context}?",
-        "what records must a bank keep for {context} of {amount} or more?",
         "are {record} required to be retained for {context}?",
         "what is the retention period for {record} related to {context}?",
     ]
     cases = []
-    for t, rec, ctx, amt in itertools.product(templates, RECORD_TYPES, RETENTION_CONTEXTS, SMALL_AMOUNTS):
-        cases.append(t.format(record=rec, context=ctx, amount=amt))
+    for t, rec, ctx in itertools.product(retention, RECORD_TYPES, RETENTION_CONTEXTS):
+        cases.append(_case(t.format(record=rec, context=ctx), RETENTION_SECTIONS, ["five years", "5 years"]))
+    # Threshold question: only amounts at/above $3,000 ("$2,500 or more" has
+    # no distinct answer); the $3,000 fact is the real expected content.
+    for ctx, amt in itertools.product(RETENTION_CONTEXTS, RETENTION_THRESHOLD_AMOUNTS):
+        q = f"what records must a bank keep for {ctx} of {amt} or more?"
+        cases.append(_case(q, FUNDS_TRANSFER_SECTIONS, ["$3,000", "3,000"]))
     return cases
 
 
@@ -197,7 +286,7 @@ def _gen_aml_program():
     ]
     cases = []
     for t, inst, elem in itertools.product(templates, INSTITUTION_TYPES, AML_PROGRAM_ELEMENTS):
-        cases.append(t.format(inst=inst, element=elem))
+        cases.append(_case(t.format(inst=inst, element=elem), AML_SECTIONS))
     return cases
 
 
@@ -210,7 +299,7 @@ def _gen_info_sharing():
     ]
     cases = []
     for t, info, party in itertools.product(templates, INFO_TYPES, COUNTERPARTIES):
-        cases.append(t.format(info=info, party=party))
+        cases.append(_case(t.format(info=info, party=party), INFO_SHARING_SECTIONS))
     return cases
 
 
@@ -223,7 +312,8 @@ def _gen_fda_e_records():
     ]
     cases = []
     for t, req, rec in itertools.product(templates, FDA_REQUIREMENT_TYPES, FDA_RECORD_TYPES):
-        cases.append(t.format(req=req, rec=rec))
+        sections = ["21 CFR 11.10"] if "audit trail requirements" in t else FDA_BY_REQUIREMENT[req]
+        cases.append(_case(t.format(req=req, rec=rec), sections))
     return cases
 
 
@@ -231,25 +321,35 @@ def _gen_hipaa_privacy_security():
     templates = [
         "what safeguards apply when PHI is {action} by {entity}?",
         "what are {entity}'s obligations when protected health information is {action}?",
-        "does HIPAA require notification when PHI is {action} at {entity}?",
         "what administrative safeguards must {entity} have if PHI is {action}?",
     ]
     cases = []
     for t, action, entity in itertools.product(templates, PHI_ACTIONS, ENTITY_TYPES):
-        cases.append(t.format(action=action, entity=entity))
+        extra = HIPAA_ACTION_EXTRA.get(action, [])
+        sections = HIPAA_SAFEGUARD_SECTIONS + extra
+        if "administrative safeguards" in t:
+            sections = ["45 CFR 164.308", "45 CFR 164.530"] + extra
+        cases.append(_case(t.format(action=action, entity=entity), sections))
+    notify = "does HIPAA require notification when PHI is {action} at {entity}?"
+    for action, entity in itertools.product(PHI_BREACH_ACTIONS, ENTITY_TYPES):
+        cases.append(_case(notify.format(action=action, entity=entity), HIPAA_BREACH_SECTIONS))
     return cases
 
 
 def _gen_sox_internal_controls():
-    templates = [
+    cases = []
+    certify = [
         "what must {role} certify about {control}?",
         "does {role} need to sign off on {control} each quarter?",
-        "what is required of {role} regarding {control} before a filing?",
         "what does SOX require {role} to certify about {control}?",
     ]
-    cases = []
-    for t, role, control in itertools.product(templates, ROLES, CONTROL_TYPES):
-        cases.append(t.format(role=role, control=control))
+    for t, role, item in itertools.product(certify, CERTIFYING_ROLES, CERTIFIED_ITEMS):
+        cases.append(_case(t.format(role=role, control=item), SOX_CERT_SECTIONS))
+    # Non-certification question keeps the full role/control pools (incl. the
+    # management-assessment scope, which is a 229.308 content question).
+    req = "what is required of {role} regarding {control} before a filing?"
+    for role, control in itertools.product(ROLES, CONTROL_TYPES):
+        cases.append(_case(req.format(role=role, control=control), SOX_CONTROL_SECTIONS))
     return cases
 
 
@@ -267,20 +367,32 @@ GENERATORS = {
 PER_INTENT_TARGET = 180  # ~180 x 8 = ~1,440 total
 
 
+def _dedupe(cases):
+    """Drop repeated query strings (first wins) — templates that ignore a
+    placeholder otherwise emit the same question many times."""
+    seen, out = set(), []
+    for c in cases:
+        if c["query"] not in seen:
+            seen.add(c["query"])
+            out.append(c)
+    return out
+
+
 def build_dataset():
     dataset = []
     for intent, gen_fn in GENERATORS.items():
-        all_cases = gen_fn()
+        all_cases = _dedupe(gen_fn())
         random.shuffle(all_cases)
         sampled = all_cases[:PER_INTENT_TARGET]
         gt = GROUND_TRUTH[intent]
-        for query in sampled:
+        for c in sampled:
             dataset.append(
                 {
-                    "query": _cap(query),
+                    "query": _cap(c["query"]),
                     "expected_intent": intent,
                     "expected_citation_prefix": gt["citation_prefix"],
-                    "expected_keywords": gt["keywords"],
+                    "expected_keywords": c.get("expected_keywords", gt["keywords"]),
+                    "expected_sections": c["expected_sections"],
                 }
             )
     random.shuffle(dataset)

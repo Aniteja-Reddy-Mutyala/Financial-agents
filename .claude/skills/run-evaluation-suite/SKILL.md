@@ -230,3 +230,10 @@ python3 eval/run_e2e_eval.py --judge-only --judge-provider bedrock   # re-grade 
 ```
 
 Notes: compliance cases cost real Bedrock embeddings regardless of `LLM_PROVIDER` (`--skip-compliance` to avoid); research cases hit real `ddgs` (intermittent "no results" is a known limitation, not a regression). The Orchestrator cases use the 5 local agents on temp stores plus a retrieval-free compliance stub: the Planner's LLM-failure fallback routes to `"compliance"`, (a custom roster lacking that agent now degrades to the clarification instead of a `KeyError`). `ResearchAgentGraph.handle("")` raises `ValueError` by design, so there is no empty-query research case.
+
+## Measurement fixes (issue #19)
+
+- `generate_dataset.py` now de-duplicates queries (the old set had 271 surplus duplicate rows), uses well-posed templates (CTR only for currency transaction types; HIPAA notification only for breach actions; SOX certify only for CEO/CFO-type roles and certifiable items; retention keyword is "five years", the $3,000 threshold only on the funds-transfer template) and carries per-case `expected_sections` (any-of KB ids) and per-template `expected_keywords`. Dataset is 1,272 cases; `results.json`/`judge_results.json` from the old dataset are stale, and `run_judge.py` joins by query text for that reason.
+- `eval/scoring.py`: token-boundary keyword matching, echoed keywords excluded (`keyword_hit` None = not measurable), junk-answer detection (fallback/refusal/near-empty) that fails `citation_domain_correct`.
+- `eval/retrieval_eval.py`: section-level retrieval metric through the real pipeline with a stub answer LLM; query embeddings cached in git-ignored `eval/.query_embeddings.npz`; `--embed-missing` is the explicit opt-in for billed Titan calls (well under a cent for the whole set). Offline by default.
+- Judge: `run_judge.py --with-evidence` (cited sections' text from `data/embeddings_meta.json`, offline) and `--duplicates N` (re-judge N cases to measure verdict consistency). Tests: `tests/test_eval_measurement.py`.

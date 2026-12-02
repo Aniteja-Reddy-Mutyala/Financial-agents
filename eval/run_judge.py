@@ -13,13 +13,18 @@ Usage:
 import argparse
 import json
 import random
+import sys
 import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+from llm_judge import build_evidence  # noqa: E402
 RESULTS_PATH = HERE / "results.json"
 DATASET_PATH = HERE / "dataset.json"
 JUDGE_RESULTS_PATH = HERE / "judge_results.json"
+CHUNKS_PATH = HERE.parent / "data" / "embeddings_meta.json"
 
 SEED = 20261124
 
@@ -39,9 +44,36 @@ def _build_judge(provider, model_id):
     return GroqJudge(model_id=model_id or DEFAULT_MODEL), GroqJudgeUnavailable
 
 
-def run(sample_size, model_id=None, provider="groq", retry_unparsed=False):
-    results = {r["case_id"]: r for r in json.loads(RESULTS_PATH.read_text()) if "error" not in r}
-    dataset = {c["case_id"]: c for c in json.loads(DATASET_PATH.read_text())}
+def _join_results_to_dataset(results, dataset):
+    """Pair each result with its dataset case by QUERY TEXT (case_ids are
+    reshuffled whenever generate_dataset.py is re-run, so a stale
+    results.json must not be matched by id). Returns {case_id: (result,
+    case)} keyed by the dataset's case_id; results whose query is no longer
+    in the dataset are dropped."""
+    by_query = {c["query"]: c for c in dataset}
+    return {
+        by_query[r["query"]]["case_id"]: (r, by_query[r["query"]])
+        for r in results
+        if "error" not in r and r["query"] in by_query
+    }
+
+
+def agreement_rate(first, second):
+    """Fraction of paired verdicts (bool/None) that agree, ignoring pairs
+    where either is None. Returns (rate or None, n_pairs)."""
+    pairs = [(a, b) for a, b in zip(first, second) if a is not None and b is not None]
+    if not pairs:
+        return None, 0
+    return sum(a == b for a, b in pairs) / len(pairs), len(pairs)
+
+
+def run(sample_size, model_id=None, provider="groq", retry_unparsed=False, with_evidence=False, duplicates=0):
+    joined = _join_results_to_dataset(
+        json.loads(RESULTS_PATH.read_text()), json.loads(DATASET_PATH.read_text())
+    )
+    results = {cid: rc[0] for cid, rc in joined.items()}
+    dataset = {cid: rc[1] for cid, rc in joined.items()}
+    chunks = json.loads(CHUNKS_PATH.read_text()) if with_evidence else []
 
     existing_by_id = {}
     if retry_unparsed:
@@ -62,15 +94,27 @@ def run(sample_size, model_id=None, provider="groq", retry_unparsed=False):
     for i, case_id in enumerate(case_ids, 1):
         r = results[case_id]
         c = dataset[case_id]
-        try:
-            verdict = judge.judge(
-                query=r["query"],
-                answer=r["answer"],
-                expected_citation_prefix=c["expected_citation_prefix"],
-                expected_keywords=c["expected_keywords"],
-            )
-        except judge_unavailable as exc:
-            verdict = {"correct": None, "reasoning": f"judge call failed: {exc}"}
+        evidence = None
+        if with_evidence:
+            evidence = build_evidence(r.get("retrieved_sections") or r["citations"], r["query"], chunks)
+
+        def _judge_once():
+            try:
+                return judge.judge(
+                    query=r["query"],
+                    answer=r["answer"],
+                    expected_citation_prefix=c["expected_citation_prefix"],
+                    expected_keywords=c["expected_keywords"],
+                    **({"evidence": evidence} if with_evidence else {}),
+                )
+            except judge_unavailable as exc:
+                return {"correct": None, "reasoning": f"judge call failed: {exc}"}
+
+        verdict = _judge_once()
+        # Consistency probe: re-judge the first `duplicates` cases of this run
+        # a second time with the identical prompt (the old judge flipped on
+        # 24 of 122 duplicated queries).
+        repeat = _judge_once() if i <= duplicates else None
         judged_by_id[case_id] = {
             "case_id": case_id,
             "query": r["query"],
@@ -79,6 +123,8 @@ def run(sample_size, model_id=None, provider="groq", retry_unparsed=False):
             "citation_domain_correct": r["citation_domain_correct"],
             "judge_correct": verdict["correct"],
             "judge_reasoning": verdict["reasoning"],
+            "judge_with_evidence": with_evidence,
+            **({"judge_correct_repeat": repeat["correct"]} if repeat is not None else {}),
         }
         if i % 20 == 0 or i == len(case_ids):
             print(f"  {i}/{len(case_ids)} judged ({time.time() - t0:.0f}s elapsed)")
@@ -87,6 +133,13 @@ def run(sample_size, model_id=None, provider="groq", retry_unparsed=False):
     JUDGE_RESULTS_PATH.write_text(json.dumps(judged, indent=2))
     print(f"\nWrote {len(judged)} judge verdicts to {JUDGE_RESULTS_PATH}")
     print_comparison(judged)
+    repeated = [j for j in judged if "judge_correct_repeat" in j]
+    if repeated:
+        rate, n_pairs = agreement_rate(
+            [j["judge_correct"] for j in repeated], [j["judge_correct_repeat"] for j in repeated]
+        )
+        print(f"\nVerdict consistency on {len(repeated)} re-judged identical prompts: "
+              f"{'n/a' if rate is None else f'{rate:.1%}'} agree ({n_pairs} comparable pairs)")
 
 
 def print_comparison(judged):
@@ -149,5 +202,26 @@ if __name__ == "__main__":
         "quota), keeping every already-parsed verdict unchanged. Ignores "
         "--sample.",
     )
+    parser.add_argument(
+        "--with-evidence",
+        action="store_true",
+        help="Give the judge the cited sections' text (offline, from "
+        "data/embeddings_meta.json) so it can check answers against the "
+        "regulation instead of its own memory.",
+    )
+    parser.add_argument(
+        "--duplicates",
+        type=int,
+        default=0,
+        help="Re-judge the first N sampled cases a second time (same "
+        "prompt) to measure verdict consistency.",
+    )
     args = parser.parse_args()
-    run(args.sample, model_id=args.model, provider=args.provider, retry_unparsed=args.retry_unparsed)
+    run(
+        args.sample,
+        model_id=args.model,
+        provider=args.provider,
+        retry_unparsed=args.retry_unparsed,
+        with_evidence=args.with_evidence,
+        duplicates=args.duplicates,
+    )
