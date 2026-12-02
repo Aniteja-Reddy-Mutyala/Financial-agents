@@ -1,0 +1,802 @@
+[
+  {
+    "case_id": 1220,
+    "query": "Is a employee training program legally required for a savings association's anti-money laundering program?",
+    "expected_intent": "aml_program",
+    "answer": "For a savings association, an employee training program is indeed required as part of its anti-money laundering (AML) program, as stipulated in 31 CFR 1020.210(a)(ii). This regulation mandates that banks, including savings associations, must implement training for appropriate personnel as part of their AML program requirements. This training is essential to ensure ongoing compliance with the Bank Secrecy Act and related regulations.\n\nCitations: 31 CFR 1020.210",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately reflects the regulatory requirement for employee training in an AML program for savings associations as stated in 31 CFR 1020.210(a)(2)(iv)."
+  },
+  {
+    "case_id": 441,
+    "query": "What must a savings association's AML program include regarding a beneficial ownership identification process?",
+    "expected_intent": "aml_program",
+    "answer": "For a savings association's AML program, it must include a beneficial ownership identification process as part of its anti-money laundering compliance program, as required by 31 CFR 1010.230. This means the institution must establish written procedures to identify and verify beneficial owners of legal entity customers, ensuring ongoing monitoring to maintain and update this customer information, as stipulated in 31 CFR 1020.210(a)(2)(B).\n\nCitations: 31 CFR 1020.210, 31 CFR 1010.230",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately cites the regulatory requirements for a savings association's AML program regarding beneficial ownership identification and aligns with the retrieved regulatory text."
+  },
+  {
+    "case_id": 788,
+    "query": "What are the minimum requirements for an AML program's risk-based policies and procedures at a national bank?",
+    "expected_intent": "aml_program",
+    "answer": "For a national bank's AML program, the minimum requirements include a system of internal controls, independent compliance testing, designated compliance coordinators, and training for relevant staff, as outlined in 31 CFR 1020.210(a)(ii)-(iv). Additionally, the bank must implement a Customer Identification Program (CIP) that includes risk-based identity verification procedures, as specified in 31 CFR 1020.220(a)(2). This CIP must be part of the bank's overall anti-money laundering compliance program.\n\nCitations: 31 CFR 1020.210, 31 CFR 1020.220",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately summarizes the minimum requirements for an AML program's risk-based policies and procedures at a national bank, aligning with the regulatory text provided."
+  },
+  {
+    "case_id": 131,
+    "query": "A customer made a $12,000 cash deposit today \u2014 do we need to file a CTR?",
+    "expected_intent": "ctr_filing",
+    "answer": "Based on 31 CFR 1010.311, since your customer made a cash deposit of $12,000, which is more than the $10,000 threshold, you need to file a Currency Transaction Report (CTR). This requirement applies to financial institutions other than casinos, and there's no exception for this transaction.\n\nCitations: 31 CFR 1010.311",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately cites the $10,000 threshold from 31 CFR 1010.311 and correctly concludes a CTR is required for a $12,000 cash deposit."
+  },
+  {
+    "case_id": 768,
+    "query": "Does a shell company conducting a $12,000 wire transfer that is inconsistent with the customer's known business require a SAR?",
+    "expected_intent": "sar_filing",
+    "answer": "Given the $12,000 wire transfer by a shell company that's inconsistent with the customer's known business, the bank must consider filing a SAR under 31 CFR 1020.320 because the transaction exceeds the $5,000 threshold and appears to lack a reasonable explanation. However, 31 CFR 1010.311 exempts shell companies from reporting transactions over $10,000, but this doesn't exempt them from filing a SAR if suspicious activity is detected.\n\nCitations: 31 CFR 1020.320, 31 CFR 1010.311",
+    "judge_correct": false,
+    "judge_reasoning": "The answer incorrectly states that 31 CFR 1010.311 exempts shell companies from reporting transactions over $10,000, which contradicts the regulatory text and misapplies the exemption, which pertains to CTRs, not SARs."
+  },
+  {
+    "case_id": 781,
+    "query": "Does a cash-intensive business conducting a $15,000 currency exchange that is part of a rapid series of similar transactions require a SAR?",
+    "expected_intent": "sar_filing",
+    "answer": "Given the $15,000 currency exchange, which exceeds the $5,000 threshold in 31 CFR 1020.320, a bank involved in this cash-intensive business must consider filing a SAR if the transaction appears suspicious under the criteria in 31 CFR 1020.320(a)(2)(i) or (ii). However, if this business is not a bank, it's not subject to these SAR filing requirements.\n\nCitations: 31 CFR 1020.320",
+    "judge_correct": false,
+    "judge_reasoning": "The answer incorrectly states that only banks are subject to SAR filing requirements, while the question and regulatory text apply to 'financial institutions,' which include non-bank cash-intensive businesses under FinCEN rules."
+  },
+  {
+    "case_id": 468,
+    "query": "Can we share SAR information with a foreign financial institution?",
+    "expected_intent": "info_sharing",
+    "answer": "Sharing a SAR with a foreign financial institution is not permissible under 31 CFR 1020.320(e), which strictly prohibits disclosing a SAR or any information revealing its existence, except for very narrow exceptions. The voluntary information-sharing safe harbor in 31 CFR 1010.540 allows sharing of underlying transaction facts among financial institutions but does not cover SARs or their existence. Therefore, you cannot share SAR information with a foreign financial institution.\n\nCitations: 31 CFR 1010.540, 31 CFR 1020.320",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately reflects the regulatory prohibition on sharing SAR information with foreign financial institutions and correctly cites the relevant exceptions."
+  },
+  {
+    "case_id": 407,
+    "query": "Does a cash-intensive business conducting a $12,000 currency exchange that is structured to avoid reporting thresholds require a SAR?",
+    "expected_intent": "sar_filing",
+    "answer": "Given the $12,000 currency exchange, the transaction exceeds the $10,000 threshold for a Currency Transaction Report (CTR) under 31 CFR 1010.311, and also meets the $5,000 threshold for a Suspicious Activity Report (SAR) under 31 CFR 1020.320. However, if this business is not a bank, it's not subject to these reporting requirements. But if it is a bank, it must file a SAR because the transaction is structured to avoid reporting thresholds, as per 31 CFR 1020.320(a)(2)(i).\n\nCitations: 31 CFR 1020.320, 31 CFR 1010.311",
+    "judge_correct": false,
+    "judge_reasoning": "The answer incorrectly states that non-bank cash-intensive businesses are not subject to SAR reporting requirements, which contradicts the regulatory text provided."
+  },
+  {
+    "case_id": 577,
+    "query": "What are the rules on sharing the existence of a law enforcement inquiry with another bank?",
+    "expected_intent": "info_sharing",
+    "answer": "When it comes to sharing the existence of a law enforcement inquiry with another bank, 31 CFR 1010.540 encourages voluntary information sharing among financial institutions, especially when there's suspicion of terrorist activity or money laundering. However, 31 CFR 1010.520 specifies that while a financial institution can share information about an individual or entity named in a request from FinCEN, it should not disclose that FinCEN has requested such information. This means banks can share suspicions but must keep the source of the information confidential.\n\nCitations: 31 CFR 1010.540, 31 CFR 1010.520",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately summarizes the rules on sharing the existence of a law enforcement inquiry while maintaining confidentiality of the source, as supported by the regulatory text."
+  },
+  {
+    "case_id": 857,
+    "query": "Does a $12,000 currency exchange by a shell company trigger a CTR?",
+    "expected_intent": "ctr_filing",
+    "answer": "Sure, a $12,000 currency exchange by a shell company would trigger a CTR if the entity involved is a financial institution because 31 CFR 1010.311 sets the threshold for reporting at more than $10,000. Since $12,000 is strictly greater than $10,000, the reporting requirement kicks in. For banks specifically, this is reiterated in 31 CFR 1020.311, which references the same threshold.\n\nCitations: 31 CFR 1010.311, 31 CFR 1020.311",
+    "judge_correct": true,
+    "judge_reasoning": "The answer correctly identifies the $10,000 threshold and applies it to the $12,000 transaction, aligning with the regulatory text provided."
+  },
+  {
+    "case_id": 916,
+    "query": "Does a $15,000 cash deposit by a non-resident alien trigger a CTR?",
+    "expected_intent": "ctr_filing",
+    "answer": "A $15,000 cash deposit by a non-resident alien does trigger a CTR because it exceeds the $10,000 threshold set in \u00a7 1010.311. This regulation applies to financial institutions, and since the non-resident alien is not an exempt person under \u00a7 1020.315, the CTR filing obligation stands.\n\nCitations: 31 CFR 1010.311, 31 CFR 1020.315",
+    "judge_correct": true,
+    "judge_reasoning": "The answer correctly identifies that a $15,000 cash deposit exceeds the $10,000 CTR threshold and applies to non-resident aliens unless exempt, aligning with the regulatory text."
+  },
+  {
+    "case_id": 242,
+    "query": "What does the FDA require for system access control of quality control records?",
+    "expected_intent": "fda_e_records",
+    "answer": "For system access control of quality control records, the FDA requires that closed systems used to create, modify, or maintain electronic records must limit access to authorized individuals (21 CFR 11.10(d)). This is part of the broader set of controls to ensure the authenticity, integrity, and confidentiality of electronic records, and to hold individuals accountable for actions initiated under their electronic signatures (21 CFR 11.10(j)). These requirements ensure that only those with proper authorization can access and modify the records, thereby maintaining the reliability and trustworthiness of the electronic records.\n\nCitations: 21 CFR 11.10",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately cites 21 CFR 11.10(d) and correctly describes the FDA's requirement for limiting system access to authorized individuals for quality control records."
+  },
+  {
+    "case_id": 567,
+    "query": "A customer made a $10,000 money order purchase that is linked to a high-risk jurisdiction \u2014 what should we do?",
+    "expected_intent": "sar_filing",
+    "answer": "Given the $10,000 money order purchase linked to a high-risk jurisdiction, you should file a Suspicious Activity Report (SAR) under 31 CFR 1020.320(a)(2)(ii) because the transaction lacks a business or apparent lawful purpose. Even though the amount is exactly $10,000, which is at the threshold, it's still required to be reported due to the high-risk jurisdiction and lack of a reasonable explanation for the transaction. Remember to file the SAR within 30 days as per 31 CFR 1020.320(c).\n\nCitations: 31 CFR 1020.320",
+    "judge_correct": false,
+    "judge_reasoning": "The answer incorrectly states that filing a SAR is required for a $10,000 transaction linked to a high-risk jurisdiction, whereas the regulatory text only requires a SAR if the bank knows, suspects, or has reason to suspect illicit activity or lack of lawful purpose."
+  },
+  {
+    "case_id": 903,
+    "query": "Are we permitted to disclose suspicious activity details to a regulatory examiner?",
+    "expected_intent": "info_sharing",
+    "answer": "Based on 31 CFR 1020.320(e), a bank is strictly prohibited from disclosing a Suspicious Activity Report (SAR) or any information that would reveal the existence of a SAR. This means you cannot disclose suspicious activity details to a regulatory examiner. However, if the suspicious activity involves terrorist activity or an ongoing violation, you must notify appropriate law enforcement and supervisory authorities, as per 31 CFR 1010.540(d).\n\nCitations: 31 CFR 1010.540, 31 CFR 1020.320",
+    "judge_correct": false,
+    "judge_reasoning": "The answer incorrectly states that disclosure to a regulatory examiner is prohibited, while the regulatory text allows exceptions for authorized disclosures under paragraph (e)."
+  },
+  {
+    "case_id": 234,
+    "query": "Is there a safe harbor for sharing the existence of a law enforcement inquiry with a foreign financial institution?",
+    "expected_intent": "info_sharing",
+    "answer": "There's no explicit safe harbor for sharing the existence of a law enforcement inquiry with a foreign financial institution under 31 CFR 1010.540 or 1020.540. However, 31 CFR 1010.520 provides that a financial institution can share information with a foreign law enforcement agency if that agency is from a jurisdiction that allows U.S. law enforcement reciprocal access to information. This sharing is protected from liability under certain conditions, but it doesn't explicitly mention the existence of an inquiry.\n\nCitations: 31 CFR 1010.540, 31 CFR 1010.520, 31 CFR 1020.540",
+    "judge_correct": false,
+    "judge_reasoning": "The answer incorrectly suggests 31 CFR 1010.520 allows sharing with foreign financial institutions, when it only permits sharing with foreign *law enforcement agencies* under reciprocal access conditions."
+  },
+  {
+    "case_id": 211,
+    "query": "Do we need to file a SAR for a $15,000 currency exchange that is inconsistent with the customer's known business?",
+    "expected_intent": "sar_filing",
+    "answer": "Given the $15,000 currency exchange that's inconsistent with the customer's known business, you're required to file a SAR because it's over the $5,000 threshold set in 31 CFR 1020.320. Even though the customer might be an exempt person under 31 CFR 1020.315, the bank still has to report suspicious transactions under 31 CFR 1020.320(a)(2)(ii) if they lack a reasonable explanation.\n\nCitations: 31 CFR 1020.320, 31 CFR 1020.315",
+    "judge_correct": true,
+    "judge_reasoning": "The answer correctly identifies the requirement to file a SAR for a $15,000 transaction inconsistent with the customer's business under 31 CFR 1020.320(a)(2)(iii) and aligns with the regulatory text provided."
+  },
+  {
+    "case_id": 99,
+    "query": "What safeguards apply when PHI is included in a research dataset by a hospital?",
+    "expected_intent": "hipaa_privacy_security",
+    "answer": "When a hospital includes PHI in a research dataset, it must ensure that the information is either de-identified under 45 CFR 164.514(a) or that the researcher has agreed not to reuse or disclose it beyond authorized oversight or other permitted research, as per 45 CFR 164.512(b)(iii). The hospital should also verify that the use is solely for research preparatory purposes and that the PHI is necessary for the research, as outlined in 45 CFR 164.512(b)(ii).\n\nCitations: 45 CFR 164.512, 45 CFR 164.514",
+    "judge_correct": false,
+    "judge_reasoning": "The answer incorrectly cites 45 CFR 164.512(b)(iii) and (ii), which do not exist, and misrepresents the requirements for PHI in research datasets, which are primarily governed by 45 CFR 164.512(i) for research purposes."
+  },
+  {
+    "case_id": 961,
+    "query": "A customer made a $100,000 cash deposit that is otherwise unexplained \u2014 what should we do?",
+    "expected_intent": "sar_filing",
+    "answer": "Given the $100,000 cash deposit that seems unexplained, you should file a Suspicious Activity Report (SAR) under 31 CFR 1020.320(a)(2)(ii) because the transaction is designed to evade regulatory requirements or lacks a reasonable explanation. You must complete the SAR and submit it to FinCEN within 30 days, as per 31 CFR 1020.320(c), and if it involves ongoing money laundering, notify law enforcement immediately.\n\nCitations: 31 CFR 1020.320",
+    "judge_correct": false,
+    "judge_reasoning": "The answer incorrectly states that filing a SAR is *required* for a $100,000 unexplained cash deposit, but the regulatory text only permits voluntary filing for transactions not explicitly required to be reported."
+  },
+  {
+    "case_id": 714,
+    "query": "Is a $50,000 cash withdrawal in currency reportable under the CTR rules?",
+    "expected_intent": "ctr_filing",
+    "answer": "Sure, a $50,000 cash withdrawal is reportable under the CTR rules because 31 CFR 1010.311 requires each financial institution to file a report for any transaction in currency of more than $10,000. Since $50,000 is strictly greater than $10,000, the threshold is met, and a report is required. This applies to all financial institutions except casinos, as specified in the same section.\n\nCitations: 31 CFR 1010.311",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately cites the $10,000 threshold from 31 CFR 1010.311 and correctly concludes that a $50,000 cash withdrawal is reportable."
+  },
+  {
+    "case_id": 39,
+    "query": "Is there a safe harbor for sharing suspicious activity details with a law enforcement agency?",
+    "expected_intent": "info_sharing",
+    "answer": "For financial institutions, there's a safe harbor for sharing suspicious activity details with law enforcement under 31 CFR 1010.540, which allows them to share information without violating confidentiality requirements if they know or suspect the individual is involved in terrorist activity or money laundering. This section also permits sharing with government agencies for national security, intelligence, or law enforcement purposes as per 31 CFR 1010.955(b). However, it's important to note that this safe harbor applies specifically to financial institutions and not to all entities.\n\nCitations: 31 CFR 1010.540, 31 CFR 1010.955",
+    "judge_correct": false,
+    "judge_reasoning": "The answer incorrectly conflates the safe harbor for sharing among financial institutions (31 CFR 1010.540) with direct sharing with law enforcement, which is governed by 31 CFR 1010.520 and 1010.955, and does not provide a safe harbor for confidentiality violations."
+  },
+  {
+    "case_id": 385,
+    "query": "Are we permitted to disclose the fact that a SAR was filed to a correspondent bank?",
+    "expected_intent": "info_sharing",
+    "answer": "Based on 31 CFR 1020.320(e), a SAR and any information revealing its existence are confidential and cannot be disclosed by a bank to any party, including a correspondent bank. The voluntary information-sharing safe harbor in 31 CFR 1010.540 does not apply to disclosing a SAR or its existence, so you're not permitted to share that information with a correspondent bank.\n\nCitations: 31 CFR 1020.320, 31 CFR 1010.540",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately reflects the prohibition on disclosing a SAR or its existence to a correspondent bank, as supported by the retrieved regulatory text."
+  },
+  {
+    "case_id": 0,
+    "query": "What does the FDA require for data integrity check of batch records?",
+    "expected_intent": "fda_e_records",
+    "answer": "For data integrity checks of batch records, the FDA requires that electronic records meet the criteria in 21 CFR 11.10, which includes validation of systems to ensure accuracy and reliability, and the use of operational and authority checks to enforce proper sequencing and ensure only authorized individuals can access or alter records. This ensures the authenticity, integrity, and accountability of the records, aligning with the agency's requirements for trustworthy electronic records.\n\nCitations: 21 CFR 11.10",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately references 21 CFR 11.10 and correctly summarizes key data integrity requirements for batch records, including validation, audit trails, and authority checks."
+  },
+  {
+    "case_id": 1129,
+    "query": "Are we permitted to disclose SAR information to a foreign financial institution?",
+    "expected_intent": "info_sharing",
+    "answer": "You're not permitted to disclose SAR information to a foreign financial institution because a SAR and any information revealing its existence are confidential (31 CFR 1020.320(e)). The voluntary information-sharing safe harbor (31 CFR 1010.540) allows sharing of underlying transaction facts among financial institutions but does not cover disclosing a SAR or its existence. The underlying facts may be shared, but not the SAR itself.\n\nCitations: 31 CFR 1010.540, 31 CFR 1020.320",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately reflects the regulatory text, correctly stating that SAR information cannot be disclosed to a foreign financial institution while allowing sharing of underlying transaction facts."
+  },
+  {
+    "case_id": 115,
+    "query": "What is the retention period for wire transfer originator information related to a domestic wire transfer?",
+    "expected_intent": "recordkeeping",
+    "answer": "For domestic wire transfers, the retention period for originator information is governed by 31 CFR 1010.410(d) and 1020.410(a)(1)(i). Banks must retain records of wire transfer originators, including their name and address, for up to five years, as per 31 CFR 1020.410(a)(1)(i). Nonbank financial institutions also have similar requirements under 31 CFR 1010.410(d), but the exact retention period can vary based on the Secretary's orders, not exceeding five years.\n\nCitations: 31 CFR 1010.410, 31 CFR 1020.410",
+    "judge_correct": true,
+    "judge_reasoning": "The answer correctly identifies the five-year retention period for wire transfer originator information under 31 CFR 1020.410(a)(1)(i) and aligns with the retrieved regulatory text."
+  },
+  {
+    "case_id": 1226,
+    "query": "What audit trail requirements apply to batch records?",
+    "expected_intent": "fda_e_records",
+    "answer": "For batch records created, modified, or maintained in closed systems, you'll need to follow 21 CFR 11.10, which mandates the use of secure, computer-generated, time-stamped audit trails to independently record operator entries and actions. These trails must be retained for at least the duration required for the batch records and be available for review and copying by the FDA. This ensures the authenticity, integrity, and confidentiality of your electronic records.\n\nCitations: 21 CFR 11.10",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately reflects the audit trail requirements for batch records as specified in 21 CFR 11.10(e) and aligns with the retrieved regulatory text."
+  },
+  {
+    "case_id": 856,
+    "query": "What are a hospital's obligations when protected health information is disclosed to a third party?",
+    "expected_intent": "hipaa_privacy_security",
+    "answer": "When a hospital discloses protected health information to a third party, it must adhere to the strict guidelines set forth in 45 CFR 164.502, which stipulates that such disclosures are only permissible if explicitly allowed by the HIPAA Privacy Rule. For instance, disclosures to law enforcement by a victim of a crime are allowed under certain conditions, as outlined in 45 CFR 164.502(a)(2). Additionally, 45 CFR 164.512 provides exceptions where authorization isn't required, such as disclosures for workplace medical surveillance, provided the individual is notified as per 45 CFR 164.512(d)(1).\n\nCitations: 45 CFR 164.502, 45 CFR 164.512",
+    "judge_correct": false,
+    "judge_reasoning": "The answer misapplies regulatory text about business associates to the hospital's obligations and omits key requirements like minimum necessary standard and permitted disclosures under 45 CFR 164.502(a)."
+  },
+  {
+    "case_id": 1111,
+    "query": "What administrative safeguards must a physician practice have if PHI is transmitted electronically to another provider?",
+    "expected_intent": "hipaa_privacy_security",
+    "answer": "For a physician practice transmitting PHI electronically to another provider, it must implement administrative safeguards as per 45 CFR 164.308(a). This includes conducting a risk analysis to identify potential vulnerabilities and implementing measures to reduce these risks, as well as having a sanction policy for non-compliance. Additionally, under 45 CFR 164.530(c)(1), the practice must have appropriate administrative, technical, and physical safeguards to protect the privacy of PHI.\n\nCitations: 45 CFR 164.308, 45 CFR 164.530",
+    "judge_correct": false,
+    "judge_reasoning": "The answer incorrectly cites 45 CFR 164.530(c)(1) as requiring administrative safeguards for electronic PHI transmission, when it actually pertains to general privacy safeguards, and omits key administrative safeguards from 45 CFR 164.308(a) like workforce training and security management."
+  },
+  {
+    "case_id": 860,
+    "query": "What administrative safeguards must a hospital have if PHI is disclosed to a third party?",
+    "expected_intent": "hipaa_privacy_security",
+    "answer": "For a hospital disclosing PHI to a third party, it must implement administrative safeguards as per 45 CFR 164.530(c)(1) and 164.308(a). This includes conducting a risk analysis to identify potential vulnerabilities and implementing measures to mitigate these risks, as well as ensuring that any business associates or subcontractors have written contracts that detail their obligations to safeguard the PHI, as required by 45 CFR 164.308(b)(3).\n\nCitations: 45 CFR 164.530, 45 CFR 164.308",
+    "judge_correct": false,
+    "judge_reasoning": "The answer incorrectly conflates privacy (164.530) and security (164.308) safeguards and fails to specify the required administrative safeguards for PHI disclosure to third parties, such as business associate agreements per 45 CFR 164.504(e)."
+  },
+  {
+    "case_id": 478,
+    "query": "Does HIPAA require notification when PHI is disclosed to an unauthorized third party at a covered entity?",
+    "expected_intent": "hipaa_privacy_security",
+    "answer": "Under HIPAA, a covered entity must notify individuals when there's been a breach of their unsecured protected health information, as stated in \u00a7 164.404(a)(1). This means if PHI is disclosed to an unauthorized third party, the covered entity is required to inform the affected individuals promptly, following the breach discovery, as per \u00a7 164.404(a)(1). The notification must be provided without unreasonable delay, typically within 60 days, as specified in \u00a7 164.404(b).\n\nCitations: 45 CFR 164.404",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately reflects the requirement in 45 CFR 164.404(a)(1) that covered entities must notify individuals following a breach of unsecured PHI, including unauthorized disclosure to a third party."
+  },
+  {
+    "case_id": 877,
+    "query": "Is a employee training program legally required for a community bank's anti-money laundering program?",
+    "expected_intent": "aml_program",
+    "answer": "For a community bank regulated by a Federal functional regulator, an employee training program is indeed required as part of its anti-money laundering (AML) program, as stipulated in 31 CFR 1020.210(a)(iv). This regulation mandates that the AML program must include training for appropriate personnel, ensuring that the bank's staff are well-versed in AML compliance measures.\n\nCitations: 31 CFR 1020.210",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately cites 31 CFR 1020.210(a)(iv) and confirms the legal requirement for an employee training program as part of a community bank's AML program."
+  },
+  {
+    "case_id": 308,
+    "query": "What is the retention period for payment order records related to a payment order we received as a beneficiary's bank?",
+    "expected_intent": "recordkeeping",
+    "answer": "As a beneficiary's bank, you're required to retain records of payment orders under 31 CFR 1020.410(a)(iii) and must keep these records for five years as stipulated in 31 CFR 1010.430(d). This retention period applies to all required records, including those related to payment orders you receive as a beneficiary's bank.\n\nCitations: 31 CFR 1020.410, 31 CFR 1010.430",
+    "judge_correct": false,
+    "judge_reasoning": "The answer incorrectly cites 31 CFR 1020.410(a)(iii), which does not exist in the provided regulatory text, and fails to specify the retention requirement for a beneficiary's bank."
+  },
+  {
+    "case_id": 31,
+    "query": "Does a non-resident alien conducting a $100,000 money order purchase that is linked to a high-risk jurisdiction require a SAR?",
+    "expected_intent": "sar_filing",
+    "answer": "Based on 31 CFR 1020.320, a bank must file a suspicious activity report (SAR) for transactions of at least $5,000 that appear suspicious, and $100,000 certainly meets this threshold. However, 31 CFR 1020.315(a) exempts non-resident aliens from SAR filing requirements for currency transactions, meaning a non-resident alien purchasing a $100,000 money order does not trigger a SAR requirement for the bank.\n\nCitations: 31 CFR 1020.320, 31 CFR 1020.315",
+    "judge_correct": false,
+    "judge_reasoning": "The answer incorrectly applies the exemption for non-resident aliens under 31 CFR 1020.315(a), which pertains to currency transaction reports (CTRs), not SARs under 31 CFR 1020.320."
+  },
+  {
+    "case_id": 627,
+    "query": "Can we share underlying transaction records referenced in a SAR with another bank?",
+    "expected_intent": "info_sharing",
+    "answer": "You can't share the actual SAR with another bank, but you can share the underlying transaction records it references, as long as you're within the voluntary information-sharing safe harbor (31 CFR 1010.540). Remember, the SAR itself and any information revealing its existence are confidential (31 CFR 1020.320(e)), so keep that in mind when discussing details.\n\nCitations: 31 CFR 1020.320, 31 CFR 1010.540",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately reflects the regulatory text, permitting sharing of underlying transaction records referenced in a SAR with another bank under specified conditions."
+  },
+  {
+    "case_id": 264,
+    "query": "A customer made a $25,000 cash deposit that is part of a rapid series of similar transactions \u2014 what should we do?",
+    "expected_intent": "sar_filing",
+    "answer": "Given the $25,000 cash deposit and the rapid series of similar transactions, you should file a Suspicious Activity Report (SAR) under 31 CFR 1020.320(a)(2)(ii) and (iii) because the transaction is designed to evade reporting requirements and lacks a reasonable explanation. The bank must report within 30 days as per 31 CFR 1020.320(b)(3). Even though the bank might have exemptions for certain transactions, 31 CFR 1020.315(h) still requires reporting for suspicious activities.\n\nCitations: 31 CFR 1020.320, 31 CFR 1020.315",
+    "judge_correct": true,
+    "judge_reasoning": "The answer correctly identifies the need to file a Suspicious Activity Report (SAR) under the relevant regulation and aligns with the retrieved regulatory text."
+  },
+  {
+    "case_id": 631,
+    "query": "What administrative safeguards must a covered entity have if PHI is used for marketing purposes?",
+    "expected_intent": "hipaa_privacy_security",
+    "answer": "For marketing purposes, a covered entity must obtain an authorization under 45 CFR 164.508(a)(3), except for face-to-face communications or promotional gifts of nominal value. To ensure compliance, the entity must implement administrative safeguards like a security management process, risk analysis, and sanction policy as outlined in 45 CFR 164.308(a). These safeguards help protect PHI from unauthorized use or disclosure, aligning with the requirements in 45 CFR 164.530(c)(1).\n\nCitations: 45 CFR 164.530, 45 CFR 164.308, 45 CFR 164.508",
+    "judge_correct": false,
+    "judge_reasoning": "The answer conflates privacy (authorization for marketing) with security (administrative safeguards) and does not specify which administrative safeguards are required for PHI used in marketing beyond generic security measures."
+  },
+  {
+    "case_id": 907,
+    "query": "What does the FDA require for record retention of batch records?",
+    "expected_intent": "fda_e_records",
+    "answer": "For record retention of batch records, the FDA requires that electronic records meet the criteria set forth in 21 CFR 11.1, which ensures their trustworthiness and reliability, equivalent to paper records. Specifically, 21 CFR 11.1(b) states that this part applies to all electronic records created under any regulatory requirements, ensuring comprehensive coverage. These records must be retained in a manner that allows for FDA inspection, as per 21 CFR 11.1(e).\n\nCitations: 21 CFR 11.1",
+    "judge_correct": false,
+    "judge_reasoning": "The answer misapplies 21 CFR 11.1 to batch record retention, which is governed by 21 CFR Part 211 (e.g., 211.180), not Part 11."
+  },
+  {
+    "case_id": 699,
+    "query": "What safeguards apply when PHI is included in a research dataset by a clearinghouse?",
+    "expected_intent": "hipaa_privacy_security",
+    "answer": "When a clearinghouse includes PHI in a research dataset, it must adhere to the administrative safeguards outlined in 45 CFR 164.308(a), including conducting risk analyses and implementing policies to prevent unauthorized access. Additionally, under 45 CFR 164.514(b)(4), the recipient of the dataset must agree to use appropriate safeguards to prevent unauthorized use or disclosure, and report any breaches to the covered entity. These measures ensure the confidentiality and integrity of the PHI included in the research dataset.\n\nCitations: 45 CFR 164.308, 45 CFR 164.514",
+    "judge_correct": false,
+    "judge_reasoning": "The answer incorrectly applies 45 CFR 164.514(b)(4) to the recipient of the dataset, whereas the regulation pertains to the covered entity's minimum necessary requests, not downstream safeguards for research datasets."
+  },
+  {
+    "case_id": 786,
+    "query": "What are a third-party administrator's obligations when protected health information is disclosed in response to a subpoena?",
+    "expected_intent": "hipaa_privacy_security",
+    "answer": "When a third-party administrator, acting as a covered entity under HIPAA, receives a subpoena for protected health information (PHI), it must disclose only what the subpoena expressly authorizes or, if no court order accompanies it, it must first receive satisfactory assurance from the requesting party that the individual has been notified (45 CFR 164.512(e)(1)(iii)). This means the administrator must ensure the individual's notice before disclosing any PHI in response to a subpoena, aligning with the requirements of 45 CFR 164.512(e)(1).\n\nCitations: 45 CFR 164.512",
+    "judge_correct": false,
+    "judge_reasoning": "The answer incorrectly states that the administrator must ensure the individual's notice before disclosing PHI, whereas the regulatory text requires only satisfactory assurance that the requesting party made reasonable efforts to notify the individual."
+  },
+  {
+    "case_id": 392,
+    "query": "Does our system need signature validation for signatures to comply with FDA electronic records rules?",
+    "expected_intent": "fda_e_records",
+    "answer": "For FDA electronic records, your system must validate signatures to ensure they are unique and the identity of the signer is verified before use, as per 21 CFR 11.100(b). Additionally, you need to certify that these electronic signatures are legally binding equivalents of handwritten ones, signed traditionally and submitted as required, as detailed in 21 CFR 11.100(c). This certification must be done before or at the time of use, and you may need to provide further verification upon FDA request.\n\nCitations: 21 CFR 11.100",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately reflects the requirements in 21 CFR 11.100(a)-(c) for signature validation, identity verification, and legal equivalence certification."
+  },
+  {
+    "case_id": 835,
+    "query": "Does HIPAA require notification when PHI is accessed without authorization at a hospital?",
+    "expected_intent": "hipaa_privacy_security",
+    "answer": "HIPAA doesn't directly require notification when PHI is accessed without authorization at a hospital, but it does mandate notification for breaches of unsecured PHI under 45 CFR 164.408. Specifically, if a breach is discovered, the hospital must notify the Secretary for breaches involving 500 or more individuals immediately, or for smaller breaches, within 60 days after the end of the calendar year. This means hospitals must have processes in place to identify unauthorized access incidents that qualify as breaches.\n\nCitations: 45 CFR 164.408",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately reflects the HIPAA breach notification requirements under 45 CFR 164.408 and correctly ties unauthorized access of PHI to breach notification obligations."
+  },
+  {
+    "case_id": 158,
+    "query": "A customer made a $9,500 wire transfer that is otherwise unexplained \u2014 what should we do?",
+    "expected_intent": "sar_filing",
+    "answer": "Given the $9,500 wire transfer that lacks an apparent lawful purpose, you should file a Suspicious Activity Report (SAR) under 31 CFR 1020.320(a)(iii) because the transaction doesn't seem to have a reasonable explanation. Remember, the SAR must be filed within 30 days of detection as per 31 CFR 1020.320(e). Also, keep in mind the confidentiality rule in 31 CFR 1020.320(e) that prohibits disclosing the SAR or its existence.\n\nCitations: 31 CFR 1020.320",
+    "judge_correct": true,
+    "judge_reasoning": "The answer correctly identifies the need to file a SAR for an unexplained $9,500 wire transfer, aligns with the $5,000 threshold in the regulatory text, and cites the appropriate section."
+  },
+  {
+    "case_id": 1154,
+    "query": "What system access control is required for electronic batch records under 21 CFR Part 11?",
+    "expected_intent": "fda_e_records",
+    "answer": "For electronic batch records under 21 CFR Part 11, system access control is required to limit access to authorized individuals, as specified in \u00a7 11.10(d). This ensures that only those with proper authorization can create, modify, or maintain these records, thereby maintaining the integrity and authenticity of the data. Additionally, \u00a7 11.30 extends these controls to open systems, emphasizing the need for robust procedures to ensure record confidentiality and integrity throughout their lifecycle.\n\nCitations: 21 CFR 11.10, 21 CFR 11.30",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately cites the requirement for limiting system access to authorized individuals under \u00a7 11.10(d) and aligns with the regulatory text provided."
+  },
+  {
+    "case_id": 771,
+    "query": "Do we need to file a SAR for a $10,500 money order purchase that is part of a rapid series of similar transactions?",
+    "expected_intent": "sar_filing",
+    "answer": "Based on the regulatory excerpts, you do need to file a SAR for the $10,500 money order purchase if it's part of a rapid series of similar transactions. The threshold for filing a SAR is at least $5,000 (31 CFR 1020.320), and since $10,500 is greater than $5,000, it meets this requirement. Additionally, if the transactions are designed to evade reporting requirements or lack a reasonable explanation, they fall under the suspicious activity reporting obligations (31 CFR 1020.320(a)(2)(i) and (ii)).\n\nCitations: 31 CFR 1020.320",
+    "judge_correct": true,
+    "judge_reasoning": "The answer correctly identifies the SAR filing requirement for transactions over $5,000 and addresses the suspicious nature of structured or rapid transactions."
+  },
+  {
+    "case_id": 210,
+    "query": "What are the rules on sharing SAR information with a self-regulatory organization?",
+    "expected_intent": "info_sharing",
+    "answer": "When it comes to sharing SAR information with a self-regulatory organization, banks are strictly prohibited from disclosing a SAR or any information that would reveal its existence, per 31 CFR 1020.320(e). The voluntary information-sharing safe harbor in 31 CFR 1010.540 allows sharing of information about possible money laundering or terrorist activity among financial institutions that filed notice with FinCEN, but it does not cover disclosing a SAR or its existence. Therefore, banks should not share SAR information with self-regulatory organizations.\n\nCitations: 31 CFR 1010.540, 31 CFR 1020.320",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately reflects the prohibition on sharing SAR information and correctly cites the relevant regulatory text."
+  },
+  {
+    "case_id": 428,
+    "query": "What are the minimum requirements for an AML program's employee training program at a savings association?",
+    "expected_intent": "aml_program",
+    "answer": "For a savings association, the minimum requirements for an AML program's employee training program are found in 31 CFR 1020.210(a)(iv), which mandates that the program must include training for appropriate personnel. This training is essential to ensure ongoing compliance with anti-money laundering regulations. The training must be part of the broader anti-money laundering program that also includes internal controls, independent testing, and designated compliance coordinators.\n\nCitations: 31 CFR 1020.210",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately cites 31 CFR 1020.210(a)(iv) and correctly identifies that training for appropriate personnel is a minimum requirement for an AML program's employee training program at a savings association."
+  },
+  {
+    "case_id": 398,
+    "query": "What are the rules on sharing underlying transaction records referenced in a SAR with another bank?",
+    "expected_intent": "info_sharing",
+    "answer": "When sharing suspicious-activity information between banks, the underlying transaction records can be shared, but the SAR itself or any information revealing its existence cannot be disclosed (31 CFR 1020.320(e)(2)). The voluntary information-sharing safe harbor (31 CFR 1010.540) applies to sharing information about possible money laundering or terrorist activity but does not cover disclosing a SAR or its existence. So, while the facts can be shared, the SAR itself remains confidential.\n\nCitations: 31 CFR 1020.320, 31 CFR 1010.540",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately reflects the regulatory text, permitting sharing of underlying transaction records but prohibiting disclosure of the SAR or its existence."
+  },
+  {
+    "case_id": 1265,
+    "query": "What safeguards apply when PHI is disclosed to a third party by a clearinghouse?",
+    "expected_intent": "hipaa_privacy_security",
+    "answer": "When a clearinghouse discloses PHI to a third party, it must comply with the safeguards outlined in 45 CFR 164.308, including conducting risk analyses and implementing security measures to protect PHI. Specifically, under 45 CFR 164.502(e)(1), a covered entity can disclose PHI to a business associate if it obtains satisfactory assurances that the business associate will appropriately safeguard the information, ensuring compliance with the administrative safeguards required by 164.308.\n\nCitations: 45 CFR 164.308, 45 CFR 164.502",
+    "judge_correct": false,
+    "judge_reasoning": "The answer misapplies the business associate requirements to the clearinghouse itself and does not address the specific safeguards for PHI disclosed by a clearinghouse as required by 45 CFR 164.502(e)(1)(iii) or the clearinghouse's obligations under 45 CFR 164.504(e)."
+  },
+  {
+    "case_id": 400,
+    "query": "What are a physician practice's obligations when protected health information is shared with a business associate?",
+    "expected_intent": "hipaa_privacy_security",
+    "answer": "When a physician practice shares protected health information with a business associate, it must ensure that the business associate complies with the HIPAA Privacy and Security Rules. Specifically, the business associate is only permitted to use or disclose the information as allowed by the contract or other arrangement (45 CFR 164.504(e)) and must adhere to the requirements of the subpart if it were the covered entity (45 CFR 164.502(e)). The business associate must also disclose the information when required by the Secretary to investigate compliance (45 CFR 164.502(a)(4)(i)).\n\nCitations: 45 CFR 164.502, 45 CFR 164.504",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately summarizes the physician practice's obligations under the provided regulatory text, including the requirement for a business associate agreement and compliance with HIPAA rules."
+  },
+  {
+    "case_id": 859,
+    "query": "Does a shell company conducting a $50,000 cashier's check purchase that is otherwise unexplained require a SAR?",
+    "expected_intent": "sar_filing",
+    "answer": "Given that the shell company's purchase of a $50,000 cashier's check exceeds the $5,000 threshold for a suspicious activity report (SAR) under 31 CFR 1020.320, and considering the bank's obligation to report suspicious transactions under 31 CFR 1020.315, the bank should file a SAR if it determines the transaction lacks a reasonable explanation or is designed to evade regulatory requirements.\n\nCitations: 31 CFR 1020.320, 31 CFR 1020.315",
+    "judge_correct": false,
+    "judge_reasoning": "The answer incorrectly states a $5,000 threshold for SARs, which contradicts the regulatory text requiring SARs for suspicious transactions regardless of amount."
+  },
+  {
+    "case_id": 232,
+    "query": "Does a $10,500 cash purchase of a money order by a longtime business customer trigger a CTR?",
+    "expected_intent": "ctr_filing",
+    "answer": "A $10,500 cash purchase of a money order by a longtime business customer does trigger a CTR because it exceeds the $10,000 threshold set in 31 CFR 1010.311. This regulation applies to financial institutions other than casinos, which must file a report for any currency transaction over $10,000. Even though the customer is a longtime business client, the transaction amount still meets the threshold for a report.\n\nCitations: 31 CFR 1010.311",
+    "judge_correct": false,
+    "judge_reasoning": "The answer fails to consider whether the business customer qualifies as an 'exempt person' under 31 CFR 1020.315, which could exclude the transaction from CTR filing requirements."
+  },
+  {
+    "case_id": 61,
+    "query": "What is required of the registrant's management regarding disclosure controls and procedures before a filing?",
+    "expected_intent": "sox_internal_controls",
+    "answer": "For a registrant's management, 17 CFR 240.13a-15 requires maintaining disclosure controls and procedures to ensure timely decisions regarding required disclosure, while 17 CFR 229.308 mandates an annual report on internal control over financial reporting, including management's assessment of its effectiveness. Additionally, 17 CFR 240.13a-14 requires principal executive and financial officers to certify the accuracy of the disclosures in annual and quarterly reports.\n\nCitations: 17 CFR 240.13a-15, 17 CFR 229.308, 17 CFR 240.13a-14",
+    "judge_correct": false,
+    "judge_reasoning": "The answer incorrectly conflates disclosure controls and procedures with internal control over financial reporting and misstates the timing (e.g., quarterly evaluation requirement) and scope of management's obligations before a filing."
+  },
+  {
+    "case_id": 821,
+    "query": "What safeguards apply when PHI is shared with a business associate by a clearinghouse?",
+    "expected_intent": "hipaa_privacy_security",
+    "answer": "When a clearinghouse shares PHI with a business associate, it must adhere to the HIPAA Privacy and Security Rule, specifically ensuring that it has a written contract or arrangement that documents satisfactory assurances that the business associate will appropriately safeguard the information (45 CFR 164.502(e)(2), 45 CFR 164.308(b)(3)). This contract must also cover administrative safeguards like risk analysis and management, and sanction policies for non-compliance (45 CFR 164.308(a)). The clearinghouse must also comply with the general rule that PHI can only be used or disclosed as permitted by the HIPAA rules (45 CFR 164.502(a)).\n\nCitations: 45 CFR 164.308, 45 CFR 164.502",
+    "judge_correct": false,
+    "judge_reasoning": "The answer incorrectly implies the clearinghouse must have a business associate contract when *sharing* PHI, but the regulatory text states the clearinghouse itself is the business associate and must comply with the contract *under which it received* the PHI."
+  },
+  {
+    "case_id": 783,
+    "query": "Does a non-resident alien conducting a $50,000 money order purchase that is linked to a high-risk jurisdiction require a SAR?",
+    "expected_intent": "sar_filing",
+    "answer": "Based on 31 CFR 1020.320, a bank must file a SAR for suspicious transactions of at least $5,000, and since the $50,000 money order purchase exceeds this threshold, it triggers a SAR requirement. However, 31 CFR 1020.315 exempts non-banks from filing SARs, so a non-resident alien conducting this purchase does not need to file a SAR.\n\nCitations: 31 CFR 1020.320, 31 CFR 1020.315",
+    "judge_correct": false,
+    "judge_reasoning": "The answer incorrectly states that non-banks are exempt from SAR filing under 31 CFR 1020.315, which only pertains to exemptions for certain currency transaction reporting, not SAR requirements."
+  },
+  {
+    "case_id": 500,
+    "query": "A customer made a $100,000 money order purchase that is linked to a high-risk jurisdiction \u2014 what should we do?",
+    "expected_intent": "sar_filing",
+    "answer": "Given the $100,000 money order purchase linked to a high-risk jurisdiction, you should file a Suspicious Activity Report (SAR) under 31 CFR 1020.320(a)(2)(ii) and (iii) because the transaction lacks a reasonable explanation and is designed to evade regulatory requirements. Additionally, due to the high amount, you must notify an appropriate law enforcement authority immediately as per 31 CFR 1020.320(c).\n\nCitations: 31 CFR 1020.320",
+    "judge_correct": false,
+    "judge_reasoning": "The answer incorrectly states a requirement to notify law enforcement immediately under 31 CFR 1020.320(c), which the regulatory text does not support."
+  },
+  {
+    "case_id": 487,
+    "query": "Does a new retail customer conducting a $15,000 cash deposit that is structured to avoid reporting thresholds require a SAR?",
+    "expected_intent": "sar_filing",
+    "answer": "Given the $15,000 cash deposit by a new retail customer structured to avoid reporting thresholds, the bank must file a Suspicious Activity Report (SAR) because the transaction exceeds the $5,000 threshold set in \u00a7 1020.320. Even though the deposit is structured to avoid reporting, the bank's obligation under \u00a7 1020.320 to report suspicious transactions still applies, and the bank must also verify the customer's identity as required by \u00a7 1020.220(a)(2).\n\nCitations: 31 CFR 1020.320, 31 CFR 1020.220",
+    "judge_correct": true,
+    "judge_reasoning": "The answer correctly identifies the requirement to file a SAR for structured transactions exceeding $5,000 under \u00a7 1020.320, aligning with the regulatory text."
+  },
+  {
+    "case_id": 364,
+    "query": "What administrative safeguards must a covered entity have if PHI is included in a research dataset?",
+    "expected_intent": "hipaa_privacy_security",
+    "answer": "For a covered entity including PHI in a research dataset, they must implement administrative safeguards as per 45 CFR 164.530(c)(1) and 164.308. This includes a security management process to prevent, detect, and correct security violations, and a risk analysis to assess potential risks to the confidentiality, integrity, and availability of PHI, as specified in 45 CFR 164.308(a)(ii)(A).\n\nCitations: 45 CFR 164.530, 45 CFR 164.308",
+    "judge_correct": false,
+    "judge_reasoning": "The answer incorrectly conflates privacy safeguards (45 CFR 164.530) with security safeguards (45 CFR 164.308) and does not address the specific administrative safeguards required for PHI in research datasets."
+  },
+  {
+    "case_id": 237,
+    "query": "Does a cash-intensive business conducting a $100,000 currency exchange that is otherwise unexplained require a SAR?",
+    "expected_intent": "sar_filing",
+    "answer": "Given the $100,000 currency exchange that's unexplained, and since it's over the $5,000 threshold in 31 CFR 1020.320, a SAR is required. However, note that 31 CFR 1020.315 exempts banks from filing reports for certain transactions between banks and exempt persons, but this doesn't apply if the transaction is suspicious as per 1020.320(a)(2)(i)-(iii). So, if the transaction fits the suspicious criteria, a SAR must still be filed.\n\nCitations: 31 CFR 1020.320, 31 CFR 1020.315",
+    "judge_correct": false,
+    "judge_reasoning": "The answer incorrectly implies that a $100,000 unexplained currency exchange alone triggers a SAR filing requirement, but the regulatory text only mandates SARs for transactions the bank *knows, suspects, or has reason to suspect* involve violations of law, not merely because they exceed $5,000."
+  },
+  {
+    "case_id": 886,
+    "query": "Does the CFO need to sign off on changes in internal control over financial reporting each quarter?",
+    "expected_intent": "sox_internal_controls",
+    "answer": "According to 17 CFR 229.308(a), management must provide an annual report on internal control over financial reporting, including disclosures about any changes that materially affected or are likely to materially affect internal controls. However, 17 CFR 240.15d-14 and 17 CFR 240.13a-14 require that the principal executive and principal financial officers certify the report, not that they need to sign off on changes in internal control each quarter. Therefore, the CFO does not need to sign off on changes in internal control over financial reporting each quarter.\n\nCitations: 17 CFR 240.15d-14, 17 CFR 240.13a-14, 17 CFR 229.308",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately reflects the regulatory text, clarifying that quarterly sign-off on changes is not required, only annual disclosure and certification."
+  },
+  {
+    "case_id": 1038,
+    "query": "What must the CFO certify about the effectiveness of disclosure controls?",
+    "expected_intent": "sox_internal_controls",
+    "answer": "For a CFO of an issuer subject to Sarbanes-Oxley, you must certify the effectiveness of the issuer's disclosure controls and procedures as of the end of each fiscal quarter (17 CFR 240.13a-15(b)). This certification must be included in the annual and quarterly reports filed on Form 10-K and Form 10-Q, respectively (17 CFR 240.13a-14(a) and 17 CFR 240.15d-14(a)). These disclosures ensure that the information required to be disclosed in the reports is timely and accurate.\n\nCitations: 17 CFR 240.13a-15, 17 CFR 240.13a-14, 17 CFR 240.15d-14",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately specifies that the CFO must certify the effectiveness of disclosure controls and procedures as of the end of each fiscal quarter, aligning with the regulatory text."
+  },
+  {
+    "case_id": 68,
+    "query": "How long must we retain copies of checks and drafts for an international funds transfer?",
+    "expected_intent": "recordkeeping",
+    "answer": "For international funds transfers exceeding $10,000, you must retain copies of checks and drafts under 31 CFR 1020.410(a)(6) and (7). Specifically, these records must be kept in accordance with 31 CFR 1010.430(c), which states that records required by this chapter, including those for checks and drafts, should be retained for the period of time specified in an order issued under \u00a7 1010.370(a), not exceeding five years.\n\nCitations: 31 CFR 1020.410, 31 CFR 1010.430",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately cites the 5-year retention requirement for copies of checks and drafts related to international funds transfers exceeding $10,000, aligning with the regulatory text."
+  },
+  {
+    "case_id": 1259,
+    "query": "Is a $25,000 currency exchange in currency reportable under the CTR rules?",
+    "expected_intent": "ctr_filing",
+    "answer": "Sure, for a financial institution, a $25,000 currency exchange is reportable under the CTR rules because it exceeds the threshold set by 31 CFR 1010.311, which requires filing a report for any transaction in currency of more than $10,000. Since $25,000 is strictly greater than $10,000, the reporting requirement is triggered.\n\nCitations: 31 CFR 1010.311",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately reflects the regulatory text, correctly identifying the $10,000 threshold and applying it to the $25,000 transaction."
+  },
+  {
+    "case_id": 717,
+    "query": "What are the minimum requirements for an AML program's designated compliance officer at a credit union?",
+    "expected_intent": "aml_program",
+    "answer": "For a credit union, the minimum requirements for an AML program's designated compliance officer are found in \u00a7 1020.210(a), which mandates that the program must include a designated individual responsible for coordinating and monitoring day-to-day compliance with anti-money laundering regulations. This officer must ensure the program includes a system of internal controls and independent testing for compliance, as outlined in \u00a7 1020.210(a)(ii) and (iii). Additionally, the program must include training for appropriate personnel, as specified in \u00a7 1020.210(a)(iv).\n\nCitations: 31 CFR 1020.210",
+    "judge_correct": false,
+    "judge_reasoning": "The answer describes general AML program requirements but does not specify the *minimum requirements for the designated compliance officer* themselves, only their role."
+  },
+  {
+    "case_id": 1127,
+    "query": "Is a beneficial ownership identification process legally required for a community bank's anti-money laundering program?",
+    "expected_intent": "aml_program",
+    "answer": "For a community bank's anti-money laundering (AML) program, a beneficial ownership identification process is legally required. Specifically, 31 CFR 1010.230(a) mandates that covered financial institutions must establish written procedures to identify and verify beneficial owners of legal entity customers, which must be included in their AML compliance program. This requirement applies to all banks regulated by a Federal functional regulator, as detailed in 31 CFR 1020.210(a).\n\nCitations: 31 CFR 1010.230, 31 CFR 1020.210",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately cites the regulatory text and correctly states that a beneficial ownership identification process is legally required for a community bank's AML program."
+  },
+  {
+    "case_id": 480,
+    "query": "Does a $50,000 cash purchase of a cashier's check by a new retail customer trigger a CTR?",
+    "expected_intent": "ctr_filing",
+    "answer": "A $50,000 cash purchase of a cashier's check by a new retail customer does trigger a recordkeeping requirement under 31 CFR 1010.415 because it involves currency of at least $3,000. However, it does not trigger a CTR filing under 31 CFR 1010.311 since it's below the $10,000 threshold for such reports. The bank must still verify the purchaser's identity as per 1010.415(a).\n\nCitations: 31 CFR 1010.415, 31 CFR 1010.311",
+    "judge_correct": false,
+    "judge_reasoning": "The answer incorrectly states that a $50,000 cash purchase does not trigger a CTR, when 31 CFR 1010.311 clearly requires a CTR for transactions in currency over $10,000."
+  },
+  {
+    "case_id": 105,
+    "query": "Is a $10,000 currency exchange in currency reportable under the CTR rules?",
+    "expected_intent": "ctr_filing",
+    "answer": "For a financial institution, a $10,000 currency exchange does not trigger a Currency Transaction Report (CTR) filing obligation because 31 CFR 1010.311 specifies that reports are required only for transactions in currency of more than $10,000. Since $10,000 is exactly $10,000 and not more than $10,000, the threshold is not met, and no CTR is required.\n\nCitations: 31 CFR 1010.311",
+    "judge_correct": false,
+    "judge_reasoning": "The answer incorrectly states the threshold is not met for a $10,000 transaction, while the regulatory text specifies 'more than $10,000' as the trigger, meaning $10,000 itself does not require a CTR."
+  },
+  {
+    "case_id": 1103,
+    "query": "What does the FDA require for time-stamped record control of signatures?",
+    "expected_intent": "fda_e_records",
+    "answer": "For time-stamped record control of signatures, FDA's 21 CFR Part 11 requires the use of secure, computer-generated, time-stamped audit trails (\u00a7 11.10(e)) to independently record the date and time of operator entries and actions that create, modify, or delete electronic records. These audit trails must be retained for at least the same period as the subject electronic records and be available for FDA review and copying (\u00a7 11.10(e)). This ensures the authenticity and integrity of electronic records and helps deter record and signature falsification (\u00a7 11.10(j)).\n\nCitations: 21 CFR 11.10",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately cites 21 CFR 11.10(e) and correctly summarizes the requirement for secure, time-stamped audit trails for electronic signatures and records."
+  },
+  {
+    "case_id": 1042,
+    "query": "What safeguards apply when PHI is transmitted electronically to another provider by a hospital?",
+    "expected_intent": "hipaa_privacy_security",
+    "answer": "When a hospital transmits PHI electronically to another provider, it must implement technical safeguards like access control, encryption, and transmission security as per 45 CFR 164.312(a), (e). Additionally, administrative safeguards such as risk analysis and security management processes are required under 45 CFR 164.308(a). Physical safeguards like facility access controls and device and media controls also apply to ensure the integrity and confidentiality of PHI during transmission, as outlined in 45 CFR 164.310.\n\nCitations: 45 CFR 164.312, 45 CFR 164.308, 45 CFR 164.310",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately addresses the required technical, administrative, and physical safeguards for transmitting PHI electronically, aligning with the retrieved regulatory text."
+  },
+  {
+    "case_id": 1088,
+    "query": "What administrative safeguards must a health plan have if PHI is used for marketing purposes?",
+    "expected_intent": "hipaa_privacy_security",
+    "answer": "For marketing purposes, a health plan must obtain an authorization under 45 CFR 164.508(a)(3) unless the communication is a face-to-face interaction or a promotional gift of nominal value. To comply, the health plan must implement administrative safeguards as required by 45 CFR 164.530(c)(1) to protect the privacy of protected health information and ensure that any use or disclosure aligns with the authorization provided.\n\nCitations: 45 CFR 164.530, 45 CFR 164.508",
+    "judge_correct": false,
+    "judge_reasoning": "The answer incorrectly implies specific administrative safeguards are required for marketing under 45 CFR 164.530(c)(1), whereas the regulation only requires general safeguards for PHI privacy, not marketing-specific ones."
+  },
+  {
+    "case_id": 763,
+    "query": "What are the minimum requirements for an AML program's employee training program at a credit union?",
+    "expected_intent": "aml_program",
+    "answer": "For a credit union, the minimum requirements for an AML program's employee training program are found in 31 CFR 1020.210(a)(iv), which mandates that the program includes training for appropriate personnel. This training must be part of the overall anti-money laundering program that the credit union is required to maintain, as specified in 31 CFR 1020.210(a).\n\nCitations: 31 CFR 1020.210",
+    "judge_correct": false,
+    "judge_reasoning": "The answer cites the correct regulation but fails to specify any substantive requirements for the training program beyond stating it must exist for 'appropriate personnel'."
+  },
+  {
+    "case_id": 946,
+    "query": "Do we need a ongoing monitoring process as part of our AML compliance program at a national bank?",
+    "expected_intent": "aml_program",
+    "answer": "As a national bank, you're required to have an ongoing monitoring process as part of your AML compliance program, as stipulated in \u00a7 1020.210(a)(v)(B). This means you must conduct ongoing monitoring to identify and report suspicious transactions, which is essential for maintaining and updating customer information, including beneficial owners, as per \u00a7 1020.210(a)(v)(A). This ongoing monitoring is a key component of your anti-money laundering program, ensuring you're compliant with the Bank Secrecy Act and related regulations.\n\nCitations: 31 CFR 1020.210",
+    "judge_correct": false,
+    "judge_reasoning": "The answer incorrectly cites \u00a7 1020.210(a)(v)(B) and \u00a7 1020.210(a)(v)(A), which do not exist in the provided regulatory text, and misrepresents the requirement for 'ongoing monitoring' as explicitly stated."
+  },
+  {
+    "case_id": 731,
+    "query": "What must a regional bank holding company's AML program include regarding a risk-based policies and procedures?",
+    "expected_intent": "aml_program",
+    "answer": "For a regional bank holding company's AML program, it must include risk-based procedures for ongoing customer due diligence, as outlined in 31 CFR 1020.210(a)(v). This involves understanding the nature and purpose of customer relationships to develop a customer risk profile and conducting ongoing monitoring to identify and report suspicious transactions, as well as maintaining and updating customer information, including beneficial owners of legal entity customers (as defined in 31 CFR 1010.230).\n\nCitations: 31 CFR 1020.210",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately reflects the regulatory text, specifying the requirement for risk-based procedures for ongoing customer due diligence, including developing customer risk profiles and conducting ongoing monitoring."
+  },
+  {
+    "case_id": 311,
+    "query": "A customer made a $100,000 wire transfer that is part of a rapid series of similar transactions \u2014 what should we do?",
+    "expected_intent": "sar_filing",
+    "answer": "Given the $100,000 wire transfer and the rapid series of similar transactions, you should file a Suspicious Activity Report (SAR) under 31 CFR 1020.320(a)(2)(ii) and (iii) because the transaction is likely designed to evade reporting requirements or lacks a reasonable explanation. Even though the transaction is over $10,000, it's still reportable due to the suspicious nature and pattern of the activity.\n\nCitations: 31 CFR 1020.320",
+    "judge_correct": true,
+    "judge_reasoning": "The answer correctly identifies the need to file a Suspicious Activity Report (SAR) under 31 CFR 1020.320 due to the suspicious pattern of transactions, aligning with the regulatory text provided."
+  },
+  {
+    "case_id": 427,
+    "query": "What are the rules on sharing the fact that a SAR was filed with a grand jury?",
+    "expected_intent": "info_sharing",
+    "answer": "When it comes to sharing the fact that a SAR was filed with a grand jury, banks are strictly prohibited from disclosing this information (31 CFR 1020.320(e)(2)). The voluntary information-sharing safe harbor (31 CFR 1010.540) doesn't cover this kind of disclosure; it only allows sharing underlying transaction facts among financial institutions. So, while you can share details about the suspicious activity, the mere fact that a SAR was filed remains confidential.\n\nCitations: 31 CFR 1010.540, 31 CFR 1020.320",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately reflects the regulatory prohibition on disclosing the existence of a SAR, including to a grand jury, and correctly distinguishes the limited scope of the safe harbor for sharing underlying transaction facts."
+  },
+  {
+    "case_id": 379,
+    "query": "Can we share the existence of a law enforcement inquiry with a law enforcement agency?",
+    "expected_intent": "info_sharing",
+    "answer": "Sure, when it comes to sharing the existence of a law enforcement inquiry, 31 CFR 1010.520(b) allows financial institutions to share information with law enforcement agencies, but they must not disclose the fact that FinCEN has requested information concerning the individual, entity, or organization named in the request. Additionally, 31 CFR 1010.540(c) encourages financial institutions to voluntarily report suspicious activity detected through shared information to FinCEN, even if they're not required to do so. So, while sharing the existence of an inquiry is permissible, it must be done carefully to avoid disclosing FinCEN's involvement.\n\nCitations: 31 CFR 1010.520, 31 CFR 1010.540",
+    "judge_correct": false,
+    "judge_reasoning": "The answer incorrectly suggests sharing the existence of a law enforcement inquiry is permissible, while the regulatory text restricts disclosure of FinCEN's involvement or request details."
+  },
+  {
+    "case_id": 186,
+    "query": "Are we permitted to disclose the existence of a law enforcement inquiry to a grand jury?",
+    "expected_intent": "info_sharing",
+    "answer": "Based on 45 CFR 164.512(a), a covered entity is permitted to disclose protected health information to a law enforcement official, including to a grand jury, if the disclosure is required by law or in compliance with a court order, court-ordered warrant, or a subpoena issued by a judicial officer, as long as the information sought is relevant and material to a legitimate law enforcement inquiry. This means we are permitted to disclose the existence of a law enforcement inquiry to a grand jury, provided it aligns with these conditions.\n\nCitations: 45 CFR 164.512",
+    "judge_correct": false,
+    "judge_reasoning": "The answer incorrectly cites 45 CFR 164.512, which is irrelevant to the question, instead of addressing the applicable 31 CFR provisions on disclosure restrictions."
+  },
+  {
+    "case_id": 869,
+    "query": "Does a new retail customer conducting a $10,500 money order purchase that is inconsistent with the customer's known business require a SAR?",
+    "expected_intent": "sar_filing",
+    "answer": "Given the $10,500 money order purchase by a new retail customer that seems inconsistent with their known business, the bank must consider filing a SAR under 31 CFR 1020.320 because the transaction exceeds the $5,000 threshold and lacks a reasonable explanation. The bank should also monitor such transactions under 31 CFR 1020.315(h) to ensure compliance with suspicious activity reporting requirements.\n\nCitations: 31 CFR 1020.320, 31 CFR 1020.315",
+    "judge_correct": false,
+    "judge_reasoning": "The answer incorrectly states a $5,000 threshold for SAR filing, which is not supported by the provided regulatory text, and misapplies the requirements."
+  },
+  {
+    "case_id": 107,
+    "query": "Does the principal financial officer need to sign off on internal control over financial reporting each quarter?",
+    "expected_intent": "sox_internal_controls",
+    "answer": "Under 17 CFR 240.13a-15(b), the principal financial officer is required to participate in the evaluation of internal control over financial reporting at the end of each fiscal quarter. This participation is part of the management's responsibility to assess the effectiveness of these controls, ensuring they provide reasonable assurance regarding the reliability of financial reporting. This requirement is explicitly stated in the regulation, so the principal financial officer must sign off on this evaluation each quarter.\n\nCitations: 17 CFR 240.13a-15",
+    "judge_correct": false,
+    "judge_reasoning": "The answer incorrectly states that the principal financial officer must sign off on internal control over financial reporting each quarter, while the regulatory text only requires an annual evaluation of internal control over financial reporting, not quarterly sign-offs."
+  },
+  {
+    "case_id": 723,
+    "query": "Does a $15,000 cash deposit by a new retail customer trigger a CTR?",
+    "expected_intent": "ctr_filing",
+    "answer": "A $15,000 cash deposit by a new retail customer does trigger a Currency Transaction Report (CTR) filing under 31 CFR 1010.311, as it involves a transaction in currency of more than $10,000. This applies to financial institutions other than casinos, and since it's a single deposit by a new customer, it's not exempt under 31 CFR 1020.315. Even if the bank had a monitoring system for suspicious transactions, this specific deposit would still need to be reported due to the clear threshold exceedance.\n\nCitations: 31 CFR 1010.311, 31 CFR 1020.315",
+    "judge_correct": true,
+    "judge_reasoning": "The answer correctly identifies that a $15,000 cash deposit exceeds the $10,000 threshold and triggers a CTR under 31 CFR 1010.311, aligning with the regulatory text."
+  },
+  {
+    "case_id": 275,
+    "query": "Does a cash-intensive business conducting a $50,000 cash deposit that is linked to a high-risk jurisdiction require a SAR?",
+    "expected_intent": "sar_filing",
+    "answer": "Given the $50,000 cash deposit linked to a high-risk jurisdiction, the bank must file a SAR because the transaction exceeds the $5,000 threshold for suspicious activity reports (31 CFR 1020.320(a)(1)). The bank is obligated to report suspicious transactions under 31 CFR 1020.320(a)(2) if they are designed to evade regulations or lack a reasonable purpose. Even though the business is cash-intensive, the bank's obligations under 31 CFR 1020.320 remain unchanged.\n\nCitations: 31 CFR 1020.320",
+    "judge_correct": false,
+    "judge_reasoning": "The answer incorrectly states a $5,000 threshold for SAR filing, which is not supported by the provided regulatory text, and misapplies the requirements for cash-intensive businesses."
+  },
+  {
+    "case_id": 38,
+    "query": "What does SOX require the principal financial officer to certify about the fair presentation of the company's financial condition?",
+    "expected_intent": "sox_internal_controls",
+    "answer": "Under SOX, the principal financial officer must certify that the company's financial statements fairly present, in all material respects, the financial condition and results of operations (17 CFR 240.13a-14(a), 240.15d-14(b)). This certification is part of the requirements for periodic reports filed under Section 13(a) or 15(d) of the Securities Exchange Act of 1975 (15 U.S.C. 78m(a), 78o(d)). The officer must also attest to the effectiveness of the company's internal controls over financial reporting, as detailed in 17 CFR 240.13a-15(a).\n\nCitations: 17 CFR 240.13a-14, 17 CFR 240.15d-14, 17 CFR 240.13a-15",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately cites the regulatory text and correctly states the principal financial officer must certify that the financial statements fairly present the company's financial condition."
+  },
+  {
+    "case_id": 1172,
+    "query": "Can we share SAR information with another bank?",
+    "expected_intent": "info_sharing",
+    "answer": "Sharing a SAR between banks is not allowed under 31 CFR 1020.320(e)(1)(i), which strictly prohibits any disclosure of a SAR or any information revealing its existence. The voluntary information-sharing safe harbor in 31 CFR 1010.540 does not cover SARs; it only applies to sharing underlying transaction details. So, you can't share the SAR itself, but you can share the underlying facts with another bank.\n\nCitations: 31 CFR 1020.320, 31 CFR 1010.540",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately reflects the regulatory text, distinguishing between the prohibition on sharing SARs and the permissibility of sharing underlying facts."
+  },
+  {
+    "case_id": 457,
+    "query": "Do we need to file a SAR for a $25,000 currency exchange that is part of a rapid series of similar transactions?",
+    "expected_intent": "sar_filing",
+    "answer": "Given the $25,000 currency exchange, you're required to file a SAR because it's more than $5,000, per 31 CFR 1020.320(a)(1). Even though it's part of a rapid series of similar transactions, the individual transaction amount still meets the threshold. Also, 31 CFR 1020.315(h)(1) reinforces that no exemptions relieve a bank from filing a SAR if there's reason to suspect the transaction is designed to evade reporting requirements or lacks a reasonable purpose.\n\nCitations: 31 CFR 1020.320, 31 CFR 1020.315",
+    "judge_correct": false,
+    "judge_reasoning": "The answer incorrectly states the SAR filing threshold as $5,000 instead of the actual requirement for suspicious activity, regardless of amount, and misapplies the currency transaction reporting threshold of $10,000."
+  },
+  {
+    "case_id": 412,
+    "query": "Is a customer due diligence procedures legally required for an industrial loan company's anti-money laundering program?",
+    "expected_intent": "aml_program",
+    "answer": "An industrial loan company must implement risk-based procedures for ongoing customer due diligence as part of its anti-money laundering program, as required by 31 CFR 1020.210(b)(v). This includes understanding the nature and purpose of customer relationships and maintaining updated information on beneficial owners, aligning with the general AML program requirements for banks. Note that 31 CFR 1010.620 applies specifically to private banking accounts, not general customer due diligence.\n\nCitations: 31 CFR 1020.210, 31 CFR 1010.620",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately cites 31 CFR 1020.210(b)(v) and correctly explains that customer due diligence procedures are legally required for an industrial loan company's anti-money laundering program, aligning with the retrieved regulatory text."
+  },
+  {
+    "case_id": 1185,
+    "query": "Is a beneficial ownership identification process legally required for an industrial loan company's anti-money laundering program?",
+    "expected_intent": "aml_program",
+    "answer": "For an industrial loan company, beneficial ownership identification is legally required as part of its anti-money laundering program under 31 CFR 1010.230(a). This regulation mandates that covered financial institutions, which include industrial loan companies, must establish written procedures to identify and verify beneficial owners of legal entity customers. This requirement is integral to the anti-money laundering compliance program as outlined in 31 CFR 1020.210.\n\nCitations: 31 CFR 1010.230, 31 CFR 1020.210",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately cites the regulatory text and confirms the legal requirement for beneficial ownership identification in an industrial loan company's AML program."
+  },
+  {
+    "case_id": 687,
+    "query": "What must the CEO certify about fraud involving management or key employees?",
+    "expected_intent": "sox_internal_controls",
+    "answer": "Under 17 CFR 240.13a-14 and 17 CFR 240.15d-14, the CEO must certify that they have disclosed all fraud involving management or key employees in the issuer's annual and quarterly reports. Specifically, the CEO must attest to the effectiveness of the issuer's internal controls over financial reporting as required by 17 CFR 240.13a-15(b) and 17 CFR 240.15d-15(c). These certifications are integral to the Sarbanes-Oxley Act requirements for public companies.\n\nCitations: 17 CFR 240.13a-14, 17 CFR 240.15d-14, 17 CFR 240.13a-15",
+    "judge_correct": false,
+    "judge_reasoning": "The answer incorrectly states the CEO must certify disclosure of all fraud involving management or key employees, which is not supported by the provided regulatory text."
+  },
+  {
+    "case_id": 531,
+    "query": "What are the minimum requirements for an AML program's independent testing function at a credit union?",
+    "expected_intent": "aml_program",
+    "answer": "For a credit union's AML program, the minimum requirement for an independent testing function is found in 31 CFR 1020.210(a)(2)(ii), which mandates that the program must include independent testing for compliance, either conducted by bank personnel or an outside party. This testing ensures ongoing compliance with the Bank Secrecy Act and the regulations set forth in 31 CFR Chapter X.\n\nCitations: 31 CFR 1020.210",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately cites the regulatory text and correctly identifies the minimum requirement for independent testing in an AML program at a credit union."
+  },
+  {
+    "case_id": 707,
+    "query": "Does a $25,000 cash deposit by a new retail customer trigger a CTR?",
+    "expected_intent": "ctr_filing",
+    "answer": "A $25,000 cash deposit by a new retail customer does trigger a Currency Transaction Report (CTR) filing under 31 CFR 1010.311 because it involves a transaction in currency of more than $10,000. However, if the bank has a policy or system in place to monitor suspicious activity as required by 31 CFR 1020.315(h), it may also need to consider filing a suspicious activity report for this transaction.\n\nCitations: 31 CFR 1010.311, 31 CFR 1020.315",
+    "judge_correct": true,
+    "judge_reasoning": "The answer correctly identifies that a $25,000 cash deposit triggers a CTR under 31 CFR 1010.311, as it exceeds the $10,000 threshold, and aligns with the retrieved regulatory text."
+  },
+  {
+    "case_id": 975,
+    "query": "How long must we retain funds transfer records for a domestic wire transfer?",
+    "expected_intent": "recordkeeping",
+    "answer": "For domestic wire transfers, financial institutions must retain records for a minimum of five years, as stipulated in 31 CFR 1010.410(d). This applies to any transaction involving the transfer of funds or currency of more than $10,000 to a recipient outside the United States. Banks, as specified in 31 CFR 1020.410, also need to keep records for domestic wire transfers of $3,000 or more for the same five-year period.\n\nCitations: 31 CFR 1010.410, 31 CFR 1020.410",
+    "judge_correct": false,
+    "judge_reasoning": "The answer incorrectly applies the $10,000 threshold (meant for transmittals outside the U.S.) to domestic wire transfers and misrepresents the scope of 31 CFR 1010.410(d), which does not set a retention period for domestic wires."
+  },
+  {
+    "case_id": 138,
+    "query": "Is a $9,500 currency exchange in currency reportable under the CTR rules?",
+    "expected_intent": "ctr_filing",
+    "answer": "For a financial institution, a $9,500 currency exchange does not need to be reported under the CTR rules because it's less than the $10,000 threshold set in 31 CFR 1010.311. Specifically, this section states that financial institutions must report transactions in currency of more than $10,000, and since $9,500 is strictly less than that amount, it doesn't trigger a reportable obligation.\n\nCitations: 31 CFR 1010.311",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately reflects the $10,000 threshold in 31 CFR 1010.311 and correctly concludes that $9,500 is not reportable."
+  },
+  {
+    "case_id": 1080,
+    "query": "Does our system need record retention for laboratory records to comply with FDA electronic records rules?",
+    "expected_intent": "fda_e_records",
+    "answer": "To comply with FDA electronic records rules (21 CFR Part 11), your system must ensure the authenticity, integrity, and confidentiality of electronic records, including laboratory records, and provide secure, time-stamped audit trails (21 CFR 11.10(e)). For records not submitted to the agency, you can use electronic records in place of paper records if the Part 11 requirements are met (21 CFR 11.2(a)). For submissions, ensure the document types are identified in public docket No. 92S-0251 and meet Part 11 criteria (21 CFR 11.2(b)).\n\nCitations: 21 CFR 11.10, 21 CFR 11.2",
+    "judge_correct": true,
+    "judge_reasoning": "The answer correctly addresses the need for record retention for laboratory records under FDA electronic records rules, citing relevant requirements for audit trails and record protection throughout the retention period."
+  },
+  {
+    "case_id": 23,
+    "query": "What signature validation is required for electronic quality control records under 21 CFR Part 11?",
+    "expected_intent": "fda_e_records",
+    "answer": "For electronic quality control records under 21 CFR Part 11, each electronic signature must be unique to one individual and not reused or reassigned (\u00a7 11.100(a)). Before establishing an electronic signature, the organization must verify the individual's identity (\u00a7 11.100(b)). Additionally, users must certify that these signatures are legally binding equivalents of handwritten signatures, with this certification signed traditionally and submitted to the FDA (\u00a7 11.100(c)(1)).\n\nCitations: 21 CFR 11.100",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately reflects the requirements of 21 CFR 11.100 and aligns with the retrieved regulatory text regarding signature validation for electronic quality control records."
+  },
+  {
+    "case_id": 454,
+    "query": "Are we permitted to disclose suspicious activity details to a foreign financial institution?",
+    "expected_intent": "info_sharing",
+    "answer": "Based on 31 CFR 1020.320, banks are prohibited from disclosing any Suspicious Activity Reports (SARs) or information revealing the existence of a SAR to anyone, including foreign financial institutions. This confidentiality rule applies strictly, meaning no disclosures are permitted unless explicitly authorized under the given section. Therefore, sharing suspicious activity details with a foreign financial institution is not permitted.\n\nCitations: 31 CFR 1020.320",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately reflects the prohibition on disclosing SARs or their existence to foreign financial institutions as stated in 31 CFR 1020.320(e)(1)(i)."
+  },
+  {
+    "case_id": 591,
+    "query": "What safeguards apply when PHI is disclosed in response to a subpoena by a third-party administrator?",
+    "expected_intent": "hipaa_privacy_security",
+    "answer": "When disclosing PHI in response to a subpoena by a third-party administrator, the covered entity must follow 45 CFR 164.512(e)(1), ensuring that the disclosure is limited to what the subpoena expressly authorizes or that the requesting party provides satisfactory assurance that the individual was notified or a qualified protective order was sought. Additionally, the covered entity must implement administrative safeguards as required by 45 CFR 164.308 to protect the confidentiality, integrity, and availability of PHI during this process.\n\nCitations: 45 CFR 164.512, 45 CFR 164.308",
+    "judge_correct": false,
+    "judge_reasoning": "The answer incorrectly implies that administrative safeguards under 45 CFR 164.308 are specific requirements for disclosing PHI in response to a subpoena, whereas the regulatory text only requires satisfactory assurances or a protective order under 45 CFR 164.512(e)(1)."
+  },
+  {
+    "case_id": 875,
+    "query": "What are the minimum requirements for an AML program's risk-based policies and procedures at a regional bank holding company?",
+    "expected_intent": "aml_program",
+    "answer": "For a regional bank holding company, the minimum requirements for an AML program's risk-based policies and procedures are found in 31 CFR 1020.210(a), which mandates a system of internal controls, independent compliance testing, designated compliance coordinators, and training for relevant staff. Additionally, 31 CFR 1020.220(a)(2) requires a Customer Identification Program that includes risk-based identity verification procedures to ensure the bank knows the true identity of each customer.\n\nCitations: 31 CFR 1020.210, 31 CFR 1020.220",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately cites the regulatory text and addresses the minimum requirements for an AML program's risk-based policies and procedures at a regional bank holding company."
+  },
+  {
+    "case_id": 689,
+    "query": "Does our system need identity verification for device history records to comply with FDA electronic records rules?",
+    "expected_intent": "fda_e_records",
+    "answer": "To comply with FDA electronic records rules under 21 CFR Part 11, your system must verify the identity of individuals before they establish or use electronic signatures, as required by \u00a7 11.100(b). This identity verification is crucial to ensure the authenticity and integrity of electronic records, as outlined in \u00a7 11.10. Additionally, the system should employ authority checks to ensure only authorized individuals can access and modify records, as specified in \u00a7 11.10(g).\n\nCitations: 21 CFR 11.10, 21 CFR 11.100",
+    "judge_correct": false,
+    "judge_reasoning": "The answer incorrectly implies identity verification is required for device history records generally, whereas 21 CFR Part 11 only mandates it for electronic signatures (\u00a711.100(b)), not all electronic records."
+  },
+  {
+    "case_id": 144,
+    "query": "A customer made a $100,000 currency exchange that is linked to a high-risk jurisdiction \u2014 what should we do?",
+    "expected_intent": "sar_filing",
+    "answer": "Given the $100,000 currency exchange linked to a high-risk jurisdiction, you should file a Suspicious Activity Report (SAR) under 31 CFR 1020.320(a)(2)(ii) and (iii) because the transaction lacks a reasonable explanation and is designed to evade regulatory requirements. Additionally, per 31 CFR 1020.320(d), retain the supporting documentation. If the activity seems ongoing or involves potential terrorist activity, immediately notify an appropriate law enforcement authority as per 31 CFR 1010.540(a).\n\nCitations: 31 CFR 1020.320, 31 CFR 1010.540",
+    "judge_correct": false,
+    "judge_reasoning": "The answer incorrectly asserts that filing a SAR is required due to the transaction's link to a high-risk jurisdiction, whereas the regulatory text only mandates SAR filing if the bank knows, suspects, or has reason to suspect the transaction involves illegal activities or evasion of laws."
+  },
+  {
+    "case_id": 1099,
+    "query": "What are the minimum requirements for an AML program's beneficial ownership identification process at a credit union?",
+    "expected_intent": "aml_program",
+    "answer": "For a credit union's AML program, the minimum requirement for beneficial ownership identification is found in \u00a7 1010.230(a), which mandates written procedures to identify and verify beneficial owners of legal entity customers. This must be included in the credit union's anti-money laundering compliance program as per \u00a7 1020.210(a), ensuring ongoing monitoring and updating of customer information, including beneficial owners.\n\nCitations: 31 CFR 1010.230, 31 CFR 1020.210",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately summarizes the minimum requirements for beneficial ownership identification under 31 CFR 1010.230(a) and ties it to the AML program requirements for credit unions."
+  },
+  {
+    "case_id": 387,
+    "query": "What are the minimum requirements for an AML program's customer due diligence procedures at a savings association?",
+    "expected_intent": "aml_program",
+    "answer": "For a savings association's AML program, the minimum customer due diligence procedures are outlined in 31 CFR 1020.210(a)(2)(v), which requires risk-based procedures to understand the nature and purpose of customer relationships, develop a risk profile, and conduct ongoing monitoring to report suspicious transactions and update customer information, including beneficial owners of legal entity customers. This is distinct from 31 CFR 1010.620, which applies specifically to private banking accounts.\n\nCitations: 31 CFR 1020.210, 31 CFR 1010.620",
+    "judge_correct": false,
+    "judge_reasoning": "The assistant's answer incorrectly conflates general AML program requirements with specific private banking or correspondent account due diligence rules, failing to directly address the minimum CDD requirements for savings associations under 31 CFR 1020.210."
+  },
+  {
+    "case_id": 136,
+    "query": "Are we permitted to disclose customer identification information to a correspondent bank?",
+    "expected_intent": "info_sharing",
+    "answer": "Based on 31 CFR 1010.540, financial institutions are generally permitted to share information voluntarily among themselves, including with correspondent banks, as long as they comply with the anti-money laundering requirements. However, 31 CFR 1020.320(e)(1) strictly prohibits banks from disclosing any Suspicious Activity Reports (SARs) or information that would reveal the existence of a SAR, even to correspondent banks, unless authorized by regulation. Therefore, while information sharing is allowed, SARs themselves must remain confidential.\n\nCitations: 31 CFR 1010.540, 31 CFR 1020.320",
+    "judge_correct": true,
+    "judge_reasoning": "The answer accurately addresses the question by distinguishing between general customer identification information sharing (permitted under 31 CFR 1010.540) and SAR confidentiality (prohibited under 31 CFR 1020.320(e)(1)), aligning with the retrieved regulatory text."
+  },
+  {
+    "case_id": 925,
+    "query": "What are the minimum requirements for an AML program's designated compliance officer at a de novo bank?",
+    "expected_intent": "aml_program",
+    "answer": "For a de novo bank, the designated compliance officer must ensure the bank's anti-money laundering program includes a system of internal controls, independent compliance testing, and training for relevant personnel, as per 31 CFR 1020.210(a)(ii). Additionally, the program must integrate a Customer Identification Program with risk-based identity verification procedures, as outlined in 31 CFR 1020.220(a). The officer's role is crucial in coordinating and monitoring day-to-day compliance with these requirements.\n\nCitations: 31 CFR 1020.210, 31 CFR 1020.220",
+    "judge_correct": false,
+    "judge_reasoning": "The answer describes general AML program requirements but does not specify the minimum requirements for the *designated compliance officer* at a de novo bank as the question asks."
+  }
+]

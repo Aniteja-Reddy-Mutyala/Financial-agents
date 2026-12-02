@@ -1,0 +1,405 @@
+{
+  "definition": "CORRECT = the answer is substantively correct and genuinely responsive to the question, not just name-dropping the right section; it is checked against the retrieved regulatory text shown, and an answer that contradicts that text, or states a threshold/deadline/requirement the text does not support, is INCORRECT. (Taken from the judge prompt in eval/llm_judge.py.)",
+  "cases": {
+    "221": {
+      "intent": "ctr_filing",
+      "query": "Does a $10,500 currency exchange by a longtime business customer trigger a CTR?",
+      "control": false,
+      "verdicts": {
+        "mistral_large_3": false,
+        "nova_pro": true,
+        "nova_lite": true
+      }
+    },
+    "544": {
+      "intent": "recordkeeping",
+      "query": "How long must we retain wire transfer originator information for a payment order we received as a beneficiary's bank?",
+      "control": false,
+      "verdicts": {
+        "mistral_large_3": false,
+        "nova_pro": false,
+        "nova_lite": true
+      }
+    },
+    "855": {
+      "intent": "recordkeeping",
+      "query": "What records must a bank keep for a payment order we originated of $5,000 or more?",
+      "control": true,
+      "verdicts": {
+        "mistral_large_3": false,
+        "nova_pro": false,
+        "nova_lite": false
+      }
+    },
+    "651": {
+      "intent": "fda_e_records",
+      "query": "What does the FDA require for data integrity check of clinical trial records?",
+      "control": false,
+      "verdicts": {
+        "mistral_large_3": false,
+        "nova_pro": true,
+        "nova_lite": true
+      }
+    },
+    "535": {
+      "intent": "hipaa_privacy_security",
+      "query": "What are a physician practice's obligations when protected health information is included in a research dataset?",
+      "control": false,
+      "verdicts": {
+        "mistral_large_3": false,
+        "nova_pro": false,
+        "nova_lite": true
+      }
+    },
+    "48": {
+      "intent": "recordkeeping",
+      "query": "Are customer due diligence records required to be retained for a payment order we originated?",
+      "control": false,
+      "verdicts": {
+        "mistral_large_3": false,
+        "nova_pro": false,
+        "nova_lite": true
+      }
+    },
+    "847": {
+      "intent": "fda_e_records",
+      "query": "What does the FDA require for system access control of device history records?",
+      "control": true,
+      "verdicts": {
+        "mistral_large_3": true,
+        "nova_pro": true,
+        "nova_lite": true
+      }
+    },
+    "1147": {
+      "intent": "recordkeeping",
+      "query": "How long must we retain funds transfer records for an international funds transfer?",
+      "control": false,
+      "verdicts": {
+        "mistral_large_3": false,
+        "nova_pro": true,
+        "nova_lite": true
+      }
+    },
+    "585": {
+      "intent": "sox_internal_controls",
+      "query": "What is required of the registrant's management regarding the scope of management's assessment before a filing?",
+      "control": false,
+      "verdicts": {
+        "mistral_large_3": false,
+        "nova_pro": true,
+        "nova_lite": false
+      }
+    },
+    "697": {
+      "intent": "hipaa_privacy_security",
+      "query": "What are a covered entity's obligations when protected health information is disclosed in response to a subpoena?",
+      "control": true,
+      "verdicts": {
+        "mistral_large_3": false,
+        "nova_pro": false,
+        "nova_lite": false
+      }
+    },
+    "1271": {
+      "intent": "hipaa_privacy_security",
+      "query": "What are a covered entity's obligations when protected health information is disclosed to a third party?",
+      "control": false,
+      "verdicts": {
+        "mistral_large_3": false,
+        "nova_pro": false,
+        "nova_lite": true
+      }
+    },
+    "104": {
+      "intent": "hipaa_privacy_security",
+      "query": "What are a business associate's obligations when protected health information is included in a research dataset?",
+      "control": false,
+      "verdicts": {
+        "mistral_large_3": false,
+        "nova_pro": true,
+        "nova_lite": true
+      }
+    },
+    "667": {
+      "intent": "recordkeeping",
+      "query": "Are funds transfer records required to be retained for a payment order we received as a beneficiary's bank?",
+      "control": false,
+      "verdicts": {
+        "mistral_large_3": false,
+        "nova_pro": true,
+        "nova_lite": true
+      }
+    },
+    "312": {
+      "intent": "recordkeeping",
+      "query": "Are wire transfer originator information required to be retained for a payment order we received as a beneficiary's bank?",
+      "control": false,
+      "verdicts": {
+        "mistral_large_3": false,
+        "nova_pro": true,
+        "nova_lite": false
+      }
+    },
+    "983": {
+      "intent": "fda_e_records",
+      "query": "What does the FDA require for record retention of quality control records?",
+      "control": false,
+      "verdicts": {
+        "mistral_large_3": false,
+        "nova_pro": false,
+        "nova_lite": true
+      }
+    },
+    "1003": {
+      "intent": "aml_program",
+      "query": "What are the minimum requirements for an AML program's designated compliance officer at a savings association?",
+      "control": false,
+      "verdicts": {
+        "mistral_large_3": false,
+        "nova_pro": true,
+        "nova_lite": true
+      }
+    },
+    "163": {
+      "intent": "sox_internal_controls",
+      "query": "Does the principal executive officer need to sign off on material weaknesses identified during the fiscal year each quarter?",
+      "control": false,
+      "verdicts": {
+        "mistral_large_3": false,
+        "nova_pro": false,
+        "nova_lite": true
+      }
+    },
+    "420": {
+      "intent": "sar_filing",
+      "query": "What is the SAR filing deadline after detecting linked to a high-risk jurisdiction activity on a cash deposit?",
+      "control": true,
+      "verdicts": {
+        "mistral_large_3": true,
+        "nova_pro": true,
+        "nova_lite": true
+      }
+    },
+    "1195": {
+      "intent": "hipaa_privacy_security",
+      "query": "What administrative safeguards must a third-party administrator have if PHI is used for marketing purposes?",
+      "control": false,
+      "verdicts": {
+        "mistral_large_3": false,
+        "nova_pro": true,
+        "nova_lite": false
+      }
+    },
+    "301": {
+      "intent": "info_sharing",
+      "query": "What are the rules on sharing the fact that a SAR was filed with a correspondent bank?",
+      "control": false,
+      "verdicts": {
+        "mistral_large_3": false,
+        "nova_pro": true,
+        "nova_lite": false
+      }
+    },
+    "1181": {
+      "intent": "info_sharing",
+      "query": "Are we permitted to disclose SAR information to a self-regulatory organization?",
+      "control": false,
+      "verdicts": {
+        "mistral_large_3": false,
+        "nova_pro": true,
+        "nova_lite": true
+      }
+    },
+    "1119": {
+      "intent": "sox_internal_controls",
+      "query": "What is required of the controller regarding the scope of management's assessment before a filing?",
+      "control": false,
+      "verdicts": {
+        "mistral_large_3": false,
+        "nova_pro": true,
+        "nova_lite": false
+      }
+    },
+    "1231": {
+      "intent": "info_sharing",
+      "query": "What are the rules on sharing underlying transaction records referenced in a SAR with a grand jury?",
+      "control": false,
+      "verdicts": {
+        "mistral_large_3": false,
+        "nova_pro": false,
+        "nova_lite": true
+      }
+    },
+    "879": {
+      "intent": "ctr_filing",
+      "query": "Does a $50,000 cash deposit by a non-resident alien trigger a CTR?",
+      "control": true,
+      "verdicts": {
+        "mistral_large_3": false,
+        "nova_pro": false,
+        "nova_lite": false
+      }
+    },
+    "1089": {
+      "intent": "fda_e_records",
+      "query": "What time-stamped record control is required for electronic quality control records under 21 CFR Part 11?",
+      "control": false,
+      "verdicts": {
+        "mistral_large_3": false,
+        "nova_pro": false,
+        "nova_lite": true
+      }
+    },
+    "973": {
+      "intent": "fda_e_records",
+      "query": "What does the FDA require for data integrity check of device history records?",
+      "control": false,
+      "verdicts": {
+        "mistral_large_3": false,
+        "nova_pro": true,
+        "nova_lite": true
+      }
+    },
+    "970": {
+      "intent": "hipaa_privacy_security",
+      "query": "What are a clearinghouse's obligations when protected health information is included in a research dataset?",
+      "control": false,
+      "verdicts": {
+        "mistral_large_3": false,
+        "nova_pro": true,
+        "nova_lite": false
+      }
+    },
+    "1054": {
+      "intent": "hipaa_privacy_security",
+      "query": "What administrative safeguards must a clearinghouse have if PHI is used for marketing purposes?",
+      "control": false,
+      "verdicts": {
+        "mistral_large_3": false,
+        "nova_pro": true,
+        "nova_lite": true
+      }
+    },
+    "321": {
+      "intent": "info_sharing",
+      "query": "Is there a safe harbor for sharing customer identification information with a correspondent bank?",
+      "control": false,
+      "verdicts": {
+        "mistral_large_3": false,
+        "nova_pro": true,
+        "nova_lite": true
+      }
+    },
+    "716": {
+      "intent": "hipaa_privacy_security",
+      "query": "What are a covered entity's obligations when protected health information is transmitted electronically to another provider?",
+      "control": false,
+      "verdicts": {
+        "mistral_large_3": false,
+        "nova_pro": false,
+        "nova_lite": true
+      }
+    },
+    "205": {
+      "intent": "aml_program",
+      "query": "What are the minimum requirements for an AML program's independent testing function at a savings association?",
+      "control": true,
+      "verdicts": {
+        "mistral_large_3": true,
+        "nova_pro": true,
+        "nova_lite": true
+      }
+    },
+    "1118": {
+      "intent": "ctr_filing",
+      "query": "Does a $12,000 currency exchange by a cash-intensive business trigger a CTR?",
+      "control": false,
+      "verdicts": {
+        "mistral_large_3": false,
+        "nova_pro": false,
+        "nova_lite": true
+      }
+    },
+    "934": {
+      "intent": "sox_internal_controls",
+      "query": "What is required of the controller regarding changes in internal control over financial reporting before a filing?",
+      "control": false,
+      "verdicts": {
+        "mistral_large_3": false,
+        "nova_pro": true,
+        "nova_lite": true
+      }
+    },
+    "94": {
+      "intent": "info_sharing",
+      "query": "Is there a safe harbor for sharing SAR information with another bank?",
+      "control": true,
+      "verdicts": {
+        "mistral_large_3": true,
+        "nova_pro": true,
+        "nova_lite": true
+      }
+    },
+    "505": {
+      "intent": "info_sharing",
+      "query": "Can we share the fact that a SAR was filed with another bank?",
+      "control": false,
+      "verdicts": {
+        "mistral_large_3": false,
+        "nova_pro": false,
+        "nova_lite": true
+      }
+    },
+    "190": {
+      "intent": "fda_e_records",
+      "query": "Does our system need identity verification for clinical trial records to comply with FDA electronic records rules?",
+      "control": false,
+      "verdicts": {
+        "mistral_large_3": false,
+        "nova_pro": false,
+        "nova_lite": true
+      }
+    },
+    "351": {
+      "intent": "sox_internal_controls",
+      "query": "What is required of the CFO regarding internal control over financial reporting before a filing?",
+      "control": true,
+      "verdicts": {
+        "mistral_large_3": true,
+        "nova_pro": true,
+        "nova_lite": true
+      }
+    },
+    "200": {
+      "intent": "aml_program",
+      "query": "What are the minimum requirements for an AML program's employee training program at a de novo bank?",
+      "control": false,
+      "verdicts": {
+        "mistral_large_3": false,
+        "nova_pro": true,
+        "nova_lite": true
+      }
+    },
+    "313": {
+      "intent": "info_sharing",
+      "query": "Is there a safe harbor for sharing SAR information with a law enforcement agency?",
+      "control": false,
+      "verdicts": {
+        "mistral_large_3": false,
+        "nova_pro": false,
+        "nova_lite": true
+      }
+    },
+    "1069": {
+      "intent": "sox_internal_controls",
+      "query": "What does SOX require the CFO to certify about disclosure controls and procedures?",
+      "control": false,
+      "verdicts": {
+        "mistral_large_3": false,
+        "nova_pro": true,
+        "nova_lite": true
+      }
+    }
+  }
+}

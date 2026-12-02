@@ -1,0 +1,205 @@
+{
+  "definition": "Ministral 14B (mistral.ministral-3-14b-instruct) verdicts on the same 40 cases, same prompt/evidence as the other judges, temp 0.",
+  "cases": {
+    "221": {
+      "verdicts": {
+        "ministral_14b": true
+      }
+    },
+    "544": {
+      "verdicts": {
+        "ministral_14b": false
+      }
+    },
+    "855": {
+      "verdicts": {
+        "ministral_14b": false
+      }
+    },
+    "651": {
+      "verdicts": {
+        "ministral_14b": true
+      }
+    },
+    "535": {
+      "verdicts": {
+        "ministral_14b": false
+      }
+    },
+    "48": {
+      "verdicts": {
+        "ministral_14b": false
+      }
+    },
+    "847": {
+      "verdicts": {
+        "ministral_14b": false
+      }
+    },
+    "1147": {
+      "verdicts": {
+        "ministral_14b": false
+      }
+    },
+    "585": {
+      "verdicts": {
+        "ministral_14b": false
+      }
+    },
+    "697": {
+      "verdicts": {
+        "ministral_14b": false
+      }
+    },
+    "1271": {
+      "verdicts": {
+        "ministral_14b": false
+      }
+    },
+    "104": {
+      "verdicts": {
+        "ministral_14b": false
+      }
+    },
+    "667": {
+      "verdicts": {
+        "ministral_14b": false
+      }
+    },
+    "312": {
+      "verdicts": {
+        "ministral_14b": false
+      }
+    },
+    "983": {
+      "verdicts": {
+        "ministral_14b": false
+      }
+    },
+    "1003": {
+      "verdicts": {
+        "ministral_14b": true
+      }
+    },
+    "163": {
+      "verdicts": {
+        "ministral_14b": false
+      }
+    },
+    "420": {
+      "verdicts": {
+        "ministral_14b": false
+      }
+    },
+    "1195": {
+      "verdicts": {
+        "ministral_14b": false
+      }
+    },
+    "301": {
+      "verdicts": {
+        "ministral_14b": false
+      }
+    },
+    "1181": {
+      "verdicts": {
+        "ministral_14b": false
+      }
+    },
+    "1119": {
+      "verdicts": {
+        "ministral_14b": false
+      }
+    },
+    "1231": {
+      "verdicts": {
+        "ministral_14b": false
+      }
+    },
+    "879": {
+      "verdicts": {
+        "ministral_14b": false
+      }
+    },
+    "1089": {
+      "verdicts": {
+        "ministral_14b": false
+      }
+    },
+    "973": {
+      "verdicts": {
+        "ministral_14b": false
+      }
+    },
+    "970": {
+      "verdicts": {
+        "ministral_14b": true
+      }
+    },
+    "1054": {
+      "verdicts": {
+        "ministral_14b": false
+      }
+    },
+    "321": {
+      "verdicts": {
+        "ministral_14b": false
+      }
+    },
+    "716": {
+      "verdicts": {
+        "ministral_14b": false
+      }
+    },
+    "205": {
+      "verdicts": {
+        "ministral_14b": true
+      }
+    },
+    "1118": {
+      "verdicts": {
+        "ministral_14b": false
+      }
+    },
+    "934": {
+      "verdicts": {
+        "ministral_14b": false
+      }
+    },
+    "94": {
+      "verdicts": {
+        "ministral_14b": true
+      }
+    },
+    "505": {
+      "verdicts": {
+        "ministral_14b": false
+      }
+    },
+    "190": {
+      "verdicts": {
+        "ministral_14b": false
+      }
+    },
+    "351": {
+      "verdicts": {
+        "ministral_14b": false
+      }
+    },
+    "200": {
+      "verdicts": {
+        "ministral_14b": true
+      }
+    },
+    "313": {
+      "verdicts": {
+        "ministral_14b": false
+      }
+    },
+    "1069": {
+      "verdicts": {
+        "ministral_14b": false
+      }
+    }
+  }
+}
