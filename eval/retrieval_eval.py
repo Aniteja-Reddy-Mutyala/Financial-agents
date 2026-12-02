@@ -22,6 +22,8 @@ import argparse
 import json
 import random
 import sys
+import threading
+import time
 from collections import defaultdict
 from pathlib import Path
 
@@ -42,34 +44,85 @@ class QueryEmbeddingMissing(Exception):
     """Offline mode hit a query string with no cached vector."""
 
 
-class CachingEmbedder:
-    """`embed_query` with an on-disk cache. `inner=None` = strictly offline."""
+class EmbeddingFailed(Exception):
+    """Billed embedding call still failing after paced backoff retries."""
 
-    def __init__(self, inner=None, path=CACHE_PATH):
+
+class CachingEmbedder:
+    """`embed_query` with an on-disk cache. `inner=None` = strictly offline.
+
+    Billed calls are paced (`min_interval` seconds between call starts; the
+    account's Titan quota is 60 req/min) and retried with exponential backoff
+    on throttling only. The cache is flushed atomically every `save_every`
+    new vectors so a dead run resumes from what it already paid for.
+    `sleep`/`clock` are injectable so tests never really wait.
+    """
+
+    def __init__(self, inner=None, path=CACHE_PATH, save_every=25, min_interval=0.0,
+                 max_retries=5, base_delay=5.0, sleep=time.sleep, clock=time.monotonic):
         self.inner = inner
+        self.save_every = save_every
+        self.min_interval = min_interval
+        self.max_retries = max_retries
+        self.base_delay = base_delay
+        self._sleep = sleep
+        self._clock = clock
+        self._lock = threading.Lock()
+        self._next_slot = 0.0
         self.path = Path(path)
         self.vectors = {}
+        self.failed = set()  # texts whose billed call gave up; never score these
         self.misses = 0
         if self.path.exists():
             data = np.load(self.path, allow_pickle=False)
             self.vectors = dict(zip(data["texts"].tolist(), data["matrix"]))
+
+    def _pace(self):
+        if not self.min_interval:
+            return
+        with self._lock:
+            now = self._clock()
+            wait = max(0.0, self._next_slot - now)
+            self._next_slot = max(now, self._next_slot) + self.min_interval
+        if wait:
+            self._sleep(wait)
+
+    def _call(self, text):
+        delay = self.base_delay
+        for attempt in range(self.max_retries + 1):
+            self._pace()
+            try:
+                return np.asarray(self.inner.embed_query(text), dtype=np.float32)
+            except Exception as exc:  # noqa: BLE001
+                if "throttl" not in str(exc).lower() or attempt == self.max_retries:
+                    self.failed.add(text)
+                    raise EmbeddingFailed(str(exc)) from exc
+                self._sleep(delay)
+                delay = min(delay * 2, 120.0)
 
     def embed_query(self, text):
         if text in self.vectors:
             return self.vectors[text]
         if self.inner is None:
             raise QueryEmbeddingMissing(text)
-        self.misses += 1
-        vec = np.asarray(self.inner.embed_query(text), dtype=np.float32)
-        self.vectors[text] = vec
+        vec = self._call(text)
+        with self._lock:
+            self.vectors[text] = vec
+            self.misses += 1
+            if self.save_every and self.misses % self.save_every == 0:
+                self.save()
         return vec
 
     def save(self):
+        """Atomic write: temp file then rename, so a kill mid-write can't corrupt the cache."""
         if not self.vectors:
             return
         texts = np.array(list(self.vectors.keys()))
         matrix = np.stack([np.asarray(v, dtype=np.float32) for v in self.vectors.values()])
-        np.savez(self.path, texts=texts, matrix=matrix)
+        tmp = self.path.with_name(self.path.name + ".tmp")
+        with open(tmp, "wb") as fh:
+            np.savez(fh, texts=texts, matrix=matrix)
+        tmp.replace(self.path)
 
 
 class _StubSummarizer:
@@ -121,7 +174,7 @@ def summarize_scores(rows):
     return out
 
 
-def run(sample=None, intents=None, embed_missing=False, workers=3):
+def run(sample=None, intents=None, embed_missing=False, workers=1):
     from concurrent.futures import ThreadPoolExecutor
 
     from agents import ComplianceAgentGraph
@@ -139,7 +192,7 @@ def run(sample=None, intents=None, embed_missing=False, workers=3):
         from bedrock_embeddings import BedrockEmbedder
 
         inner = BedrockEmbedder()
-    embedder = CachingEmbedder(inner)
+    embedder = CachingEmbedder(inner, min_interval=1.0 if embed_missing else 0.0)
     agent = ComplianceAgentGraph(llm=_StubSummarizer(), retriever=Retriever.build(embedder=embedder))
 
     def one(case):
@@ -154,7 +207,11 @@ def run(sample=None, intents=None, embed_missing=False, workers=3):
             futures = [(c, pool.submit(one, c)) for c in dataset]
             for case, fut in futures:
                 try:
-                    rows.append(fut.result())
+                    row = fut.result()
+                    if row["query"] in embedder.failed:  # retriever swallowed the failure
+                        missing.append(case["case_id"])
+                    else:
+                        rows.append(row)
                 except QueryEmbeddingMissing:
                     missing.append(case["case_id"])
     finally:

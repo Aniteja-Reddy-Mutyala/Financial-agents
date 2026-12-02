@@ -216,6 +216,61 @@ def test_caching_embedder_roundtrip_embeds_each_text_once(tmp_path):
     assert offline.misses == 0
 
 
+def test_caching_embedder_saves_incrementally_atomically_and_resumes(tmp_path):
+    path = tmp_path / "c.npz"
+    emb = rev.CachingEmbedder(_CountingEmbedder(), path=path, save_every=2)
+    emb.embed_query("a")
+    assert not path.exists()
+    emb.embed_query("b")  # 2nd paid embedding triggers a save without an explicit save()
+    assert set(rev.CachingEmbedder(None, path=path).vectors) == {"a", "b"}
+    assert not list(tmp_path.glob("*.tmp"))  # temp file renamed away
+    # resume: a fresh embedder re-pays only for the new text
+    inner = _CountingEmbedder()
+    resumed = rev.CachingEmbedder(inner, path=path, save_every=2)
+    for t in ("a", "b", "c"):
+        resumed.embed_query(t)
+    assert inner.calls == ["c"]
+
+
+def test_caching_embedder_paces_calls_without_real_sleep(tmp_path):
+    now, slept = [0.0], []
+    emb = rev.CachingEmbedder(
+        _CountingEmbedder(), path=tmp_path / "c.npz", min_interval=1.0,
+        sleep=lambda s: (slept.append(s), now.__setitem__(0, now[0] + s)), clock=lambda: now[0],
+    )
+    for t in ("a", "b", "c"):
+        emb.embed_query(t)
+    assert slept == [1.0, 1.0]  # first call free, then one call per interval
+
+
+def test_caching_embedder_backs_off_exponentially_on_throttling(tmp_path):
+    class Flaky:
+        n = 0
+
+        def embed_query(self, text):
+            Flaky.n += 1
+            if Flaky.n <= 2:
+                raise RuntimeError("ThrottlingException: Too many requests")
+            return [1.0, 0.0]
+
+    slept = []
+    emb = rev.CachingEmbedder(Flaky(), path=tmp_path / "c.npz", base_delay=5.0, sleep=slept.append)
+    emb.embed_query("a")
+    assert slept == [5.0, 10.0] and "a" in emb.vectors
+
+
+def test_caching_embedder_gives_up_and_records_failure(tmp_path):
+    class Dead:
+        def embed_query(self, text):
+            raise RuntimeError("ThrottlingException")
+
+    slept = []
+    emb = rev.CachingEmbedder(Dead(), path=tmp_path / "c.npz", max_retries=2, sleep=slept.append)
+    with pytest.raises(rev.EmbeddingFailed):
+        emb.embed_query("a")
+    assert len(slept) == 2 and "a" in emb.failed and "a" not in emb.vectors
+
+
 def test_caching_embedder_save_with_empty_cache_writes_nothing(tmp_path):
     rev.CachingEmbedder(None, path=tmp_path / "c.npz").save()
     assert not (tmp_path / "c.npz").exists()
