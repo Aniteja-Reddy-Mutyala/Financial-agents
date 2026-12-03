@@ -1082,6 +1082,26 @@ CLAUDE.md               project guide for Claude Code
   has 60 days for under-500 breaches (correct: 60 days after the end of the
   calendar year); not reproduced in 3 live runs here, and fixing it needs a
   sentence-level rewrite of the model's wording.
+- **Cash-reporting wordings without "CTR", and breach facts when timing is
+  not asked (#53 follow-up).** "A customer deposited $18,000 in cash. When
+  must we report it?" never searched for 31 CFR 1010.306 (the search only
+  fired when the question said CTR), so the 15-day deadline was missing; and
+  "Who must be told?" about a 700-patient breach got neither the 60-day nor
+  the HHS "at the same time" rule (no timing word, "told" was not a cue, and
+  the HHS rule had no post-answer check). Now the 1010.306 search also fires
+  for cash (not "not cash", not checks/wires) above $10,000 with a
+  report/deadline/"what do we have to do" ask, a 500+ head-count counts as a
+  breach cue by itself, more timing words are recognised ("timeline", "how
+  quickly", "by what date"), and an answer that omits "contemporaneously with
+  the individual notice" gets the verified HHS sentence appended. Probes
+  written first (16 cash + 10 breach wordings): offline 17 wrong -> 1 wrong;
+  live Nova Micro x3: cash wordings 12/27 -> 24/27, breach wordings 15/21 ->
+  21/21, no negative asserted a 15-day CTR deadline. Existing #53/h3/40-41
+  sets within noise. Tuned against: the probe wordings were written by us
+  from the two failing queries, so they are not independent. Residual: several
+  same-day cash deposits that add up past $10,000 ("three cash deposits of
+  $6,000 on the same day, when must we report it?") still do not retrieve
+  1010.306 (that path searches the structuring rule instead).
 - **Orchestrator follow-up plans are still LLM-noisy (#48/#51 residuals).**
   Code now restores a dropped "escalate" on a case update, adds a compliance
   step when an email asks for "the full explanation" of a regulation, restores

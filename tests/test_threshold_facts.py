@@ -437,5 +437,5 @@ def test_missing_breach_deadline_is_appended_for_the_hipaa_60_day_rule():
     q = "HIPAA: breach affects 600 patients, in how many days must we notify them and the HHS?"
     notes = missing_deadline_notes("You must notify immediately.", q, _BREACH_IDS)
     assert any("60 calendar days" in n and "164.404(b)" in n for n in notes)
-    assert missing_deadline_notes("Within 60 days of discovery.", q, _BREACH_IDS) == []
+    assert missing_deadline_notes("Within 60 days of discovery; HHS is told at the same time.", q, _BREACH_IDS) == []
     assert missing_deadline_notes(None, None, None) == []

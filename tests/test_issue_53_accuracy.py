@@ -334,3 +334,58 @@ def test_retriever_node_drops_breach_notice_sections_for_a_breach_of_contract_qu
     plan["retrieval_query"] = incident
     out = retriever_node({"query": incident, "plan": plan, "trace": []}, retriever=_ByPrefix())
     assert any(h["source_id"] == "45 CFR 164.408" for h in out["evidence"])
+
+
+# --- residual gaps: cash-reporting wordings without "CTR", and breach facts when timing is not asked -------------
+_CASH_DEADLINE_YES = [
+    "A customer deposited $18,000 in cash. When must we report it?",
+    "A customer brought in $25,000 in cash today. By when do we have to report it?",
+    "We took a $12,500 cash deposit. How soon do we need to file the report?",
+    "A customer deposited $15,000 in currency. What is the timeline for reporting it?",
+    "A customer deposited $18,000 in cash. What do we have to do?",
+    "A customer deposited $18,000 in cash and $5,000 by check. When must we report?",
+]
+_CASH_DEADLINE_NO = [
+    "A customer deposited $8,000 in cash. When must we report it?",
+    "A customer deposited $18,000 by check. When must we report it?",
+    "A customer wired $50,000 into their account. By when must we report it?",
+    "A customer paid $18,000 by check, not cash. When must we report it?",
+    "What is the deadline for filing a suspicious activity report?",
+    "What is the CTR threshold for cash?",
+]
+
+
+@pytest.mark.parametrize("q", _CASH_DEADLINE_YES)
+def test_cash_over_threshold_report_question_searches_for_the_15_day_text(q):
+    assert bsa_extra_query(q) == CTR_DEADLINE_QUERY
+    assert any("15 days" in f for f in deadline_facts(q, ["31 CFR 1010.306"]))
+
+
+@pytest.mark.parametrize("q", _CASH_DEADLINE_NO)
+def test_cash_deadline_search_does_not_fire_for_checks_wires_or_small_amounts(q):
+    assert bsa_extra_query(q) == ""
+    assert not any("15 days" in f for f in deadline_facts(q, ["31 CFR 1010.306"]))
+
+
+_BIG_BREACH = [
+    "Ransomware encrypted our hospital's patient database, about 700 patients. Who must be told?",
+    "Hackers accessed the medical records of 1,200 patients. Who needs to know?",
+    "A stolen laptop held PHI on 900 patients. What do we do?",
+]
+
+
+@pytest.mark.parametrize("q", _BIG_BREACH)
+def test_big_breach_facts_state_60_days_and_hhs_at_the_same_time_without_a_timing_question(q):
+    facts = " ".join(deadline_facts(q, _NOTICE_IDS))
+    assert "60 calendar days" in facts and "contemporaneously" in facts
+    notes = " ".join(missing_deadline_notes("You must notify the affected individuals and HHS.", q, _NOTICE_IDS))
+    assert "60 calendar days" in notes and "contemporaneously" in notes
+    ok = "Notify individuals within 60 days; HHS is told at the same time as the individuals."
+    assert not missing_deadline_notes(ok, q, _NOTICE_IDS)
+
+
+def test_small_breach_gets_60_days_but_not_the_same_time_rule():
+    q = "Our hospital's EHR was hacked and 499 patients' records were exposed. Who must be told?"
+    notes = " ".join(missing_deadline_notes("Tell the people affected.", q, _NOTICE_IDS))
+    assert "60 calendar days" in notes and "fewer than 500" in " ".join(deadline_facts(q, _NOTICE_IDS))
+    assert "contemporaneously" not in notes
