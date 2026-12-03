@@ -300,7 +300,7 @@ class DeadlineFact:
     not_applies: re.Pattern = None
 
 
-_DEADLINE_CUE = r"deadline|due date|how (many days|long)|within how|time ?frame|time limit|by when|when (is|must|do|does|should)|how soon|days (to|after)"
+_DEADLINE_CUE = r"deadline|due date|how (many days|long)|within how|time ?frame|time limit|by when|when (is|must|do|does|should|are|can|will)|how soon|days (to|after)|timeline|how (?:quickly|fast)|how much time|by what date"
 DEADLINE_FACTS = (
     DeadlineFact(
         "sar_deadline", "31 CFR 1020.320",
@@ -340,7 +340,11 @@ HEALTH_DATA = (
     r"covered entit|business associate|\behrs?\b"
 )
 _BREACH = rf"(?:{BREACH_WORD}|(?:{INCIDENT})[\s\S]*(?:{HEALTH_DATA})|(?:{HEALTH_DATA})[\s\S]*(?:{INCIDENT}))"
-_BREACH_CUE = rf"{_DEADLINE_CUE}|notif|\breport|\btell\b|\binform|what (?:do|must|should|are)|obligations?|\bowe\b|requirements?|need to do"
+# A head-count of 500+ is a cue by itself, so the 60-day and HHS rules reach "who must be told?" (GitHub #53).
+_BIG_HEADCOUNT = (r"\b(?:[5-9]\d{2}|\d{1,3}(?:,\d{3})+|\d{4,})\s+(?:[\w-]+\s+){0,2}?"
+                  r"(?:patients?|individuals?|people|persons?|members?|residents?|records?)\b")
+_BREACH_CUE = (rf"{_DEADLINE_CUE}|notif|\breport|\btell\b|\btold\b|\binform|\bwho\b|what (?:do|must|should|are)|obligations?|\bowe\b|"
+               rf"requirements?|need to do|{_BIG_HEADCOUNT}")
 _BA = r"business associate|\bbaa?s?\b|vendor|subcontractor"
 _BREACH_APPLIES = _re(rf"(?=[\s\S]*{_BREACH})(?=[\s\S]*({_BREACH_CUE}))")
 BREACH_FACTS = (
@@ -448,6 +452,8 @@ def bsa_extra_query(query) -> str:
         q = str(query or "")
         if _CTR_WORD.search(q) and _DEADLINE_ASK.search(q):
             return CTR_DEADLINE_QUERY
+        if cash_over_ctr(q) and _REPORT_ASK.search(q):  # "$18,000 in cash, when must we report it?" never says CTR
+            return CTR_DEADLINE_QUERY
         if _RETENTION_ASK.search(q) and not RETENTION_FACTS[0].not_applies.search(q):
             return RETENTION_QUERY
     except Exception:
@@ -455,10 +461,15 @@ def bsa_extra_query(query) -> str:
     return ""
 
 
+_NOT_CASH = re.compile(r"\b(?:not|no|without|instead of|rather than|isn'?t|wasn'?t)\s+(?:any\s+)?(?:cash|currency)\b", re.I)
+_REPORT_ASK = re.compile(rf"{_DEADLINE_CUE}|\breport|\bfile\b|\bfiling|what (?:do|must|should)|(?:have|need|required) to\b|obligations?", re.I)
+
+
 def cash_over_ctr(query) -> bool:
-    """True when the query mentions cash/currency and a dollar amount above the $10,000 CTR line. Never raises."""
+    """True when the query mentions cash/currency (not "not cash") and a dollar amount above the $10,000 CTR line.
+    Never raises."""
     try:
-        q = str(query or "")
+        q = _NOT_CASH.sub(" ", str(query or ""))
         return bool(re.search(r"\bcash\b|\bcurrency\b", q, re.I)) and any(a > 10_000 for a in extract_amounts(q))
     except Exception:
         return False
@@ -541,6 +552,11 @@ def missing_deadline_notes(answer, query, source_ids) -> list:
                 continue
             if deadline_facts(query, source_ids) and f.statement in deadline_facts(query, source_ids):
                 notes.append(f"Deadline (checked against {f.section}): {f.statement}")
+        # The HHS rule has no digit to look for: when the head-count is 500+, make sure the answer says HHS is told
+        # at the same time as the individuals (45 CFR 164.408(b)).
+        size = next((x for x in deadline_facts(query, source_ids) if x.startswith("For the breach of") and "500 or more" in x), "")
+        if size and not re.search(r"contemporaneous|same time|simultaneous|concurrent", text, re.I):
+            notes.append(f"Deadline (checked against 45 CFR 164.408): {size}")
         return notes
     except Exception:
         return []
