@@ -32,6 +32,7 @@ helpers and the `.chat()` method BedrockSummarizer/GroqSummarizer
 already expose.
 """
 import json
+import re
 from types import SimpleNamespace
 from typing import List, Optional, TypedDict, Union
 
@@ -66,6 +67,31 @@ ChatterUnavailable = (BedrockUnavailable, GroqUnavailable)
 StoreUnavailable = (OSError, json.JSONDecodeError, CaseStoreError)
 
 VALID_INTENTS = {"open", "update", "search", "list"}
+
+# How many cases a list/search reply shows. The store is asked for everything
+# so the reply can say "showing N of M" instead of silently dropping the rest.
+MAX_LISTED = 10
+
+# Keyword -> domain, applied in code when the model leaves an "open" request's
+# domain as "other"/unset (models often did for structuring/SAR cases). Only a
+# single unambiguous domain wins; a request matching several stays "other".
+DOMAIN_CUES = {
+    "bsa_aml": re.compile(
+        r"\b(structuring|smurfing|sars?|suspicious activity|money laundering|aml|bsa|ctr|kyc|ofac|sanctions?|"
+        r"currency transaction)\b",
+        re.IGNORECASE,
+    ),
+    "hipaa": re.compile(r"\b(hipaa|phi|protected health|patient (records?|data)|privacy rule)\b", re.IGNORECASE),
+    "fda": re.compile(r"\b(fda|21 cfr|part 11|electronic (records?|signatures?)|e-?records?)\b", re.IGNORECASE),
+    "sox": re.compile(r"\b(sox|sarbanes|internal controls?|financial reporting)\b", re.IGNORECASE),
+}
+
+
+def _derive_domain(*texts) -> Optional[str]:
+    """The one compliance domain whose keywords appear in `texts`, else None."""
+    text = " ".join(t for t in texts if t)
+    hits = [d for d, rx in DOMAIN_CUES.items() if rx.search(text)]
+    return hits[0] if len(hits) == 1 else None
 
 
 class CaseState(TypedDict, total=False):
@@ -122,7 +148,14 @@ def parse_request_node(state: CaseState, *, llm: Chatter) -> dict:
     # update/search/list too leaked a meaningless value into the synthesis
     # message, and the model narrated it ("under the 'other' domain").
     domain = _clean(parsed.get("domain"), VALID_DOMAINS)
-    parsed["domain"] = (domain or "other") if intent == "open" else None
+    if intent == "open":
+        if domain in (None, "other"):
+            derived = _derive_domain(parsed["title"], parsed["description"], state["request"])
+            if derived:
+                domain = derived
+        parsed["domain"] = domain or "other"
+    else:
+        parsed["domain"] = None
     # None = "not specified". For "open", priority defaults to medium
     # in open_case_node; for "update"/"list"/"search" it's a filter/
     # change only if the request actually named one.
@@ -193,26 +226,39 @@ def update_case_node(state: CaseState, *, case_store: CaseStore) -> dict:
     return {"result": {"updated_case": case}, "trace": trace}
 
 
+def _capped(cases: list) -> dict:
+    """The first MAX_LISTED cases plus the true total, so a reply can say
+    "showing N of M" when the list was cut."""
+    return {"cases": cases[:MAX_LISTED], "total": len(cases)}
+
+
+def _truncation_notice(result: dict) -> str:
+    total, shown = result.get("total", 0), len(result.get("cases", []))
+    if total > shown:
+        return f"(Showing {shown} of {total} matching cases — narrow by status or a search term to see the rest.)"
+    return ""
+
+
 def search_cases_node(state: CaseState, *, case_store: CaseStore) -> dict:
     p = state["parsed"]
     try:
-        cases = case_store.search_cases(p["query"], status=p["status"])
+        cases = case_store.search_cases(p["query"], status=p["status"], limit=None)
     except StoreUnavailable as exc:
         trace = _log(state, "CaseRetriever", f"case store unavailable ({exc})")
         return {"result": {"error": str(exc)}, "trace": trace}
     trace = _log(state, "CaseRetriever", f"found {len(cases)} case(s) matching {p['query']!r}")
-    return {"result": {"query": p["query"], "status": p["status"], "cases": cases}, "trace": trace}
+    return {"result": {"query": p["query"], "status": p["status"], **_capped(cases)}, "trace": trace}
 
 
 def list_cases_node(state: CaseState, *, case_store: CaseStore) -> dict:
     p = state["parsed"]
     try:
-        cases = case_store.list_cases(status=p["status"])
+        cases = case_store.list_cases(status=p["status"], limit=None)
     except StoreUnavailable as exc:
         trace = _log(state, "CaseRetriever", f"case store unavailable ({exc})")
         return {"result": {"error": str(exc)}, "trace": trace}
     trace = _log(state, "CaseRetriever", f"found {len(cases)} case(s)")
-    return {"result": {"status": p["status"], "cases": cases}, "trace": trace}
+    return {"result": {"status": p["status"], **_capped(cases)}, "trace": trace}
 
 
 def _case_line(c: dict) -> str:
@@ -245,6 +291,8 @@ def _template_draft(state: CaseState) -> str:
         else:
             lines.append(f"Cases{scope}:")
             lines.extend(_case_line(c) for c in result["cases"])
+            if _truncation_notice(result):
+                lines.append(_truncation_notice(result))
     else:
         lines.append("Nothing to report.")
     lines.append("(Local demo case tracker — not connected to a real case management system.)")
@@ -255,6 +303,10 @@ def synthesize_node(state: CaseState, *, llm: Chatter) -> dict:
     try:
         answer = llm.chat(CASE_SYNTHESIS_SYSTEM_PROMPT, build_synthesis_message(state["parsed"], state["result"]))
         trace = _log(state, "CaseSummarizer", f"generated via {llm.model_id}")
+        notice = _truncation_notice(state["result"])
+        if notice and f"of {state['result']['total']}" not in answer:
+            # Code guarantee: a cut list is never presented as the whole list.
+            answer = f"{answer}\n{notice}"
     except ChatterUnavailable as exc:
         answer = _template_draft(state)
         trace = _log(state, "CaseSummarizer", f"LLM unavailable ({exc}); using template fallback")

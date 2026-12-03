@@ -77,6 +77,11 @@ StoreUnavailable = (OSError, json.JSONDecodeError, NotificationStoreError)
 
 VALID_INTENTS = {"send", "acknowledge", "search", "list"}
 
+# How many notifications a list/search reply shows. The store is asked for
+# everything so the reply can say "showing N of M" instead of silently
+# dropping the rest.
+MAX_LISTED = 10
+
 # Words that actually state a severity. Some models (e.g. Nova) fill in
 # "medium" even when the request names none, which then overrides the
 # recipient's own default level — so a parsed severity is only trusted if
@@ -87,6 +92,35 @@ SEVERITY_CUES = re.compile(
     r"minor|routine|important|priority|heads[- ]?up|fyi|right away)\b",
     re.IGNORECASE,
 )
+
+# Wording that decides severity in code, overriding the model (it labelled
+# "FYI" items high). Only an unambiguous signal wins: low-only or high-only
+# wording. Mixed or neutral wording ("priority", "important", "medium") keeps
+# the model's parse. A negated high cue ("not urgent") counts as low.
+_HIGH_WORDS = r"urgent(ly)?|critical(ly)?|asap|immediate(ly)?|emergency|severe|serious|right away|high"
+_NEGATED_HIGH = re.compile(rf"\b(not|non|isn'?t|no)[- ]+({_HIGH_WORDS})\b", re.IGNORECASE)
+_HIGH_CUES = re.compile(rf"\b({_HIGH_WORDS})\b", re.IGNORECASE)
+_LOW_CUES = re.compile(r"\b(low|minor|routine|heads[- ]?up|fyi)\b", re.IGNORECASE)
+# "case 3", "case #3", "case no. 3", "case id 3"
+_CASE_REF = re.compile(r"\bcase\s*(?:#|no\.?|number|id)?\s*#?\s*(\d+)\b", re.IGNORECASE)
+
+
+def _derive_severity(request: str) -> Optional[str]:
+    """"low"/"high" when the request's wording unambiguously says so, else None."""
+    negated = bool(_NEGATED_HIGH.search(request))
+    low = bool(_LOW_CUES.search(request)) or negated
+    high = bool(_HIGH_CUES.search(_NEGATED_HIGH.sub(" ", request)))
+    if low and not high:
+        return "low"
+    if high and not low:
+        return "high"
+    return None
+
+
+def _derive_case_id(request: str) -> Optional[int]:
+    """The case number the request names, if it names exactly one."""
+    ids = {int(m) for m in _CASE_REF.findall(request)}
+    return ids.pop() if len(ids) == 1 else None
 
 
 class NotificationState(TypedDict, total=False):
@@ -147,12 +181,26 @@ def parse_request_node(state: NotificationState, *, llm: Chatter) -> dict:
     if parsed["severity"] and not SEVERITY_CUES.search(state["request"]):
         # Parsed severity isn't backed by anything the user said.
         ignored_severity, parsed["severity"] = parsed["severity"], None
+    derived_note = None
+    if intent == "send":
+        # Code guarantee: unambiguous wording ("FYI", "urgent") decides severity.
+        derived = _derive_severity(state["request"])
+        if derived and derived != parsed["severity"]:
+            derived_note = f"severity set to {derived!r} from the request wording (model said {parsed['severity']!r})"
+            parsed["severity"] = derived
     parsed["status"] = _clean(parsed.get("status"), VALID_STATUSES)
     parsed["recipient"] = normalize_recipient(parsed.get("recipient"))
     parsed["case_id"] = _optional_int(parsed.get("case_id"))
+    if intent == "send":
+        # A "case N" in the request wins over a missing or different model id.
+        named_case = _derive_case_id(state["request"])
+        if named_case is not None:
+            parsed["case_id"] = named_case
     trace = _log(state, "NotificationOrchestrator", f"parsed -> {parsed}")
     if ignored_severity:
         trace = _log({"trace": trace}, "NotificationOrchestrator", f"ignored unstated severity {ignored_severity!r}")
+    if derived_note:
+        trace = _log({"trace": trace}, "NotificationOrchestrator", derived_note)
     return {"parsed": parsed, "trace": trace}
 
 
@@ -253,11 +301,27 @@ def acknowledge_node(state: NotificationState, *, notification_store: Notificati
     return {"result": {"acknowledged_notification": notification}, "trace": trace}
 
 
+def _capped(notifications: list) -> dict:
+    """The first MAX_LISTED notifications plus the true total, so a reply
+    can say "showing N of M" when the list was cut."""
+    return {"notifications": notifications[:MAX_LISTED], "total": len(notifications)}
+
+
+def _truncation_notice(result: dict) -> str:
+    total, shown = result.get("total", 0), len(result.get("notifications", []))
+    if total > shown:
+        return (
+            f"(Showing {shown} of {total} matching notifications — "
+            "narrow by status, recipient or a search term to see the rest.)"
+        )
+    return ""
+
+
 def search_node(state: NotificationState, *, notification_store: NotificationStore) -> dict:
     p = state["parsed"]
     try:
         notifications = notification_store.search_notifications(
-            p["query"], status=p["status"], recipient=p["recipient"]
+            p["query"], status=p["status"], recipient=p["recipient"], limit=None
         )
     except StoreUnavailable as exc:
         trace = _log(state, "NotificationRetriever", f"notification store unavailable ({exc})")
@@ -268,7 +332,7 @@ def search_node(state: NotificationState, *, notification_store: NotificationSto
             "query": p["query"],
             "status": p["status"],
             "recipient": p["recipient"],
-            "notifications": notifications,
+            **_capped(notifications),
         },
         "trace": trace,
     }
@@ -277,13 +341,13 @@ def search_node(state: NotificationState, *, notification_store: NotificationSto
 def list_node(state: NotificationState, *, notification_store: NotificationStore) -> dict:
     p = state["parsed"]
     try:
-        notifications = notification_store.list_notifications(status=p["status"], recipient=p["recipient"])
+        notifications = notification_store.list_notifications(status=p["status"], recipient=p["recipient"], limit=None)
     except StoreUnavailable as exc:
         trace = _log(state, "NotificationRetriever", f"notification store unavailable ({exc})")
         return {"result": {"error": str(exc)}, "trace": trace}
     trace = _log(state, "NotificationRetriever", f"found {len(notifications)} notification(s)")
     return {
-        "result": {"status": p["status"], "recipient": p["recipient"], "notifications": notifications},
+        "result": {"status": p["status"], "recipient": p["recipient"], **_capped(notifications)},
         "trace": trace,
     }
 
@@ -325,6 +389,8 @@ def _template_draft(state: NotificationState) -> str:
         else:
             lines.append(f"Notifications{scope}:")
             lines.extend(_notification_line(n) for n in result["notifications"])
+            if _truncation_notice(result):
+                lines.append(_truncation_notice(result))
     else:
         lines.append("Nothing to report.")
     lines.append("(Local demo notification log — nothing was delivered to a real person.)")
@@ -348,6 +414,10 @@ def synthesize_node(state: NotificationState, *, llm: Chatter) -> dict:
             NOTIFICATION_SYNTHESIS_SYSTEM_PROMPT, build_synthesis_message(state["parsed"], state["result"])
         )
         trace = _log(state, "NotificationSummarizer", f"generated via {llm.model_id}")
+        notice = _truncation_notice(state["result"])
+        if notice and f"of {state['result']['total']}" not in answer:
+            # Code guarantee: a cut list is never presented as the whole list.
+            answer = f"{answer}\n{notice}"
     except ChatterUnavailable as exc:
         answer = _template_draft(state)
         trace = _log(state, "NotificationSummarizer", f"LLM unavailable ({exc}); using template fallback")

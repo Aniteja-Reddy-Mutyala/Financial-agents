@@ -64,6 +64,8 @@ NOTIFICATION_SYNTHESIS_SYSTEM_PROMPT = (
     "(e.g. \"#3\") when one is sent or acknowledged, and for a search or "
     "list reply include EVERY notification in the result — never drop or "
     "summarize away any, and never narrow the list to one recipient. "
+    "If the result has a \"total\" larger than the number of notifications "
+    "listed, say \"showing N of M\". "
     "Mention only what the request actually specified, not empty "
     "fields. Never invent a notification, id, "
     "recipient, or detail not present in the data you're given."

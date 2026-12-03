@@ -442,3 +442,80 @@ def test_synthesis_prompt_asks_for_ids_and_complete_lists(store):
     assert "state the case id" in prompt
     assert "EVERY case" in prompt
 
+
+
+# --- Domain derived in code (issue #34) -------------------------------------
+
+
+@pytest.mark.parametrize(
+    "request_text, title, model_domain, expected",
+    [
+        ("open a case for structuring on account 1234", "Structuring on acct 1234", "other", "bsa_aml"),
+        ("open a case for a suspicious activity report", "SAR filing", "", "bsa_aml"),
+        ("open a case: PHI exposed in a HIPAA access log", "PHI exposure", "other", "hipaa"),
+        ("open a case about 21 CFR Part 11 audit trails", "Audit trail gap", "other", "fda"),
+        ("open a case on SOX internal controls testing", "Controls test", "other", "sox"),
+        ("open a case about the office move", "Office move", "other", "other"),
+        ("open a case: HIPAA and SOX overlap", "Overlap", "other", "other"),  # ambiguous: not guessed
+        ("open a case for structuring", "Structuring", "hipaa", "hipaa"),  # a specific model domain is kept
+    ],
+)
+def test_open_derives_domain_from_keywords_when_model_says_other(store, request_text, title, model_domain, expected):
+    reply = _parse_reply("open", title=title, domain=model_domain)
+    agent = CaseAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "ok"]), case_store=store)
+
+    result = agent.handle(request_text)
+
+    assert result.result["opened_case"]["domain"] == expected
+
+
+# --- Truncated lists say so (issue #34) ---------------------------------------
+
+
+def _fill(store, n):
+    for i in range(n):
+        store.create_case(f"Structuring case {i}")
+
+
+def test_list_over_cap_reports_total_and_template_notice(store):
+    from groq_llm import GroqUnavailable
+
+    class _ParseThenFail(_FakeChatSummarizer):
+        def chat(self, system_prompt, user_message):
+            if not self.calls:
+                self.calls.append(1)
+                return _parse_reply("list")
+            raise GroqUnavailable("down")
+
+    _fill(store, 14)
+    result = CaseAgentGraph(llm=_ParseThenFail(), case_store=store).handle("list cases")
+
+    assert len(result.result["cases"]) == 10
+    assert result.result["total"] == 14
+    assert "Showing 10 of 14" in result.answer
+
+
+def test_llm_answer_gets_notice_appended_when_it_omits_the_total(store):
+    _fill(store, 12)
+    llm = _FakeChatSummarizer(replies=[_parse_reply("search", query="structuring"), "Here they are."])
+    result = CaseAgentGraph(llm=llm, case_store=store).handle("search structuring")
+
+    assert result.result["total"] == 12
+    assert "Showing 10 of 12" in result.answer
+
+
+def test_llm_answer_not_duplicated_when_it_states_the_total(store):
+    _fill(store, 12)
+    llm = _FakeChatSummarizer(replies=[_parse_reply("list"), "Showing 10 of 12 cases."])
+    result = CaseAgentGraph(llm=llm, case_store=store).handle("list cases")
+
+    assert result.answer == "Showing 10 of 12 cases."
+
+
+def test_list_under_cap_has_no_notice(store):
+    _fill(store, 3)
+    llm = _FakeChatSummarizer(replies=[_parse_reply("list"), "Three."])
+    result = CaseAgentGraph(llm=llm, case_store=store).handle("list cases")
+
+    assert result.result["total"] == 3
+    assert result.answer == "Three."
