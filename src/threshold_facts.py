@@ -323,8 +323,15 @@ DEADLINE_FACTS = (
 # A privacy incident worded without the word "breach" ("a stolen laptop with patient data", "ransomware hit our EHR")
 # still triggers breach notification (GitHub #53). Needs an incident word and a health-data word together, so
 # "breach of contract" or a bank's own data incident does not match.
+# "breach" in the legal sense (breach of contract / of the agreement with our business associate / of the BAA /
+# of fiduciary duty / a vendor "breached our agreement") is not a privacy incident, so it is not an incident cue.
+LEGAL_BREACH_NOT = (
+    r"(?!\s+(?:(?:of|under)\s+)?(?:the\s+|our\s+|a\s+|an\s+|this\s+|that\s+|its\s+|their\s+|my\s+)?"
+    r"(?:[\w'-]+\s+){0,2}?(?:contracts?|agreements?|baa|fiduciary|duty|duties|warranty|warranties|trust|covenants?)\b)"
+)
+BREACH_WORD = rf"\bbreach(?:es|ed)?\b{LEGAL_BREACH_NOT}"
 INCIDENT = (
-    r"\bbreach(?:es|ed)?\b(?!\s+of\s+(?:contract|agreement|fiduciary|duty|warranty|trust))|ransomware|malware|phishing|hack\w*|"
+    rf"{BREACH_WORD}|ransomware|malware|phishing|hack\w*|"
     r"\bstol[ea]n?\b|\blost\b|\bmisplaced\b|\bleak\w*|\bexposed\b|unauthori[sz]ed (?:access|disclosure|use)|"
     r"(?:wrong|incorrect) (?:person|recipient|patient|address|fax)|mistakenly (?:sent|emailed|faxed|disclosed)"
 )
@@ -332,7 +339,7 @@ HEALTH_DATA = (
     r"patients?|\bphi\b|\bephi\b|health (?:information|records?|data)|medical|hipaa|\bhhs\b|hospital|clinic|"
     r"covered entit|business associate|\behrs?\b"
 )
-_BREACH = rf"(?:\bbreach|(?:{INCIDENT})[\s\S]*(?:{HEALTH_DATA})|(?:{HEALTH_DATA})[\s\S]*(?:{INCIDENT}))"
+_BREACH = rf"(?:{BREACH_WORD}|(?:{INCIDENT})[\s\S]*(?:{HEALTH_DATA})|(?:{HEALTH_DATA})[\s\S]*(?:{INCIDENT}))"
 _BREACH_CUE = rf"{_DEADLINE_CUE}|notif|\breport|\btell\b|\binform|what (?:do|must|should|are)|obligations?|\bowe\b|requirements?|need to do"
 _BA = r"business associate|\bbaa?s?\b|vendor|subcontractor"
 _BREACH_APPLIES = _re(rf"(?=[\s\S]*{_BREACH})(?=[\s\S]*({_BREACH_CUE}))")

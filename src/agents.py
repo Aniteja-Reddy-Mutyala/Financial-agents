@@ -38,7 +38,7 @@ from bedrock_embeddings import BedrockEmbeddingUnavailable
 from bedrock_llm import BedrockSummarizer, BedrockUnavailable
 from claim_guards import ASKS_DURATION, strip_unretrieved_citations, unsupported_durations
 from classifier import IntentClassifier
-from regime_scope import BREACH_Q, REGIMES, anchor_intent, breach_cue, filter_hits, mixed_regimes, mixed_sub_queries, not_covered_reply, query_regime, statute_alias
+from regime_scope import BREACH_Q, REGIMES, anchor_intent, breach_cue, drop_breach_notice_hits, filter_hits, mixed_regimes, mixed_sub_queries, not_covered_reply, query_regime, statute_alias
 from groq_llm import GroqSummarizer, GroqUnavailable
 from retriever import Retriever
 
@@ -359,6 +359,7 @@ def retriever_node(state: ComplianceState, *, retriever: Retriever) -> dict:
         kept = filter_hits(regime, hits)
         dropped = len(hits) - len(kept)
         hits = kept[: state["plan"]["top_k"]]
+    hits = drop_breach_notice_hits(state["query"], hits)  # "breach of contract" is not a privacy breach
     trace = _log(state, "Retriever", f"found {len(hits)} relevant regulatory sections")
     return {"evidence": hits, "regime_dropped": dropped, "trace": trace}
 

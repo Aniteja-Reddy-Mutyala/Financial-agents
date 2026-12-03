@@ -8,7 +8,7 @@ import pytest
 from agents import classify_intent_node, planner_node, retriever_node, summarizer_node
 from answer_hints import answer_hints
 from classifier import IntentClassifier
-from regime_scope import BREACH_Q, breach_cue, mixed_note, mixed_regimes, mixed_sub_queries
+from regime_scope import BREACH_Q, breach_cue, drop_breach_notice_hits, mixed_note, mixed_regimes, mixed_sub_queries
 from threshold_facts import (
     CTR_DEADLINE_QUERY,
     RETENTION_FACTS,
@@ -277,3 +277,60 @@ def test_ctr_deadline_fact_for_cash_over_10000_without_a_deadline_cue():
     assert any("15 days" in s for s in deadline_facts(q, ["31 CFR 1010.306"]))
     assert not deadline_facts(q, ["31 CFR 1010.311"])
     assert "15 days" in " ".join(missing_deadline_notes("You must file a CTR.", q, ["31 CFR 1010.306"]))
+
+
+# --- "breach" in the legal sense must not trigger breach notification (follow-up on #53) -----------------------
+_LEGAL_BREACH_NEGATIVES = [
+    "We signed a breach of contract notice with a vendor; what does HIPAA say about minimum necessary?",
+    "Our vendor is in breach of fiduciary duty; does HIPAA limit what patient information we disclose to them?",
+    "There was a breach of the agreement with our business associate; what must the BAA contain under HIPAA?",
+    "If a business associate is in breach of the BAA, what must the covered entity do about the contract?",
+    "A breach of trust claim was filed against our hospital's board; do patient privacy rules limit what we disclose?",
+    "A breach of warranty claim came from our EHR vendor; what does HIPAA say about the business associate contract?",
+    "The vendor breached our agreement; what does HIPAA say about business associate contracts?",
+    "What is the minimum necessary standard under HIPAA?",
+    "What must a HIPAA authorization form contain?",
+]
+_BREACH_POSITIVES = [
+    "A staff laptop with patient data was stolen from a car; what do we have to do?",
+    "Ransomware hit our hospital's EHR system; who must we notify and by when?",
+    "An employee emailed PHI to the wrong recipient; do we have to report it?",
+    "We had a breach affecting 900 patients; who do we have to notify?",
+    "A breach affecting 499 patients was discovered; when is HHS notified?",
+    "We lost an unencrypted drive with patient records; what are our obligations?",
+    "What are the notification requirements for a breach of unsecured PHI?",
+    "Our vendor is in breach of contract and a laptop with patient records was stolen; who must we notify?",
+]
+_NOTICE_IDS = ["45 CFR 164.404", "45 CFR 164.408", "45 CFR 164.406", "45 CFR 164.410"]
+
+
+@pytest.mark.parametrize("q", _LEGAL_BREACH_NEGATIVES)
+def test_legal_sense_breach_does_not_trigger_cue_or_facts(q):
+    assert breach_cue(q) is False
+    assert not deadline_facts(q, _NOTICE_IDS)
+    state = {"query": q, "intent": {"intent": "hipaa_privacy_security", "has_signal": True, "description": "d", "confidence": 0.5}, "trace": []}
+    assert planner_node(state)["plan"]["extra_query"] == ""
+
+
+@pytest.mark.parametrize("q", _BREACH_POSITIVES)
+def test_real_incident_still_triggers_cue_and_facts(q):
+    assert breach_cue(q) is True
+    assert deadline_facts(q, _NOTICE_IDS)
+
+
+def test_breach_notice_hits_dropped_only_for_legal_sense_breach():
+    hits = [{"source_id": s} for s in ["45 CFR 164.502"] + _NOTICE_IDS]
+    assert [h["source_id"] for h in drop_breach_notice_hits(_LEGAL_BREACH_NEGATIVES[0], hits)] == ["45 CFR 164.502"]
+    for q in _BREACH_POSITIVES + ["What is the minimum necessary standard?", "", None]:
+        assert drop_breach_notice_hits(q, hits) == hits
+
+
+def test_retriever_node_drops_breach_notice_sections_for_a_breach_of_contract_question():
+    q = _LEGAL_BREACH_NEGATIVES[0]
+    plan = {"retrieval_query": q, "top_k": 3, "prefer": (), "demote": (), "extra_query": "", "sub_queries": []}
+    out = retriever_node({"query": q, "plan": plan, "trace": []}, retriever=_ByPrefix())
+    assert not [h for h in out["evidence"] if h["source_id"] in ("45 CFR 164.404", "45 CFR 164.408")]
+    incident = "A laptop with patient data was stolen; who do we tell?"
+    plan["retrieval_query"] = incident
+    out = retriever_node({"query": incident, "plan": plan, "trace": []}, retriever=_ByPrefix())
+    assert any(h["source_id"] == "45 CFR 164.408" for h in out["evidence"])

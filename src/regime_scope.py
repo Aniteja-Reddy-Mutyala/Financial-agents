@@ -197,6 +197,29 @@ def breach_cue(query):
         return False
 
 
+_BREACH_NOTICE_SECTIONS = ("45 CFR 164.404", "45 CFR 164.406", "45 CFR 164.408", "45 CFR 164.410")
+
+
+def legal_breach_only(query):
+    """True when "breach" appears only in the legal sense (breach of contract / of the BAA / of duty) and nothing
+    describes a privacy incident, so the breach-notification sections are not about this question."""
+    try:
+        q = str(query or "")
+        return bool(re.search(r"\bbreach(?:es|ed)?\b", q, re.I) and not re.search(INCIDENT, q, re.I))
+    except Exception:
+        return False
+
+
+def drop_breach_notice_hits(query, hits):
+    """Remove 164.404/.406/.408/.410 hits for a legal-sense-breach question (they matched on the word alone)."""
+    try:
+        if not legal_breach_only(query):
+            return hits
+        return [h for h in hits if str(h.get("source_id")) not in _BREACH_NOTICE_SECTIONS]
+    except Exception:
+        return hits
+
+
 BREACH_Q = "breach of unsecured protected health information: notification to individuals, to the Secretary (HHS) and to the media"
 _CTR_Q = "currency transaction report for a transaction in currency of more than $10,000, filed within 15 days"
 _SAR_Q = "suspicious activity report filing requirement and deadline for a bank"
