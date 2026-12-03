@@ -153,6 +153,29 @@ VARIED_EXAMPLES = [
     ("how often must the lead auditor of a public company be rotated", "sox_internal_controls"),
 ]
 
+# Issue #25: sar_filing vs info_sharing swap. The split is the *act*: whether
+# to file/report/detect (sar_filing) vs who may be told, shown or given the
+# report or customer data (info_sharing). Hand-written, not copied from
+# eval/intent_dev.json, intent_heldout.json or intent_sar_info_fresh.json.
+SAR_INFO_EXAMPLES = [
+    ("our analyst saw odd activity on an account, do we have to submit a report to the government", "sar_filing"),
+    ("the bank suspects a customer is moving criminal proceeds, what must we file and by when", "sar_filing"),
+    ("is a bank required to report suspected fraud committed by an insider", "sar_filing"),
+    ("what facts trigger the duty to file a report on suspicious transactions", "sar_filing"),
+    ("a customer presented counterfeit documents to open an account, is a filing required", "sar_filing"),
+    ("how long may we wait to submit the report once we decide a transaction looks suspicious", "sar_filing"),
+    ("do ongoing suspicious transactions on the same account need another filing", "sar_filing"),
+    ("who may we tell that a suspicious report was filed on a customer", "info_sharing"),
+    ("is the bank allowed to reveal to the subject that a suspicious report exists", "info_sharing"),
+    ("we received a subpoena asking for suspicious reports about a client, can we hand them over", "info_sharing"),
+    ("what must we do before we voluntarily exchange information about a customer with another institution", "info_sharing"),
+    ("which people at the bank can be informed that a report was filed", "info_sharing"),
+    ("when a federal agency sends a list of names to search our records, what do we do", "info_sharing"),
+    ("may we give a filed suspicious report to an outside auditor or a parent company", "info_sharing"),
+    ("is an institution protected from liability when it passes along suspicions to another bank", "info_sharing"),
+    ("can banks compare notes on a shared customer they both suspect of laundering money", "info_sharing"),
+]
+
 LABEL_DESCRIPTIONS = {
     "sar_filing": "Suspicious Activity Report (SAR) filing obligations",
     "ctr_filing": "Currency Transaction Report (CTR) filing obligations",
@@ -171,7 +194,7 @@ class IntentClassifier:
         return LABEL_DESCRIPTIONS.get(label, label)
 
     def __init__(self):
-        examples = TRAIN_EXAMPLES + VARIED_EXAMPLES
+        examples = TRAIN_EXAMPLES + VARIED_EXAMPLES + SAR_INFO_EXAMPLES
         texts = [t for t, _ in examples]
         labels = [l for _, l in examples]
         # Word 1-2grams plus char 3-5grams (issue #23): the char grams
