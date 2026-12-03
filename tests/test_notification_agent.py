@@ -595,7 +595,8 @@ def test_llm_answer_not_duplicated_when_it_states_the_total(store):
     llm = _FakeChatSummarizer(replies=[_parse_reply("list"), "Showing 10 of 12 notifications."])
     result = NotificationAgentGraph(llm=llm, notification_store=store).handle("list notifications")
 
-    assert result.answer == "Showing 10 of 12 notifications."
+    # The model's own count is stripped; the code-emitted notice appears once.
+    assert result.answer.count("Showing 10 of 12") == 1
 
 
 def test_list_under_cap_has_no_notice(store):
@@ -829,3 +830,30 @@ def test_status_wording_does_not_touch_send_or_acknowledge(store):
 
     assert result.parsed["status"] is None
     assert store.list_notifications()[0]["status"] == "acknowledged"
+
+
+# --- Follow-up to #49: model-invented count claims are stripped ----------------
+
+
+def test_invented_showing_claim_stripped_from_send_answer(store):
+    reply = _parse_reply("send", subject="Structuring on case 1", severity="high")
+    agent = NotificationAgentGraph(
+        llm=_FakeChatSummarizer(replies=[reply, "Notification #1 logged. (Note: Showing 1 of 1)"]),
+        notification_store=store,
+    )
+    result = agent.handle("notify the officer, urgent")
+    assert "howing" not in result.answer
+    assert "#1" in result.answer
+
+
+def test_model_showing_claim_replaced_by_code_notice_on_capped_list(store):
+    for i in range(12):
+        store.create_notification(f"s{i}", "b", "low")
+    reply = _parse_reply("list")
+    agent = NotificationAgentGraph(
+        llm=_FakeChatSummarizer(replies=[reply, "Here they are. Showing 12 of 12 notifications."]),
+        notification_store=store,
+    )
+    result = agent.handle("list notifications")
+    assert "12 of 12" not in result.answer
+    assert "Showing 10 of 12" in result.answer

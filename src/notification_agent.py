@@ -48,6 +48,7 @@ from agent_common import STATUS_FAILED, STATUS_OK, STATUS_REJECTED
 from agent_common import default_llm as _default_llm
 from agent_common import get_langfuse_handler as _get_langfuse_handler
 from agent_common import log_step as _log
+from agent_common import strip_count_claims as _strip_count_claims
 from agent_common import traced_invocation as _traced_invocation
 from bedrock_llm import BedrockSummarizer, BedrockUnavailable
 from groq_llm import GroqSummarizer, GroqUnavailable
@@ -466,9 +467,9 @@ def synthesize_node(state: NotificationState, *, llm: Chatter) -> dict:
             NOTIFICATION_SYNTHESIS_SYSTEM_PROMPT, build_synthesis_message(state["parsed"], state["result"])
         )
         trace = _log(state, "NotificationSummarizer", f"generated via {llm.model_id}")
-        answer = _guard_delivery_claims(answer, state["result"])
+        answer = _strip_count_claims(_guard_delivery_claims(answer, state["result"]))
         notice = _truncation_notice(state["result"])
-        if notice and f"of {state['result']['total']}" not in answer:
+        if notice:
             # Code guarantee: a cut list is never presented as the whole list.
             answer = f"{answer}\n{notice}"
     except ChatterUnavailable as exc:
