@@ -27,7 +27,7 @@ from typing import List, Optional, TypedDict, Union
 from langgraph.graph import END, StateGraph
 
 from agent_common import STATUS_FAILED, STATUS_OK, STATUS_REJECTED
-from claim_guards import rejected_signoff_answer, strip_unsupported_promises
+from claim_guards import document_answer_matches_result, rejected_signoff_answer, strip_unsupported_promises
 from agent_common import default_llm as _default_llm
 from agent_common import get_langfuse_handler as _get_langfuse_handler
 from agent_common import log_step as _log
@@ -299,6 +299,10 @@ def search_node(state: DocumentState, *, document_store: DocumentStore) -> dict:
                 for d in document_store.list_documents(limit=10_000)
             ]
             documents = [d for n, d in sorted(scored, key=lambda x: -x[0]) if n > 0][:10]
+            if not want:
+                # #52: a bare follow-up ("Is it approved yet?") names nothing to match on; "no documents
+                # found" would contradict the tracker, so show the most recent records with their statuses.
+                documents = [d for _, d in scored][-10:]
             p["query"] = p["fuzzy_text"]
         else:
             documents = document_store.search_documents(
@@ -400,6 +404,10 @@ def synthesize_node(state: DocumentState, *, llm: Chatter) -> dict:
         answer = llm.chat(DOCUMENT_SYNTHESIS_SYSTEM_PROMPT, build_synthesis_message(state["parsed"], state["result"]))
         trace = _log(state, "DocumentSummarizer", f"generated via {llm.model_id}")
         answer = strip_unsupported_promises(answer)
+        if not document_answer_matches_result(answer, state["result"], state.get("request", "")):
+            # #52: the reply contradicts the tracker (wrong status/approver, or an id not in the result).
+            answer = _template_draft(state)
+            trace = _log({"trace": trace}, "DocumentSummarizer", "answer contradicted the tracker; replaced with template")
     except ChatterUnavailable as exc:
         answer = _template_draft(state)
         trace = _log(state, "DocumentSummarizer", f"LLM unavailable ({exc}); using template fallback")
