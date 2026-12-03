@@ -58,7 +58,7 @@ from agents import ComplianceAgentGraph
 from bedrock_llm import BedrockSummarizer, BedrockUnavailable
 from calendar_agent import CalendarAgentGraph
 from case_agent import CaseAgentGraph
-from claim_guards import case_notification_gap_note, strip_unsupported_promises
+from claim_guards import case_notification_gap_note, strip_unbacked_completion_claims, strip_unsupported_promises
 from email_agent import EmailAgentGraph
 from groq_llm import GroqSummarizer, GroqUnavailable
 from document_agent import DocumentAgentGraph
@@ -571,6 +571,10 @@ def _uncovered_parts(query: str, subtasks: list) -> list:
 def compose_node(state: OrchestratorState, *, llm: Chatter) -> dict:
     out = _compose(state, llm=llm)
     answer = strip_unsupported_promises(_strip_prose_placeholders(out["answer"]))
+    if len(state.get("subtask_results", [])) > 1:  # only composed prose can add cross-step claims
+        answer = strip_unbacked_completion_claims(
+            answer, state.get("query", ""), [r.get("answer", "") for r in state.get("subtask_results", [])]
+        )
     out = {**out, "answer": answer}
     gap = case_notification_gap_note(state.get("query", ""), state.get("subtasks", []), state.get("subtask_results", []))
     if gap:

@@ -4,6 +4,7 @@ structured result; each returns the answer unchanged when nothing contradicts
 the record, and the agent's own template rendering of the result otherwise.
 Never raises.
 """
+import json
 import re
 
 # A sentence promising a follow-up the local simulation cannot deliver.
@@ -27,8 +28,9 @@ def strip_unsupported_promises(text: str) -> str:
 
 
 _BOOKED_CLAIM = re.compile(
-    r"\b(?:is|has\s+been|have\s+been|was|now|been)\s+(?:successfully\s+)?(?:booked|scheduled|confirmed|added|set(?:\s+up)?)\b"
-    r"|\ball\s+set\b|\bI(?:'ve|\s+have)\s+(?:booked|scheduled|added)\b|\bbooked\s+(?:for|at)\b",
+    r"\b(?:is|has\s+been|have\s+been|was|now|been|are)\s+(?:successfully\s+)?(?:booked|scheduled|confirmed|added|created|reserved|locked\s+in|set(?:\s+up)?)\b"
+    r"|\ball\s+set\b|\bI(?:'ve|\s+have)\s+(?:booked|scheduled|added|created|reserved|confirmed)\b|\bbooked\s+(?:for|at)\b"
+    r"|\b(?:on|to|in)\s+your\s+calendar\b|\byou(?:'re|\s+are)\s+(?:booked|scheduled|all\s+set)\b",
     re.IGNORECASE,
 )
 _NOT_BOOKED_CLAIM = re.compile(
@@ -36,22 +38,55 @@ _NOT_BOOKED_CLAIM = re.compile(
     r"|\b(?:not|n't|couldn't|unable|failed)\b[^.]{0,30}\b(?:book|booked|schedule|scheduled)\b",
     re.IGNORECASE,
 )
-_NEGATED = re.compile(r"\b(?:not|never|n't|unable|cannot|can't|couldn't|isn't|wasn't)\b", re.IGNORECASE)
+_NEGATED = re.compile(r"\b(?:not|never|n't|unable|cannot|can't|couldn't|isn't|wasn't|no)\b", re.IGNORECASE)
+# "you're free at 2pm" when the store found a conflict.
+_FREE_CLAIM = re.compile(r"\b(?:is|are|you're|you\s+are|looks?|that\s+works)\s+(?:completely\s+|totally\s+)?(?:free|available|open|clear)\b", re.IGNORECASE)
+_CLOCK = re.compile(r"\b(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m\b|\b(\d{1,2}):(\d{2})\b", re.IGNORECASE)
 
 
-def calendar_answer_matches_result(answer: str, result: dict) -> bool:
+def _clock_minutes(text: str) -> set:
+    """Clock times in `text` as minutes past midnight ("2pm", "2:30 PM", "14:30")."""
+    out = set()
+    for m in _CLOCK.finditer(text or ""):
+        if m.group(1):
+            h, mi, ap = int(m.group(1)), int(m.group(2) or 0), m.group(3).lower()
+            if not 1 <= h <= 12:
+                continue
+            out.add(((h % 12) + (12 if ap == "p" else 0)) * 60 + mi)
+        else:
+            h, mi = int(m.group(4)), int(m.group(5))
+            if h < 24 and mi < 60:
+                out.add(h * 60 + mi)
+    return out
+
+
+def calendar_answer_matches_result(answer: str, result: dict, request_text: str = "") -> bool:
     """True unless the reply contradicts the calendar result: a booking claimed
-    when nothing was booked (conflict / availability check), or a booking
-    denied when one was just made."""
-    if not answer or not isinstance(result, dict):
-        return True
-    if "booked_event" in result:
-        return not _NOT_BOOKED_CLAIM.search(answer)
-    if "free" in result:  # a check or a conflict: nothing was created
-        for sentence in re.split(r"(?<=[.!?])\s+", answer):
-            if _BOOKED_CLAIM.search(sentence) and not _NEGATED.search(sentence):
+    when nothing was booked (conflict / availability check), a booking denied
+    when one was just made, a "free" claim when the store found a conflict, or a
+    clock time that is in neither the result nor the user's own request
+    (`request_text`, e.g. the parsed fields). Never raises."""
+    try:
+        if not answer or not isinstance(result, dict):
+            return True
+        if "booked_event" in result:
+            if _NOT_BOOKED_CLAIM.search(answer):
                 return False
-    return True
+        elif "free" in result:  # a check or a conflict: nothing was created
+            for sentence in re.split(r"(?<=[.!?])\s+", answer):
+                if _NEGATED.search(sentence):
+                    continue
+                if _BOOKED_CLAIM.search(sentence):
+                    return False
+                if result.get("free") is False and _FREE_CLAIM.search(sentence):
+                    return False
+        if any(k in result for k in ("booked_event", "free", "events")):
+            known = _clock_minutes(json.dumps(result, default=str)) | _clock_minutes(request_text)
+            if _clock_minutes(answer) - known:
+                return False
+        return True
+    except Exception:
+        return True
 
 
 # A sign-off the store refused must never read like a success or a no-op.
@@ -189,3 +224,30 @@ def document_answer_matches_result(answer: str, result: dict, request_text: str 
         return True
     except Exception:
         return True
+
+
+# #48: cross-step model prose must be backed by some step's outcome. A composed
+# answer for "close case 7" added "The review for this case is now finished":
+# nothing in the case step's answer or the user's request said any review was.
+_COMPLETION_CLAIM = re.compile(
+    r"\b(?:review|investigation|audit|inquiry|examination|assessment)\b[^.!?\n]{0,50}"
+    r"\b(?:finished|completed?|concluded|wrapped\s+up|done|resolved|signed\s+off)\b",
+    re.IGNORECASE,
+)
+
+
+def strip_unbacked_completion_claims(answer: str, query: str, step_answers) -> str:
+    """Drop sentences claiming a review/investigation/audit is finished when neither the
+    user's request nor any step's own answer says so. Unchanged if nothing is unbacked or
+    removing would empty the answer. Never raises."""
+    try:
+        backing = " ".join([query or ""] + [str(a) for a in step_answers or []])
+        if _COMPLETION_CLAIM.search(backing):
+            return answer
+        sentences = re.split(r"(?<=[.!?])\s+", answer or "")
+        kept = [s for s in sentences if not _COMPLETION_CLAIM.search(s)]
+        if len(kept) == len(sentences) or not kept:
+            return answer
+        return " ".join(kept)
+    except Exception:
+        return answer

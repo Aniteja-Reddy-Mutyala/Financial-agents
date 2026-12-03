@@ -604,3 +604,49 @@ def test_research_plan_for_non_regulatory_or_web_cued_concept_question_stays_res
 ])
 def test_concept_guard_never_touches_non_research_plans(agent, q):
     assert _plan(q, f"{agent}: {q}")[0]["agent"] == agent
+
+
+# --- #51: escalate must not be dropped; explanation emails get a compliance step ---
+
+
+@pytest.mark.parametrize("q", [
+    "bump that case to high priority and escalate it",
+    "raise the priority of that case to high and also escalate it please",
+])
+def test_dropped_escalate_is_restored_on_the_case_update(q):
+    plan = _plan_with("case: make case 1 high priority", q)
+    assert len(plan) == 1 and plan[0]["agent"] == "case"
+    assert "escalate" in plan[0]["task"] and "case 1" in plan[0]["task"]
+
+
+def test_escalate_already_present_or_to_a_person_or_a_notification_is_left_alone():
+    assert _plan_with("case: update case 1: make high and escalate it", "make that case high and escalate it")[0]["task"].count("escalate") == 1
+    plan = _plan_with("case: update case 1: high\nnotification: notify officer", "make that case high and escalate it")
+    assert "escalate" not in plan[0]["task"]
+    # an "open" task is never rewritten into an update
+    plan = _plan_with("case: open a case for fraud", "open a case for fraud and escalate it", history=[])
+    assert plan[0]["task"] == "open a case for fraud"
+
+
+def test_escalate_to_a_person_is_not_added_to_the_case_line():
+    plan = _plan_with("case: update case 1: high priority", "make that case high priority and escalate it to the compliance officer")
+    assert "escalate" not in plan[0]["task"]
+
+
+_EXPLAIN_Q = "open a high priority case for CTR structuring on account 4410 and email jane@example.com the full explanation of the CTR reporting rule"
+
+
+def test_explanation_email_with_no_explaining_step_gets_a_compliance_step_before_it():
+    plan = _plan(_EXPLAIN_Q, "case: open a high priority case for CTR structuring on account 4410\nemail: email jane@example.com the full explanation")
+    assert [s["agent"] for s in plan] == ["case", "compliance", "email"]
+    assert "CTR structuring" in plan[1]["task"] and "email" not in plan[1]["task"].lower()
+
+
+def test_explanation_step_not_added_when_one_exists_or_no_regulation_or_no_compliance_agent():
+    two = "compliance: explain the CTR rule\nemail: email jane@example.com the full explanation"
+    assert [s["agent"] for s in _plan(_EXPLAIN_Q, two)] == ["compliance", "email"]
+    q = "open a case for the vendor dispute and email jane@example.com the full explanation of what happened"
+    assert [s["agent"] for s in _plan(q, "case: open a case for the vendor dispute\nemail: email jane the full explanation")] == ["case", "email"]
+    llm = _FakeChatSummarizer(replies="case: open a case\nemail: email jane@example.com the full explanation")
+    plan = PlannerGraph(llm=llm, available_agents=["case", "email"]).handle(_EXPLAIN_Q).subtasks
+    assert [s["agent"] for s in plan] == ["case", "email"]

@@ -47,7 +47,7 @@ def test_conflict_reply_claiming_booked_is_replaced_by_template(tmp_path):
 def test_honest_conflict_reply_is_kept(tmp_path):
     store = CalendarStore(tmp_path / "c.json")
     store.create_event(TODAY, "14:00", "14:30", "Standup")
-    llm = _Fake([_cal_parse(), "That slot conflicts with Standup; it was not booked. Try 15:00."])
+    llm = _Fake([_cal_parse(), "That slot conflicts with Standup; it was not booked. Try 09:30."])
     r = CalendarAgentGraph(llm=llm, calendar_store=store).handle("book jane 2pm", today=TODAY)
     assert r.answer.startswith("That slot conflicts")
 
@@ -62,6 +62,31 @@ def test_booked_reply_denying_the_booking_is_replaced_by_template(tmp_path):
 def test_calendar_guard_never_raises_on_odd_input():
     assert calendar_answer_matches_result("", {}) and calendar_answer_matches_result("x", None)
     assert calendar_answer_matches_result("You have 2 events booked for today.", {"events": []})
+
+
+@pytest.mark.parametrize("answer", [
+    "Jane's meeting is confirmed for 2pm.",
+    "I've reserved that slot on your calendar.",
+    "You're booked with Jane at 14:00.",
+    "The meeting has been created.",
+])
+def test_unusual_booking_phrasings_are_caught_when_the_store_found_a_conflict(answer):
+    result = {"date": TODAY, "start_time": "14:00", "end_time": "14:30", "free": False, "suggested_slots": ["09:00"]}
+    assert not calendar_answer_matches_result(answer, result)
+
+
+def test_free_claim_against_a_conflict_is_caught_but_negations_and_alternatives_pass():
+    result = {"date": TODAY, "start_time": "14:00", "end_time": "14:30", "free": False, "suggested_slots": ["09:00"]}
+    assert not calendar_answer_matches_result("Good news, you're free at 14:00.", result)
+    assert calendar_answer_matches_result("14:00 isn't free; try 09:00.", result)
+
+
+def test_a_clock_time_in_neither_the_result_nor_the_request_is_caught():
+    result = {"date": TODAY, "start_time": "14:00", "end_time": "14:30", "free": True,
+              "booked_event": {"id": 1, "date": TODAY, "start_time": "14:00", "end_time": "14:30", "title": "x"}}
+    assert calendar_answer_matches_result("Booked for 2 PM to 2:30 PM today.", result)
+    assert not calendar_answer_matches_result("Booked for 3pm today.", result)
+    assert calendar_answer_matches_result("Booked 3pm as you asked.", result, request_text='{"start_time": "15:00"}')
 
 
 # --- #48 document ------------------------------------------------------------
@@ -222,3 +247,34 @@ def test_bare_status_followup_lists_records_instead_of_no_documents_found(tmp_pa
     llm = _Fake([parse, "No documents matched."])
     r = DocumentAgentGraph(llm=llm, store=store).handle("is the zebra ledger approved?")
     assert r.result["documents"] == []
+
+
+# --- #48: cross-step completion prose must be backed by a step's outcome ---------
+
+
+def test_unbacked_review_finished_sentence_is_dropped_but_backed_ones_survive():
+    from claim_guards import strip_unbacked_completion_claims as strip
+    ans = "Case 7 is now closed. The review for this case is now finished."
+    assert strip(ans, "close case 7 and email Jane", ["Closed case 7.", "Sent."]) == "Case 7 is now closed."
+    assert strip(ans, "close case 7, the review is finished", ["Closed case 7."]) == ans
+    assert strip(ans, "close case 7", ["Case 7 closed; the review was completed."]) == ans
+    assert strip("The audit is complete.", "x", ["y"]) == "The audit is complete."
+    assert strip(None, None, None) is None
+
+
+def test_composer_prose_claiming_an_unbacked_review_finished_is_removed():
+    class _Agent:
+        def __init__(self, a):
+            self.a = a
+
+        def handle(self, q):
+            return SimpleNamespace(answer=self.a, trace=[])
+
+    llm = _Fake([
+        "case: close case 7\nemail: email jane@example.com that case 7 was closed",
+        "VALID",
+        "Case 7 was closed and Jane was emailed. The review for this case is now finished.",
+    ])
+    orch = OrchestratorGraph(llm=llm, agents={"case": _Agent("Closed case 7."), "email": _Agent("Sent email to Jane."), "compliance": _Agent("x")})
+    r = orch.handle("close case 7 and email jane@example.com that it was closed")
+    assert "review" not in r.answer and "Case 7 was closed" in r.answer

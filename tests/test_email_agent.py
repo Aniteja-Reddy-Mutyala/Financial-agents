@@ -564,3 +564,32 @@ def test_stray_your_name_in_confirmation_prose_is_stripped(store):
     result = EmailAgentGraph(llm=llm, email_store=store).handle("send Jane an email that it is done")
 
     assert "[Your Name]" not in result.answer
+
+
+# --- #48/#51: subject fidelity and previous-answer lead-in ------------------
+
+
+def test_reply_summary_that_drops_the_re_prefix_is_restored(tmp_path):
+    store = EmailStore(tmp_path / "e.json")
+    llm = _FakeChatSummarizer(replies=[
+        _parse_reply("send", subject="Re: Q3 Numbers Update", body="Thanks, I will review."),
+        "I replied to Jane about the Q3 Numbers Update. (Local demo mailbox.)",
+    ])
+    r = EmailAgentGraph(llm=llm, email_store=store).handle("reply to Jane's Q3 email, thanks")
+    assert "'Re: Q3 Numbers Update'" not in r.answer and "the Re: Q3 Numbers Update" in r.answer
+    assert store.list_emails("sent")[0]["subject"] == "Re: Q3 Numbers Update"
+
+
+def test_summary_already_naming_exact_subject_or_plain_subject_is_untouched():
+    from email_agent import _faithful_subject
+    assert _faithful_subject("Sent 'Re: Q3 Update' to Jane", "Re: Q3 Update") == "Sent 'Re: Q3 Update' to Jane"
+    assert _faithful_subject("Sent the Q3 Update", "Q3 Update") == "Sent the Q3 Update"
+    assert _faithful_subject("", "Re: x") == "" and _faithful_subject("hi", "Re:") == "hi"
+
+
+def test_previous_answer_lead_in_is_not_carried_into_the_body():
+    from email_agent import _scrub_boilerplate
+    text = "Regarding your request, here's a comprehensive update:\n\nCase 4 is open.\nCTRs are required above $10,000."
+    out = _scrub_boilerplate(text)
+    assert "Regarding your request" not in out and "Case 4 is open." in out and "$10,000" in out
+    assert "Here's a complete overview" not in _scrub_boilerplate("Here's a complete overview:\nThe rule.")
