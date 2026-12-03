@@ -28,13 +28,15 @@ from langgraph.graph import END, StateGraph
 from agent_common import default_llm as _default_llm
 from answer_hints import answer_hints as _answer_hints
 from answer_hints import out_of_scope_labels as _out_of_scope_labels
-from threshold_facts import MULTI_TXN_PAD, MULTI_TXN_QUERY, multi_amounts, structuring_cue
+from threshold_facts import MULTI_TXN_PAD, MULTI_TXN_QUERY, contradiction_notes, missing_deadline_notes, multi_amounts, structuring_cue
 from agent_common import get_langfuse_handler as _get_langfuse_handler
 from agent_common import log_step as _log
 from agent_common import traced_invocation as _traced_invocation
 from bedrock_embeddings import BedrockEmbeddingUnavailable
 from bedrock_llm import BedrockSummarizer, BedrockUnavailable
+from claim_guards import ASKS_DURATION, strip_unretrieved_citations, unsupported_durations
 from classifier import IntentClassifier
+from regime_scope import REGIMES, anchor_intent, filter_hits, not_covered_reply, query_regime, statute_alias
 from groq_llm import GroqSummarizer, GroqUnavailable
 from retriever import Retriever
 
@@ -97,6 +99,8 @@ MIN_SCORE = 0.25
 class ComplianceState(TypedDict, total=False):
     query: str
     intent: dict
+    regime: Optional[str]
+    regime_dropped: int
     plan: dict
     evidence: list
     verification: dict
@@ -210,7 +214,14 @@ ACCESS_LOG_QUERY = "audit controls: hardware, software and procedural mechanisms
 def classify_intent_node(state: ComplianceState, *, intent_clf: IntentClassifier) -> dict:
     intent = intent_clf.predict(state["query"])
     trace = _log(state, "Orchestrator", f"classified intent -> {intent['intent']}")
-    return {"intent": intent, "trace": trace}
+    # GitHub #41: a query that names exactly one regime ("... under SOX") must not be padded/boosted
+    # toward another regime's sections because the small classifier guessed a different one.
+    regime = query_regime(state["query"])
+    label = anchor_intent(regime, intent["intent"])
+    if label != intent["intent"]:
+        trace = _log({"trace": trace}, "Orchestrator", f"query names {REGIMES[regime]['label']}; intent {intent['intent']} -> {label}")
+        intent = {**intent, "intent": label, "description": IntentClassifier.describe(label), "has_signal": True}
+    return {"intent": intent, "regime": regime, "trace": trace}
 
 
 def planner_node(state: ComplianceState) -> dict:
@@ -246,6 +257,10 @@ def planner_node(state: ComplianceState) -> dict:
         # A vague "splits it up to dodge that, is it illegal?" embeds nowhere near 1010.314 (GitHub #36):
         # search the structuring rule standalone too, with two more slots. No padding of the main query.
         extra, top_k = MULTI_TXN_QUERY, top_k + 2
+    elif statute_alias(state["query"]):
+        # GitHub #41: "SOX section 404" embeds nowhere near 17 CFR 229.308/240.13a-15 (statute numbers are not in the
+        # CFR text): search the implementing rule's own wording standalone too, with two more slots.
+        extra, top_k = statute_alias(state["query"])[0], top_k + 2
     elif ACCESS_LOG_RE.search(state["query"]):
         # GitHub #14: "a log of who accessed patient records" embeds nearest the privacy-rule access sections,
         # not 164.312(b) audit controls: search that standalone too, with two more slots.
@@ -269,6 +284,9 @@ def retriever_node(state: ComplianceState, *, retriever: Retriever) -> dict:
     top_k = state["plan"]["top_k"]
     retrieval_query = state["plan"]["retrieval_query"]
     bias = {"prefer": state["plan"].get("prefer", ()), "demote": state["plan"].get("demote", ())}
+    regime = state.get("regime")
+    if regime:
+        top_k *= 2  # the filter below drops other regimes' hits; keep the final cut at the planned size
     try:
         raw_hits = retriever.search(state["query"], top_k=top_k, **bias)
         extra = state["plan"].get("extra_query")
@@ -305,8 +323,13 @@ def retriever_node(state: ComplianceState, *, retriever: Retriever) -> dict:
         # LLM-or-static fallback), not a traceback.
         trace = _log(state, "Retriever", f"embedding unavailable, no evidence retrieved: {exc}")
         return {"evidence": [], "trace": trace}
+    dropped = 0
+    if regime:
+        kept = filter_hits(regime, hits)
+        dropped = len(hits) - len(kept)
+        hits = kept[: state["plan"]["top_k"]]
     trace = _log(state, "Retriever", f"found {len(hits)} relevant regulatory sections")
-    return {"evidence": hits, "trace": trace}
+    return {"evidence": hits, "regime_dropped": dropped, "trace": trace}
 
 
 def verifier_node(state: ComplianceState) -> dict:
@@ -390,6 +413,13 @@ def _with_notice(state: ComplianceState, answer: str) -> str:
     return f"{notice}\n\n{answer}" if notice else answer
 
 
+DURATION_NOT_STATED = (
+    "I couldn't find a specific time period for this in the retrieved regulatory excerpts, so I'm not going to state "
+    "one from memory. The knowledge base only holds selected sections, so it may simply not be covered; please route "
+    "it to a human compliance officer or check the primary source."
+)
+
+
 def summarizer_node(state: ComplianceState, *, llm: Summarizer) -> dict:
     evidence = _unique_evidence(state)
     # Deterministic amount-vs-threshold fact + section clarifications, passed
@@ -407,6 +437,19 @@ def summarizer_node(state: ComplianceState, *, llm: Summarizer) -> dict:
         # Footer lists only what the answer references; if none match (the
         # model cited loosely), keep the full retrieved list. The template
         # fallback below always lists everything, since it quotes it all.
+        # GitHub #41: drop sentences naming a CFR section/Part that was never retrieved (invented citation).
+        llm_answer = strip_unretrieved_citations(llm_answer, retrieved, f"{hints}\n{state['query']}")  # sections the user named count too
+        ids = [e["source_id"] for e in evidence]
+        if ASKS_DURATION.search(state["query"]) and unsupported_durations(
+            llm_answer, [e["text"] for e in evidence], f"{hints}\n{state['query']}"  # the user's own periods ("over 3 days") are not invented
+        ):
+            # GitHub #41: a "how long" answer whose time period appears in no excerpt is invented: say so instead.
+            trace = _log({"trace": trace}, "Summarizer", "answer stated a time period absent from every excerpt; replaced")
+            return {"answer": _with_notice(state, DURATION_NOT_STATED), "trace": trace}
+        # GitHub #40: an answer that contradicts a code-verified dollar threshold gets the verified sentence appended.
+        notes = contradiction_notes(llm_answer, state["query"], ids) + missing_deadline_notes(llm_answer, state["query"], ids)
+        if notes:
+            llm_answer = llm_answer + "\n\n" + " ".join(notes)
         cited = _cited_in_answer(llm_answer, retrieved) or retrieved
         answer = _with_notice(state, f"{llm_answer}\n\nCitations: {', '.join(cited)}")
         verification = {**state["verification"], "citations": cited, "retrieved_citations": retrieved}
@@ -436,6 +479,11 @@ def escalate_node(state: ComplianceState, *, llm: Summarizer) -> dict:
                   "BSA/AML, FDA Part 11, HIPAA or SOX question, please ask that on its own; otherwise "
                   "recommend routing it to a human compliance officer.")
         return {"answer": _with_notice(state, answer), "trace": trace}
+    if state.get("regime") and state.get("regime_dropped"):
+        # GitHub #41: the query named one regime, nothing from it matched and other regimes' sections were
+        # dropped: say so; never answer from another regime (no LLM call).
+        trace = _log(state, "Summarizer", f"named regime {state['regime']} not covered by retrieved evidence; static reply, no LLM call")
+        return {"answer": _with_notice(state, not_covered_reply(state["regime"])), "trace": trace}
     try:
         llm_answer = llm.respond_ungrounded(state["query"])
         trace = _log(state, "Summarizer", f"generated ungrounded reply via {llm.model_id}")

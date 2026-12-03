@@ -983,6 +983,29 @@ CLAUDE.md               project guide for Claude Code
   coverage here is deliberately narrow and would need more sections
   (e.g. whistleblower protection, auditor independence) for broader
   SOX questions.
+- **SOX gaps and wrong-regime answers (GitHub #40/#41).** The KB has the
+  SOX 302 certification rules (17 CFR 240.13a-14/15d-14) and the 404
+  internal-control rules (229.308, 240.13a-15) but nothing on record or
+  audit-workpaper retention (SOX 802) or whistleblower protection (806): those
+  questions can only be answered with "not in the knowledge base", and
+  adding the text is an `add-ecfr-regulation` job that has not been done.
+  Code now enforces that: a query naming exactly one regime
+  (`src/regime_scope.py`) overrides a cross-regime classifier label, keeps only
+  that regime's CFR title as evidence (static "not covered" reply if only
+  other regimes matched), and any answer citing a CFR section absent from the
+  excerpts (or stating a "how long" period no excerpt states) has the
+  offending sentence removed or is replaced by an honest not-stated reply.
+  Also from this fix: HIPAA breach deadlines (45 CFR 164.404/.406/.408/.410,
+  60 calendar days) and a SAR dollar-minimum correction/deadline check are
+  computed or appended in code. What remains: these guards are regex-based
+  (a paraphrased contradiction or an unusual citation format can slip through);
+  the SOX 404 -> rule mapping is a two-row hand table; the duration guard only
+  covers "how long/how many days" questions and compares numbers, not meaning;
+  the not-covered path depends on the explicit regime word, so "how long are
+  audit workpapers kept?" with no "SOX" is still answered from whatever
+  retrieves; a follow-up with no regime/SAR word ("so is the $5,000 thing
+  real?") is still context-free; Nova Micro still sometimes drops one part of a
+  multi-part question or phrases the HHS timing loosely.
 - **Research agent answers are only as good as an open web search's top
   results** — `ddgs` results are not fact-checked, not peer-reviewed, and
   can be outdated or promotional; the synthesis prompt is instructed to

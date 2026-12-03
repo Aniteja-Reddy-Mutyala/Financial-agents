@@ -264,3 +264,8 @@ Parser limit: captions exist only where the XML italicizes them; deep
 `(i)`/`(A)` paragraphs get bare markers. To try it again:
 `python3 src/parse_ecfr.py --structure /tmp/x/kb.json && python3
 src/build_embeddings.py /tmp/x`.
+
+
+## Regime anchoring and answer guards (GitHub #40/#41)
+
+`src/regime_scope.py`: a query that names exactly one regime (SOX/HIPAA/FDA/BSA) overrides a cross-regime classifier label (`classify_intent_node`), `retriever_node` keeps only that regime's CFR title (searching 2x wider first) and records `regime_dropped`; `escalate_node` returns a static "not covered" reply when the regime was named and other-regime hits were dropped. `summarizer_node` then runs code guards on the LLM answer: `claim_guards.strip_unretrieved_citations` (CFR cites absent from retrieved/hint/query text), a duration guard for "how long" questions (`unsupported_durations` -> `DURATION_NOT_STATED`), `threshold_facts.contradiction_notes` and `missing_deadline_notes` (append the verified fact). Hints are placed after the excerpts by `llm_prompts.build_user_message`. `STATUTE_ALIASES` adds a standalone retrieval query for "SOX 404/302" (statute numbers are not in CFR text). The regime note is SOX-only: measured to hedge BSA single-number answers. Measure with `python3 eval/run_issue_40_41.py` (cases in `eval/issue_40_41_cases.json`; slice reuses answer_threshold/answer_notes held-out sets).

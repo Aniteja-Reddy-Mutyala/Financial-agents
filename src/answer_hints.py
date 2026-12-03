@@ -19,6 +19,7 @@
 
 import re
 
+from regime_scope import regime_note
 from threshold_facts import threshold_block
 
 
@@ -104,6 +105,9 @@ def answer_hints(query, intent_label, source_ids) -> str:
         if block:
             parts.append(block)
         parts.extend(f"Clarification: {n}" for n in domain_notes(query, source_ids))
+        note = regime_note(query)  # query names one regime (GitHub #41)
+        if note:
+            parts.append(f"Clarification: {note}")
         return "\n".join(parts)
     except Exception:  # hints are an optional extra; never break an answer
         return ""

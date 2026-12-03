@@ -166,6 +166,10 @@ LABEL_DESCRIPTIONS = {
 
 
 class IntentClassifier:
+    @staticmethod
+    def describe(label):
+        return LABEL_DESCRIPTIONS.get(label, label)
+
     def __init__(self):
         examples = TRAIN_EXAMPLES + VARIED_EXAMPLES
         texts = [t for t, _ in examples]
