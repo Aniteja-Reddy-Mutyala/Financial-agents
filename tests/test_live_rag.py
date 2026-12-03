@@ -1,5 +1,5 @@
 """Opt-in end-to-end tests of REAL dense retrieval against the REAL
-215-section knowledge base via Amazon Bedrock Titan embeddings.
+220-section knowledge base via Amazon Bedrock Titan embeddings.
 
 Every test here makes at least one real, billed Bedrock embedding call
 (fractions of a cent — see bedrock-rag-retrieval skill) and requires
@@ -182,3 +182,13 @@ def test_wrong_intent_does_not_pollute_evidence_with_other_domain():
     assert result.verification["grounded"] is True
     for citation in result.verification["citations"]:
         assert citation.startswith("31 CFR"), citation
+
+
+def test_sox_whistleblower_query_surfaces_part_1980(real_retriever):
+    hits = real_retriever.search("can an employer retaliate against an employee who reports securities fraud, and how long to file a complaint", top_k=4)
+    assert any(h["source_id"].startswith("29 CFR 1980") for h in hits)
+
+
+def test_sox_audit_retention_query_surfaces_210_2_06(real_retriever):
+    hits = real_retriever.search("how long must an auditor retain audit workpapers", top_k=4)
+    assert "17 CFR 210.2-06" in _source_ids(hits)

@@ -357,7 +357,7 @@ def test_planner_prefers_matching_cfr_title_for_each_intent():
 
     assert set(INTENT_DOMAIN_PREFIXES) == set(LABEL_DESCRIPTIONS)
     assert planner_node(_bias_state("hipaa_privacy_security", "q"))["plan"]["prefer"] == ("45 CFR",)
-    assert planner_node(_bias_state("sox_internal_controls", "q"))["plan"]["prefer"] == ("17 CFR",)
+    assert planner_node(_bias_state("sox_internal_controls", "q"))["plan"]["prefer"] == ("17 CFR", "29 CFR 1980")
 
 
 def test_planner_applies_no_bias_without_signal():

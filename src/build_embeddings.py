@@ -62,6 +62,24 @@ def _load_checkpoint(path=CHECKPOINT_PATH):
     return {}
 
 
+def _reuse_existing(chunks, embeddings_path, meta_path):
+    """{chunk index: vector} for chunks whose id AND text are unchanged in the existing index, so adding a
+    few KB sections embeds only those (the new order shifts indices, so match by chunk_id, not position)."""
+    try:
+        matrix = np.load(embeddings_path)["matrix"]
+        meta = json.loads(meta_path.read_text())
+        if len(meta) != len(matrix):
+            return {}
+        old = {m["chunk_id"]: (i, m["text"]) for i, m in enumerate(meta)}
+        return {
+            i: matrix[old[c.chunk_id][0]].tolist()
+            for i, c in enumerate(chunks)
+            if c.chunk_id in old and old[c.chunk_id][1] == c.text
+        }
+    except Exception:
+        return {}
+
+
 def build(embedder: BedrockEmbedder = None, data_dir=None):
     """`data_dir` (default data/) must hold kb.json; the index is written
     next to it — lets an experimental index be built without touching data/."""
@@ -72,6 +90,8 @@ def build(embedder: BedrockEmbedder = None, data_dir=None):
     checkpoint_path = data_dir / CHECKPOINT_PATH.name
     chunks = load_chunks(data_dir / "kb.json")
     done = _load_checkpoint(checkpoint_path)
+    if not done:
+        done = _reuse_existing(chunks, embeddings_path, meta_path)
     if done:
         print(f"Resuming from checkpoint: {len(done)}/{len(chunks)} chunks already embedded.")
 

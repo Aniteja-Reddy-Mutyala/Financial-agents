@@ -59,7 +59,7 @@ def test_classify_node_overrides_a_cross_regime_label_and_marks_the_regime():
     assert any("SOX" in t and "recordkeeping" in t for t in out["trace"])
     # the planner no longer pads the retrieval query with BSA wording or boosts 31 CFR
     plan = planner_node({"query": "how long audit workpapers retained under SOX?", **out})["plan"]
-    assert "BSA" not in plan["retrieval_query"] and plan["prefer"] == ("17 CFR",)
+    assert "BSA" not in plan["retrieval_query"] and plan["prefer"] == ("17 CFR", "29 CFR 1980")
 
 
 def test_classify_node_leaves_unanchored_queries_alone():

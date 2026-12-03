@@ -76,7 +76,7 @@ INTENT_DOMAIN_PREFIXES = {
     "info_sharing": ("31 CFR",),
     "fda_e_records": ("21 CFR 11.",),
     "hipaa_privacy_security": ("45 CFR",),
-    "sox_internal_controls": ("17 CFR",),
+    "sox_internal_controls": ("17 CFR", "29 CFR 1980"),
 }
 # 1010.330/.331 apply to non-bank trades/businesses and court clerks (Form
 # 8300), not banks, but outrank the bank CTR/SAR sections on "cash over

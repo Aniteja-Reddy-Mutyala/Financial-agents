@@ -83,7 +83,7 @@ full-context fact pattern. Try any of these via `python3 demo.py
 ## Dataset
 
 Regulatory knowledge base spanning four domains, all real text from the
-eCFR API (215 sections total):
+eCFR API (220 sections total):
 
 - **31 CFR Chapter X** (FinCEN — Bank Secrecy Act regulations)
   - **Part 1010** — General Provisions (definitions, recordkeeping, SAR
@@ -100,7 +100,13 @@ eCFR API (215 sections total):
   (Reg S-K, Exchange Act rules) are mostly unrelated to SOX:
   `229.308` (management's internal-control report), `240.13a-14`/
   `240.15d-14` (CEO/CFO certification), `240.13a-15` (disclosure
-  controls and procedures), `240.10A-3` (audit committee independence)
+  controls and procedures), `240.10A-3` (audit committee independence),
+  and `210.2-06` (auditor retention of audit and review records, the SEC
+  rule implementing SOX 802)
+- **29 CFR Part 1980** (selected sections: `1980.100`, `.102`, `.103`,
+  `.114`) — the Department of Labor/OSHA procedures for SOX section 806
+  whistleblower retaliation complaints (protected activity, prohibited
+  acts, the 180-day filing window, kick-out to federal court)
 
 Pulled live from the free [eCFR API](https://www.ecfr.gov/developers/documentation/api/v1)
 via [`src/parse_ecfr.py`](src/parse_ecfr.py) — real, current, authoritative
@@ -473,7 +479,7 @@ whatever the retriever happens to score), and both Bedrock clients — LLM
 and embeddings (mocked success, failure → fallback, message/vector shape).
 
 Real domain relevance (does "CTR threshold" actually find 31 CFR 1010.311
-in the real 215-section KB) and the one real LLM call are **not** free —
+in the real 220-section KB) and the one real LLM call are **not** free —
 each needs a real Bedrock call, so both live in `tests/test_live_rag.py`
 and `tests/test_live_bedrock.py` respectively, gated behind
 `RUN_LIVE_BEDROCK_TESTS=1` and skipped by default. See
@@ -518,7 +524,7 @@ separate live-call test file or env var; see `edit-email-agent`.
 
 ```
 data/raw/              raw eCFR XML, one file per CFR title/part/section-bundle
-data/kb.json            parsed, chunkable regulatory sections (215, 4 domains)
+data/kb.json            parsed, chunkable regulatory sections (220, 4 domains)
 data/embeddings.npz     precomputed Titan embedding vectors (built, not checked in blindly — see below)
 data/embeddings_meta.json  chunk metadata matching embeddings.npz, same order
 src/parse_ecfr.py       eCFR XML (any title) -> flat section records
@@ -975,20 +981,27 @@ CLAUDE.md               project guide for Claude Code
   Services Criteria framework with no free, authoritative public text to
   pull — including it here would mean fabricating regulatory-sounding
   content, which this project avoids on principle.
-- The SOX section of the knowledge base is five hand-picked sections of
+- The SOX section of the knowledge base is six hand-picked sections of
   17 CFR (the SEC rules that implement SOX's certification/internal-control
-  provisions), not a whole CFR part — SOX itself is mostly codified in the
+  provisions plus the auditor record-retention rule) and four sections of
+  29 CFR Part 1980 (whistleblower complaint procedures), not whole CFR parts — SOX itself is mostly codified in the
   U.S. Code, not eCFR, and the parts these sections live in (Reg S-K,
   general Exchange Act rules) are mostly unrelated to SOX. This means SOX
   coverage here is deliberately narrow and would need more sections
-  (e.g. whistleblower protection, auditor independence) for broader
-  SOX questions.
+  (e.g. auditor independence) for broader SOX questions. The statutes
+  themselves (18 U.S.C. 1514A for 806, 18 U.S.C. 1519/1520 for 802) are
+  NOT in the KB; it holds CFR text only.
 - **SOX gaps and wrong-regime answers (GitHub #40/#41).** The KB has the
   SOX 302 certification rules (17 CFR 240.13a-14/15d-14) and the 404
-  internal-control rules (229.308, 240.13a-15) but nothing on record or
-  audit-workpaper retention (SOX 802) or whistleblower protection (806): those
-  questions can only be answered with "not in the knowledge base", and
-  adding the text is an `add-ecfr-regulation` job that has not been done.
+  internal-control rules (229.308, 240.13a-15) and, since the #41
+  follow-up, the CFR that implements SOX 802 (auditor workpaper retention,
+  17 CFR 210.2-06, seven years) and SOX 806 (whistleblower complaints, 29 CFR
+  1980.100/.102/.103/.114). Still absent: the criminal record-destruction
+  statute (18 U.S.C. 1519/1520, so "what is the penalty for destroying
+  records" is answered "not in the knowledge base" with the statute named by
+  a hand-written hint), whistleblower rules beyond those four sections, and
+  any retention period for a *company's own* records (210.2-06 binds the
+  auditor; a hint tells the model not to apply it to the company).
   Code now enforces that: a query naming exactly one regime
   (`src/regime_scope.py`) overrides a cross-regime classifier label, keeps only
   that regime's CFR title as evidence (static "not covered" reply if only
