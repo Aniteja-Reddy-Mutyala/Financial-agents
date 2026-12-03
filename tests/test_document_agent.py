@@ -122,9 +122,9 @@ def test_sign_off_approves(store):
 def test_sign_off_unknown_id_is_explained_not_a_store_error(store):
     fake = _Fake([_parse("sign_off", document_id=9, decision="rejected"), "no such doc"])
     r = DocumentAgentGraph(llm=fake, store=store).handle("reject document 9")
-    assert r.answer == "no such doc"
-    assert len(fake.calls) == 2
-    assert "no document with id 9" in fake.calls[1]
+    assert r.answer.startswith("I did not sign off that document: no document with id 9")
+    assert r.status == "rejected"
+    assert len(fake.calls) == 1  # fixed answer, no synthesis call (#48)
 
 
 def test_sign_off_already_reviewed_is_rejected_outcome(store):
@@ -132,7 +132,8 @@ def test_sign_off_already_reviewed_is_rejected_outcome(store):
     store.review_document(1, "approved")
     fake = _Fake([_parse("sign_off", document_id=1, decision="rejected"), "already done"])
     r = DocumentAgentGraph(llm=fake, store=store).handle("reject document 1")
-    assert r.answer == "already done"
+    assert r.answer.startswith("I did not sign off") and "already approved" in r.answer
+    assert r.status == "rejected"
     assert store.get_document(1)["status"] == "approved"
 
 

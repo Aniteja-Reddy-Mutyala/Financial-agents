@@ -27,6 +27,7 @@ from typing import List, Optional, TypedDict, Union
 from langgraph.graph import END, StateGraph
 
 from agent_common import STATUS_FAILED, STATUS_OK, STATUS_REJECTED
+from claim_guards import rejected_signoff_answer, strip_unsupported_promises
 from agent_common import default_llm as _default_llm
 from agent_common import get_langfuse_handler as _get_langfuse_handler
 from agent_common import log_step as _log
@@ -391,9 +392,14 @@ def synthesize_node(state: DocumentState, *, llm: Chatter) -> dict:
         # Fixed wording, no LLM call: a model must never be able to say "submitted" here.
         trace = _log(state, "DocumentSummarizer", "submit blocked; fixed answer (no LLM call)")
         return {"answer": _submit_blocked_answer(state["result"]["submit_blocked"]), "status": STATUS_REJECTED, "trace": trace}
+    if "rejected" in state["result"]:
+        # Fixed wording, no LLM call (#48): a refused sign-off must never read like success or "nothing to do".
+        trace = _log(state, "DocumentSummarizer", "sign-off rejected; fixed answer (no LLM call)")
+        return {"answer": rejected_signoff_answer(state["result"]["rejected"]), "status": STATUS_REJECTED, "trace": trace}
     try:
         answer = llm.chat(DOCUMENT_SYNTHESIS_SYSTEM_PROMPT, build_synthesis_message(state["parsed"], state["result"]))
         trace = _log(state, "DocumentSummarizer", f"generated via {llm.model_id}")
+        answer = strip_unsupported_promises(answer)
     except ChatterUnavailable as exc:
         answer = _template_draft(state)
         trace = _log(state, "DocumentSummarizer", f"LLM unavailable ({exc}); using template fallback")
