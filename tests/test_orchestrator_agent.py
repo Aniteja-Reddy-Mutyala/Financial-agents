@@ -1082,3 +1082,71 @@ def test_dispatch_records_case_id_from_the_case_agent_result():
         "open a case for structuring and notify the officer about it"
     )
     assert "case 21" in notif.calls[0]
+
+
+# --- Issue #38: ordering, case resolution, history content ------------------
+
+
+def test_email_that_uses_other_steps_output_runs_after_them_whatever_the_plan_order():
+    from orchestrator_agent import order_subtasks
+
+    plan = [
+        {"agent": "email", "task": "resend to sam with the ctr rule and case number in the body"},
+        {"agent": "case", "task": "update case 1: make the case high priority"},
+    ]
+    assert [s["agent"] for s in order_subtasks(plan)] == ["case", "email"]
+    # an email with nothing to pull in, and single-step plans, keep their place
+    plain = [{"agent": "email", "task": "email sam hello"}, {"agent": "case", "task": "open a case"}]
+    assert order_subtasks(plain) == plain
+    assert order_subtasks(plan[:1]) == plan[:1]
+
+
+def test_dispatch_runs_case_before_email_and_email_gets_the_case_result():
+    plan = "email: resend to sam with the case number in the body\ncase: update case 1: make the case high priority"
+    llm = _FakeChatSummarizer(replies=[plan, "VALID", "composed"])
+    case = _StatusAgent("Updated case #1 to high priority.")
+    email = _StatusAgent("sent")
+    orch = OrchestratorGraph(llm=llm, agents={"case": case, "email": email, "compliance": _StatusAgent("c")})
+
+    result = orch.handle("resend to sam with the case number in the body and make the case high priority")
+
+    assert [r["agent"] for r in result.subtask_results] == ["case", "email"]
+    assert "Updated case #1 to high priority." in email.calls[0]
+
+
+def test_case_number_resolves_from_history_when_no_earlier_step_has_one_and_ignores_account_digits():
+    from orchestrator_agent import _with_case_number
+
+    hist = [{"query": "open a case", "answer": "Opened case #4 for account 5521."}]
+    assert _with_case_number("email Jane the case number", [], hist).endswith("(regarding case 4)")
+    assert _with_case_number("email Jane the case number 5521", [], hist).endswith("(regarding case 4)")
+    assert _with_case_number("email Jane about case 2", [], hist) == "email Jane about case 2"
+    # a bare "it" with no case word is not a case reference
+    assert _with_case_number("send it to Jane", [], hist) == "send it to Jane"
+
+
+def test_email_asking_for_the_rule_gets_the_previous_answer_when_no_step_produced_it():
+    from orchestrator_agent import _with_results
+
+    hist = [{"query": "ctr threshold?", "answer": "CTRs are required for cash over $10,000."}]
+    task = "resend to sam with the ctr rule and case number in the body"
+    earlier = [{"agent": "case", "status": "ok", "answer": "Updated case #1."}]
+    out = _with_results(task, earlier, "email", hist)
+    assert "$10,000" in out and "Updated case #1." in out
+    # a compliance step in this plan already supplies the rule: no history block
+    with_rule = earlier + [{"agent": "compliance", "status": "ok", "answer": "Threshold is $10,000."}]
+    assert "[earlier result]" not in _with_results(task, with_rule, "email", hist)
+    # not for other agents
+    assert _with_results(task, earlier, "case", hist) == task
+
+
+def test_stray_your_name_placeholder_is_stripped_from_composed_answer():
+    plan = "case: open a case\nnotification: notify the officer about it"
+    llm = _FakeChatSummarizer(replies=[plan, "VALID", "All done.\n\nBest,\n[Your Name]"])
+    orch = OrchestratorGraph(
+        llm=llm, agents={"case": _StatusAgent("Opened case #1"), "notification": _StatusAgent("n"), "compliance": _StatusAgent("c")}
+    )
+
+    result = orch.handle("open a case and notify the officer about it")
+
+    assert "[Your Name]" not in result.answer and "All done." in result.answer

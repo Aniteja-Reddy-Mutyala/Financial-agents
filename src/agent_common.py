@@ -17,6 +17,7 @@ opt-in via env vars) follow the same re-export convention as
 `_get_langfuse_handler`/`_traced_invocation`/`_flush_langfuse`.
 """
 import os
+import re
 from contextlib import contextmanager
 from typing import List, Union
 
@@ -230,3 +231,23 @@ def flush_langfuse():
 STATUS_OK = "ok"
 STATUS_FAILED = "failed"
 STATUS_REJECTED = "rejected"
+
+
+# Issue #38: models sometimes leave template placeholders ("[Your Name]") in
+# prose they write. Narrow on purpose (only the placeholder-shaped words, and
+# never a markdown link "[text](url)") so a citation or link label survives.
+_PROSE_PLACEHOLDER = re.compile(
+    r"\[\s*(?:your|insert|recipient|sender|name|my|company|date|title)\b[A-Za-z0-9 '’/.\-]{0,40}\](?!\()",
+    re.IGNORECASE,
+)
+
+
+def strip_prose_placeholders(text: str) -> str:
+    """Remove unfilled "[Your Name]"-style placeholders from model prose."""
+    if not text:
+        return text
+    cleaned = _PROSE_PLACEHOLDER.sub("", text)
+    if cleaned == text:
+        return text
+    cleaned = re.sub(r"[ \t]+\n", "\n", cleaned)
+    return re.sub(r"\n{3,}", "\n\n", cleaned).strip()

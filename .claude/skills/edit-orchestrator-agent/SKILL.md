@@ -216,3 +216,10 @@ plan (`used_fallback=True`) and the orchestrator answers with its
 clarification. Tests: `tests/test_orchestrator_agent.py` (roster-lacking-compliance
 cases). This also removes the "KeyErrors if a custom roster lacks that agent"
 caveat noted in run-evaluation-suite.
+
+## Issue #38 guarantees (code, not prompt)
+
+- `planner_agent._repair_case_subtasks`: with history, a case subtask for "make/set/escalate the case ..." becomes `update case N: <clause>` (N from earlier answers via `case_ids_in_history`); an account number in a case slot is replaced by the real case id; duplicate updates collapse.
+- `orchestrator_agent.order_subtasks`: an email that pulls in other steps' output runs last. `_with_case_number` falls back to the history case id and only treats "case N"/"#N" (not any digit) as an explicit id. `_with_history_answer` attaches the previous answer for "the rule/details" when no step in the plan supplies it.
+- `email_agent._scrub_boilerplate` removes tracker disclaimers/list footers from bodies; `agent_common.strip_prose_placeholders` removes "[Your Name]" from email confirmations and composed answers.
+- Known gaps: "escalate it" can be dropped by the planner (status stays open); "full explanation" email bodies are only as rich as the earlier step's answer.

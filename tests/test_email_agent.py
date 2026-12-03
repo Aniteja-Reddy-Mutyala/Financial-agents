@@ -515,3 +515,52 @@ def test_hollow_send_with_no_content_still_sends_and_never_raises(store):
 
     assert result.status == "ok"
     assert "[" not in _sent_body(store)
+
+
+# --- Issue #38: tracker boilerplate never travels into a body ----------------
+
+
+def test_tracker_disclaimer_and_list_footers_are_scrubbed_from_attached_results(store):
+    case_answer = (
+        "Here are all cases in the tracker:\nCase #1: Structuring, high priority, open.\n"
+        "(Showing 1 of 1 matching cases - narrow by status to see the rest.)\n"
+        "This is a local demo case tracker, not a connected real case management system."
+    )
+    request = "email Maria the case details" + _MARKER + "[case result]\n" + case_answer
+    llm = _FakeChatSummarizer(replies=[_parse_reply("send", to="maria@example.com", body="Hi"), "Sent."])
+
+    EmailAgentGraph(llm=llm, email_store=store).handle(request)
+
+    sent = _sent_body(store)
+    assert "Case #1: Structuring, high priority, open." in sent
+    for leaked in ("local demo", "Showing 1 of 1", "Here are all cases"):
+        assert leaked not in sent
+
+
+def test_showing_n_of_m_fragment_without_cases_word_is_scrubbed(store):
+    request = "email Jane the status" + _MARKER + "[case result]\nCase #1 is open. (Showing 1 of 1)"
+    llm = _FakeChatSummarizer(replies=[_parse_reply("send", body="x"), "Sent."])
+
+    EmailAgentGraph(llm=llm, email_store=store).handle(request)
+
+    sent = _sent_body(store)
+    assert "Case #1 is open." in sent and "Showing" not in sent
+
+
+def test_model_written_body_is_scrubbed_of_disclaimer_too(store):
+    body = "Hi Jane,\n\nCase #2 is escalated. This is a local demo case tracker, not a real one.\n\nBest regards"
+    llm = _FakeChatSummarizer(replies=[_parse_reply("send", body=body), "Sent."])
+
+    EmailAgentGraph(llm=llm, email_store=store).handle("send Jane an email about case 2")
+
+    sent = _sent_body(store)
+    assert "Case #2 is escalated." in sent and "local demo" not in sent
+
+
+def test_stray_your_name_in_confirmation_prose_is_stripped(store):
+    replies = [_parse_reply("send", body="Hi Jane,\n\nDone.\n\nBest regards"), "Sent to Jane.\n\nBest,\n[Your Name]"]
+    llm = _FakeChatSummarizer(replies=replies)
+
+    result = EmailAgentGraph(llm=llm, email_store=store).handle("send Jane an email that it is done")
+
+    assert "[Your Name]" not in result.answer

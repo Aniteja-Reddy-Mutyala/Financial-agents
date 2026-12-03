@@ -38,6 +38,7 @@ from agent_common import STATUS_FAILED, STATUS_OK
 from agent_common import default_llm as _default_llm
 from agent_common import get_langfuse_handler as _get_langfuse_handler
 from agent_common import log_step as _log
+from agent_common import strip_prose_placeholders as _strip_prose_placeholders
 from agent_common import traced_invocation as _traced_invocation
 from bedrock_llm import BedrockSummarizer, BedrockUnavailable
 from email_prompts import (
@@ -184,6 +185,26 @@ def _strip_placeholders(body: str) -> str:
     return body.strip()
 
 
+# Tracker boilerplate other agents append to their answers ("This is a local
+# demo case tracker...", "(Showing 1 of 1 ...)", "Here are all cases in the
+# tracker") must not travel into an email body (issue #38). Sentence-level, so
+# the real content around it is kept.
+_BOILERPLATE_SENTENCE = re.compile(
+    r"local demo|not connected to a real|\bShowing\s+(?:all\s+)?\d+\s+of\s+\d+"
+    r"|\bHere(?:'s| is| are)\b[^.\n:]{0,40}\b(?:cases?|tracker)\b[^.\n:]{0,30}:?\s*$",
+    re.I,
+)
+
+
+def _scrub_boilerplate(text: str) -> str:
+    lines = []
+    for line in text.splitlines():
+        kept = [s for s in re.split(r"(?<=[.!?)])\s+", line) if s and not _BOILERPLATE_SENTENCE.search(s)]
+        lines.append(" ".join(kept))
+    out = re.sub(r"\n{3,}", "\n\n", "\n".join(lines))
+    return out.strip()
+
+
 def _split_request(request: str):
     """(task text, [earlier-step result texts]) - the orchestrator appends
     earlier answers as "[agent result]" blocks after a fixed marker."""
@@ -192,7 +213,7 @@ def _split_request(request: str):
     if sep:
         # tail = ' (do not ...):\n[agent result]\nTEXT\n\n[agent result]\nTEXT'
         blocks = _RESULT_BLOCK.split(tail)
-        results = [b.strip() for b in blocks[1:] if b.strip()]
+        results = [c for c in (_scrub_boilerplate(b) for b in blocks[1:]) if c]
     return _CONTEXT_SUFFIX.sub("", head).strip(), results
 
 
@@ -231,7 +252,7 @@ def _grounded_body(body: str, to: str, request: str) -> str:
     stated = _stated_content(task)
     if stated:
         return _wrap(stated, to)
-    return _polish_body(_strip_placeholders(body), to)
+    return _polish_body(_scrub_boilerplate(_strip_placeholders(body)), to)
 
 
 def _polish_body(body: str, to: str) -> str:
@@ -384,6 +405,7 @@ def synthesize_node(state: EmailState, *, llm: Chatter) -> dict:
     try:
         answer = llm.chat(EMAIL_SYNTHESIS_SYSTEM_PROMPT, build_synthesis_message(state["parsed"], state["result"]))
         trace = _log(state, "EmailSummarizer", f"generated via {llm.model_id}")
+        answer = _strip_prose_placeholders(answer)
         sent = state["result"].get("sent_email")
         if sent and sent["body"] not in answer:
             # Guarantee: the user always sees what actually went out.

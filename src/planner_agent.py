@@ -183,6 +183,56 @@ _SENT_MAIL = re.compile(
 )
 
 
+# Issue #38: in a conversation, "make the case high priority" after a case was
+# opened must UPDATE that case, not open a duplicate (measured 0/4 correct),
+# and an account number must never stand in for a case id. Resolved in code
+# from the case ids the earlier answers mention.
+_CASE_ID_IN_TEXT = re.compile(r"\bcase\s*(?:id\s*|number\s*)?#?\s*(\d+)|#(\d+)", re.I)
+_ACCOUNT_NUMBER = re.compile(r"\b(?:acct|account)\s*(?:no\.?|number|#)?\s*#?\s*(\d+)", re.I)
+_CASE_MUTATION = re.compile(
+    r"\b(?:make|set|change|mark|raise|bump|update|escalate|close|move|reopen|flag|put|downgrade|upgrade)\b"
+    r"[^.;,]{0,40}?\b(?:the|that|this)\s+(?:case|ticket)\b[^.;,\n]*",
+    re.I,
+)
+_CASE_CREATION = re.compile(r"\b(?:open|create|new|file|start|log)\b", re.I)
+
+
+def case_ids_in_history(history) -> list:
+    """Case ids mentioned in earlier answers, most recent turn first."""
+    ids = []
+    for turn in reversed(list(history or [])):
+        for m in _CASE_ID_IN_TEXT.finditer(str(turn.get("answer", ""))):
+            ids.append(m.group(1) or m.group(2))
+    return ids
+
+
+def _repair_case_subtasks(subtasks: list, query: str, history) -> list:
+    ids = case_ids_in_history(history)
+    if not ids or not any(s["agent"] == "case" for s in subtasks):
+        return subtasks
+    latest, known = ids[0], set(ids)
+    accounts = set(_ACCOUNT_NUMBER.findall(query)) | {
+        n for t in (history or []) for n in _ACCOUNT_NUMBER.findall(f"{t.get('query', '')} {t.get('answer', '')}")
+    }
+    mutation = None if _CASE_CREATION.search(query) else _CASE_MUTATION.search(query)
+    out, seen_update = [], False
+    for s in subtasks:
+        task = s["task"]
+        if s["agent"] == "case":
+            m = re.search(r"\bcase\s*#?\s*(\d+)", task, re.I)
+            if m and m.group(1) not in known and m.group(1) in accounts:
+                task = f"{task[:m.start(1)]}{latest}{task[m.end(1):]}"
+            elif mutation and not m:
+                task = f"update case {latest}: {mutation.group(0).strip()}"
+            s = {**s, "task": task}
+            if mutation and task.startswith("update case"):
+                if seen_update:
+                    continue
+                seen_update = True
+        out.append(s)
+    return out
+
+
 def _format_plan(subtasks: list) -> str:
     return "\n".join(f"{s['agent']}: {s['task']}" for s in subtasks)
 
@@ -230,6 +280,9 @@ def plan_node(state: PlannerState, *, llm: Chatter, available_agents, feedback: 
         # read_only: this route came from a status-lookup guess, so the
         # document agent must not submit/sign off (see orchestrator dispatch).
         subtasks = [{"agent": "document", "task": query, "read_only": True}]
+
+    if subtasks and "case" in available_agents:
+        subtasks = _repair_case_subtasks(subtasks, query, history)
 
     used_fallback = not subtasks
     if used_fallback:

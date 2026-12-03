@@ -51,6 +51,7 @@ from agent_common import STATUS_FAILED, STATUS_OK
 from agent_common import default_llm as _default_llm
 from agent_common import get_langfuse_handler as _get_langfuse_handler
 from agent_common import log_step as _log
+from agent_common import strip_prose_placeholders as _strip_prose_placeholders
 from agent_common import traced_invocation as _traced_invocation
 from agents import ComplianceAgentGraph
 from bedrock_llm import BedrockSummarizer, BedrockUnavailable
@@ -61,7 +62,7 @@ from groq_llm import GroqSummarizer, GroqUnavailable
 from document_agent import DocumentAgentGraph
 from notification_agent import NotificationAgentGraph
 from orchestrator_prompts import COMPOSER_SYSTEM_PROMPT, MAX_HISTORY_TURNS, build_composer_message
-from planner_agent import NONE_AGENT, PlannerGraph, roster_phrase
+from planner_agent import NONE_AGENT, PlannerGraph, case_ids_in_history, roster_phrase
 from research_agent import ResearchAgentGraph
 from verifier_agent import VerifierGraph
 
@@ -297,11 +298,15 @@ def _refers_to_result(task: str, agent: str = "") -> bool:
 # number (parsed from the case agent's own answer) is added to a later subtask
 # that points at it with no number of its own.
 _CASE_NUMBER = re.compile(r"\bcase\s*#?\s*(\d+)|\bcase\b[^#\d]{0,60}#\s*(\d+)", re.IGNORECASE)
-_REFERS_TO_CASE = re.compile(r"\b(it|them|the case|that case|this case|the new case|the ticket)\b", re.IGNORECASE)
+_REFERS_TO_CASE = re.compile(
+    r"\b(it|them|the case|that case|this case|the new case|the ticket|case (?:number|id))\b", re.IGNORECASE
+)
 
 
-def _with_case_number(task: str, earlier_results: list) -> str:
-    if re.search(r"\d", task) or not _REFERS_TO_CASE.search(task):
+def _with_case_number(task: str, earlier_results: list, history=None) -> str:
+    # A digit alone is not a case id ("case number 5521" is an account number);
+    # only an explicit "case N" / "#N" means the task already names its case.
+    if _CASE_NUMBER.search(task) or not _REFERS_TO_CASE.search(task):
         return task
     for r in reversed(earlier_results):
         if r["agent"] == "case" and r.get("status") == STATUS_OK:
@@ -310,6 +315,9 @@ def _with_case_number(task: str, earlier_results: list) -> str:
             m = _CASE_NUMBER.search(r.get("answer", ""))
             if m:
                 return f"{task} (regarding case {m.group(1) or m.group(2)})"
+    ids = case_ids_in_history(history) if re.search(r"\b(?:case|ticket)\b", task, re.I) else []
+    if ids:
+        return f"{task} (regarding case {ids[0]})"
     return task
 
 
@@ -336,14 +344,35 @@ def _nothing_to_send(task: str, earlier_results: list, agent: str = "") -> bool:
     return bool(ok) and all(_is_empty_answer(r["answer"]) for r in ok)
 
 
-def _with_results(task: str, earlier_results: list, agent: str = "") -> str:
+# Issue #38: "resend with the ctr rule and case number" in a follow-up turn has
+# no compliance step in this plan - the rule lives in the previous answer.
+_NEEDS_PRIOR_ANSWER = re.compile(r"\b(rules?|thresholds?|requirements?|regulations?|details?|explanation)\b", re.I)
+
+
+def _with_history_answer(task: str, earlier_results: list, history, agent: str) -> str:
+    if agent != "email" or not history or not _EMAIL_REFERS_TO_RESULT.search(task) or not _NEEDS_PRIOR_ANSWER.search(task):
+        return ""
+    if any(r["agent"] in INDEPENDENT_AGENTS and r.get("status") == STATUS_OK for r in earlier_results):
+        return ""
+    prior = str(history[-1].get("answer", "")).strip()
+    if not prior or _is_empty_answer(prior):
+        return ""
+    return f"[earlier result]\n{prior[:_RESULT_CHARS]}"
+
+
+def _with_results(task: str, earlier_results: list, agent: str = "", history=None) -> str:
     usable = [
         r for r in earlier_results
         if r.get("status") == STATUS_OK and r.get("answer") and not _is_empty_answer(r["answer"])
     ]
-    if not usable or not _refers_to_result(task, agent):
+    if not _refers_to_result(task, agent):
         return task
-    blocks = "\n\n".join(f"[{r['agent']} result]\n{r['answer'][:_RESULT_CHARS]}" for r in usable)
+    blocks = "\n\n".join(
+        [b for b in [_with_history_answer(task, earlier_results, history, agent)] if b]
+        + [f"[{r['agent']} result]\n{r['answer'][:_RESULT_CHARS]}" for r in usable]
+    )
+    if not blocks:
+        return task
     return (
         f"{task}\n\nUse the following earlier result as the content this request refers to "
         f"(do not invent other content):\n{blocks}"
@@ -366,14 +395,31 @@ def _is_referential(query: str) -> bool:
     return bool(_REFERENTIAL.search(query)) or len(query.split()) <= _SHORT_FOLLOWUP_WORDS
 
 
+def order_subtasks(subtasks: list) -> list:
+    """Issue #38: an email that pulls in other steps' output ("the case
+    number", "the ctr rule", "the summary") must run after them, whatever
+    order the planner wrote (measured: email first, hollow body). Stable:
+    only such emails move, to the end."""
+    if len(subtasks) < 2:
+        return subtasks
+    consumers = [s for s in subtasks if s["agent"] == "email" and _refers_to_result(s["task"], "email")]
+    others = [s for s in subtasks if s not in consumers]
+    if not consumers or not others:
+        return subtasks
+    return others + consumers
+
+
 def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dict:
     results = []
     trace = list(state.get("trace", []))
     earlier: list = []
+    ordered = order_subtasks(state["subtasks"])
+    if ordered != state["subtasks"]:
+        trace.append("[Orchestrator] moved an email subtask after the steps whose output it uses")
     single = len(state["subtasks"]) == 1
     has_history = bool(state.get("history"))
     blocker = None  # first earlier subtask that failed/was rejected
-    for subtask in state["subtasks"]:
+    for subtask in ordered:
         if blocker is not None and not _is_independent(subtask):
             reason = f"the earlier {blocker['agent']} step {blocker['status']}"
             results.append({
@@ -409,8 +455,10 @@ def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dic
             task = state["query"]
         else:
             base = subtask["task"]
-            task = _with_context(base, earlier) + _with_results(base, results, subtask["agent"])[len(base):]
-            task += _with_case_number(base, results)[len(base):]
+            # Passive suffixes go before the appended result blocks so they
+            # never land inside the last block's text.
+            task = _with_context(base, earlier) + _with_case_number(base, results, state.get("history"))[len(base):]
+            task += _with_results(base, results, subtask["agent"], state.get("history"))[len(base):]
         try:
             result = agent.handle(task, read_only=True) if subtask.get("read_only") else agent.handle(task)
         except Exception as exc:  # never let one domain agent's crash escape .handle()
@@ -476,6 +524,7 @@ def _uncovered_parts(query: str, subtasks: list) -> list:
 
 def compose_node(state: OrchestratorState, *, llm: Chatter) -> dict:
     out = _compose(state, llm=llm)
+    out = {**out, "answer": _strip_prose_placeholders(out["answer"])}
     missing = _uncovered_parts(state.get("query", ""), state.get("subtasks", []))
     if missing:
         note = "Parts of your request that the plan may not have covered (ask again if something is missing):\n" + "\n".join(f"- {m}" for m in missing)
