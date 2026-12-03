@@ -339,3 +339,46 @@ def test_summarizer_node_without_hints_leaves_description_unchanged():
     }
     summarizer_node(state, llm=llm)
     assert llm.calls[0]["intent_description"] == "CTR filing"
+
+
+# --- GitHub #35: acknowledgements and out-of-scope notices -------------------
+
+
+class _ExplodingRetriever:
+    def search(self, *a, **k):
+        raise AssertionError("retrieval must not run for an acknowledgement")
+
+
+@pytest.mark.parametrize("msg", ["ok thanks that helps a lot, appreciate it!", "thanks", "Thank you!", "ok", "got it, thanks"])
+def test_acknowledgement_gets_static_reply_without_retrieval_or_llm(msg):
+    fake_llm = _FakeSummarizer()
+    result = ComplianceAgentGraph(llm=fake_llm, retriever=_ExplodingRetriever()).handle(msg)
+    assert "welcome" in result.answer.lower()
+    assert fake_llm.calls == []
+
+
+@pytest.mark.parametrize("msg", ["thanks, but what about CTRs?", "ok so what is a SAR", "why?"])
+def test_acknowledgement_with_a_real_question_still_runs_the_pipeline(msg):
+    fake_llm = _FakeSummarizer()
+    result = ComplianceAgentGraph(llm=fake_llm, retriever=_EmptyRetriever()).handle(msg)
+    assert "welcome" not in result.answer.lower()
+    assert len(fake_llm.calls) == 1
+
+
+def test_out_of_scope_framework_gets_a_deterministic_notice_on_grounded_answer(grounded_retriever):
+    fake_llm = _FakeSummarizer(reply="Some answer.")
+    q = "What are the GDPR data breach notification requirements? Also give me a lasagna recipe. Is a SAR needed?"
+    result = ComplianceAgentGraph(llm=fake_llm, retriever=grounded_retriever).handle(q)
+    assert result.answer.startswith("Note: not covered")
+    assert "GDPR" in result.answer.split("\n")[0] and "non-compliance" in result.answer.split("\n")[0]
+    assert "GDPR is NOT covered" in fake_llm.calls[0]["intent_description"]
+
+
+def test_out_of_scope_notice_also_on_ungrounded_reply():
+    result = ComplianceAgentGraph(llm=_FakeSummarizer(), retriever=_EmptyRetriever()).handle("Explain GDPR breach rules")
+    assert result.answer.startswith("Note: not covered") and "GDPR" in result.answer
+
+
+def test_no_notice_for_in_scope_query(grounded_retriever):
+    result = ComplianceAgentGraph(llm=_FakeSummarizer(), retriever=grounded_retriever).handle("do we need to file a SAR")
+    assert not result.answer.startswith("Note:")

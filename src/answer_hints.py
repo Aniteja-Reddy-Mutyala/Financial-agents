@@ -22,6 +22,24 @@ import re
 from threshold_facts import threshold_block
 
 
+# Frameworks the 4-domain KB does not cover (label, pattern). Used for a deterministic scope
+# notice in agents.py and a hint so the model does not describe them from memory (GitHub #35).
+OUT_OF_SCOPE = (
+    ("GDPR", r"\bgdpr\b|general data protection regulation"),
+    ("CCPA/CPRA", r"\bccpa\b|\bcpra\b"),
+    ("SOC 2", r"\bsoc ?2\b"),
+    ("PCI DSS", r"\bpci[- ]?dss\b"),
+    ("ISO 27001", r"\biso[- ]?27001\b"),
+    ("MiFID", r"\bmifid\b"),
+    ("Basel", r"\bbasel\b"),
+)
+
+
+def out_of_scope_labels(query) -> list:
+    q = str(query or "")
+    return [label for label, pat in OUT_OF_SCOPE if re.search(pat, q, re.I)]
+
+
 def _ids_contain(source_ids, fragment) -> bool:
     return any(fragment in sid for sid in source_ids)
 
@@ -68,6 +86,12 @@ def domain_notes(query, source_ids) -> list:
             "party that the individual was given notice of the request (164.512(e)(1)(iii)) or that a qualified "
             "protective order was sought (164.512(e)(1)(iv)-(v)). So the notice duty sits with the requesting "
             "party's assurance; the covered entity must obtain that assurance (or an order) before disclosing."
+        )
+    labels = out_of_scope_labels(query)
+    if labels:
+        notes.append(
+            f"{', '.join(labels)} is NOT covered by the regulatory excerpts. Do not state its requirements from memory; "
+            "answer only what the excerpts support and do not present an excerpt about a different regime as if it were that one."
         )
     return notes
 

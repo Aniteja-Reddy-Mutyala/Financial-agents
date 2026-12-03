@@ -178,7 +178,7 @@ def _fact_text(fact: ThresholdFact, amounts: list, query: str) -> str:
 
 
 _COUNT_RE = re.compile(r"\b(\d+)\s+(?:[\w-]+\s+){0,2}?(?:transactions?|deposits?|withdrawals?|payments?|transfers?|wires?)\b", re.I)
-_MANY_RE = re.compile(r"\b(?:multiple|several|repeated|keeps|consecutive)\b", re.I)
+_MANY_RE = re.compile(r"\b(?:multiple|several|repeated|keeps|consecutive|separate days|different days|several days|few days|each day|every day)\b", re.I)
 MULTI_TXN_PAD = "multiple currency transactions treated as a single transaction during one business day"
 MULTI_TXN_QUERY = "structure or assist in structuring a transaction to evade currency transaction reporting requirements"
 
@@ -239,8 +239,77 @@ def threshold_block(query, source_ids) -> str:
     multi = multi_amounts(query)
     note = multi_txn_note(multi, source_ids) if multi else ""
     facts += [note] if note else []
+    facts += deadline_facts(query, source_ids)
+    s_note = structuring_note(query, source_ids)
+    facts += [s_note] if s_note and "1010.314" not in note else []
     if not facts:
         return ""
     return "Computed amount check (verified arithmetic, trust it over your own comparison):\n" + "\n".join(
         f"- {f}" for f in facts
     )
+
+
+# --- filing deadlines and structuring (GitHub #36) ---------------------------
+# Same pattern as THRESHOLD_FACTS: typed data, verbatim KB quote (tests assert
+# it is still in data/kb.json), emitted only when its section was retrieved.
+@dataclass(frozen=True)
+class DeadlineFact:
+    concept: str
+    section: str
+    quote: str
+    statement: str  # plain-words rule handed to the model
+    applies: re.Pattern
+
+
+_DEADLINE_CUE = r"deadline|due date|how (many days|long)|within how|time ?frame|time limit|by when|when (is|must|do|does|should)|how soon|days (to|after)"
+DEADLINE_FACTS = (
+    DeadlineFact(
+        "sar_deadline", "31 CFR 1020.320",
+        "no later than 30 calendar days after the date of initial detection",
+        "A bank must file a SAR no later than 30 calendar days after the date of initial detection of facts that may "
+        "constitute a basis for filing; if no suspect was identified it may delay an additional 30 calendar days to "
+        "identify one, but never more than 60 calendar days after initial detection (31 CFR 1020.320(b)(3)).",
+        _re(rf"(\bsars?\b|suspicious)[\s\S]*({_DEADLINE_CUE})|({_DEADLINE_CUE})[\s\S]*(\bsars?\b|suspicious)"),
+    ),
+    DeadlineFact(
+        "ctr_deadline", "31 CFR 1010.306",
+        "shall be filed by the financial institution within 15 days following the day on which the reportable transaction occurred",
+        "A CTR must be filed within 15 days following the day on which the reportable transaction occurred "
+        "(31 CFR 1010.306(a)(1)).",
+        _re(rf"(\bctrs?\b|currency transaction)[\s\S]*({_DEADLINE_CUE})|({_DEADLINE_CUE})[\s\S]*(\bctrs?\b|currency transaction)"),
+    ),
+)
+
+STRUCTURING_RE = _re(
+    r"structur|smurf|\bsplit(s|ting)?\b.{0,40}(deposit|cash|amount|transaction|payment|it up|up over)"
+    r"|(break|breaking|broke)\s+(it|the (cash|money|deposit|amount))?\s*up|just (under|below)\b|stay(s|ing)? (under|below)"
+    r"|(dodge|evad|avoid|skirt|get around)\w*.{0,40}(report|ctr|threshold|10,?000)"
+)
+
+
+def structuring_cue(query) -> bool:
+    """Whether the query describes (or asks about) splitting cash to avoid reporting."""
+    return bool(STRUCTURING_RE.search(str(query or "")))
+
+
+def deadline_facts(query, source_ids) -> list:
+    """Filing-deadline statements for SAR/CTR questions, only when the section was retrieved."""
+    try:
+        q, ids = str(query or ""), {str(s) for s in (source_ids or [])}
+        return [f.statement for f in DEADLINE_FACTS if f.section in ids and f.applies.search(q)]
+    except Exception:
+        return []
+
+
+def structuring_note(query, source_ids) -> str:
+    """Name and legality of structuring for a structuring-style question, only when 1010.314 was retrieved."""
+    try:
+        ids = {str(s) for s in (source_ids or [])}
+        if not structuring_cue(query) or "31 CFR 1010.314" not in ids:
+            return ""
+        return ("Splitting cash deposits or transactions to evade currency transaction reporting is called "
+                "'structuring'; it is prohibited by 31 CFR 1010.314 even when no single transaction or day reaches "
+                "the $10,000 CTR threshold and the money is legitimate. Cite 31 CFR 1010.314 for this, not an "
+                "unrelated section.")
+    except Exception:
+        return ""

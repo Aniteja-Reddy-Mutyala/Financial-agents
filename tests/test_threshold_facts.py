@@ -233,3 +233,61 @@ def test_retriever_node_runs_extra_query_and_merges():
     r = _Ret()
     retriever_node(state, retriever=r)
     assert r.queries == [ISSUE_Q, "structure x"]
+
+
+# --- GitHub #36: structuring cue, filing deadlines -----------------------------
+
+from threshold_facts import DEADLINE_FACTS, deadline_facts, structuring_cue, structuring_note
+
+
+@pytest.mark.parametrize("q,expected", [
+    ("what if he deliberately splits it up over a few days to dodge that? whats that called and is it illegal", True),
+    ("A customer keeps depositing just under 10,000 in cash", True),
+    ("is structuring illegal", True),
+    ("how can a customer avoid a CTR being filed", True),
+    ("what is the SAR deadline", False),
+    ("what is the CTR threshold for a cash deposit", False),
+    ("", False),
+])
+def test_structuring_cue(q, expected):
+    assert structuring_cue(q) is expected
+
+
+@pytest.mark.parametrize("fact", DEADLINE_FACTS, ids=lambda f: f.concept)
+def test_deadline_quote_is_verbatim_in_the_kb(fact):
+    assert fact.quote in KB_TEXT[fact.section]
+
+
+def test_sar_deadline_stated_only_when_section_retrieved():
+    out = deadline_facts("what's the SAR deadline", ["31 CFR 1020.320", "31 CFR 1010.306"])
+    assert len(out) == 1 and "30 calendar days" in out[0]
+    assert deadline_facts("what's the SAR deadline", ["31 CFR 1010.306"]) == []
+    assert deadline_facts("what is the CTR threshold", ["31 CFR 1020.320"]) == []
+    assert "15 days" in deadline_facts("how many days do we have to file a CTR", ["31 CFR 1010.306"])[0]
+
+
+def test_deadline_fact_is_in_the_block_without_any_dollar_amount():
+    block = threshold_block("what's the SAR deadline", ["31 CFR 1020.320"])
+    assert block.startswith("Computed amount check") and "30 calendar days" in block
+
+
+def test_structuring_note_needs_cue_and_section():
+    q = "he splits cash deposits over a few days to dodge reporting, is it illegal"
+    assert "31 CFR 1010.314" in structuring_note(q, ["31 CFR 1010.314"])
+    assert structuring_note(q, ["31 CFR 1010.311"]) == ""
+    assert structuring_note("what is a SAR", ["31 CFR 1010.314"]) == ""
+    assert "1010.314" in threshold_block(q, ["31 CFR 1010.314"])
+
+
+def test_new_helpers_never_raise():
+    for bad in (None, 5, object()):
+        assert structuring_cue(bad) is False
+        assert deadline_facts(bad, None) == []
+        assert structuring_note(bad, None) == ""
+
+
+def test_planner_adds_structuring_extra_query_for_a_vague_structuring_question():
+    st = _state("what if he deliberately splits it up over a few days to dodge that? whats that called and is it illegal")
+    plan = planner_node(st)["plan"]
+    assert plan["extra_query"].startswith("structure") and plan["top_k"] == 5
+    assert plan["retrieval_query"] == st["query"] + " SAR"  # main query is not padded with the aggregation text
