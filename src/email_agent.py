@@ -140,8 +140,18 @@ def _search_with_fallback(email_store: EmailStore, query: str, request: str, fol
     return sorted((by_token[0][i] for i in common), key=lambda e: e["timestamp"], reverse=True)[:10]
 
 
+# Role-style mailboxes ("ceo@...", "info@...") are not a first name, so the
+# greeting must not invent one ("Hi Ceo") (issue #38).
+_ROLE_LOCALPARTS = frozenset(
+    "ceo cfo cco coo cto cio ciso info admin support team hr legal compliance finance sales office "
+    "contact help noreply no-reply mail hello service services".split()
+)
+
+
 def _first_name(to: str) -> str:
     local = to.split("@")[0].strip()
+    if "@" in to and local.lower() in _ROLE_LOCALPARTS:
+        return ""
     first = re.split(r"[._\-\s+]+", local)[0] if local else ""
     return first.capitalize() if first else ""
 
@@ -149,6 +159,79 @@ def _first_name(to: str) -> str:
 def _you(text: str) -> str:
     text = re.sub(r"\b(her|his|their)\b(?=\s+\w)", "your", text, flags=re.I)
     return re.sub(r"\b(her|him|them)\b", "you", text, flags=re.I)
+
+
+# --- Body content guarantees (issue #38) ------------------------------------
+
+# Unfilled template placeholders a model leaves in a body: "[Your Name]",
+# "[Recipient]", "[Insert details]". Letters/spaces only, so "[1]" survives.
+_PLACEHOLDER = re.compile(r"\[\s*[A-Za-z][A-Za-z0-9 '\u2019/.\-]{0,40}\]")
+_RESULT_MARKER = "\n\nUse the following earlier result as the content this request refers to"
+_RESULT_BLOCK = re.compile(r"\[[a-z]+ result\]\n", re.I)
+# Passive context the orchestrator appends to a vague subtask.
+_CONTEXT_SUFFIX = re.compile(r'\s*\((?:"it" refers to|regarding case)[^\n]*\)\s*$', re.I)
+# "email Jane that our meeting is confirmed" / "... saying I resign"
+_CONTENT_CLAUSE = re.compile(r"(?<!so )\b(?:that|saying|stating)\s+(.+)$", re.I | re.S)
+_THIRD_PERSON = re.compile(r"\b(she|he|they|she's|he's|they're)\b", re.I)
+
+
+def _strip_placeholders(body: str) -> str:
+    """Remove unfilled "[Your Name]"-style placeholders; a sign-off that
+    was only a placeholder is left as the bare closing line."""
+    body = _PLACEHOLDER.sub("", body)
+    body = re.sub(r"[ \t]+\n", "\n", body)
+    body = re.sub(r"\n{3,}", "\n\n", body)
+    return body.strip()
+
+
+def _split_request(request: str):
+    """(task text, [earlier-step result texts]) - the orchestrator appends
+    earlier answers as "[agent result]" blocks after a fixed marker."""
+    head, sep, tail = request.partition(_RESULT_MARKER)
+    results = []
+    if sep:
+        # tail = ' (do not ...):\n[agent result]\nTEXT\n\n[agent result]\nTEXT'
+        blocks = _RESULT_BLOCK.split(tail)
+        results = [b.strip() for b in blocks[1:] if b.strip()]
+    return _CONTEXT_SUFFIX.sub("", head).strip(), results
+
+
+def _stated_content(task: str) -> str:
+    """The message the user dictated ("... that our meeting is confirmed
+    for tomorrow 10am"), in the user's own words, or "" if not dictated
+    or it's third-person (needs rewording a model must do)."""
+    m = _CONTENT_CLAUSE.search(task)
+    if not m:
+        return ""
+    content = m.group(1).strip().rstrip(".!")
+    if not content or _THIRD_PERSON.search(content) or len(content) > 300:
+        return ""
+    return _you(content)[0].upper() + _you(content)[1:] + "."
+
+
+def _wrap(body: str, to: str) -> str:
+    """Guarantee a greeting and a sign-off around `body`."""
+    if not _GREETING.match(body):
+        name = _first_name(to)
+        body = f"Hi {name},\n\n{body}" if name else f"Hello,\n\n{body}"
+    if not _CLOSING.search(body):
+        body = f"{body}\n\nBest regards"
+    return body
+
+
+def _grounded_body(body: str, to: str, request: str) -> str:
+    """The body must carry the real content. Earlier-step results the
+    orchestrator attached are the body (a model left them out, wrote
+    "[Your Name]", or asked the recipient to supply them); a dictated
+    message is used verbatim rather than a model's padded paraphrase.
+    Otherwise the model's body, placeholders stripped."""
+    task, results = _split_request(request)
+    if results:
+        return _wrap("\n\n".join(results), to)
+    stated = _stated_content(task)
+    if stated:
+        return _wrap(stated, to)
+    return _polish_body(_strip_placeholders(body), to)
 
 
 def _polish_body(body: str, to: str) -> str:
@@ -161,12 +244,7 @@ def _polish_body(body: str, to: str) -> str:
         rest = _you(body[m.end():].strip())
         if rest:
             body = rest[0].upper() + rest[1:]
-    if not _GREETING.match(body):
-        name = _first_name(to)
-        body = f"Hi {name},\n\n{body}" if name else f"Hello,\n\n{body}"
-    if not _CLOSING.search(body):
-        body = f"{body}\n\nBest regards"
-    return body
+    return _wrap(body, to)
 
 
 # --- Node functions ---------------------------------------------------------
@@ -200,7 +278,7 @@ def parse_request_node(state: EmailState, *, llm: Chatter) -> dict:
     if parsed["intent"] == "search" and not parsed["query"].strip():
         parsed["query"] = " ".join(_keywords(state["request"]))
     if parsed["intent"] == "send":
-        parsed["body"] = _polish_body(parsed["body"], parsed["to"])
+        parsed["body"] = _grounded_body(parsed["body"], parsed["to"], state["request"])
     trace = _log(state, "EmailOrchestrator", f"parsed -> {parsed}")
     return {"parsed": parsed, "trace": trace}
 

@@ -408,3 +408,110 @@ def test_template_fallback_shows_sent_body(store):
     result = EmailAgentGraph(llm=llm, email_store=store).handle("send Jane the numbers")
 
     assert "Numbers attached." in result.answer
+
+
+# --- Issue #38: bodies carry the real content, no placeholders --------------
+
+_MARKER = "\n\nUse the following earlier result as the content this request refers to (do not invent other content):\n"
+
+
+def _sent_body(store):
+    return store.list_emails("sent")[0]["body"]
+
+
+def test_your_name_placeholder_is_stripped_from_body(store):
+    """Regression (#38): "Best, [Your Name]" went out literally."""
+    body = "Hi Jane,\n\nThe Q3 review is done.\n\nBest,\n[Your Name]"
+    llm = _FakeChatSummarizer(replies=[_parse_reply("send", body=body), "Sent."])
+
+    EmailAgentGraph(llm=llm, email_store=store).handle("send Jane an email about the Q3 review")
+
+    sent = _sent_body(store)
+    assert "[" not in sent and "Your Name" not in sent
+    assert "The Q3 review is done." in sent
+
+
+def test_bracketed_numbers_are_not_treated_as_placeholders(store):
+    body = "Hi Jane,\n\nSee note [1].\n\nBest regards"
+    llm = _FakeChatSummarizer(replies=[_parse_reply("send", body=body), "Sent."])
+
+    EmailAgentGraph(llm=llm, email_store=store).handle("send Jane an email about the note")
+
+    assert "[1]" in _sent_body(store)
+
+
+def test_attached_earlier_results_become_the_body_when_model_body_is_hollow(store):
+    """Regression (#38): body was 'Here's a summary ... [Your Name]' with
+    the CTR rule and case number missing, though both were passed as context."""
+    request = (
+        'email sam the summary (regarding case 7)' + _MARKER
+        + "[compliance result]\nThe CTR threshold is $10,000 in cash (31 CFR 1010.311).\n\n"
+        + "[case result]\nOpened case #7 (high, BSA)."
+    )
+    hollow = "Here's a summary of the compliance and case results.\n\nBest,\n[Your Name]"
+    llm = _FakeChatSummarizer(replies=[_parse_reply("send", to="sam@example.com", body=hollow), "Sent."])
+
+    EmailAgentGraph(llm=llm, email_store=store).handle(request)
+
+    sent = _sent_body(store)
+    assert "The CTR threshold is $10,000 in cash" in sent
+    assert "Opened case #7" in sent
+    assert "[Your Name]" not in sent and "Here's a summary" not in sent
+    assert sent.startswith("Hi Sam,")
+
+
+def test_attached_results_replace_a_body_that_asks_recipient_for_the_content(store):
+    """Regression (#38): body asked Maria to "provide the full explanation"."""
+    request = "email Maria the full explanation" + _MARKER + "[compliance result]\nStructuring means splitting deposits to evade CTRs."
+    inverted = "Hi Maria,\n\nCould you please provide the full explanation?\n\nBest regards"
+    llm = _FakeChatSummarizer(replies=[_parse_reply("send", to="maria@example.com", body=inverted), "Sent."])
+
+    EmailAgentGraph(llm=llm, email_store=store).handle(request)
+
+    sent = _sent_body(store)
+    assert "Structuring means splitting deposits to evade CTRs." in sent
+    assert "provide the full explanation" not in sent
+
+
+def test_dictated_message_is_used_not_a_padded_paraphrase(store):
+    """Regression (#38): "confirmed for tomorrow 10am" was dropped."""
+    drifted = "Hi Jane,\n\nThank you for your time. Let's discuss the meeting.\n\nBest, [Your Name]"
+    llm = _FakeChatSummarizer(replies=[_parse_reply("send", to="Jane", body=drifted), "Sent."])
+
+    EmailAgentGraph(llm=llm, email_store=store).handle("just email Jane that our meeting is confirmed for tomorrow 10am")
+
+    sent = _sent_body(store)
+    assert "Our meeting is confirmed for tomorrow 10am." in sent
+    assert "Thank you" not in sent and "[" not in sent
+    assert sent.startswith("Hi Jane,")
+
+
+def test_dictated_resignation_is_not_padded_and_role_mailbox_not_called_ceo(store):
+    """Regression (#38): body got "Thank you for everything" and "Hi Ceo"."""
+    padded = "Hi Ceo,\n\nI resign. Thank you for everything.\n\nBest regards"
+    llm = _FakeChatSummarizer(replies=[_parse_reply("send", to="ceo@example.com", body=padded), "Sent."])
+
+    EmailAgentGraph(llm=llm, email_store=store).handle("send an email to ceo@example.com saying I resign.")
+
+    sent = _sent_body(store)
+    assert "I resign." in sent
+    assert "Thank you" not in sent and "Ceo" not in sent
+    assert sent.startswith("Hello,")
+
+
+def test_third_person_dictation_falls_back_to_model_body(store):
+    body = "Hi Jane,\n\nPlease call me when you can.\n\nBest regards"
+    llm = _FakeChatSummarizer(replies=[_parse_reply("send", body=body), "Sent."])
+
+    EmailAgentGraph(llm=llm, email_store=store).handle("email Jane that she should call me when she can")
+
+    assert _sent_body(store) == body
+
+
+def test_hollow_send_with_no_content_still_sends_and_never_raises(store):
+    llm = _FakeChatSummarizer(replies=[_parse_reply("send", body=""), "Sent."])
+
+    result = EmailAgentGraph(llm=llm, email_store=store).handle("email Jane")
+
+    assert result.status == "ok"
+    assert "[" not in _sent_body(store)

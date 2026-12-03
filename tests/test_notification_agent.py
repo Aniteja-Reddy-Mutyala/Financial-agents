@@ -754,3 +754,78 @@ def test_clean_reply_unchanged_by_delivery_guard(store):
     reply = _parse_reply("send", subject="CTR report ready", severity="low")
     agent = NotificationAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "Logged notification #1."]), notification_store=store)
     assert agent.handle("x").answer == "Logged notification #1."
+
+
+# --- Issue #39: unacknowledged filter decided in code -----------------------
+
+
+def _seed_one_acked_one_open(store):
+    acked = store.create_notification("Old address change", "", "low")
+    store.acknowledge_notification(acked["id"])
+    open_ = store.create_notification("Routine address change on 9023", "", "low")
+    return acked, open_
+
+
+@pytest.mark.parametrize(
+    "request_text",
+    [
+        "show all notifications not yet acknowledged",
+        "list the unacknowledged notifications",
+        "which notifications haven't been acknowledged",
+        "what is still pending",
+        "notifications that are yet to be acknowledged",
+    ],
+)
+def test_unacknowledged_wording_lists_only_unacknowledged_even_if_model_inverts(store, request_text):
+    """Regression (#39): model returned status="acknowledged" for "not yet
+    acknowledged"; the request wording must win."""
+    acked, open_ = _seed_one_acked_one_open(store)
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("list", status="acknowledged"), "ok"])
+
+    result = NotificationAgentGraph(llm=fake_llm, notification_store=store).handle(request_text)
+
+    assert result.parsed["status"] == "sent"
+    assert [n["id"] for n in result.result["notifications"]] == [open_["id"]]
+    assert any("status filter set to 'sent'" in line for line in result.trace)
+
+
+def test_unacknowledged_wording_applies_to_search_too(store):
+    acked, open_ = _seed_one_acked_one_open(store)
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("search", query="address", status="acknowledged"), "ok"])
+
+    result = NotificationAgentGraph(llm=fake_llm, notification_store=store).handle(
+        "search notifications about address not yet acknowledged"
+    )
+
+    assert [n["id"] for n in result.result["notifications"]] == [open_["id"]]
+
+
+def test_plain_acknowledged_wording_lists_acknowledged_even_if_model_says_sent(store):
+    acked, open_ = _seed_one_acked_one_open(store)
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("list", status="sent"), "ok"])
+
+    result = NotificationAgentGraph(llm=fake_llm, notification_store=store).handle("show acknowledged notifications")
+
+    assert [n["id"] for n in result.result["notifications"]] == [acked["id"]]
+
+
+def test_no_status_wording_keeps_model_status_and_no_status_means_all(store):
+    acked, open_ = _seed_one_acked_one_open(store)
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("list"), "ok"])
+
+    result = NotificationAgentGraph(llm=fake_llm, notification_store=store).handle("show all notifications")
+
+    assert result.parsed["status"] is None
+    assert len(result.result["notifications"]) == 2
+
+
+def test_status_wording_does_not_touch_send_or_acknowledge(store):
+    created = store.create_notification("Thing", "", "low")
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("acknowledge", notification_id=created["id"]), "ok"])
+
+    result = NotificationAgentGraph(llm=fake_llm, notification_store=store).handle(
+        "acknowledge notification 1, it was pending"
+    )
+
+    assert result.parsed["status"] is None
+    assert store.list_notifications()[0]["status"] == "acknowledged"

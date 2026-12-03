@@ -852,6 +852,38 @@ def test_email_subtask_referring_to_the_summary_gets_the_earlier_answer():
     assert "SARs are due within 30 days" in mail.calls[0]
 
 
+@pytest.mark.parametrize(
+    "email_task",
+    [
+        "email Maria the status of that review",
+        "email Maria the full explanation",
+        "email sam with the ctr rule and the case number",
+    ],
+)
+def test_email_subtask_asking_for_status_explanation_or_rule_gets_earlier_answer(email_task):
+    """Regression (#38): only 'summary'/'result'-style words injected the
+    earlier answer, so these emails went out hollow."""
+    plan = f"compliance: CTR threshold\nemail: {email_task}"
+    llm = _FakeChatSummarizer(replies=[plan, "VALID", "composed"])
+    mail = _StatusAgent("sent")
+    orch = OrchestratorGraph(llm=llm, agents={"compliance": _StatusAgent("CTR threshold is $10,000."), "email": mail})
+
+    orch.handle("ctr threshold? and " + email_task)
+
+    assert "CTR threshold is $10,000." in mail.calls[0]
+
+
+def test_wider_email_cues_do_not_inject_results_into_other_agents():
+    plan = "compliance: CTR threshold\ncase: open a case about the rule violation"
+    llm = _FakeChatSummarizer(replies=[plan, "VALID", "composed"])
+    case = _StatusAgent("opened")
+    orch = OrchestratorGraph(llm=llm, agents={"compliance": _StatusAgent("CTR threshold is $10,000."), "case": case})
+
+    orch.handle("ctr threshold? and open a case about the rule violation")
+
+    assert "CTR threshold is $10,000." not in case.calls[0]
+
+
 def test_subtask_without_result_reference_gets_no_injected_answer():
     plan = "compliance: SAR deadline\nemail: email Sam about lunch"
     llm = _FakeChatSummarizer(replies=[plan, "VALID", "composed"])
