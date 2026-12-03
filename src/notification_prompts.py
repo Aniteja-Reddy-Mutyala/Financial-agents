@@ -66,6 +66,8 @@ NOTIFICATION_SYNTHESIS_SYSTEM_PROMPT = (
     "summarize away any, and never narrow the list to one recipient. "
     "If the result has a \"total\" larger than the number of notifications "
     "listed, say \"showing N of M\". "
+    "Call what was created a \"notification logged\" — never say an email "
+    "(or text/page) was sent. "
     "Mention only what the request actually specified, not empty "
     "fields. Never invent a notification, id, "
     "recipient, or detail not present in the data you're given."

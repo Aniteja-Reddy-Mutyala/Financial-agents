@@ -77,8 +77,10 @@ MAX_LISTED = 10
 # single unambiguous domain wins; a request matching several stays "other".
 DOMAIN_CUES = {
     "bsa_aml": re.compile(
-        r"\b(structuring|smurfing|sars?|suspicious activity|money laundering|aml|bsa|ctr|kyc|ofac|sanctions?|"
-        r"currency transaction)\b",
+        r"\b(structuring|structured deposits?|smurfing|layering|sars?|suspicious activity|money laundering|"
+        r"laundering|aml|bsa|ctr|kyc|ofac|sanctions?|currency transaction|"
+        r"wire transfers?|shell (compan(y|ies)|entit(y|ies)|corporations?)|cash[- ]intensive|"
+        r"high[- ]risk (jurisdictions?|countr(y|ies))|correspondent banking)\b",
         re.IGNORECASE,
     ),
     "hipaa": re.compile(r"\b(hipaa|phi|protected health|patient (records?|data)|privacy rule)\b", re.IGNORECASE),

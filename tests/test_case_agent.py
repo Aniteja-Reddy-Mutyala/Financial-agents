@@ -519,3 +519,44 @@ def test_list_under_cap_has_no_notice(store):
 
     assert result.result["total"] == 3
     assert result.answer == "Three."
+
+
+# --- Wider BSA/AML cues (issue #34 round 2) ---------------------------------
+
+
+@pytest.mark.parametrize(
+    "request_text",
+    [
+        "open a high priority case for the wire transfers to the shell company on account 7781",
+        "open a case: suspected structuring on account 48213, deposits just under $10,000",
+        "open a case for layering through a correspondent banking relationship",
+        "open a case on a cash-intensive business with high-risk jurisdiction exposure",
+        "open a case for smurfing across several branches",
+    ],
+)
+def test_open_derives_bsa_aml_from_wider_cues(store, request_text):
+    reply = _parse_reply("open", title="Case from request", domain="other", priority="high")
+    agent = CaseAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "ok"]), case_store=store)
+
+    assert agent.handle(request_text).result["opened_case"]["domain"] == "bsa_aml"
+
+
+@pytest.mark.parametrize(
+    "request_text, title",
+    [
+        ("open a case to renew the office lease", "Office lease renewal"),
+        ("open a case about the cafeteria menu, high priority", "Cafeteria menu"),
+    ],
+)
+def test_non_compliance_case_stays_other(store, request_text, title):
+    reply = _parse_reply("open", title=title, domain="other")
+    agent = CaseAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "ok"]), case_store=store)
+
+    assert agent.handle(request_text).result["opened_case"]["domain"] == "other"
+
+
+def test_wider_cues_never_override_a_specific_model_domain(store):
+    reply = _parse_reply("open", title="Wire transfers of PHI", domain="hipaa")
+    agent = CaseAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "ok"]), case_store=store)
+
+    assert agent.handle("open a case about wire transfers").result["opened_case"]["domain"] == "hipaa"
