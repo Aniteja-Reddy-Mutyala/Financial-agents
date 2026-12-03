@@ -39,6 +39,7 @@ ChatterUnavailable = (BedrockUnavailable, GroqUnavailable)
 
 class VerifierState(TypedDict, total=False):
     query: str
+    history: list
     subtasks: list  # [{"agent": str, "task": str}, ...]
     available_agents: list
     valid: bool
@@ -88,7 +89,7 @@ def verify_node(state: VerifierState, *, llm: Chatter, available_agents) -> dict
         return {"valid": True, "feedback": "", "answer": "VALID", "trace": trace}
     try:
         raw = llm.chat(
-            VERIFIER_SYSTEM_PROMPT, build_verifier_message(query, subtasks, available_agents)
+            VERIFIER_SYSTEM_PROMPT, build_verifier_message(query, subtasks, available_agents, state.get("history"))
         )
         valid, feedback = _parse_verification(raw)
         trace = _log(state, "Verifier", f"verdict -> {'VALID' if valid else 'INVALID: ' + feedback}")
@@ -126,7 +127,7 @@ class VerifierGraph:
         graph.add_edge("verify", END)
         return graph.compile()
 
-    def handle(self, query: str, subtasks: list) -> SimpleNamespace:
+    def handle(self, query: str, subtasks: list, history: Optional[list] = None) -> SimpleNamespace:
         # Note: unlike every other agent's .handle(), this returns two
         # extra fields (valid, feedback) beyond the usual answer/trace
         # shape — OrchestratorGraph's retry loop needs the structured
@@ -135,7 +136,13 @@ class VerifierGraph:
             self.langfuse_handler, "VerifierGraph", ["verifier"], {"query": query, "subtasks": subtasks}
         ) as (config, set_answer):
             final_state = self.app.invoke(
-                {"query": query, "subtasks": subtasks, "available_agents": self.available_agents, "trace": []},
+                {
+                    "query": query,
+                    "subtasks": subtasks,
+                    "history": list(history or []),
+                    "available_agents": self.available_agents,
+                    "trace": [],
+                },
                 config=config,
             )
             set_answer(final_state.get("answer"))

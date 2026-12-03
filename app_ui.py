@@ -192,7 +192,7 @@ if query:
         st.write(escape_dollars(query))
     with st.chat_message("assistant"):
         with st.spinner("Planning, dispatching to agent(s), composing…"):
-            result = agent.handle(query)
+            result = agent.handle(query, history=st.session_state.history)
         badge = _routed_badge(result.subtasks)
         if badge:
             st.caption(badge)

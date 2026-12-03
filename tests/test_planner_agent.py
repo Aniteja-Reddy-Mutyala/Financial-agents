@@ -409,3 +409,11 @@ def test_status_guard_marks_override_read_only_but_genuine_plan_is_not():
     assert overridden.subtasks == [{"agent": "document", "task": q, "read_only": True}]
     genuine = PlannerGraph(llm=_FakeChatSummarizer(replies="document: approve review 2"), available_agents=list(DEFAULT_AVAILABLE_AGENTS)).handle(q)
     assert genuine.subtasks == [{"agent": "document", "task": "approve review 2"}]
+
+
+def test_planner_passes_history_into_the_llm_message():
+    llm = _FakeChatSummarizer(replies="case: bump case 4 to high priority")
+    PlannerGraph(llm=llm, available_agents=["case", "compliance"]).handle(
+        "bump that one to high", history=[{"query": "open a case", "answer": "Case #4 opened"}]
+    )
+    assert "Case #4 opened" in llm.calls[0]["user_message"]

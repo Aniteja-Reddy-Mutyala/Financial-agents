@@ -247,3 +247,12 @@ def test_verifier_graph_sends_status_lookup_line_to_llm():
     fake = _FakeChatSummarizer()
     VerifierGraph(llm=fake).handle("q", [{"agent": "document", "task": "status of the review"}])
     assert "valid document task" in fake.calls[0]["system_prompt"]
+
+
+def test_verifier_message_includes_history_when_given():
+    from verifier_prompts import build_verifier_message
+
+    plan = [{"agent": "notification", "task": "ack notification 2"}]
+    msg = build_verifier_message("ack it", plan, ["notification"], [{"query": "notify officer", "answer": "Notification 2 sent"}])
+    assert "Notification 2 sent" in msg
+    assert "Recent conversation" not in build_verifier_message("q", plan, ["notification"])
