@@ -48,6 +48,8 @@ CASE_SYNTHESIS_SYSTEM_PROMPT = (
     "(e.g. \"#3\") when a case is opened or updated, and for a search or "
     "list reply include EVERY case in the result — never drop or "
     "summarize away any, and never narrow the list to one category. "
+    "If the result has a \"total\" larger than the number of cases listed, "
+    "say \"showing N of M\". "
     "Mention only what the request actually specified, not defaulted or "
     "empty fields. Never invent a case, id, or detail not present in the "
     "data you're given."

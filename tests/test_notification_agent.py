@@ -483,15 +483,128 @@ def test_send_severity_default(store, recipient, severity, expected):
     assert sent["severity"] == expected
 
 
-@pytest.mark.parametrize("cue", ["urgent", "URGENTLY", "critical", "low priority", "routine", "asap", "heads-up", "minor"])
-def test_stated_severity_is_kept_when_request_has_a_cue(store, cue):
-    reply = _parse_reply("send", subject="X", recipient="Chief Compliance Officer", severity="low")
+@pytest.mark.parametrize(
+    "cue, model_severity, expected",
+    [
+        ("urgent", "high", "high"),
+        ("URGENTLY", "high", "high"),
+        ("critical", "high", "high"),
+        ("low priority", "low", "low"),
+        ("routine", "low", "low"),
+        ("asap", "high", "high"),
+        ("heads-up", "low", "low"),
+        ("minor", "low", "low"),
+        ("important", "medium", "medium"),  # neutral cue: the model's parse is kept
+        ("medium priority", "medium", "medium"),
+    ],
+)
+def test_stated_severity_is_kept_when_request_has_a_cue(store, cue, model_severity, expected):
+    reply = _parse_reply("send", subject="X", recipient="Chief Compliance Officer", severity=model_severity)
     agent = NotificationAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "ok"]), notification_store=store)
 
     result = agent.handle(f"notify the CCO, {cue}")
 
-    assert result.parsed["severity"] == "low"
-    assert result.result["sent_notification"]["severity"] == "low"
+    assert result.parsed["severity"] == expected
+    assert result.result["sent_notification"]["severity"] == expected
+
+
+@pytest.mark.parametrize(
+    "request_text, model_severity, expected",
+    [
+        ("notify the CCO FYI about the structuring pattern", "high", "low"),  # issue #34: FYI was high
+        ("just an fyi for the compliance manager on case 2", "medium", "low"),
+        ("this is not urgent, notify the analyst", "high", "low"),
+        ("notify the manager, urgent", "low", "high"),
+        ("fyi but urgent: notify the CCO", "low", None),  # mixed wording: model's parse kept
+    ],
+)
+def test_severity_is_derived_from_wording_in_code(store, request_text, model_severity, expected):
+    reply = _parse_reply("send", subject="X", severity=model_severity)
+    agent = NotificationAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "ok"]), notification_store=store)
+
+    result = agent.handle(request_text)
+
+    assert result.parsed["severity"] == (expected or model_severity)
+    assert result.result["sent_notification"]["severity"] == (expected or model_severity)
+
+
+# --- Case link derived from the request (issue #34) ---------------------------
+
+
+@pytest.mark.parametrize(
+    "request_text, model_case_id, expected",
+    [
+        ("notify the CCO about the structuring pattern on case 1", None, 1),
+        ("escalate case #7 to the manager", None, 7),
+        ("notify about case 3", 5, 3),  # request wording beats a wrong model id
+        ("notify about case 3 and case 4", None, None),  # ambiguous: not guessed
+        ("notify the CCO about structuring", None, None),
+        ("notify the CCO about structuring", 2, 2),  # model id kept when request is silent
+    ],
+)
+def test_send_links_case_id_named_in_request(store, request_text, model_case_id, expected):
+    reply = _parse_reply("send", subject="S", case_id=model_case_id)
+    agent = NotificationAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "ok"]), notification_store=store, case_store=_SpyCaseStore({i: {} for i in range(1, 10)}))
+
+    result = agent.handle(request_text)
+
+    sent = result.result.get("sent_notification") or {}
+    assert result.parsed["case_id"] == expected
+    if sent:
+        assert sent["case_id"] == expected
+
+
+def test_case_id_not_derived_for_non_send_intents(store):
+    reply = _parse_reply("list")
+    agent = NotificationAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "ok"]), notification_store=store)
+
+    assert agent.handle("list notifications on case 3").parsed["case_id"] is None
+
+
+# --- Truncated lists say so (issue #34) -------------------------------------
+
+
+def _fill(store, n):
+    for i in range(n):
+        store.create_notification(f"Item {i}", "structuring", "low")
+
+
+def test_list_over_cap_reports_total_and_template_notice(store):
+    from groq_llm import GroqUnavailable
+
+    _fill(store, 13)
+    llm = _ParseThenFail(_parse_reply("list"))
+    result = NotificationAgentGraph(llm=llm, notification_store=store).handle("list notifications")
+
+    assert len(result.result["notifications"]) == 10
+    assert result.result["total"] == 13
+    assert "Showing 10 of 13" in result.answer
+
+
+def test_llm_answer_gets_notice_appended_when_it_omits_the_total(store):
+    _fill(store, 12)
+    llm = _FakeChatSummarizer(replies=[_parse_reply("search", query="structuring"), "Here they are."])
+    result = NotificationAgentGraph(llm=llm, notification_store=store).handle("search structuring")
+
+    assert result.result["total"] == 12
+    assert "Showing 10 of 12" in result.answer
+
+
+def test_llm_answer_not_duplicated_when_it_states_the_total(store):
+    _fill(store, 12)
+    llm = _FakeChatSummarizer(replies=[_parse_reply("list"), "Showing 10 of 12 notifications."])
+    result = NotificationAgentGraph(llm=llm, notification_store=store).handle("list notifications")
+
+    assert result.answer == "Showing 10 of 12 notifications."
+
+
+def test_list_under_cap_has_no_notice(store):
+    _fill(store, 3)
+    llm = _FakeChatSummarizer(replies=[_parse_reply("list"), "Three."])
+    result = NotificationAgentGraph(llm=llm, notification_store=store).handle("list notifications")
+
+    assert result.result["total"] == 3
+    assert result.answer == "Three."
 
 
 @pytest.mark.parametrize("hallucinated", ["low", "medium", "high"])
