@@ -26,6 +26,7 @@ time). Also shares the Summarizer classes themselves
 so this agent is model-agnostic between Bedrock and Groq exactly like
 the compliance agent, via the same LLM_PROVIDER env var.
 """
+import re
 from types import SimpleNamespace
 from typing import List, TypedDict, Union
 
@@ -54,12 +55,82 @@ MAX_TOPICS = 3  # hard cap enforced in code (not just the prompt) — bounds
                 # billed web-search calls per request.
 
 
+MAX_QUERY_WORDS = 16 # a search-engine query, not a pasted paragraph
+MAX_FALLBACK_KEYWORDS = 5
+
+# Conversational lead-ins stripped (repeatedly, from the front) so "can you
+# please research X for me?" searches for "X". Pure code, no LLM.
+_LEAD_IN = re.compile(
+    r"^(?:please|pls|plz|hey|hi|yo|ok|okay|thx|thanks|thank you|so|and|then|"
+    r"(?:can|could|would|will) (?:you|u|ya)|"
+    r"i(?:'d| would)? (?:like|want|need)(?: you)?(?: to)?|"
+    r"(?:do|run|perform) (?:some|a) (?:web )?(?:research|search)(?: on| about| for)?|"
+    r"research|explain|describe|summari[sz]e|look ?up|look into|find out(?: about)?|search(?: the web)? for|"
+    r"search|find|google|investigate|tell me(?: more)? about|"
+    r"give me (?:an? )?(?:overview|summary) of|"
+    r"what (?:is|are|was|were)|who (?:is|are)|"
+    r"(?:more )?(?:info|information|details) (?:on|about)|about|on|for|the)\b[\s,.:;!?-]*",
+    re.IGNORECASE,
+)
+# Trailing chat filler: a follow-on instruction clause ("and summarize it
+# ...", ", then list ..."), "w/ sources", and sign-offs. Looped, so they stack.
+_TRAILING = re.compile(
+    r"(?:(?:\s*[,;&]\s*|\s+(?:and|then|also)\s+)(?:(?:and|then|also)\s+)?(?:summari[sz]e|explain|give me|list|compare|write)\b.*"
+    r"|[\s,;&-]+(?:and\s+)?(?:w/|with|incl\.?|including)\s+(?:the\s+)?(?:sources?|citations?|links?|references?)\b.*"
+    r"|\s+(?:for me|please|pls|plz|thanks|thank you|thx|stuff|etc\.?|or something|if you can))"
+    r"[\s.,?!]*$",
+    re.IGNORECASE,
+)
+_STOPWORDS = frozenset(
+    "a an the of for to in on at by with and or is are was were be been what who how why "
+    "when where which that this these those it its as from about into over can could would "
+    "should do does did me my i you your please".split()
+)
+
+
+def derive_search_query(text: str) -> str:
+    """Turn raw chat text into a compact web-search query: collapse
+    whitespace, strip conversational lead-ins/trailers and trailing
+    punctuation, cap at MAX_QUERY_WORDS words. Never returns empty for
+    non-empty input (falls back to the whitespace-collapsed original)."""
+    collapsed = " ".join((text or "").split())
+    q = collapsed
+    # Strip all filler first (front and back, to a fixed point), cap after.
+    while True:
+        stripped = _TRAILING.sub("", _LEAD_IN.sub("", q, count=1)).strip(" \t\"'")
+        if stripped == q:
+            break
+        q = stripped
+    q = q.strip(" .?!,;:\"'")
+    return _cap_words(q or collapsed)
+
+
+def _cap_words(text: str) -> str:
+    """Cap at MAX_QUERY_WORDS words, but never cut right before a token
+    containing a digit (so "part 11", "21 CFR 1010.230" survive)."""
+    words = text.split()
+    end = min(len(words), MAX_QUERY_WORDS)
+    while end < len(words) and (
+        any(c.isdigit() for c in words[end]) or words[end - 1].lower() in {"part", "section", "cfr", "§"}
+    ):
+        end += 1
+    return " ".join(words[:end])
+
+
+def simplify_query(query: str) -> str:
+    """Retry form of a query that found nothing: stopwords dropped, only
+    the first MAX_FALLBACK_KEYWORDS keywords kept."""
+    words = [w for w in re.findall(r"\w[\w.+#'-]*", query) if w.lower() not in _STOPWORDS]
+    return " ".join(words[:MAX_FALLBACK_KEYWORDS])
+
+
 class ResearchState(TypedDict, total=False):
     query: str
     document_path: str  # "" if none given; can also be a file-like object
     document_text: str
     topics: list
     search_results: dict
+    search_queries: dict  # topic -> queries actually sent to the search backend
     answer: str
     trace: List[str]
 
@@ -107,18 +178,39 @@ def extract_topics_node(state: ResearchState, *, llm: Chatter) -> dict:
     return {"topics": topics, "trace": trace}
 
 
+def _search_with_fallback(topic: str, web_searcher: WebSearcher, trace: list):
+    """One topic: search with the cleaned query; if that raises
+    WebSearchUnavailable or finds nothing, retry once with a simplified
+    keyword query (skipped when identical). Never raises — after both
+    attempts it degrades to [] (the honest "no results" path)."""
+    primary = derive_search_query(topic)
+    queries = [primary]
+    simplified = simplify_query(primary)
+    if simplified and simplified.lower() != primary.lower():
+        queries.append(simplified)
+
+    sent = []
+    for query in queries:
+        sent.append(query)
+        try:
+            found = web_searcher.search(query)
+        except WebSearchUnavailable as exc:
+            trace.append(f"[ResearchRetriever] web search failed for '{query}': {exc}")
+            continue
+        trace.append(f"[ResearchRetriever] found {len(found)} results for '{query}'")
+        if found:
+            return found, sent
+    return [], sent
+
+
 def web_research_node(state: ResearchState, *, web_searcher: WebSearcher) -> dict:
     results = {}
+    queries_sent = {}
     trace = list(state.get("trace", []))
     for topic in state.get("topics", []):
-        try:
-            results[topic] = web_searcher.search(topic)
-            trace.append(f"[ResearchRetriever] found {len(results[topic])} results for '{topic}'")
-        except WebSearchUnavailable as exc:
-            # One topic's search failing shouldn't kill the others.
-            results[topic] = []
-            trace.append(f"[ResearchRetriever] web search failed for '{topic}': {exc}")
-    return {"search_results": results, "trace": trace}
+        # One topic's search failing shouldn't kill the others.
+        results[topic], queries_sent[topic] = _search_with_fallback(topic, web_searcher, trace)
+    return {"search_results": results, "search_queries": queries_sent, "trace": trace}
 
 
 def _template_draft(state: ResearchState) -> str:
@@ -135,6 +227,11 @@ def _template_draft(state: ResearchState) -> str:
 
     if not any(search_results.get(t) for t in topics):
         lines.append("No web search results were found for: " + ", ".join(topics) + ".")
+        tried = state.get("search_queries", {})
+        for topic in topics:
+            if tried.get(topic):
+                shown = " | ".join(repr(q) for q in tried[topic])
+                lines.append(f"Searched as: {shown}. Try rephrasing with specific keywords.")
         return "\n".join(lines)
 
     lines.append("Raw web search results (unverified; synthesis unavailable):")
