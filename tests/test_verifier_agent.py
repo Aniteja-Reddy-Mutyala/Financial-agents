@@ -166,6 +166,47 @@ def test_handle_still_calls_llm_outside_the_transaction_shortcut(query, subtasks
     assert len(fake_llm.calls) == 1
 
 
+_DOC_STATUS_QUERY = "Is the PHI disclosure log still pending review?"
+
+
+@pytest.mark.parametrize(
+    "query",
+    [_DOC_STATUS_QUERY, "Is the Q3 audit trail sign-off done?", "Find reviews about the SOX section 404 control testing"],
+)
+def test_handle_skips_llm_for_a_document_status_lookup_routed_whole_to_document(query):
+    # Issue #27: the LLM verifier sometimes rejected this plan, and the retry
+    # could land on compliance instead of a tracker lookup.
+    fake_llm = _FakeChatSummarizer(replies="INVALID\nFeedback: use compliance")
+    verifier = VerifierGraph(llm=fake_llm, available_agents=["compliance", "document"])
+
+    result = verifier.handle(query, [{"agent": "document", "task": query, "read_only": True}])
+
+    assert result.valid is True
+    assert fake_llm.calls == []
+    assert any("valid by definition" in line for line in result.trace)
+
+
+@pytest.mark.parametrize(
+    "query, subtasks",
+    [
+        # no status-lookup cue: still judged by the LLM
+        ("submit the HIPAA access log for review", [{"agent": "document", "task": "submit the log"}]),
+        # status lookup routed elsewhere: still judged
+        (_DOC_STATUS_QUERY, [{"agent": "compliance", "task": _DOC_STATUS_QUERY}]),
+        # multi-part plan: still judged
+        (_DOC_STATUS_QUERY, [{"agent": "document", "task": "status"}, {"agent": "email", "task": "send"}]),
+    ],
+)
+def test_handle_still_calls_llm_outside_the_document_status_shortcut(query, subtasks):
+    fake_llm = _FakeChatSummarizer(replies="INVALID\nFeedback: nope")
+    verifier = VerifierGraph(llm=fake_llm, available_agents=["compliance", "document", "email"])
+
+    result = verifier.handle(query, subtasks)
+
+    assert result.valid is False
+    assert len(fake_llm.calls) == 1
+
+
 def test_available_agents_defaults_when_not_given():
     verifier = VerifierGraph(llm=_FakeChatSummarizer())
     assert verifier.available_agents == ["compliance", "research", "calendar", "email", "case", "notification", "document"]
