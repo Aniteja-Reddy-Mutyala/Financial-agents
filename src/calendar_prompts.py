@@ -20,13 +20,16 @@ PARSE_REQUEST_SYSTEM_PROMPT = (
     '- "intent": one of "schedule", "check_availability", "list_events", '
     'or "none" if the request is not clearly one of those (gibberish, '
     "punctuation only, a greeting, or something unrelated) — never guess "
-    "an intent for a request that doesn't ask for one.\n"
+    "an intent for a request that doesn't ask for one. Use \"modify\" for "
+    "any request to cancel, delete, move, or reschedule an existing "
+    "event.\n"
     'Use "list_events" for "what\'s on my calendar", "show my events", '
     '"list my meetings" style requests; "check_availability" only for '
     '"am I free"/"is X open" style requests.\n'
     '- "date_phrase": the exact word(s) in the request that refer to a '
     'date, lowercased — e.g. "today", "tomorrow", "next tuesday", '
-    '"this friday", or an explicit "YYYY-MM-DD" if the user gave one in '
+    '"this friday", several days joined by "and" (e.g. "thursday and '
+    'friday"), or an explicit "YYYY-MM-DD" if the user gave one in '
     "that exact form. Do NOT calculate an actual calendar date yourself "
     "— just extract the phrase as written. Required for every intent; "
     'if the request names no date at all, use "today".\n'
@@ -37,8 +40,9 @@ PARSE_REQUEST_SYSTEM_PROMPT = (
     '- "duration_minutes": an integer. Use the request\'s own duration '
     "if given, otherwise 30 for \"schedule\", otherwise 0.\n"
     '- "title": a short meeting title for "schedule" requests (invent '
-    'a reasonable one if none was given, e.g. "Meeting with Jane"), '
-    'otherwise "".\n'
+    'a reasonable one if none was given, e.g. "Meeting with Jane"); if the '
+    'request names a topic ("about the SAR review"), include it in the '
+    'title. Otherwise "".\n'
     '- "attendees": a list of attendee names/emails mentioned, or [] if '
     "none.\n"
     "Only use information actually present in the request — never "

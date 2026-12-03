@@ -78,6 +78,34 @@ _AVAILABILITY_PHRASE_RE = re.compile(r"\b(free|available|availability|open|busy)
 _WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 _WEEKDAY_PHRASE_RE = re.compile(r"(?:next|this|coming)?\s*(" + "|".join(_WEEKDAYS) + r")$")
 
+# Common casual abbreviations/misspellings, normalised in code (the LLM
+# often echoes them back verbatim -- "tmrw" used to fail resolution).
+_DATE_ALIASES = {
+    "tmrw": "tomorrow", "tmr": "tomorrow", "tmw": "tomorrow", "tom": "tomorrow",
+    "tomorow": "tomorrow", "tommorow": "tomorrow", "tommorrow": "tomorrow",
+    "2morrow": "tomorrow", "2moro": "tomorrow", "tonight": "today", "tod": "today",
+    "mon": "monday", "tue": "tuesday", "tues": "tuesday", "wed": "wednesday",
+    "thu": "thursday", "thur": "thursday", "thurs": "thursday", "fri": "friday",
+    "sat": "saturday", "sun": "sunday",
+}
+_DATE_LIST_SPLIT_RE = re.compile(r"\s*(?:,|&|/|\+|\band\b)\s*")
+MAX_DATES = 7
+
+# Cancel / reschedule / edit requests. The local store only appends events,
+# so these are answered with an honest "not supported" (kind
+# "unsupported_action") instead of the generic "rephrase" parse error.
+_UNSUPPORTED_ACTION_RE = re.compile(
+    r"\b(cancel(?:l?ed|l?ing)?|re-?schedul\w*|postpone\w*|call(?:ing)? off|"
+    r"(?:move|push|shift|change|edit|update|delete|remove|drop)\b[^.?!]{0,40}\b(?:meeting|call|event|appointment|review|invite))",
+    re.I,
+)
+_TOPIC_RE = re.compile(r"\b(?:about|regarding|re:)\s+(.+)", re.I)
+_TOPIC_STOP_RE = re.compile(
+    r"\b(?:tomorrow|tmrw|tmr|today|tonight|next|this|at|on|for|with|from|by|"
+    r"monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b|w/|[,.;!?]|\b\d{1,2}(?::\d{2})?\s*(?:am|pm)\b",
+    re.I,
+)
+
 
 def resolve_date_phrase(phrase: str, today: str) -> str:
     """Resolves a small, fixed vocabulary of relative-date phrases
@@ -121,6 +149,41 @@ def resolve_date_phrase(phrase: str, today: str) -> str:
     raise ValueError(f"can't resolve date phrase {phrase!r} against today={today!r}")
 
 
+def resolve_date_phrases(phrase: str, today: str) -> List[str]:
+    """Like resolve_date_phrase but accepts a list ("thursday and friday",
+    "mon, wed"), returning de-duplicated ISO dates in order. Common
+    abbreviations (tmrw, thurs, ...) are normalised first. Any one
+    unresolvable part raises ValueError."""
+    parts = [p for p in _DATE_LIST_SPLIT_RE.split(phrase.strip().lower()) if p]
+    if not parts:
+        raise ValueError(f"can't resolve date phrase {phrase!r} against today={today!r}")
+    dates: List[str] = []
+    for part in parts[:MAX_DATES]:
+        words = part.split()
+        if words:
+            words[-1] = _DATE_ALIASES.get(words[-1], words[-1])
+        d = resolve_date_phrase(" ".join(words), today)
+        if d not in dates:
+            dates.append(d)
+    return dates
+
+
+def _with_topic(title: str, request: str) -> str:
+    """Guarantee (in code) that an "about X" topic named in the request
+    survives into the title -- the LLM tends to emit a generic "Meeting
+    with Jane"."""
+    m = _TOPIC_RE.search(request)
+    if not m:
+        return title
+    rest = m.group(1).strip()
+    stop = _TOPIC_STOP_RE.search(rest)
+    topic = (rest[: stop.start()] if stop else rest).strip()
+    topic = re.sub(r"^(?:the|a|an|our|my)\s+", "", topic, flags=re.I).strip()
+    if not topic or topic.lower() in (title or "").lower():
+        return title
+    return f"{title}: {topic}" if title else topic
+
+
 class CalendarState(TypedDict, total=False):
     request: str
     today: str
@@ -151,16 +214,31 @@ def _minutes(hhmm: str) -> int:
     return t.hour * 60 + t.minute
 
 
+def _unsupported(state: CalendarState, kind: str, error: str) -> dict:
+    parsed = {"intent": "unavailable", "error": error, "kind": kind}
+    return {"parsed": parsed, "trace": _log(state, "CalendarOrchestrator", f"request not actionable ({error})")}
+
+
 def parse_request_node(state: CalendarState, *, llm: Chatter) -> dict:
+    if _UNSUPPORTED_ACTION_RE.search(state["request"]):
+        # Deterministic guard before any LLM call: the local store can't
+        # cancel/move events, so never let this fall through to a
+        # misleading mis-parse ("from X to Y" read as a time range).
+        return _unsupported(state, "unsupported_action", "cancelling or rescheduling is not supported")
     try:
         raw = llm.chat(PARSE_REQUEST_SYSTEM_PROMPT, build_parse_request_message(state["request"], state["today"]))
         parsed = json.loads(raw)
+        if parsed.get("intent") in ("cancel", "reschedule", "modify"):
+            return _unsupported(state, "unsupported_action", "cancelling or rescheduling is not supported")
         if parsed.get("intent") not in VALID_INTENTS or not parsed.get("date_phrase"):
             raise ValueError(f"malformed parse result: {parsed!r}")
         # The LLM only extracts the date phrase verbatim — resolving it
         # against today's real date happens here, in code, not inside
         # the model's own (measured-unreliable) date arithmetic.
-        parsed["date"] = resolve_date_phrase(parsed.pop("date_phrase"), state["today"])
+        dates = resolve_date_phrases(parsed.pop("date_phrase"), state["today"])
+        parsed["date"] = dates[0]
+        if len(dates) > 1:
+            parsed["dates"] = dates
         if parsed["intent"] == "schedule" and parsed["date"] < state["today"]:
             # Only "schedule" is rejected for a past date — booking a
             # meeting in the past is never useful. "check_availability"/
@@ -185,6 +263,8 @@ def parse_request_node(state: CalendarState, *, llm: Chatter) -> dict:
     parsed.setdefault("duration_minutes", 30 if parsed["intent"] == "schedule" else 0)
     parsed.setdefault("title", "")
     parsed.setdefault("attendees", [])
+    if parsed["intent"] == "schedule":
+        parsed["title"] = _with_topic(parsed["title"], state["request"])
 
     if (
         parsed["intent"] == "check_availability"
@@ -195,7 +275,9 @@ def parse_request_node(state: CalendarState, *, llm: Chatter) -> dict:
         parsed["intent"] = "list_events"
 
     problem = None
-    if parsed["start_time"] and parsed["end_time"]:
+    if "dates" in parsed and parsed["intent"] != "list_events":
+        problem = ("multi_date", "several dates were given")
+    if problem is None and parsed["start_time"] and parsed["end_time"]:
         span = _minutes(parsed["end_time"]) - _minutes(parsed["start_time"])
         if span <= 0:
             problem = (
@@ -226,7 +308,19 @@ def route_after_parse(state: CalendarState) -> str:
 def parse_error_node(state: CalendarState) -> dict:
     error = state["parsed"].get("error", "unknown")
     kind = state["parsed"].get("kind")
-    if kind == "invalid_range":
+    if kind == "unsupported_action":
+        answer = (
+            "I can't cancel, reschedule, or edit events: this local calendar can only book new "
+            "events, check availability, and list a day's events. Nothing was changed. "
+            "If you want a new time, ask me to book it as a new event (the old one will stay "
+            "on the calendar)."
+        )
+    elif kind == "multi_date":
+        answer = (
+            "I can list events across several days, but booking or checking a specific time "
+            "works one day at a time. Which single day did you mean?"
+        )
+    elif kind == "invalid_range":
         answer = (
             f"I didn't book anything: the {error}. Please give an end time that is after the start time."
         )
@@ -338,6 +432,10 @@ def book_event_node(state: CalendarState, *, calendar_store: CalendarStore) -> d
 def list_events_node(state: CalendarState, *, calendar_store: CalendarStore) -> dict:
     parsed = state["parsed"]
     try:
+        if "dates" in parsed:
+            days = [{"date": d, "events": calendar_store.list_events(d)} for d in parsed["dates"]]
+            trace = _log(state, "CalendarRetriever", f"listed {len(days)} days")
+            return {"result": {"date": parsed["date"], "days": days}, "trace": trace}
         events = calendar_store.list_events(parsed["date"])
     except StoreUnavailable as exc:
         trace = _log(state, "CalendarRetriever", f"calendar store unavailable ({exc})")
@@ -355,6 +453,14 @@ def _template_draft(state: CalendarState) -> str:
     if "booked_event" in result:
         e = result["booked_event"]
         lines.append(f"Booked '{e['title']}' on {e['date']} {e['start_time']}-{e['end_time']}.")
+    elif "days" in result:
+        for day in result["days"]:
+            if not day["events"]:
+                lines.append(f"No events found on {day['date']}.")
+            else:
+                lines.append(f"Events on {day['date']}:")
+                for e in day["events"]:
+                    lines.append(f"  • {e['start_time']}-{e['end_time']}: {e['title']}")
     elif "events" in result:
         if not result["events"]:
             lines.append(f"No events found on {result['date']}.")
