@@ -942,3 +942,111 @@ def test_case_number_not_added_when_case_step_failed_or_task_has_its_own_number(
 
     failed = [{"agent": "case", "status": "failed", "answer": "Opened case #9"}]
     assert _with_case_number("notify the officer about it", failed) == "notify the officer about it"
+
+
+# --- Issues #35 / #31 / #34 follow-ups ----------------------------------------
+
+
+@pytest.mark.parametrize("msg", [
+    "ok thanks that helps a lot, appreciate it!",
+    "thanks so much, that's all",
+    "great, that makes sense now",
+])
+def test_longer_acknowledgements_get_static_reply(msg):
+    llm = _FakeChatSummarizer(replies=[])
+    result = OrchestratorGraph(llm=llm, agents={"compliance": _FakeDomainAgent()}).handle(msg)
+    assert llm.calls == [] and "welcome" in result.answer.lower()
+
+
+@pytest.mark.parametrize("msg", ["thanks, but what about CTRs?", "ok thanks, now book a meeting with Jane tomorrow"])
+def test_ack_prefix_with_a_real_request_is_not_an_acknowledgement(msg):
+    from orchestrator_agent import is_acknowledgement
+    assert not is_acknowledgement(msg)
+
+
+def test_bare_why_with_history_is_dispatched_to_last_agent_with_previous_answer():
+    llm = _FakeChatSummarizer(replies=["six years because of the rule"])
+    comp = _FakeDomainAgent("because 164.316")
+    hist = [{"query": "how long keep HIPAA logs?", "answer": "Six years.", "subtasks": [{"agent": "compliance", "task": "x"}]}]
+    result = OrchestratorGraph(llm=llm, agents={"compliance": comp}).handle("why?", history=hist)
+    assert llm.calls == []  # no planner/verifier call
+    assert len(comp.calls) == 1 and "how long keep HIPAA logs?" in comp.calls[0] and "Six years." in comp.calls[0]
+    assert result.answer == "because 164.316"
+
+
+def test_bare_followup_without_history_gets_targeted_clarification_not_rephrase():
+    llm = _FakeChatSummarizer(replies=[])
+    comp = _FakeDomainAgent()
+    result = OrchestratorGraph(llm=llm, agents={"compliance": comp}).handle("what do you mean?")
+    assert comp.calls == [] and llm.calls == []
+    assert "rephrase" not in result.answer.lower() and "earlier answer" in result.answer
+
+
+def test_bare_followup_after_action_agent_is_not_redispatched():
+    email = _FakeDomainAgent("sent")
+    hist = [{"query": "email Jane", "answer": "Sent.", "subtasks": [{"agent": "email", "task": "x"}]}]
+    result = OrchestratorGraph(
+        llm=_FakeChatSummarizer(replies=[]), agents={"email": email, "compliance": _FakeDomainAgent()}
+    ).handle("why?", history=hist)
+    assert email.calls == [] and "email Jane" in result.answer
+
+
+def test_dropped_part_of_multipart_ask_is_called_out_in_the_answer():
+    llm = _FakeChatSummarizer(replies=["case: search cases for structuring account 48213", "VALID"])
+    case = _FakeDomainAgent("No cases found.")
+    result = OrchestratorGraph(llm=llm, agents={"case": case, "compliance": _FakeDomainAgent()}).handle(
+        "can u find the structuring case for acct 48213 again and show me whats open right now"
+    )
+    assert "may not have covered" in result.answer and "open right now" in result.answer
+
+
+def test_fully_covered_multipart_ask_gets_no_note():
+    plan = "compliance: what is the SAR deadline\ncalendar: book a call with legal Thursday 3pm"
+    llm = _FakeChatSummarizer(replies=[plan, "VALID", "composed"])
+    result = OrchestratorGraph(
+        llm=llm, agents={"compliance": _FakeDomainAgent("30 days"), "calendar": _FakeDomainAgent("booked")}
+    ).handle("what's the SAR deadline and also book a call with legal Thursday 3pm")
+    assert "may not have covered" not in result.answer
+
+
+def test_email_summary_step_is_skipped_when_compliance_found_nothing():
+    plan = "compliance: what is the SAR deadline\nemail: email Sam the summary"
+    llm = _FakeChatSummarizer(replies=[plan, "VALID", "composed"])
+    comp = _FakeDomainAgent("I couldn't find a specific deadline in the regulatory text.")
+    email = _FakeDomainAgent("sent")
+    result = OrchestratorGraph(llm=llm, agents={"compliance": comp, "email": email}).handle(
+        "what's the SAR deadline and email Sam the summary"
+    )
+    assert email.calls == []
+    assert "NOT carried out" in result.answer and "nothing" in result.answer
+
+
+def test_case_id_attribute_is_preferred_over_answer_regex():
+    from types import SimpleNamespace
+    from orchestrator_agent import _with_case_number
+
+    earlier = [{"agent": "case", "status": "ok", "answer": "Opened case #7", "case_id": 12}]
+    assert _with_case_number("notify the officer about it", earlier).endswith("(regarding case 12)")
+
+
+def test_case_number_regex_matches_hash_after_new_case_wording():
+    from orchestrator_agent import _with_case_number
+
+    earlier = [{"agent": "case", "status": "ok", "answer": "I created a new case for structuring: #5 is now open."}]
+    assert _with_case_number("notify the officer about it", earlier).endswith("(regarding case 5)")
+
+
+def test_dispatch_records_case_id_from_the_case_agent_result():
+    from types import SimpleNamespace
+
+    class _CaseAgent:
+        def handle(self, q):
+            return SimpleNamespace(answer="Opened.", trace=[], case_id=21)
+
+    plan = "case: open a case for structuring\nnotification: notify the officer about it"
+    llm = _FakeChatSummarizer(replies=[plan, "VALID", "composed"])
+    notif = _FakeDomainAgent("notified")
+    OrchestratorGraph(llm=llm, agents={"case": _CaseAgent(), "notification": notif}).handle(
+        "open a case for structuring and notify the officer about it"
+    )
+    assert "case 21" in notif.calls[0]

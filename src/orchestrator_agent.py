@@ -95,15 +95,49 @@ class OrchestratorState(TypedDict, total=False):
 # an acknowledgement word (and at least one a core one), so "thanks, but what
 # about CTRs?" is not matched and plans normally.
 _ACK_CORE = frozenset({"thanks", "thank", "thx", "ty", "ok", "okay", "got", "cool", "great", "nice", "perfect", "awesome", "sounds"})
-_ACK_FILLER = frozenset({"you", "it", "good", "so", "much", "a", "lot", "very", "again", "then", "all", "k"})
+_ACK_FILLER = frozenset({
+    "you", "it", "good", "so", "much", "a", "lot", "very", "again", "then", "all", "k",
+    "that", "that's", "thats", "helps", "helped", "help", "appreciate", "appreciated", "really",
+    "for", "the", "your", "i", "i'm", "is", "was", "fine", "understood", "clear", "makes", "sense",
+    "now", "will", "do", "have", "day",
+})
 ACK_REPLY = "You're welcome. Ask me anything else about compliance, or about your calendar, email, cases, notifications or document reviews."
 
 
 def is_acknowledgement(query: str) -> bool:
     tokens = re.findall(r"[a-z']+", query.lower())
-    if not tokens or len(tokens) > 4:
+    if not tokens or len(tokens) > 10:
         return False
     return all(t in _ACK_CORE or t in _ACK_FILLER for t in tokens) and any(t in _ACK_CORE for t in tokens)
+
+
+# Issue #35: a bare "why?" / "what do you mean?" has no subject of its own. With
+# history it is dispatched (compliance/research only) to the agent that answered
+# last turn with the previous question and answer attached; without history it
+# gets a targeted clarification, never the generic "rephrase".
+_BARE_FOLLOWUPS = frozenset({
+    "why", "why so", "why is that", "why not", "how so", "how come", "what do you mean", "what does that mean",
+    "what you mean", "what", "huh", "really", "explain", "explain that", "explain more", "tell me more", "more",
+    "go on", "elaborate", "can you elaborate", "could you elaborate", "can you explain", "meaning",
+})
+NO_HISTORY_FOLLOWUP_REPLY = (
+    "I don't have an earlier answer to refer to yet. What would you like to know? "
+    "For example, ask a compliance question or tell me what to look up."
+)
+
+
+def is_bare_followup(query: str) -> bool:
+    return " ".join(re.findall(r"[a-z']+", query.lower())) in _BARE_FOLLOWUPS
+
+
+def _last_agent(history: list):
+    """Agent that answered the most recent turn (None if it routed to none)."""
+    if not history:
+        return None
+    for s in history[-1].get("subtasks") or []:
+        if s.get("agent") and s["agent"] != NONE_AGENT:
+            return s["agent"]
+    return None
 
 
 def _is_none_plan(subtasks: list) -> bool:
@@ -249,7 +283,7 @@ _RESULT_CHARS = 1500
 # notification agent derives case_id from the request text, so the new case's
 # number (parsed from the case agent's own answer) is added to a later subtask
 # that points at it with no number of its own.
-_CASE_NUMBER = re.compile(r"\bcase\s*#?\s*(\d+)", re.IGNORECASE)
+_CASE_NUMBER = re.compile(r"\bcase\s*#?\s*(\d+)|\bcase\b[^#\d]{0,60}#\s*(\d+)", re.IGNORECASE)
 _REFERS_TO_CASE = re.compile(r"\b(it|them|the case|that case|this case|the new case|the ticket)\b", re.IGNORECASE)
 
 
@@ -258,14 +292,42 @@ def _with_case_number(task: str, earlier_results: list) -> str:
         return task
     for r in reversed(earlier_results):
         if r["agent"] == "case" and r.get("status") == STATUS_OK:
+            if r.get("case_id") is not None:
+                return f"{task} (regarding case {r['case_id']})"
             m = _CASE_NUMBER.search(r.get("answer", ""))
             if m:
-                return f"{task} (regarding case {m.group(1)})"
+                return f"{task} (regarding case {m.group(1) or m.group(2)})"
     return task
 
 
+# Issue #31: an earlier step that answered "couldn't find / no results" has
+# nothing to forward; "email Sam the summary" must not mail that failure text.
+_NO_ANSWER = re.compile(
+    r"(?:\b(?:couldn'?t|could not|can'?t|cannot|unable to|did not|didn'?t|do not|don'?t)\b[^.\n]{0,50}\b(?:find|found|locate|answer)\b"
+    r"|\bno (?:relevant |matching |web search )?(?:information|results?|passages?|sections?|matches)\b"
+    r"|\bwere found for\b|\bnot (?:found|covered|specified)\b)",
+    re.IGNORECASE,
+)
+
+
+def _is_empty_answer(answer: str) -> bool:
+    return bool(_NO_ANSWER.search(answer or ""))
+
+
+def _nothing_to_send(task: str, earlier_results: list) -> bool:
+    """True when the task refers to an earlier result but every earlier ok
+    step reported finding nothing (so there is no content to pass along)."""
+    if not _REFERS_TO_RESULT.search(task):
+        return False
+    ok = [r for r in earlier_results if r.get("status") == STATUS_OK and r.get("answer")]
+    return bool(ok) and all(_is_empty_answer(r["answer"]) for r in ok)
+
+
 def _with_results(task: str, earlier_results: list) -> str:
-    usable = [r for r in earlier_results if r.get("status") == STATUS_OK and r.get("answer")]
+    usable = [
+        r for r in earlier_results
+        if r.get("status") == STATUS_OK and r.get("answer") and not _is_empty_answer(r["answer"])
+    ]
     if not usable or not _REFERS_TO_RESULT.search(task):
         return task
     blocks = "\n\n".join(f"[{r['agent']} result]\n{r['answer'][:_RESULT_CHARS]}" for r in usable)
@@ -309,6 +371,15 @@ def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dic
             })
             trace.append(f"[Orchestrator] skipped {subtask['agent']} subtask: {reason}")
             continue
+        if not single and results and subtask["agent"] not in INDEPENDENT_AGENTS and _nothing_to_send(subtask["task"], results):
+            results.append({
+                **subtask,
+                "answer": "Skipped: the earlier step found nothing to use as the content (no summary to send).",
+                "status": STATUS_SKIPPED,
+                "trace": [],
+            })
+            trace.append(f"[Orchestrator] skipped {subtask['agent']} subtask: earlier step returned no usable result")
+            continue
         agent = agents[subtask["agent"]]
         if single and has_history and _is_referential(state["query"]):
             # Follow-up in a conversation: the planner resolved the reference.
@@ -337,7 +408,11 @@ def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dic
             )
         # Agents that predate the status field are treated as ok.
         status = getattr(result, "status", STATUS_OK)
-        results.append({**subtask, "answer": result.answer, "status": status, "trace": list(result.trace)})
+        entry = {**subtask, "answer": result.answer, "status": status, "trace": list(result.trace)}
+        case_id = getattr(result, "case_id", None)
+        if case_id is not None:
+            entry["case_id"] = case_id
+        results.append(entry)
         if status != STATUS_OK and blocker is None:
             blocker = {"agent": subtask["agent"], "status": status}
         if not single and task != subtask["task"]:
@@ -355,13 +430,53 @@ def _skipped_note(skipped: list) -> str:
     return "Some requested steps were NOT carried out:\n" + "\n".join(lines)
 
 
+_STOP = frozenset((
+    "please pls could would should can you your yours with that this those these them what whats what's show tell give "
+    "find about again also then just right now want need from have make like some into over will been they there their "
+    "the and for are was were has had not but how when where which who why get let see me my our us its it's i'm i'd "
+    "u ur thanks thank list check look lookup search"
+).split())
+
+
+def _content_stems(text: str) -> set:
+    return {w[:5] for w in re.findall(r"[a-z0-9]+", text.lower()) if len(w) >= 4 and w not in _STOP}
+
+
+def _uncovered_parts(query: str, subtasks: list) -> list:
+    """Parts of a multi-part ask with no content-word overlap with any plan
+    subtask. A heuristic, so the note built from it is hedged."""
+    if not subtasks or any(s["agent"] == NONE_AGENT for s in subtasks):
+        return []
+    parts = [p.strip() for p in re.split(r"\band also\b|\band then\b|\balso\b|\bthen\b|\band\b|[;,?]", query, flags=re.I) if p.strip()]
+    if len(parts) < 2:
+        return []
+    covered = set()
+    for s in subtasks:
+        covered |= _content_stems(s["task"])
+    missing = []
+    for p in parts:
+        stems = _content_stems(p)
+        if stems and len(p.split()) >= 3 and not (stems & covered):
+            missing.append(p)
+    return missing
+
+
 def compose_node(state: OrchestratorState, *, llm: Chatter) -> dict:
+    out = _compose(state, llm=llm)
+    missing = _uncovered_parts(state.get("query", ""), state.get("subtasks", []))
+    if missing:
+        note = "Parts of your request that the plan may not have covered (ask again if something is missing):\n" + "\n".join(f"- {m}" for m in missing)
+        out = {**out, "answer": f"{out['answer']}\n\n{note}"}
+    return out
+
+
+def _compose(state: OrchestratorState, *, llm: Chatter) -> dict:
     all_results = state["subtask_results"]
     skipped = [r for r in all_results if r.get("status") == STATUS_SKIPPED]
     if skipped:
         # Compose only what actually ran, then append the skipped note.
         ran = [r for r in all_results if r.get("status") != STATUS_SKIPPED]
-        inner = compose_node({**state, "subtask_results": ran}, llm=llm)
+        inner = _compose({**state, "subtask_results": ran}, llm=llm)
         return {"answer": f"{inner['answer']}\n\n{_skipped_note(skipped)}", "trace": inner["trace"]}
     results = all_results
     if len(results) == 1:
@@ -471,12 +586,38 @@ class OrchestratorGraph:
                 answer=ACK_REPLY,
                 trace=["[Orchestrator] message is only an acknowledgement; static reply, no LLM call, no dispatch"],
             )
+        if is_bare_followup(query):
+            return self._handle_bare_followup(query, recent)
         with _traced_invocation(
             self.langfuse_handler, "OrchestratorGraph", ["orchestrator"], {"query": query}
         ) as (config, set_answer):
             final_state = self.app.invoke({"query": query, "history": recent, "trace": []}, config=config)
             set_answer(final_state.get("answer"))
         return SimpleNamespace(**final_state)
+
+    def _handle_bare_followup(self, query: str, recent: list) -> SimpleNamespace:
+        agent = _last_agent(recent)
+        base = dict(query=query, history=recent, subtasks=[], subtask_results=[])
+        if agent is None or agent not in self.agents or agent not in INDEPENDENT_AGENTS:
+            # No history, or the last agent is an action agent that must not be
+            # re-run on a bare "why?": ask a targeted question instead.
+            if recent:
+                topic = str(recent[-1].get("query", ""))[:120]
+                answer = f"Which part would you like me to expand on? Your last question was: \"{topic}\". Tell me what you want to know about it."
+            else:
+                answer = NO_HISTORY_FOLLOWUP_REPLY
+            return SimpleNamespace(**base, answer=answer, trace=["[Orchestrator] bare follow-up; targeted clarification, no dispatch"])
+        last = recent[-1]
+        task = (
+            f"{query} (follow-up to the user's previous question: \"{last.get('query', '')}\"; "
+            f"your previous answer was: \"{str(last.get('answer', ''))[:_RESULT_CHARS]}\")"
+        )
+        state = {"query": query, "history": recent, "subtasks": [{"agent": agent, "task": task}], "trace": [
+            f"[Orchestrator] bare follow-up; dispatching to {agent}, the agent that answered last turn"
+        ]}
+        state.update(dispatch_node(state, agents=self.agents))
+        state.update(compose_node(state, llm=self.llm))
+        return SimpleNamespace(**{**base, **state})
 
 
 if __name__ == "__main__":
