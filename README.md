@@ -1006,6 +1006,30 @@ CLAUDE.md               project guide for Claude Code
   retrieves; a follow-up with no regime/SAR word ("so is the $5,000 thing
   real?") is still context-free; Nova Micro still sometimes drops one part of a
   multi-part question or phrases the HHS timing loosely.
+- **Mixed-regime, HHS-timing and CTR/retention accuracy (GitHub #53).**
+  Root causes were retrieval, not the KB: a two-regime question ("700-record
+  breach plus $12,000 cash deposits") filled every slot from one regime;
+  "how long to file a currency transaction report" never retrieved 31 CFR
+  1010.306 (the only section stating the 15 days; 1010.311 has no deadline);
+  "how long keep funds-transfer records" never retrieved 1010.430 (the only
+  section stating the five-year period; 1020.410 does not state one, so the
+  issue's suggested citation is not what the KB supports). Code now splits a
+  query that matches two regimes' content cues into one search per regime
+  (`regime_scope.mixed_sub_queries`), adds standalone searches for the CTR
+  deadline and BSA retention text, replaces an "HHS immediately" sentence with
+  the verified 164.408 rule, re-points a CTR/SAR deadline sentence to the
+  section that states it, and drops sentences that say an amount falls short
+  of a threshold the code computed it meets. Measured live (Nova Micro, regex
+  scoring, see `eval/run_issue_53.py`): dev 5/18 -> 17/18, held-out 22/60 ->
+  52/60, second held-out 10/35 -> 32/35; the #40/#41 regression slice was
+  unchanged within noise. Residuals: the mixed-regime answers still often say
+  "file a report" without naming the CTR, treat several just-under-$10,000
+  deposits as "no report required" while only mentioning structuring, or hedge
+  (3 of 5 and 2 of 5 reps on the hardest mixed cases); the regime cues are
+  regexes (a mixed question with no breach/cash/SAR vocabulary is not split);
+  a vendor-lost-PHI question ("vendor" is treated as a business associate) gets
+  no HHS fact; the SOX whistleblower answer can still cite a statute section
+  ("Section 301/806") from memory, which the CFR-citation guard does not see.
 - **Orchestrator follow-up plans are still LLM-noisy (#48/#51 residuals).**
   Code now restores a dropped "escalate" on a case update, adds a compliance
   step when an email asks for "the full explanation" of a regulation, restores
