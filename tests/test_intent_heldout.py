@@ -71,7 +71,8 @@ def test_independent_accuracy_floor_and_gap_vs_in_distribution():
     in_dist, _, _ = heldout.score(clf, heldout.load_in_distribution())
     assert indep >= 0.85  # 83.8% word-only, 89.0% with char n-grams (issue #23)
     assert in_dist >= 0.99
-    assert in_dist - indep > 0.10  # honest gap; if this fails, update README/notes
+    # honest gap (9.6 points after issue #25); if this fails, update README/notes
+    assert in_dist - indep > 0.05
 
 
 # --- dev set + varied training examples (issue #23) -------------------------
@@ -108,6 +109,44 @@ def test_dev_accuracy_floor():
 def test_templated_suite_stays_perfect_with_char_ngrams():
     acc, _, errors = heldout.score(IntentClassifier(), heldout.load_in_distribution())
     assert not errors and acc == 1.0
+
+
+# --- sar_filing / info_sharing swap (issue #25) -------------------------------
+
+
+def _sar_info_cases():
+    return heldout.load_heldout(EVAL / "intent_sar_info_fresh.json")
+
+
+def test_sar_info_examples_are_unique_disjoint_and_only_those_two_labels():
+    from classifier import SAR_INFO_EXAMPLES
+    assert {l for _, l in SAR_INFO_EXAMPLES} == {"sar_filing", "info_sharing"}
+    texts = [t.strip().lower() for t, _ in TRAIN_EXAMPLES + VARIED_EXAMPLES + SAR_INFO_EXAMPLES]
+    assert len(texts) == len(set(texts))
+    evalq = {c["query"].strip().lower() for c in _sar_info_cases()}
+    evalq |= {c["query"].strip().lower() for c in heldout.load_heldout()}
+    evalq |= {c["query"].strip().lower() for c in heldout.load_heldout(EVAL / "intent_dev.json")}
+    assert not set(texts[-len(SAR_INFO_EXAMPLES):]) & evalq
+
+
+def test_sar_info_fresh_set_is_well_formed():
+    cases = _sar_info_cases()
+    assert {c["expected_intent"] for c in cases} == {"sar_filing", "info_sharing"}
+    qs = [c["query"].strip().lower() for c in cases]
+    assert len(qs) == len(set(qs)) and len(qs) >= 40
+    held = {c["query"].strip().lower() for c in heldout.load_heldout()}
+    assert not set(qs) & held
+
+
+def test_sar_info_accuracy_floors():
+    """Fresh sar/info set 72.5% (29/40) before SAR_INFO_EXAMPLES, 92.5% after;
+    held-out 89.0% -> 90.4%, dev 80.6% -> 85.0%. Loose floors; the fresh set was
+    written by the same author as the examples, so it is optimistic."""
+    clf = IntentClassifier()
+    fresh, _, _ = heldout.score(clf, _sar_info_cases())
+    held, _, _ = heldout.score(clf, heldout.load_heldout())
+    dev, _, _ = heldout.score(clf, heldout.load_heldout(EVAL / "intent_dev.json"))
+    assert fresh >= 0.85 and held >= 0.88 and dev >= 0.82
 
 
 def test_vectorizer_is_word_plus_char_union():
