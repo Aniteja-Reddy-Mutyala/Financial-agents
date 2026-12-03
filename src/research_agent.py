@@ -55,24 +55,32 @@ MAX_TOPICS = 3  # hard cap enforced in code (not just the prompt) — bounds
                 # billed web-search calls per request.
 
 
-MAX_QUERY_WORDS = 12  # a search-engine query, not a pasted paragraph
+MAX_QUERY_WORDS = 16 # a search-engine query, not a pasted paragraph
 MAX_FALLBACK_KEYWORDS = 5
 
 # Conversational lead-ins stripped (repeatedly, from the front) so "can you
 # please research X for me?" searches for "X". Pure code, no LLM.
 _LEAD_IN = re.compile(
-    r"^(?:please|pls|hey|hi|ok|okay|so|and|then|"
-    r"can you|could you|would you|will you|"
+    r"^(?:please|pls|plz|hey|hi|yo|ok|okay|thx|thanks|thank you|so|and|then|"
+    r"(?:can|could|would|will) (?:you|u|ya)|"
     r"i(?:'d| would)? (?:like|want|need)(?: you)?(?: to)?|"
     r"(?:do|run|perform) (?:some|a) (?:web )?(?:research|search)(?: on| about| for)?|"
-    r"research|look ?up|look into|find out(?: about)?|search(?: the web)? for|"
+    r"research|explain|describe|summari[sz]e|look ?up|look into|find out(?: about)?|search(?: the web)? for|"
     r"search|find|google|investigate|tell me(?: more)? about|"
     r"give me (?:an? )?(?:overview|summary) of|"
     r"what (?:is|are|was|were)|who (?:is|are)|"
-    r"(?:more )?(?:info|information|details) (?:on|about)|about|on|for|the)\b[\s,:-]*",
+    r"(?:more )?(?:info|information|details) (?:on|about)|about|on|for|the)\b[\s,.:;!?-]*",
     re.IGNORECASE,
 )
-_TRAILING = re.compile(r"(?:\s+(?:for me|please|thanks|thank you))+[\s.?!]*$", re.IGNORECASE)
+# Trailing chat filler: a follow-on instruction clause ("and summarize it
+# ...", ", then list ..."), "w/ sources", and sign-offs. Looped, so they stack.
+_TRAILING = re.compile(
+    r"(?:(?:\s*[,;&]\s*|\s+(?:and|then|also)\s+)(?:(?:and|then|also)\s+)?(?:summari[sz]e|explain|give me|list|compare|write)\b.*"
+    r"|[\s,;&-]+(?:and\s+)?(?:w/|with|incl\.?|including)\s+(?:the\s+)?(?:sources?|citations?|links?|references?)\b.*"
+    r"|\s+(?:for me|please|pls|plz|thanks|thank you|thx|stuff|etc\.?|or something|if you can))"
+    r"[\s.,?!]*$",
+    re.IGNORECASE,
+)
 _STOPWORDS = frozenset(
     "a an the of for to in on at by with and or is are was were be been what who how why "
     "when where which that this these those it its as from about into over can could would "
@@ -87,14 +95,26 @@ def derive_search_query(text: str) -> str:
     non-empty input (falls back to the whitespace-collapsed original)."""
     collapsed = " ".join((text or "").split())
     q = collapsed
+    # Strip all filler first (front and back, to a fixed point), cap after.
     while True:
-        stripped = _LEAD_IN.sub("", q, count=1)
+        stripped = _TRAILING.sub("", _LEAD_IN.sub("", q, count=1)).strip(" \t\"'")
         if stripped == q:
             break
         q = stripped
-    q = _TRAILING.sub("", q).strip(" .?!,;:\"'")
-    q = " ".join(q.split()[:MAX_QUERY_WORDS])
-    return q or " ".join(collapsed.split()[:MAX_QUERY_WORDS])
+    q = q.strip(" .?!,;:\"'")
+    return _cap_words(q or collapsed)
+
+
+def _cap_words(text: str) -> str:
+    """Cap at MAX_QUERY_WORDS words, but never cut right before a token
+    containing a digit (so "part 11", "21 CFR 1010.230" survive)."""
+    words = text.split()
+    end = min(len(words), MAX_QUERY_WORDS)
+    while end < len(words) and (
+        any(c.isdigit() for c in words[end]) or words[end - 1].lower() in {"part", "section", "cfr", "§"}
+    ):
+        end += 1
+    return " ".join(words[:end])
 
 
 def simplify_query(query: str) -> str:

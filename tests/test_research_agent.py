@@ -208,8 +208,36 @@ def test_derive_search_query_strips_chat_wrapping(raw, expected):
 
 
 def test_derive_search_query_caps_word_count():
-    q = derive_search_query(" ".join(f"w{i}" for i in range(40)))
-    assert len(q.split()) == 12
+    q = derive_search_query(" ".join(["word"] * 40))
+    assert len(q.split()) == 16
+
+
+@pytest.mark.parametrize("raw,expected", [
+    # issue #37's exact message: "can u", "hey,", "w/ sources", "and summarize it", "pls" all stripped,
+    # and "part 11" is never lost to the word cap
+    ("hey, can u look up recent FDA guidance on electronic records / part 11 and summarize it w/ sources pls",
+     "recent FDA guidance on electronic records / part 11"),
+    ("ok thx. can you search the web for ALCOA data integrity principles stuff",
+     "ALCOA data integrity principles"),
+    ("FDA list of approved drugs", "FDA list of approved drugs"),  # "list" inside a topic is not an instruction
+    ("could you explain HIPAA minimum necessary, and give me links", "HIPAA minimum necessary"),
+])
+def test_derive_search_query_strips_filler_front_and_back(raw, expected):
+    assert derive_search_query(raw) == expected
+
+
+def test_derive_search_query_never_cuts_before_a_number():
+    raw = " ".join(f"w{i}" for i in range(15)) + " part 11 rules"
+    assert derive_search_query(raw).endswith("part 11")
+
+
+def test_issue_37_message_searches_the_cleaned_query():
+    searcher = _FakeWebSearcher(results_by_topic={"recent FDA guidance on electronic records / part 11": SAMPLE_RESULTS})
+    agent = ResearchAgentGraph(llm=_FakeChatSummarizer(replies="ok"), web_searcher=searcher)
+
+    agent.handle(query="hey, can u look up recent FDA guidance on electronic records / part 11 and summarize it w/ sources pls")
+
+    assert searcher.calls == ["recent FDA guidance on electronic records / part 11"]
 
 
 def test_simplify_query_drops_stopwords_and_caps_keywords():
