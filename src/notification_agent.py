@@ -117,6 +117,30 @@ def _derive_severity(request: str) -> Optional[str]:
     return None
 
 
+# Issue #39: the status filter is decided in code. A model mapped "not yet
+# acknowledged" to status="acknowledged" (the opposite list). Negated or
+# "still open" wording means unacknowledged ("sent"); a bare "acknowledged"
+# means acknowledged. No cue at all keeps the model's parse.
+_UNACKED_CUES = re.compile(
+    r"\b(un-?acknowledged|unacked|"
+    r"(?:not|never|isn'?t|aren'?t|wasn'?t|weren'?t|hasn'?t|haven'?t|hadn'?t)\s+(?:\w+\s+){0,2}?acknowledged|"
+    r"yet\s+to\s+be\s+acknowledged|without\s+(?:an?\s+)?acknowledg\w*|"
+    r"pending|outstanding|awaiting|unhandled|unresolved|still\s+need\w*)\b",
+    re.IGNORECASE,
+)
+_ACKED_CUE = re.compile(r"\backnowledged\b", re.IGNORECASE)
+
+
+def _derive_status(request: str) -> Optional[str]:
+    """"sent" (unacknowledged) / "acknowledged" when the request's wording
+    says so, else None (keep the model's parse)."""
+    if _UNACKED_CUES.search(request):
+        return "sent"
+    if _ACKED_CUE.search(request):
+        return "acknowledged"
+    return None
+
+
 def _derive_case_id(request: str) -> Optional[int]:
     """The case number the request names, if it names exactly one."""
     ids = {int(m) for m in _CASE_REF.findall(request)}
@@ -189,6 +213,13 @@ def parse_request_node(state: NotificationState, *, llm: Chatter) -> dict:
             derived_note = f"severity set to {derived!r} from the request wording (model said {parsed['severity']!r})"
             parsed["severity"] = derived
     parsed["status"] = _clean(parsed.get("status"), VALID_STATUSES)
+    status_note = None
+    if intent in ("list", "search"):
+        # Code guarantee: the request's own wording decides the status filter.
+        derived_status = _derive_status(state["request"])
+        if derived_status and derived_status != parsed["status"]:
+            status_note = f"status filter set to {derived_status!r} from the request wording (model said {parsed['status']!r})"
+            parsed["status"] = derived_status
     parsed["recipient"] = normalize_recipient(parsed.get("recipient"))
     parsed["case_id"] = _optional_int(parsed.get("case_id"))
     if intent == "send":
@@ -201,6 +232,8 @@ def parse_request_node(state: NotificationState, *, llm: Chatter) -> dict:
         trace = _log({"trace": trace}, "NotificationOrchestrator", f"ignored unstated severity {ignored_severity!r}")
     if derived_note:
         trace = _log({"trace": trace}, "NotificationOrchestrator", derived_note)
+    if status_note:
+        trace = _log({"trace": trace}, "NotificationOrchestrator", status_note)
     return {"parsed": parsed, "trace": trace}
 
 

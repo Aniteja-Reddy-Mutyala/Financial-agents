@@ -277,6 +277,19 @@ _REFERS_TO_RESULT = re.compile(
     re.IGNORECASE,
 )
 _RESULT_CHARS = 1500
+# Issue #38: an email asks for content in more ways than "the summary" ("the
+# status", "the full explanation", "the CTR rule", "the case number"). Only the
+# email agent gets this wider list: for other agents these words are ordinary
+# topic words and must not pull earlier answers into the task.
+_EMAIL_REFERS_TO_RESULT = re.compile(
+    r"\b(explanation|explain|explained|status|rules?|thresholds?|details?|outcome|update|info|information|"
+    r"case (?:number|id)|case #)\b",
+    re.IGNORECASE,
+)
+
+
+def _refers_to_result(task: str, agent: str = "") -> bool:
+    return bool(_REFERS_TO_RESULT.search(task)) or (agent == "email" and bool(_EMAIL_REFERS_TO_RESULT.search(task)))
 
 
 # Issue #31 follow-up: "open a case ... and notify the officer about it" - the
@@ -314,21 +327,21 @@ def _is_empty_answer(answer: str) -> bool:
     return bool(_NO_ANSWER.search(answer or ""))
 
 
-def _nothing_to_send(task: str, earlier_results: list) -> bool:
+def _nothing_to_send(task: str, earlier_results: list, agent: str = "") -> bool:
     """True when the task refers to an earlier result but every earlier ok
     step reported finding nothing (so there is no content to pass along)."""
-    if not _REFERS_TO_RESULT.search(task):
+    if not _refers_to_result(task, agent):
         return False
     ok = [r for r in earlier_results if r.get("status") == STATUS_OK and r.get("answer")]
     return bool(ok) and all(_is_empty_answer(r["answer"]) for r in ok)
 
 
-def _with_results(task: str, earlier_results: list) -> str:
+def _with_results(task: str, earlier_results: list, agent: str = "") -> str:
     usable = [
         r for r in earlier_results
         if r.get("status") == STATUS_OK and r.get("answer") and not _is_empty_answer(r["answer"])
     ]
-    if not usable or not _REFERS_TO_RESULT.search(task):
+    if not usable or not _refers_to_result(task, agent):
         return task
     blocks = "\n\n".join(f"[{r['agent']} result]\n{r['answer'][:_RESULT_CHARS]}" for r in usable)
     return (
@@ -371,7 +384,7 @@ def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dic
             })
             trace.append(f"[Orchestrator] skipped {subtask['agent']} subtask: {reason}")
             continue
-        if not single and results and subtask["agent"] not in INDEPENDENT_AGENTS and _nothing_to_send(subtask["task"], results):
+        if not single and results and subtask["agent"] not in INDEPENDENT_AGENTS and _nothing_to_send(subtask["task"], results, subtask["agent"]):
             results.append({
                 **subtask,
                 "answer": "Skipped: the earlier step found nothing to use as the content (no summary to send).",
@@ -396,7 +409,7 @@ def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dic
             task = state["query"]
         else:
             base = subtask["task"]
-            task = _with_context(base, earlier) + _with_results(base, results)[len(base):]
+            task = _with_context(base, earlier) + _with_results(base, results, subtask["agent"])[len(base):]
             task += _with_case_number(base, results)[len(base):]
         try:
             result = agent.handle(task, read_only=True) if subtask.get("read_only") else agent.handle(task)

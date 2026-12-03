@@ -20,7 +20,9 @@ PARSE_REQUEST_SYSTEM_PROMPT = (
     '- "body": the email body for a "send" request, written in the '
     "user's voice and addressed TO the recipient (greeting, second "
     "person 'you', sign-off) - never the user's instruction repeated "
-    "verbatim like 'tell her ...', otherwise \"\".\n"
+    "verbatim like 'tell her ...'. Include the content the user gave, "
+    "add nothing they didn't say, and never leave placeholders like "
+    "'[Your Name]' (omit the signature name instead), otherwise \"\".\n"
     '- "query": the 1-3 key content words to search for in a "search" '
     "request (e.g. 'SAR backlog'), not the whole sentence, otherwise "
     '"".\n'
