@@ -231,3 +231,19 @@ def test_handle_passes_langfuse_callback_when_configured(monkeypatch, fake_langf
         },
         {"type": "span_update", "output": {"answer": "VALID"}, "usage_details": None},
     ]
+
+
+# --- Document status lookups are valid document tasks (issue #27) --------
+
+
+def test_verifier_prompt_states_status_lookups_are_valid_document_tasks():
+    from verifier_prompts import VERIFIER_SYSTEM_PROMPT
+
+    assert "status of a document review" in VERIFIER_SYSTEM_PROMPT
+    assert "valid document task" in VERIFIER_SYSTEM_PROMPT
+
+
+def test_verifier_graph_sends_status_lookup_line_to_llm():
+    fake = _FakeChatSummarizer()
+    VerifierGraph(llm=fake).handle("q", [{"agent": "document", "task": "status of the review"}])
+    assert "valid document task" in fake.calls[0]["system_prompt"]

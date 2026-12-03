@@ -1043,6 +1043,20 @@ CLAUDE.md               project guide for Claude Code
   instead of failing open to a billed dispatch; a genuine, deliberate
   plan the Verifier simply disagrees with every time still fails open
   to dispatch, unchanged.
+- **(Mitigated, not eliminated — tracked as GitHub issue #27)** The
+  top-level Verifier often rejected the Planner's valid document-tracker
+  status-lookup plan ("document shouldn't check status"), pushing real
+  lookups to compliance. The Verifier system prompt now states that looking
+  up the status of a document review is a valid document task. Measured on
+  Bedrock Nova Micro, 5 reps, `--with-verifier`, correct-plan false
+  rejections baseline -> change: held-out docstatus 15/50 -> 4/50, dev
+  docstatus 8/25 -> 4/26, negatives 0/65 -> 0/65, `planner_heldout.json`
+  6/235 -> 0/235; routing unchanged. Tried and rejected: a shared
+  `agent_registry.md` injected into both the Planner prompt and the
+  Verifier message (no held-out gain, routing regressed on the dev and
+  negative sets). Single model, sets written by the same session,
+  non-deterministic Verifier; it can still reject valid plans, and a
+  Planner that routes a status lookup to compliance is a separate gap.
 - **(Mitigated — tracked as GitHub issue #24)** A vaguely-worded
   transaction report ("4 transactions each of 5000 usd over 2 days, what
   should I do?") has no regulation keyword, so the LLM Planner (Nova
