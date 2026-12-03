@@ -366,3 +366,46 @@ def test_handle_passes_langfuse_callback_when_configured(monkeypatch, fake_langf
         },
         {"type": "span_update", "output": {"answer": "the final answer"}, "usage_details": None},
     ]
+
+
+# --- #37 injectable fallback --------------------------------------------------
+
+
+def _fallback_agent(fallback):
+    return ResearchAgentGraph(llm=_FakeChatSummarizer(), web_searcher=_EmptySearcher(), fallback=fallback)
+
+
+def test_fallback_used_only_when_web_search_empty_and_is_labelled():
+    seen = []
+
+    def fb(q):
+        seen.append(q)
+        return "21 CFR 11.10 controls for closed systems"
+
+    result = _fallback_agent(fb).handle(query="part 11 audit trails")
+    assert seen == ["part 11 audit trails"]
+    assert "Web search found nothing" in result.answer
+    assert "local knowledge base" in result.answer
+    assert "21 CFR 11.10" in result.answer
+    assert "Searched as" in result.answer
+
+
+def test_fallback_not_called_when_web_results_exist():
+    calls = []
+    searcher = _FakeWebSearcher(results_by_topic={"Kubernetes": SAMPLE_RESULTS})
+    agent = ResearchAgentGraph(llm=_FakeChatSummarizer(), web_searcher=searcher, fallback=lambda q: calls.append(q))
+    agent.handle(query="Kubernetes")
+    assert calls == []
+
+
+@pytest.mark.parametrize("fb", [lambda q: 1 / 0, lambda q: None, lambda q: "  "])
+def test_fallback_failure_or_empty_degrades_to_searched_as_message(fb):
+    result = _fallback_agent(fb).handle(query="part 11 audit trails")
+    assert "No web search results were found" in result.answer
+    assert "Searched as" in result.answer
+    assert "local knowledge base" not in result.answer
+
+
+def test_no_fallback_default_unchanged():
+    result = _fallback_agent(None).handle(query="part 11 audit trails")
+    assert result.answer.startswith("No web search results were found")

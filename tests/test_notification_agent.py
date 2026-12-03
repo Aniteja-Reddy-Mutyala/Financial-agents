@@ -736,3 +736,21 @@ def test_synthesis_message_omits_unspecified_fields_and_prompt_asks_for_ids_and_
     assert "state the notification id" in prompt
     assert "EVERY notification" in prompt
 
+
+
+@pytest.mark.parametrize(
+    "claim", ["I emailed the officer.", "The email was sent to the officer.", "I texted them and paged the CCO."]
+)
+def test_reply_claiming_email_or_text_is_rewritten_to_logged(store, claim):
+    reply = _parse_reply("send", subject="CTR report ready", severity="low")
+    agent = NotificationAgentGraph(llm=_FakeChatSummarizer(replies=[reply, claim]), notification_store=store)
+    result = agent.handle("fyi the CTR report is ready")
+    assert "logged" in result.answer
+    assert "was sent" not in result.answer
+    assert "texted them" not in result.answer
+
+
+def test_clean_reply_unchanged_by_delivery_guard(store):
+    reply = _parse_reply("send", subject="CTR report ready", severity="low")
+    agent = NotificationAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "Logged notification #1."]), notification_store=store)
+    assert agent.handle("x").answer == "Logged notification #1."

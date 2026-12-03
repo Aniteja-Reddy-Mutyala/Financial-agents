@@ -12,6 +12,7 @@ Cases are plain dicts: `{"id": int, "title": str, "domain": str,
 "text": str}], "created": "YYYY-MM-DDTHH:MM:SS", "updated": same}`.
 """
 import json
+import re
 from datetime import datetime
 from pathlib import Path
 
@@ -19,6 +20,19 @@ DEFAULT_STORE_PATH = Path(__file__).resolve().parent.parent / "data" / "cases.js
 VALID_STATUSES = {"open", "in_review", "escalated", "closed"}
 VALID_PRIORITIES = {"low", "medium", "high"}
 VALID_DOMAINS = {"bsa_aml", "fda", "hipaa", "sox", "other"}
+
+
+# Words that carry no search signal in "find the structuring case for acct
+# 48213 again" — dropped so they can't make an otherwise-right case miss.
+_SEARCH_STOPWORDS = {
+    "a", "an", "the", "for", "of", "on", "in", "to", "and", "or", "about", "with", "me", "my", "show",
+    "find", "search", "look", "up", "again", "case", "cases", "ticket", "tickets", "acct", "account",
+    "accounts", "number", "no", "re", "that", "this", "one", "please",
+}
+
+
+def _tokens(text: str) -> list:
+    return re.findall(r"[a-z0-9]+", text.lower())
 
 
 class CaseStoreError(Exception):
@@ -119,19 +133,23 @@ class CaseStore:
         return cases[:limit]
 
     def search_cases(self, query: str, status: str = None, limit: int = 10) -> list:
-        """Cases whose title, description, or notes contain `query`
-        (case-insensitive substring), most recently updated first. An
-        empty/whitespace-only `query` matches nothing — never
-        "everything", same deliberate choice as EmailStore.search_emails."""
+        """Cases matching every keyword token of `query` (order-independent,
+        case-insensitive substring per token, so "48213" matches anywhere
+        in the title, description or notes). Filler words ("case", "acct",
+        "for", ...) are ignored unless that would leave nothing. `status`
+        None searches every status. Most recently updated first; `limit`
+        None means no cap. An empty/whitespace-only `query` matches
+        nothing — never "everything", same as EmailStore.search_emails."""
         if status is not None and status not in VALID_STATUSES:
             raise CaseStoreError(f"unknown status {status!r} — expected one of {sorted(VALID_STATUSES)}")
-        query = query.strip().lower()
-        if not query:
+        tokens = _tokens(query)
+        if not tokens:
             return []
+        tokens = [t for t in tokens if t not in _SEARCH_STOPWORDS] or tokens
 
         def _matches(c):
-            haystack = [c["title"], c["description"]] + [n["text"] for n in c["notes"]]
-            return any(query in h.lower() for h in haystack)
+            hay = " ".join([c["title"], c.get("description") or ""] + [n["text"] for n in c.get("notes", [])]).lower()
+            return all(t in hay for t in tokens)
 
         cases = [c for c in self._read() if (status is None or c["status"] == status) and _matches(c)]
         cases.sort(key=lambda c: c["updated"], reverse=True)

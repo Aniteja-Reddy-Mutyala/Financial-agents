@@ -415,3 +415,18 @@ def test_direct_genuine_actions_unchanged_when_not_read_only(store):
     assert store.get_document(1)["title"] == "Q3 HIPAA access log"
     _agent(store, [_parse("sign_off", document_id=1, decision="approved"), "ok"]).handle("approve review 1")
     assert store.get_document(1)["status"] == "approved"
+
+
+@pytest.mark.parametrize("query", ["review 1", "Document #1", "1", "doc 1?", "review number 1"])
+def test_search_by_id_reference_returns_that_document(store, query):
+    store.submit_document("Q3 HIPAA access log", "hipaa_access_log")
+    store.submit_document("Other")
+    fake = _Fake([_parse("search", query=query), "found"])
+    r = DocumentAgentGraph(llm=fake, store=store).handle("whats the status of that one?")
+    assert [d["id"] for d in r.result["documents"]] == [1]
+
+
+def test_search_by_missing_id_reference_is_empty_not_text_search(store):
+    store.submit_document("Review 7 notes")  # title text must not match an id lookup
+    r = DocumentAgentGraph(llm=_ParseThenFail(_parse("search", query="review 7")), store=store).handle("x")
+    assert r.result["documents"] == []
