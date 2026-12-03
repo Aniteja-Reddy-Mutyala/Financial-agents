@@ -312,7 +312,8 @@ def test_orchestrator_every_llm_down_still_answers_via_default_agent(query):
     result = orch.handle(query)
     # planner fell back (used_fallback) and verifier fails open -> dispatch.
     _assert_wellformed(result)
-    assert result.answer == "fallback compliance answer"
+    assert result.answer.startswith("fallback compliance answer")
+    assert "temporarily unavailable" in result.answer  # issue #57: outage is surfaced
     assert compliance.calls == [query]
 
 

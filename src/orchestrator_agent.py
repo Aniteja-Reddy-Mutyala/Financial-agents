@@ -64,7 +64,7 @@ from groq_llm import GroqSummarizer, GroqUnavailable
 from document_agent import DocumentAgentGraph
 from notification_agent import NotificationAgentGraph
 from orchestrator_prompts import COMPOSER_SYSTEM_PROMPT, MAX_HISTORY_TURNS, build_composer_message
-from planner_agent import NONE_AGENT, PlannerGraph, case_ids_in_history, roster_phrase
+from planner_agent import NONE_AGENT, PLANNER_FALLBACK_NOTE, PlannerGraph, case_ids_in_history, roster_phrase
 from research_agent import ResearchAgentGraph
 from verifier_agent import VerifierGraph
 
@@ -83,6 +83,7 @@ class OrchestratorState(TypedDict, total=False):
     subtasks: list  # [{"agent": str, "task": str}, ...]
     subtask_results: list  # same, plus {"answer": str, "trace": list}
     used_fallback: bool
+    planner_failed: bool  # planner LLM call failed; routing was a keyword fallback (issue #57)
     retry_count: int
     verifier_feedback: str
     valid: bool
@@ -153,7 +154,7 @@ def planner_dispatch_node(state: OrchestratorState, *, planner: PlannerGraph) ->
     )
     trace = list(state.get("trace", []))
     trace.extend(result.trace)
-    return {"subtasks": result.subtasks, "used_fallback": result.used_fallback, "trace": trace}
+    return {"subtasks": result.subtasks, "used_fallback": result.used_fallback, "planner_failed": getattr(result, "planner_failed", False), "trace": trace}
 
 
 def verify_dispatch_node(state: OrchestratorState, *, verifier: VerifierGraph) -> dict:
@@ -203,6 +204,9 @@ def route_after_give_up(state: OrchestratorState) -> str:
 
 
 def clarify_node(state: OrchestratorState, *, available_agents) -> dict:
+    if state.get("planner_failed", False):
+        trace = _log(state, "Orchestrator", "planner LLM unavailable and routing ambiguous; asking user to retry, no dispatch")
+        return {"answer": "My request-routing step is temporarily unavailable, and I can't safely tell which part of your request to run without it. Please try again in a moment, or rephrase it as one request at a time.", "trace": trace}
     answer = (
         "I'm not sure that's something I can help with here. I can help with "
         f"{roster_phrase(available_agents)} requests — could you rephrase?"
@@ -576,6 +580,8 @@ def compose_node(state: OrchestratorState, *, llm: Chatter) -> dict:
             answer, state.get("query", ""), [r.get("answer", "") for r in state.get("subtask_results", [])]
         )
     out = {**out, "answer": answer}
+    if state.get("planner_failed", False):
+        out = {**out, "answer": f"{out['answer']}\n\n{PLANNER_FALLBACK_NOTE}"}
     gap = case_notification_gap_note(state.get("query", ""), state.get("subtasks", []), state.get("subtask_results", []))
     if gap:
         out = {**out, "answer": f"{out['answer']}\n\n{gap}"}

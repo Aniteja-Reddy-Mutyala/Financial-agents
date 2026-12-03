@@ -650,3 +650,56 @@ def test_explanation_step_not_added_when_one_exists_or_no_regulation_or_no_compl
     llm = _FakeChatSummarizer(replies="case: open a case\nemail: email jane@example.com the full explanation")
     plan = PlannerGraph(llm=llm, available_agents=["case", "email"]).handle(_EXPLAIN_Q).subtasks
     assert [s["agent"] for s in plan] == ["case", "email"]
+
+
+# --- planner LLM outage: deterministic keyword fallback (issue #57) -------
+
+ALL_AGENTS = list(DEFAULT_AVAILABLE_AGENTS)
+
+
+def _down_planner():
+    from bedrock_llm import BedrockUnavailable
+
+    return PlannerGraph(llm=_FailingChatSummarizer(exc=BedrockUnavailable("429")), available_agents=ALL_AGENTS)
+
+
+@pytest.mark.parametrize(
+    "query, agent",
+    [
+        ("book a 30 minute meeting with Jane next Tuesday at 2pm", "calendar"),
+        ("send Jane an email about the Q3 numbers", "email"),
+        ("open a high priority case for structuring on account 1234", "case"),
+        ("notify the compliance officer, it's urgent", "notification"),
+        ("submit the HIPAA access log for Q3 for review", "document"),
+    ],
+)
+def test_llm_outage_routes_clear_action_cue_to_that_agent_and_flags_it(query, agent):
+    result = _down_planner().handle(query)
+    assert result.subtasks == [{"agent": agent, "task": query}]
+    assert result.planner_failed is True
+    assert result.used_fallback is True
+
+
+def test_llm_outage_regulation_question_stays_compliance_even_with_notify_word():
+    q = "what is the HIPAA deadline to notify individuals of a breach?"
+    result = _down_planner().handle(q)
+    assert result.subtasks == [{"agent": DEFAULT_AGENT, "task": q}]
+    assert result.planner_failed is True
+
+
+def test_llm_outage_no_cue_defaults_to_compliance():
+    result = _down_planner().handle("some ambiguous query")
+    assert result.subtasks == [{"agent": DEFAULT_AGENT, "task": "some ambiguous query"}]
+    assert result.planner_failed is True
+
+
+def test_llm_outage_multi_agent_cues_fail_closed_to_none_plan():
+    result = _down_planner().handle("email Jane the summary and book a meeting with her")
+    assert [s["agent"] for s in result.subtasks] == [NONE_AGENT]
+    assert result.planner_failed is True
+
+
+def test_planner_failed_is_false_when_llm_works_but_output_is_garbage():
+    result = PlannerGraph(llm=_FakeChatSummarizer(replies="garbage"), available_agents=ALL_AGENTS).handle("book a meeting")
+    assert result.planner_failed is False
+    assert result.used_fallback is True

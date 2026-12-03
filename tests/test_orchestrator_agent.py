@@ -218,7 +218,8 @@ def test_planner_llm_failure_falls_back_to_default_agent_with_full_query():
 
     assert fake_compliance.calls == ["some ambiguous query"]
     assert fake_research.calls == []
-    assert result.answer == "Compliance answer"
+    assert result.answer.startswith("Compliance answer")
+    assert "temporarily unavailable" in result.answer  # issue #57: outage is surfaced
 
 
 def test_planner_output_that_parses_to_no_known_agent_falls_back_to_default_agent():
@@ -1171,3 +1172,44 @@ def test_original_query_is_passed_only_to_agents_that_declare_it():
     orch.handle("is that one done", history=history)
     assert doc.original_query == "is that one done"  # while the planner's resolved task was what got dispatched
     assert doc.calls == ["approve document review 1"]
+
+
+# --- planner LLM outage is surfaced, not silent (GitHub issue #57) ----------
+
+
+class _AlwaysDownLLM:
+    """chat() always raises: planner falls back, verifier fails open."""
+
+    model_id = "fake"
+
+    def chat(self, system_prompt, user_message):
+        from bedrock_llm import BedrockUnavailable
+
+        raise BedrockUnavailable("429")
+
+
+def test_planner_outage_keyword_routes_to_calendar_and_appends_visible_note():
+    cal, comp = _FakeDomainAgent(answer="booked"), _FakeDomainAgent(answer="comp")
+    orch = OrchestratorGraph(llm=_AlwaysDownLLM(), agents={"compliance": comp, "calendar": cal})
+    result = orch.handle("book a meeting with Jane tomorrow at 2pm")
+    assert len(cal.calls) == 1 and comp.calls == []
+    assert result.answer.startswith("booked")
+    assert "temporarily unavailable" in result.answer
+    assert any("keyword fallback" in line for line in result.trace)
+
+
+def test_planner_outage_ambiguous_multi_agent_request_dispatches_nothing():
+    cal, em = _FakeDomainAgent(), _FakeDomainAgent()
+    orch = OrchestratorGraph(
+        llm=_AlwaysDownLLM(), agents={"compliance": _FakeDomainAgent(), "calendar": cal, "email": em}
+    )
+    result = orch.handle("email Jane the summary and book a meeting with her")
+    assert cal.calls == [] and em.calls == []
+    assert "temporarily unavailable" in result.answer
+
+
+def test_no_outage_note_when_planner_works():
+    comp = _FakeDomainAgent(answer="fine")
+    orch = OrchestratorGraph(llm=_FakeChatSummarizer(replies="compliance: what is a CTR"), agents={"compliance": comp})
+    result = orch.handle("what is a CTR")
+    assert "temporarily unavailable" not in result.answer
