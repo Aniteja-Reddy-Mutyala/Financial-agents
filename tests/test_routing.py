@@ -483,3 +483,122 @@ def test_system_prompt_has_worked_amount_example_and_verified_hint_rule():
 
     assert "$10,500 and $15,000 ARE" in SYSTEM_PROMPT
     assert "Computed amount check" in SYSTEM_PROMPT and "Clarification" in SYSTEM_PROMPT
+
+
+# --- GitHub #30 / #35 -------------------------------------------------------
+import pytest  # noqa: E402
+
+from agents import (  # noqa: E402
+    ComplianceAgentGraph as _CAG,
+    escalate_node as _escalate_node,
+    is_context_free_followup,
+    route_after_classify as _route,
+    strip_invented_context,
+)
+
+
+@pytest.mark.parametrize("answer,expected_absent", [
+    ("SARs are kept five years, and the other records you mentioned, like payment orders, too.", "you mentioned"),
+    ("Based on the passages you provided, keep them five years.", "you provided"),
+    ("As you said, retention is five years.", "As you said"),
+    ("Retention applies to the documents that you shared with me.", "you shared"),
+])
+def test_strip_invented_context_removes_unsupported_claims(answer, expected_absent):
+    out = strip_invented_context("how long do we need to keep them", answer)
+    assert expected_absent not in out and out
+
+
+def test_strip_invented_context_keeps_text_when_user_did_say_it():
+    ans = "As you mentioned, the records you provided are kept five years."
+    assert strip_invented_context("about the records I mentioned earlier", ans) == ans
+
+
+def test_strip_invented_context_never_raises():
+    assert strip_invented_context(None, None) is None
+
+
+@pytest.mark.parametrize("q,expected", [
+    ("how long do we need to keep them", True),
+    ("what about those?", True),
+    ("how long do we need to keep SAR records", False),
+    ("does HIPAA require us to keep them", False),
+    ("is it over 10,000", False),
+])
+def test_context_free_followup_detection(q, expected):
+    assert is_context_free_followup(q) is expected
+    assert (_route({"query": q}) == "clarify") is expected
+
+
+def test_followup_gets_clarification_without_llm_or_retrieval():
+    class _Boom:
+        def search(self, *a, **k):
+            raise AssertionError("retrieval must not run")
+
+    class _LLM:
+        model_id = "x"
+
+        def summarize(self, **k):
+            raise AssertionError
+
+        def respond_ungrounded(self, q):
+            raise AssertionError
+
+    res = _CAG(llm=_LLM(), retriever=_Boom()).handle("how long do we need to keep them")
+    assert "which" in res.answer.lower() and "BSA" in res.answer
+
+
+class _ScriptedLLM:
+    model_id = "fake"
+
+    def __init__(self):
+        self.ungrounded_calls = 0
+
+    def summarize(self, query, intent_description, evidence):
+        return "As you mentioned, GDPR requires 72 hours. Based on the passages you provided, retention is 5 years."
+
+    def respond_ungrounded(self, q):
+        self.ungrounded_calls += 1
+        return "GDPR requires notification within 72 hours."
+
+
+def _state_for(q):
+    return {"query": q, "intent": {"description": "d", "confidence": 0.1, "intent": "x", "has_signal": False}, "trace": []}
+
+
+def test_mixed_gdpr_recipe_query_ungrounded_is_static_with_scope_note():
+    llm = _ScriptedLLM()
+    out = _escalate_node(_state_for("what does GDPR say about retention and also give me a recipe for lasagna"), llm=llm)
+    assert llm.ungrounded_calls == 0  # no LLM answer from memory
+    assert "GDPR" in out["answer"] and "non-compliance" in out["answer"]
+    assert "72 hours" not in out["answer"]
+
+
+@pytest.mark.parametrize("q", ["what are SOC 2 requirements and a poem", "PCI DSS and CCPA breach rules"])
+def test_other_out_of_scope_regimes_get_note_ungrounded(q):
+    out = _escalate_node(_state_for(q), llm=_ScriptedLLM())
+    assert out["answer"].startswith("Note: not covered")
+
+
+def test_summarizer_strips_invented_context_and_keeps_scope_note():
+    from agents import summarizer_node
+
+    st = _state_for("what does GDPR say about retention and also give me a recipe for lasagna")
+    st["evidence"] = [{"source_id": "31 CFR 1010.430", "title": "t", "text": "x", "score": 0.6}]
+    st["verification"] = {"grounded": True, "citations": ["31 CFR 1010.430"]}
+    ans = summarizer_node(st, llm=_ScriptedLLM())["answer"]
+    assert ans.startswith("Note: not covered") and "you mentioned" not in ans and "you provided" not in ans
+
+
+@pytest.mark.parametrize("q,fires", [
+    ("does HIPAA require us to keep a log of who accessed patient records?", True),
+    ("do we need an audit trail for access to PHI", True),
+    ("what must a HIPAA privacy notice contain", False),
+    ("can a patient get a copy of their records", False),
+])
+def test_access_log_cue_adds_audit_controls_extra_query(q, fires):
+    from agents import ACCESS_LOG_QUERY, planner_node
+
+    st = {"query": q, "intent": {"intent": "hipaa_privacy_security", "description": "d", "confidence": 0.5, "has_signal": True}, "trace": []}
+    plan = planner_node(st)["plan"]
+    assert (plan["extra_query"] == ACCESS_LOG_QUERY) is fires
+    assert plan["top_k"] == (5 if fires else 3)

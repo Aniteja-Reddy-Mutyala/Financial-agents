@@ -179,6 +179,13 @@ def _fact_text(fact: ThresholdFact, amounts: list, query: str) -> str:
 
 _COUNT_RE = re.compile(r"\b(\d+)\s+(?:[\w-]+\s+){0,2}?(?:transactions?|deposits?|withdrawals?|payments?|transfers?|wires?)\b", re.I)
 _MANY_RE = re.compile(r"\b(?:multiple|several|repeated|keeps|consecutive|separate days|different days|several days|few days|each day|every day)\b", re.I)
+# Several amounts told as prose across different days ("$9,000 Monday, $9,500 Tuesday ..."), GitHub #36.
+_DAYS_RE = re.compile(
+    r"\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|tues|wed|thu|thur|thurs|fri)\b"
+    r"|\b(?:separate|different|consecutive|successive|following|next|few|several|multiple|three|two|four|five)\s+(?:business\s+)?days?\b"
+    r"|\bday after day\b|\bnext day\b|\bthe day after\b|\bover (?:a|the) (?:week|weekend|course of)\b|\bon (?:the )?\d{1,2}(?:st|nd|rd|th)\b",
+    re.I,
+)
 MULTI_TXN_PAD = "multiple currency transactions treated as a single transaction during one business day"
 MULTI_TXN_QUERY = "structure or assist in structuring a transaction to evade currency transaction reporting requirements"
 
@@ -193,7 +200,7 @@ def multi_amounts(query) -> list:
         return amounts * int(m.group(1))
     if len(amounts) == 1 and _MANY_RE.search(q):
         return amounts
-    return amounts if len(amounts) >= 2 and _AGGREGATE_RE.search(q) else []
+    return amounts if len(amounts) >= 2 and (_AGGREGATE_RE.search(q) or _DAYS_RE.search(q)) else []
 
 
 def multi_txn_note(amounts, source_ids) -> str:
@@ -284,6 +291,7 @@ STRUCTURING_RE = _re(
     r"structur|smurf|\bsplit(s|ting)?\b.{0,40}(deposit|cash|amount|transaction|payment|it up|up over)"
     r"|(break|breaking|broke)\s+(it|the (cash|money|deposit|amount))?\s*up|just (under|below)\b|stay(s|ing)? (under|below)"
     r"|(dodge|evad|avoid|skirt|get around)\w*.{0,40}(report|ctr|threshold|10,?000)"
+    r"|(separate|different|consecutive) days.{0,80}(deposit|cash|transaction)|(deposit|cash|transaction).{0,80}(separate|different|consecutive) days"
 )
 
 
