@@ -21,10 +21,11 @@ import re
 REGIMES = {
     "sox": {
         "label": "SOX (Sarbanes-Oxley)",
-        "gap_prone": True,  # five hand-picked sections: questions often fall outside them
+        "gap_prone": True,  # a few hand-picked sections: questions often fall outside them
         "prefix": "17 CFR",
+        "also": ("29 CFR 1980",),  # DOL/OSHA procedures implementing SOX 806 whistleblower protection
         "intent": "sox_internal_controls",
-        "pattern": re.compile(r"\bsox\b|sarbanes|\bsection (?:302|404)\b|\bsox ?(?:302|404)\b", re.I),
+        "pattern": re.compile(r"\bsox\b|sarbanes|\bsection (?:302|404|802|806)\b|\bsox ?(?:302|404|802|806)\b", re.I),
     },
     "hipaa": {
         "label": "HIPAA",
@@ -74,8 +75,8 @@ def filter_hits(regime, hits):
     try:
         if not regime:
             return list(hits)
-        prefix = REGIMES[regime]["prefix"]
-        return [h for h in hits if str(h.get("source_id", "")).startswith(prefix)]
+        prefixes = (REGIMES[regime]["prefix"],) + tuple(REGIMES[regime].get("also", ()))
+        return [h for h in hits if str(h.get("source_id", "")).startswith(prefixes)]
     except Exception:
         return list(hits)
 
@@ -84,6 +85,36 @@ def filter_hits(regime, hits):
 # implements it (and lands on the 302 certifications instead). Typed table: statute section -> the CFR
 # concept to search standalone, plus the mapping handed to the answer model.
 STATUTE_ALIASES = (
+    (
+        "sox",
+        re.compile(r"\b806\b|whistle-?blow|retaliat", re.I),
+        "procedures for handling retaliation complaints under section 806 of the Sarbanes-Oxley Act: employee protection, "
+        "prohibited acts, filing a complaint with OSHA within 180 days",
+        "SOX Section 806 (whistleblower protection) is implemented by the Department of Labor's procedures in 29 CFR part "
+        "1980 (29 CFR 1980.100, .102, .103, .114). Cite only the 29 CFR 1980 sections shown in the excerpts; the statute "
+        "itself is 18 U.S.C. 1514A and is not in the knowledge base.",
+    ),
+    (
+        "sox",
+        re.compile(r"destroy|destruction|shred|obstruct|conceal|falsif|alter(?:ing|ed|s)? (?:records|documents)", re.I),
+        "retention of audit and review records, workpapers, seven years after the accountant concludes the audit or review",
+        "Criminal liability for destroying, altering or falsifying records to obstruct an investigation is SOX Section 802, "
+        "codified at 18 U.S.C. 1519 and 1520. That statute is not in the knowledge base, so the excerpts do not say what the "
+        "penalty is: say so, and give no penalty. 29 CFR part 1980 is about retaliation against employees who report "
+        "fraud, not about destroying records: do not cite it for this. The only related excerpt is the SEC's auditor "
+        "record-retention rule, 17 CFR 210.2-06.",
+    ),
+    (
+        "sox",
+        re.compile(r"\b802\b|work-?papers?|retention|retain", re.I),
+        "retention of audit and review records, workpapers, seven years after the accountant concludes the audit or review",
+        "SOX Section 802 is codified in the criminal code (18 U.S.C. 1519 and 1520), which is not in the knowledge base. The "
+        "only retention rule in the excerpts is the SEC's auditor record-retention rule, 17 CFR 210.2-06 (audit and review "
+        "records, workpapers); it binds the independent accountant (auditor), not the public company. If the question asks how "
+        "long a company must keep its own accounting records, emails or other business records, the excerpts do not "
+        "address that: say so plainly and do not apply the auditor's period to the company. Do not describe criminal "
+        "penalties or any other period that is not shown in the excerpts.",
+    ),
     (
         "sox",
         re.compile(r"\b404\b"),
@@ -123,7 +154,7 @@ def regime_note(query):
     r = REGIMES[regime]
     alias = statute_alias(query)
     return (
-        f"The question is about {r['label']}; the excerpts are limited to {r['prefix']}. If they do not "
+        f"The question is about {r['label']}; the excerpts are limited to {' and '.join((r['prefix'],) + tuple(r.get('also', ())))}. If they do not "
         "actually address the specific point asked, say plainly that this knowledge base does not cover that "
         "point. Do not fill the gap with a rule from a different regime or from memory, and do not name any "
         "section or Part that is not shown in the excerpts." + (f" {alias[1]}" if alias else "")
