@@ -60,7 +60,7 @@ from email_agent import EmailAgentGraph
 from groq_llm import GroqSummarizer, GroqUnavailable
 from document_agent import DocumentAgentGraph
 from notification_agent import NotificationAgentGraph
-from orchestrator_prompts import COMPOSER_SYSTEM_PROMPT, build_composer_message
+from orchestrator_prompts import COMPOSER_SYSTEM_PROMPT, MAX_HISTORY_TURNS, build_composer_message
 from planner_agent import NONE_AGENT, PlannerGraph, roster_phrase
 from research_agent import ResearchAgentGraph
 from verifier_agent import VerifierGraph
@@ -76,6 +76,7 @@ MAX_PLAN_RETRIES = 2
 
 class OrchestratorState(TypedDict, total=False):
     query: str
+    history: list  # recent [{"query": str, "answer": str}, ...] turns, oldest first
     subtasks: list  # [{"agent": str, "task": str}, ...]
     subtask_results: list  # same, plus {"answer": str, "trace": list}
     used_fallback: bool
@@ -94,14 +95,16 @@ def _is_none_plan(subtasks: list) -> bool:
 
 
 def planner_dispatch_node(state: OrchestratorState, *, planner: PlannerGraph) -> dict:
-    result = planner.handle(state["query"], feedback=state.get("verifier_feedback", ""))
+    result = planner.handle(
+        state["query"], feedback=state.get("verifier_feedback", ""), history=state.get("history")
+    )
     trace = list(state.get("trace", []))
     trace.extend(result.trace)
     return {"subtasks": result.subtasks, "used_fallback": result.used_fallback, "trace": trace}
 
 
 def verify_dispatch_node(state: OrchestratorState, *, verifier: VerifierGraph) -> dict:
-    result = verifier.handle(state["query"], state["subtasks"])
+    result = verifier.handle(state["query"], state["subtasks"], history=state.get("history"))
     trace = list(state.get("trace", []))
     trace.extend(result.trace)
     return {"valid": result.valid, "verifier_feedback": result.feedback, "trace": trace}
@@ -181,14 +184,68 @@ STATUS_SKIPPED = "skipped"
 
 # Read-only agents whose answer never depends on a side effect an earlier
 # subtask was supposed to perform, so they still run after an earlier
-# failure. Everything else (calendar/email/case/notification/document
-# actions) is treated as potentially dependent ("notify that it's done")
-# and is SKIPPED once any earlier subtask failed or was rejected. This is
-# fail-closed on purpose: wrongly running a dependent action (a
-# notification claiming a case was opened when it wasn't) costs more than
-# wrongly skipping an independent one, which the answer names so the user
-# can re-ask. See GitHub issue #20.
+# failure. Everything else is treated as potentially dependent and is
+# SKIPPED once any earlier subtask failed or was rejected (fail-closed:
+# wrongly running a dependent action, e.g. a notification claiming a case
+# was opened when it wasn't, costs more than wrongly skipping one, which
+# the answer names so the user can re-ask). See GitHub issue #20.
 INDEPENDENT_AGENTS = frozenset({"compliance", "research"})
+
+# Issue #31: independence is also decided per subtask, not only per agent. A
+# pure lookup ("what did that email to Sam say?", "show what's open") with no
+# pronoun pointing at an earlier step cannot depend on a side effect, so it
+# still runs after an unrelated failure. Mutating verbs (send, book, notify,
+# close ...) are not lookups and stay fail-closed.
+_LOOKUP_TASK = re.compile(
+    r"^\W*(?:what|which|who|when|where|show|list|find|search|look\s?up|lookup|check|display|get|is|are|did|does|do|has|have)\b",
+    re.IGNORECASE,
+)
+_DEPENDENCY_WORDS = re.compile(r"\b(it|its|this|they|them|those|these|above|result|results|summary|outcome)\b", re.IGNORECASE)
+
+
+def _is_independent(subtask: dict) -> bool:
+    if subtask["agent"] in INDEPENDENT_AGENTS:
+        return True
+    task = subtask["task"]
+    return bool(_LOOKUP_TASK.match(task)) and not _DEPENDENCY_WORDS.search(task)
+
+
+# Issue #31: "email Sam the summary" must carry the earlier step's actual
+# answer, or the email agent only sees the word "summary". A later subtask
+# that refers to a prior result gets the answers of earlier OK subtasks
+# appended as explicit content (code, not a prompt hint).
+_REFERS_TO_RESULT = re.compile(
+    r"\b(summary|summari[sz]e|summarised|result|results|findings?|answer|response|above|what you found|the details)\b",
+    re.IGNORECASE,
+)
+_RESULT_CHARS = 1500
+
+
+def _with_results(task: str, earlier_results: list) -> str:
+    usable = [r for r in earlier_results if r.get("status") == STATUS_OK and r.get("answer")]
+    if not usable or not _REFERS_TO_RESULT.search(task):
+        return task
+    blocks = "\n\n".join(f"[{r['agent']} result]\n{r['answer'][:_RESULT_CHARS]}" for r in usable)
+    return (
+        f"{task}\n\nUse the following earlier result as the content this request refers to "
+        f"(do not invent other content):\n{blocks}"
+    )
+
+
+# Issue #30: a follow-up like "how long do we need to keep them" only makes
+# sense with the previous turns. When history exists and the user's message is
+# short or has a referring word, a single-subtask plan dispatches the
+# planner's resolved task (the planner saw the history) instead of the raw
+# message. A self-contained query keeps the verbatim-query behaviour.
+_REFERENTIAL = re.compile(
+    r"\b(it|its|this|that|they|them|those|these|one|ones|same|again|more|above|earlier|previous|former|latter)\b",
+    re.IGNORECASE,
+)
+_SHORT_FOLLOWUP_WORDS = 5
+
+
+def _is_referential(query: str) -> bool:
+    return bool(_REFERENTIAL.search(query)) or len(query.split()) <= _SHORT_FOLLOWUP_WORDS
 
 
 def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dict:
@@ -196,9 +253,10 @@ def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dic
     trace = list(state.get("trace", []))
     earlier: list = []
     single = len(state["subtasks"]) == 1
+    has_history = bool(state.get("history"))
     blocker = None  # first earlier subtask that failed/was rejected
     for subtask in state["subtasks"]:
-        if blocker is not None and subtask["agent"] not in INDEPENDENT_AGENTS:
+        if blocker is not None and not _is_independent(subtask):
             reason = f"the earlier {blocker['agent']} step {blocker['status']}"
             results.append({
                 **subtask,
@@ -209,7 +267,11 @@ def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dic
             trace.append(f"[Orchestrator] skipped {subtask['agent']} subtask: {reason}")
             continue
         agent = agents[subtask["agent"]]
-        if single:
+        if single and has_history and _is_referential(state["query"]):
+            # Follow-up in a conversation: the planner resolved the reference.
+            task = subtask["task"]
+            trace.append("[Orchestrator] follow-up message; dispatching the planner's context-resolved task")
+        elif single:
             # A one-subtask plan IS the whole request, so hand the agent
             # the user's own words, not the planner's paraphrase: the
             # planner measurably lowercases/strips punctuation/rewords
@@ -219,7 +281,8 @@ def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dic
             # still used for routing and shown to the composer/trace.
             task = state["query"]
         else:
-            task = _with_context(subtask["task"], earlier)
+            base = subtask["task"]
+            task = _with_context(base, earlier) + _with_results(base, results)[len(base):]
         try:
             result = agent.handle(task, read_only=True) if subtask.get("read_only") else agent.handle(task)
         except Exception as exc:  # never let one domain agent's crash escape .handle()
@@ -234,7 +297,7 @@ def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dic
         if status != STATUS_OK and blocker is None:
             blocker = {"agent": subtask["agent"], "status": status}
         if not single and task != subtask["task"]:
-            trace.append(f"[Orchestrator] vague subtask for {subtask['agent']}; added context from earlier subtasks")
+            trace.append(f"[Orchestrator] vague subtask for {subtask['agent']}; added context or results from earlier subtasks")
         trace.append(f"[Planner] dispatched to {subtask['agent']}: '{task}'")
         trace.extend(f"  [{subtask['agent']}] {line}" for line in result.trace)
         earlier.append(subtask["task"])
@@ -350,11 +413,15 @@ class OrchestratorGraph:
         graph.add_edge("clarify", END)
         return graph.compile()
 
-    def handle(self, query: str) -> SimpleNamespace:
+    def handle(self, query: str, history: Optional[list] = None) -> SimpleNamespace:
+        """`history` is the caller's own recent chat turns
+        ([{"query", "answer"}, ...], oldest first) — used only to resolve
+        follow-up references; nothing is stored between calls."""
+        recent = list(history or [])[-MAX_HISTORY_TURNS:]
         with _traced_invocation(
             self.langfuse_handler, "OrchestratorGraph", ["orchestrator"], {"query": query}
         ) as (config, set_answer):
-            final_state = self.app.invoke({"query": query, "trace": []}, config=config)
+            final_state = self.app.invoke({"query": query, "history": recent, "trace": []}, config=config)
             set_answer(final_state.get("answer"))
         return SimpleNamespace(**final_state)
 

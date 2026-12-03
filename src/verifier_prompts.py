@@ -17,7 +17,11 @@ VERIFIER_SYSTEM_PROMPT = (
     "without missing an obvious piece, and does it avoid routing to an "
     "agent that has nothing to do with its assigned subtask. Looking up "
     "the status of a document review (pending, approved, rejected, "
-    "awaiting sign-off) is a valid document task. Do not "
+    "awaiting sign-off) is a valid document task. If a recent "
+    "conversation is shown, the user's request may be a follow-up whose "
+    "references (\"that one\", \"it\") the plan resolved from it; judge the "
+    "plan against the request in that context. Reject a plan that "
+    "silently drops a distinct part of a multi-part request. Do not "
     "judge writing style or phrasing.\n\n"
     "Respond in exactly one of these two formats, nothing else:\n"
     "VALID\n\n"
@@ -28,11 +32,15 @@ VERIFIER_SYSTEM_PROMPT = (
 )
 
 
-def build_verifier_message(query: str, subtasks: list, available_agents) -> str:
+def build_verifier_message(query: str, subtasks: list, available_agents, history=None) -> str:
+    from orchestrator_prompts import format_history
+
+    convo = format_history(history)
+    convo_text = f"Recent conversation (oldest first):\n{convo}\n\n" if convo else ""
     plan_text = "\n".join(f"{s['agent']}: {s['task']}" for s in subtasks)
     agents_text = ", ".join(sorted(available_agents))
     return (
-        f"User's original request: {query}\n\n"
+        f"{convo_text}User's original request: {query}\n\n"
         f"Available agents: {agents_text}\n\n"
         f"Proposed plan:\n{plan_text}\n\n"
         "Review this plan and respond in the required format."

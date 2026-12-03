@@ -749,3 +749,122 @@ def test_flipped_absurd_status_query_through_orchestrator_never_writes(tmp_path,
     orch.handle(query)
     docs = store.list_documents()
     assert len(docs) == 1 and docs[0]["status"] == "pending"
+
+
+# --- Conversation history for follow-ups (issue #30) ---------------------------
+
+_HIST = [
+    {"query": "does HIPAA require a log of who accessed patient records?", "answer": "Yes, 45 CFR 164.312(b)."},
+]
+
+
+def test_history_reaches_planner_and_verifier_prompts():
+    llm = _FakeChatSummarizer(replies=["compliance: retention period for HIPAA access logs", "VALID"])
+    orch = OrchestratorGraph(llm=llm, agents={"compliance": _FakeDomainAgent("six years")})
+
+    orch.handle("how long do we need to keep them", history=_HIST)
+
+    assert "45 CFR 164.312(b)" in llm.calls[0]["user_message"]  # planner
+    assert "does HIPAA require" in llm.calls[1]["user_message"]  # verifier
+
+
+def test_followup_dispatches_the_planners_resolved_task_not_the_raw_message():
+    llm = _FakeChatSummarizer(replies=["compliance: retention period for HIPAA access logs", "VALID"])
+    comp = _FakeDomainAgent("six years")
+    orch = OrchestratorGraph(llm=llm, agents={"compliance": comp})
+
+    orch.handle("how long do we need to keep them", history=_HIST)
+
+    assert comp.calls == ["retention period for HIPAA access logs"]
+
+
+def test_self_contained_query_with_history_still_dispatches_verbatim():
+    llm = _FakeChatSummarizer(replies=["compliance: sar deadline", "VALID"])
+    comp = _FakeDomainAgent("30 days")
+    orch = OrchestratorGraph(llm=llm, agents={"compliance": comp})
+
+    orch.handle("What is the filing deadline for a Suspicious Activity Report?", history=_HIST)
+
+    assert comp.calls == ["What is the filing deadline for a Suspicious Activity Report?"]
+
+
+def test_no_history_keeps_verbatim_dispatch_even_for_short_query():
+    llm = _FakeChatSummarizer(replies=["compliance: sar", "VALID"])
+    comp = _FakeDomainAgent("x")
+    OrchestratorGraph(llm=llm, agents={"compliance": comp}).handle("SAR deadline?")
+    assert comp.calls == ["SAR deadline?"]
+    assert "Recent conversation" not in llm.calls[0]["user_message"]
+
+
+def test_history_is_capped_to_recent_turns():
+    from orchestrator_prompts import MAX_HISTORY_TURNS
+
+    llm = _FakeChatSummarizer(replies=["compliance: x", "VALID"])
+    orch = OrchestratorGraph(llm=llm, agents={"compliance": _FakeDomainAgent()})
+    hist = [{"query": f"old question {i}", "answer": "a"} for i in range(10)]
+
+    orch.handle("and that?", history=hist)
+
+    msg = llm.calls[0]["user_message"]
+    assert "old question 9" in msg and "old question 0" not in msg
+    assert msg.count("User: old question") == MAX_HISTORY_TURNS
+
+
+# --- Per-subtask independence and data flow (issue #31) ------------------------
+
+
+def test_independent_lookup_runs_after_an_unrelated_failed_action():
+    plan = "calendar: move the call to Friday\nemail: what did the email to Sam say"
+    llm = _FakeChatSummarizer(replies=[plan, "VALID", "composed"])
+    cal = _StatusAgent("I need a start time.", status="failed")
+    mail = _StatusAgent("It said hello.")
+    orch = OrchestratorGraph(llm=llm, agents={"calendar": cal, "email": mail, "compliance": _StatusAgent("c")})
+
+    result = orch.handle("move the call to Friday, and what did that email to Sam say?")
+
+    assert len(mail.calls) == 1
+    assert "NOT carried out" not in result.answer
+
+
+def test_dependent_action_is_still_skipped_after_failure():
+    plan = "calendar: book a call Thursday 3pm\nemail: email Sam that it is booked"
+    llm = _FakeChatSummarizer(replies=[plan, "VALID", "composed"])
+    cal = _StatusAgent("need time", status="failed")
+    mail = _StatusAgent("sent")
+    orch = OrchestratorGraph(llm=llm, agents={"calendar": cal, "email": mail, "compliance": _StatusAgent("c")})
+
+    result = orch.handle("book a call and email Sam that it is booked")
+
+    assert mail.calls == []
+    assert "NOT carried out" in result.answer
+
+
+def test_email_subtask_referring_to_the_summary_gets_the_earlier_answer():
+    plan = "compliance: SAR deadline\nemail: email Sam the summary"
+    llm = _FakeChatSummarizer(replies=[plan, "VALID", "composed"])
+    comp = _StatusAgent("SARs are due within 30 days of detection.")
+    mail = _StatusAgent("sent")
+    orch = OrchestratorGraph(llm=llm, agents={"compliance": comp, "email": mail})
+
+    orch.handle("what's the SAR deadline and email Sam the summary")
+
+    assert mail.calls[0].startswith("email Sam the summary")
+    assert "SARs are due within 30 days" in mail.calls[0]
+
+
+def test_subtask_without_result_reference_gets_no_injected_answer():
+    plan = "compliance: SAR deadline\nemail: email Sam about lunch"
+    llm = _FakeChatSummarizer(replies=[plan, "VALID", "composed"])
+    mail = _StatusAgent("sent")
+    orch = OrchestratorGraph(llm=llm, agents={"compliance": _StatusAgent("30 days"), "email": mail})
+
+    orch.handle("SAR deadline and email Sam about lunch")
+
+    assert mail.calls == ["email Sam about lunch"]
+
+
+def test_planner_prompt_requires_every_part_and_followup_resolution():
+    from orchestrator_prompts import PLANNER_SYSTEM_PROMPT
+
+    assert "silently drop any part" in PLANNER_SYSTEM_PROMPT
+    assert "Recent conversation" in PLANNER_SYSTEM_PROMPT

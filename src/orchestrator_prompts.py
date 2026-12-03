@@ -125,6 +125,18 @@ PLANNER_SYSTEM_PROMPT = (
     "case: close case 6, the review is finished\n"
     "notification: notify the compliance officer that case 6 was closed "
     "because the review is finished\n"
+    "Every distinct part of the request must get its own line: if the "
+    "user asks for several things (e.g. \"find the case AND show me what's "
+    "open\"), do not silently drop any part. If a later step needs an "
+    "earlier step's output (e.g. \"email Sam the summary\"), keep that "
+    "wording (\"the summary\") in the later line so the result can be "
+    "passed along. "
+    "If a \"Recent conversation\" section is given, the user's request may "
+    "be a follow-up (\"that one\", \"it\", \"them\", \"same time\"): resolve "
+    "every such reference from the conversation and write the subtask with "
+    "the concrete subject (id, name, topic) filled in, and route to the "
+    "agent that handled the thing being referred to. Never invent details "
+    "that are in neither the request nor the conversation. "
     "Use ONLY the agent names listed above, "
     "lowercase, exactly as spelled. If the request needs only one "
     "agent, output only one line. Output nothing else — no numbering, "
@@ -132,8 +144,33 @@ PLANNER_SYSTEM_PROMPT = (
 )
 
 
-def build_planner_message(query: str, feedback: str = "") -> str:
-    message = f"User request: {query}\n\nSplit this into subtasks for the agents above."
+MAX_HISTORY_TURNS = 3
+_HISTORY_ANSWER_CHARS = 400
+
+
+def format_history(history) -> str:
+    """Recent chat turns as plain text for the planner/verifier. Empty string
+    when there is no history. Answers are truncated to keep prompts small."""
+    lines = []
+    for turn in list(history or [])[-MAX_HISTORY_TURNS:]:
+        lines.append(f"User: {turn.get('query', '')}")
+        answer = str(turn.get("answer", ""))[:_HISTORY_ANSWER_CHARS]
+        lines.append(f"Assistant: {answer}")
+    return "\n".join(lines)
+
+
+def _history_block(history) -> str:
+    text = format_history(history)
+    if not text:
+        return ""
+    return f"Recent conversation (oldest first, for resolving references only):\n{text}\n\n"
+
+
+def build_planner_message(query: str, feedback: str = "", history=None) -> str:
+    message = (
+        f"{_history_block(history)}User request: {query}\n\n"
+        "Split this into subtasks for the agents above."
+    )
     if feedback:
         message += (
             f"\n\nA previous attempt at this plan was rejected by review with this "
