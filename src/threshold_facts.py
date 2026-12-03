@@ -321,7 +321,7 @@ DEADLINE_FACTS = (
 
 # HIPAA breach-notification deadlines (GitHub #40): the 60-day outer limit never reached the answer.
 _BREACH = r"\bbreach"
-_BREACH_CUE = rf"{_DEADLINE_CUE}|notif|\breport|\btell\b|\binform"
+_BREACH_CUE = rf"{_DEADLINE_CUE}|notif|\breport|\btell\b|\binform|what (?:do|must|should|are)|obligations?|\bowe\b|requirements?|need to do"
 _BA = r"business associate|\bbaa?s?\b|vendor|subcontractor"
 _BREACH_APPLIES = _re(rf"(?=[\s\S]*{_BREACH})(?=[\s\S]*({_BREACH_CUE}))")
 BREACH_FACTS = (
@@ -395,11 +395,48 @@ def structuring_cue(query) -> bool:
     return bool(STRUCTURING_RE.search(str(query or "")))
 
 
+# BSA record retention (GitHub #53): the five-year period is stated once, in 1010.430(d), not in the individual
+# recordkeeping sections (1020.410/1010.410), which the answer used to cite for it.
+_RETENTION_CUE = r"how (?:long|many years)|retention|for how long|\byears?\b"
+RETENTION_FACTS = (
+    DeadlineFact(
+        "bsa_retention", "31 CFR 1010.430",
+        "shall be retained for a period of five years",
+        "Records a financial institution must keep under the Bank Secrecy Act regulations must be retained for five "
+        "years (31 CFR 1010.430(d)). The five-year period is stated there, not in the individual recordkeeping "
+        "sections such as 31 CFR 1020.410 or 1010.410; a copy of each CTR filed is likewise kept five years "
+        "(31 CFR 1010.306(a)(2)).",
+        _re(rf"(?=[\s\S]*({_RETENTION_CUE}))(?=[\s\S]*record|[\s\S]*\breport)"),
+        _re(r"patient|\bphi\b|hipaa|health|\bfda\b|electronic signature|\bsox\b|sarbanes|audit work|auditor"),
+    ),
+)
+CTR_DEADLINE_QUERY = "a report shall be filed by the financial institution within 15 days following the day on which the reportable transaction occurred"
+RETENTION_QUERY = "all records required to be retained by this chapter shall be retained for a period of five years, nature of records and retention period"
+_CTR_WORD = re.compile(r"\bctrs?\b|currency (?:transaction )?reports?", re.I)
+_DEADLINE_ASK = re.compile(_DEADLINE_CUE, re.I)
+_RETENTION_ASK = re.compile(rf"(?:{_RETENTION_CUE}).*\brecords?\b|\brecords?\b.*(?:{_RETENTION_CUE})", re.I | re.S)
+
+
+def bsa_extra_query(query) -> str:
+    """A standalone search for a CTR filing-deadline or BSA record-retention question ('' otherwise): the
+    deadline text (1010.306) and the retention text (1010.430) embed nowhere near a question worded
+    "how long do we have to file a currency transaction report" (GitHub #53). Never raises."""
+    try:
+        q = str(query or "")
+        if _CTR_WORD.search(q) and _DEADLINE_ASK.search(q):
+            return CTR_DEADLINE_QUERY
+        if _RETENTION_ASK.search(q) and not RETENTION_FACTS[0].not_applies.search(q):
+            return RETENTION_QUERY
+    except Exception:
+        pass
+    return ""
+
+
 def deadline_facts(query, source_ids) -> list:
     """Filing-deadline statements for SAR/CTR questions, only when the section was retrieved."""
     try:
         q, ids = str(query or ""), {str(s) for s in (source_ids or [])}
-        out = [f.statement for f in DEADLINE_FACTS + BREACH_FACTS
+        out = [f.statement for f in DEADLINE_FACTS + BREACH_FACTS + RETENTION_FACTS
                if f.section in ids and f.applies.search(q) and not (f.not_applies and f.not_applies.search(q))]
         size = breach_size_note(q, ids) if any(f.concept == "breach_hhs_notice" and f.statement in out for f in BREACH_FACTS) else ""
         return out + ([size] if size else [])
@@ -457,17 +494,112 @@ def contradiction_notes(answer, query, source_ids) -> list:
         return []
 
 
+_FIGURE_WORDS = {"five": "(?:5|five)"}
+
+
 def missing_deadline_notes(answer, query, source_ids) -> list:
     """Verified deadline statements (SAR 30 days, CTR 15 days, HIPAA breach 60 days) for a deadline question
     whose answer never states the figure. Never raises."""
     try:
         text, notes = str(answer or ""), []
-        for f in DEADLINE_FACTS + BREACH_FACTS:
-            m = re.search(r"\d+", f.quote)
-            if not m or re.search(rf"\b{m.group(0)}\b", text):
+        for f in DEADLINE_FACTS + BREACH_FACTS + RETENTION_FACTS:
+            m = re.search(r"\d+|" + "|".join(_FIGURE_WORDS), f.quote)
+            if not m or re.search(rf"\b{_FIGURE_WORDS.get(m.group(0), m.group(0))}\b", text):
                 continue
             if deadline_facts(query, source_ids) and f.statement in deadline_facts(query, source_ids):
                 notes.append(f"Deadline (checked against {f.section}): {f.statement}")
         return notes
     except Exception:
         return []
+
+
+# --- post-answer citation / timing fixes (GitHub #53) ----------------------------------------------------------
+_SENTENCES = re.compile(r"(?<=[.!?])\s+(?=[A-Z\"'(])")
+_CITE_NUM = re.compile(r"\b(\d{1,2}) CFR (?:§ ?)?(\d+\.\d+[A-Za-z0-9]*)")
+_HHS_RE = re.compile(r"\bHHS\b|\bSecretary\b|Department of Health", re.I)
+_IMMEDIATELY_RE = re.compile(r"\bimmediate(?:ly)?\b|\bright away\b", re.I)
+_DEADLINE_SUBJECT = {"sar_deadline": re.compile(r"\bsars?\b|suspicious", re.I), "ctr_deadline": re.compile(r"\bctrs?\b|currency transaction", re.I)}
+
+
+def fix_hhs_immediately(answer, query, source_ids) -> str:
+    """Replace a sentence that says HHS must be told "immediately" with the verified 164.408 rule (it is
+    contemporaneous with the individual notice for 500+, year-end for fewer; never "immediately").
+    Only when 164.408 was retrieved. Unchanged otherwise. Never raises."""
+    try:
+        ids = {str(s) for s in source_ids or []}
+        if "45 CFR 164.408" not in ids:
+            return answer
+        sentences = _SENTENCES.split(str(answer or ""))
+        bad = [s for s in sentences if _HHS_RE.search(s) and _IMMEDIATELY_RE.search(s)]
+        if not bad:
+            return answer
+        fact = next(f.statement for f in BREACH_FACTS if f.concept == "breach_hhs_notice")
+        fixed, done = [], False
+        for s in sentences:
+            if s in bad:
+                if not done:
+                    fixed.append(breach_size_note(query, ids) or fact)
+                    done = True
+                continue
+            fixed.append(s)
+        return " ".join(fixed)
+    except Exception:
+        return answer
+
+
+def fix_misattributed_deadlines(answer, evidence) -> str:
+    """Point a "15 days"/"30 days" filing-deadline sentence at the section that states it. A sentence giving a
+    CTR/SAR deadline but citing only a retrieved section whose text states no such period (the CTR 15 days
+    cited to 1010.311, which has no deadline; it is in 1010.306) gets the right section number. Only when the
+    stating section was retrieved and is not already cited in that sentence. Never raises."""
+    try:
+        from claim_guards import durations
+
+        texts = {str(e["source_id"]): str(e.get("text", "")) for e in evidence or []}
+        out = []
+        for sentence in _SENTENCES.split(str(answer or "")):
+            for f in DEADLINE_FACTS:
+                m = re.search(r"\d+", f.quote)
+                period = (int(m.group(0)), "day") if m else None
+                if not period or f.section not in texts or period not in durations(sentence):
+                    continue
+                if not _DEADLINE_SUBJECT[f.concept].search(sentence):
+                    continue
+                number = f.section.split()[-1]
+                if re.search(rf"(?<![\w.]){re.escape(number)}(?!\w)", sentence):
+                    continue  # the right section is already cited
+                for title, num in _CITE_NUM.findall(sentence):
+                    sid = f"{title} CFR {num}"
+                    if sid in texts and sid != f.section and period not in durations(texts[sid]):
+                        sentence = re.sub(rf"(?<![\w.]){re.escape(num)}(?!\w)", number, sentence)
+            out.append(sentence)
+        return " ".join(out)
+    except Exception:
+        return answer
+
+
+# Narrower than _SHORT_OF: no bare "under"/"below"/"less than", which are ordinary prepositions ("under 31 CFR 1020.410").
+_NOT_MET = r"(?:fall(?:s|ing)? short of|(?:does|do|did) not (?:meet|reach|exceed|satisfy|trigger)|(?:not|never) (?:meets?|reach(?:es)?|exceeds?|satisf(?:y|ies)))"
+
+
+def strip_contradicted_sentences(answer, query, source_ids) -> str:
+    """Drop sentences that say a figure falls short of a threshold the code computed it MEETS (GitHub #53: "exactly
+    $5,000 does not meet the SAR minimum" next to the appended correction). Only when every amount in the
+    query meets the threshold, so a legitimate "the $4,000 deposit alone is below $5,000" is never removed.
+    Unchanged if nothing matches or nothing would be left. Never raises."""
+    try:
+        q, ids, text = str(query or ""), {str(s) for s in (source_ids or [])}, str(answer or "")
+        amounts, multi, bad = extract_amounts(q), multi_amounts(q), []
+        for f in THRESHOLD_FACTS:
+            if not _applicable(f, q, ids):
+                continue
+            checked = [sum(multi)] if (f.concept == "sar_dollar_minimum" and len(multi) > 1) else amounts
+            if not checked or not all(meets(a, f.op, f.amount) for a in checked):
+                continue
+            fig = re.escape(f"${f.amount:,.0f}")
+            bad.append(re.compile(rf"{_NOT_MET}[^.]{{0,60}}{fig}|{fig}[^.]{{0,60}}{_NOT_MET}", re.I))
+        sentences = _SENTENCES.split(text)
+        kept = [s for s in sentences if not any(p.search(s) for p in bad)]
+        return " ".join(kept) if kept and len(kept) < len(sentences) else answer
+    except Exception:
+        return answer

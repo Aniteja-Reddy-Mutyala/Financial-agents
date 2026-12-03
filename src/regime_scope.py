@@ -130,6 +130,71 @@ def regime_note(query):
     )
 
 
+# A question can span two regimes without naming either ("a 700-record breach plus $12,000 cash deposits",
+# GitHub #53). One search then fills every slot from the louder regime (HIPAA hits, no CTR), and the model
+# applies one regime's numbers to the other's facts. Content cues find the regimes; each gets its own
+# standalone search, restricted to its CFR title. Looser than `pattern` above on purpose: it only decides
+# whether to split the search, never filters or overrides anything.
+_CONTENT_CUES = {
+    "hipaa": re.compile(r"\bhipaa\b|\bephi\b|\bphi\b|protected health|health information|\bpatients?\b|medical records?|\bbreach", re.I),
+    "bsa": re.compile(
+        r"\bbsa\b|\baml\b|\bsars?\b|\bctrs?\b|fincen|suspicious|laundering|currency|\bcash\b|deposits?\b|structuring|wire transfers?", re.I
+    ),
+    "fda": re.compile(r"\bfda\b|part 11\b|21 cfr|electronic signatures?", re.I),
+    "sox": re.compile(r"\bsox\b|sarbanes|internal control over financial|\bsection (?:302|404)\b", re.I),
+}
+_MIXED_ORDER = ("hipaa", "bsa", "fda", "sox")
+
+
+def mixed_regimes(query):
+    """The regimes (2 or more) a query is about, by content cues; [] for a single-regime or no-regime query."""
+    try:
+        found = [k for k in _MIXED_ORDER if _CONTENT_CUES[k].search(str(query or ""))]
+        return found if len(found) >= 2 else []
+    except Exception:
+        return []
+
+
+_BREACH_Q = "breach of unsecured protected health information: notification to individuals, to the Secretary (HHS) and to the media"
+_CTR_Q = "currency transaction report for a transaction in currency of more than $10,000, filed within 15 days"
+_SAR_Q = "suspicious activity report filing requirement and deadline for a bank"
+_CASH_RE = re.compile(r"currency|\bcash\b|deposits?\b|\bctrs?\b", re.I)
+_SAR_RE = re.compile(r"\bsars?\b|suspicious|structuring|wire", re.I)
+
+
+def mixed_sub_queries(query):
+    """[(standalone search text, CFR prefix, slots)] for a multi-regime query ([] when it is not one)."""
+    try:
+        q, out = str(query or ""), []
+        for regime in mixed_regimes(q):
+            prefix = REGIMES[regime]["prefix"]
+            if regime == "hipaa" and re.search(r"\bbreach", q, re.I):
+                out.append((_BREACH_Q, prefix, 3))
+            elif regime == "bsa" and (_CASH_RE.search(q) or _SAR_RE.search(q)):
+                if _CASH_RE.search(q):
+                    out.append((_CTR_Q, prefix, 4 if not _SAR_RE.search(q) else 2))
+                if _SAR_RE.search(q):
+                    out.append((_SAR_Q, prefix, 2))
+            else:
+                out.append((q, prefix, 3))
+        return out
+    except Exception:
+        return []
+
+
+def mixed_note(query):
+    """Hint for the answer model when the query spans several regimes ('' otherwise)."""
+    regimes = mixed_regimes(query)
+    if not regimes:
+        return ""
+    labels = " and ".join(REGIMES[r]["label"] for r in regimes)
+    return (
+        f"The question spans {labels}. Answer each part separately under its own regime, using only that regime's "
+        "excerpts: a count of records or patients is not a dollar amount, and a dollar amount is not a count of "
+        "individuals. Do not cite one regime's section for another regime's rule."
+    )
+
+
 def not_covered_reply(regime):
     r = REGIMES[regime]
     return (

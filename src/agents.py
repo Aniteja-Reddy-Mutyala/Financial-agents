@@ -28,7 +28,9 @@ from langgraph.graph import END, StateGraph
 from agent_common import default_llm as _default_llm
 from answer_hints import answer_hints as _answer_hints
 from answer_hints import out_of_scope_labels as _out_of_scope_labels
-from threshold_facts import MULTI_TXN_PAD, MULTI_TXN_QUERY, contradiction_notes, missing_deadline_notes, multi_amounts, structuring_cue
+from threshold_facts import (MULTI_TXN_PAD, MULTI_TXN_QUERY, bsa_extra_query, contradiction_notes, fix_hhs_immediately,
+                             fix_misattributed_deadlines, missing_deadline_notes, multi_amounts, strip_contradicted_sentences,
+                             structuring_cue)
 from agent_common import get_langfuse_handler as _get_langfuse_handler
 from agent_common import log_step as _log
 from agent_common import traced_invocation as _traced_invocation
@@ -36,7 +38,7 @@ from bedrock_embeddings import BedrockEmbeddingUnavailable
 from bedrock_llm import BedrockSummarizer, BedrockUnavailable
 from claim_guards import ASKS_DURATION, strip_unretrieved_citations, unsupported_durations
 from classifier import IntentClassifier
-from regime_scope import REGIMES, anchor_intent, filter_hits, not_covered_reply, query_regime, statute_alias
+from regime_scope import REGIMES, anchor_intent, filter_hits, mixed_regimes, mixed_sub_queries, not_covered_reply, query_regime, statute_alias
 from groq_llm import GroqSummarizer, GroqUnavailable
 from retriever import Retriever
 
@@ -216,7 +218,7 @@ def classify_intent_node(state: ComplianceState, *, intent_clf: IntentClassifier
     trace = _log(state, "Orchestrator", f"classified intent -> {intent['intent']}")
     # GitHub #41: a query that names exactly one regime ("... under SOX") must not be padded/boosted
     # toward another regime's sections because the small classifier guessed a different one.
-    regime = query_regime(state["query"])
+    regime = None if mixed_regimes(state["query"]) else query_regime(state["query"])  # a two-regime question is split, not anchored (#53)
     label = anchor_intent(regime, intent["intent"])
     if label != intent["intent"]:
         trace = _log({"trace": trace}, "Orchestrator", f"query names {REGIMES[regime]['label']}; intent {intent['intent']} -> {label}")
@@ -265,12 +267,20 @@ def planner_node(state: ComplianceState) -> dict:
         # GitHub #14: "a log of who accessed patient records" embeds nearest the privacy-rule access sections,
         # not 164.312(b) audit controls: search that standalone too, with two more slots.
         extra, top_k = ACCESS_LOG_QUERY, top_k + 2
+    elif intent in BANK_BSA_INTENTS and bsa_extra_query(state["query"]):
+        # GitHub #53: "how long to file a currency transaction report" / "how long keep funds-transfer records" embed
+        # nowhere near the text that states the period (1010.306(a)(1), 1010.430(d)): search it standalone too.
+        extra, top_k = bsa_extra_query(state["query"]), top_k + 2
     prefer, demote = (), ()
     if state["intent"]["has_signal"]:
         prefer = INTENT_DOMAIN_PREFIXES.get(intent, ())
         if intent in BANK_BSA_INTENTS and not NONBANK_QUERY_RE.search(state["query"]):
             demote = NONBANK_SECTIONS
-    plan = {"retrieval_query": query, "top_k": top_k, "prefer": prefer, "demote": demote, "extra_query": extra}
+    sub_queries = mixed_sub_queries(state["query"])
+    if sub_queries and (multi_amounts(state["query"]) or structuring_cue(state["query"])):
+        sub_queries.append((MULTI_TXN_QUERY, "31 CFR", 2))  # repeated just-under-threshold cash in a multi-regime question (#53)
+    plan = {"retrieval_query": query, "top_k": top_k, "prefer": prefer, "demote": demote, "extra_query": extra,
+            "sub_queries": sub_queries}
     trace = _log(
         state,
         "Planner",
@@ -285,6 +295,23 @@ def retriever_node(state: ComplianceState, *, retriever: Retriever) -> dict:
     retrieval_query = state["plan"]["retrieval_query"]
     bias = {"prefer": state["plan"].get("prefer", ()), "demote": state["plan"].get("demote", ())}
     regime = state.get("regime")
+    sub_queries = state["plan"].get("sub_queries") or []
+    if sub_queries:
+        # GitHub #53: a question spanning two regimes gets one search per regime, each restricted to its CFR title.
+        try:
+            hits, seen = [], set()
+            for text, prefix, slots in sub_queries:
+                demote = NONBANK_SECTIONS if prefix == "31 CFR" and not NONBANK_QUERY_RE.search(state["query"]) else ()
+                kept = [h for h in retriever.search(text, top_k=slots * 3, prefer=(prefix,), demote=demote)
+                        if h["source_id"].startswith(prefix) and h["source_id"] not in seen]
+                for hit in kept[:slots]:
+                    seen.add(hit["source_id"])
+                    hits.append(hit)
+        except BedrockEmbeddingUnavailable as exc:
+            trace = _log(state, "Retriever", f"embedding unavailable, no evidence retrieved: {exc}")
+            return {"evidence": [], "trace": trace}
+        trace = _log(state, "Retriever", f"multi-regime query: {len(hits)} sections from {len({p for _, p, _ in sub_queries})} regimes")
+        return {"evidence": hits, "regime_dropped": 0, "trace": trace}
     if regime:
         top_k *= 2  # the filter below drops other regimes' hits; keep the final cut at the planned size
     try:
@@ -447,7 +474,11 @@ def summarizer_node(state: ComplianceState, *, llm: Summarizer) -> dict:
             trace = _log({"trace": trace}, "Summarizer", "answer stated a time period absent from every excerpt; replaced")
             return {"answer": _with_notice(state, DURATION_NOT_STATED), "trace": trace}
         # GitHub #40: an answer that contradicts a code-verified dollar threshold gets the verified sentence appended.
+        llm_answer = fix_hhs_immediately(llm_answer, state["query"], ids)  # GitHub #53
+        llm_answer = fix_misattributed_deadlines(llm_answer, evidence)
         notes = contradiction_notes(llm_answer, state["query"], ids) + missing_deadline_notes(llm_answer, state["query"], ids)
+        if notes:
+            llm_answer = strip_contradicted_sentences(llm_answer, state["query"], ids)
         if notes:
             llm_answer = llm_answer + "\n\n" + " ".join(notes)
         cited = _cited_in_answer(llm_answer, retrieved) or retrieved
