@@ -868,3 +868,77 @@ def test_planner_prompt_requires_every_part_and_followup_resolution():
 
     assert "silently drop any part" in PLANNER_SYSTEM_PROMPT
     assert "Recent conversation" in PLANNER_SYSTEM_PROMPT
+
+
+# --- Second round (issue #31 follow-ups) ---------------------------------------
+
+
+def test_lookup_with_internal_pronoun_is_still_independent_after_a_failure():
+    plan = "calendar: move the call to Friday\nemail: what did the email to Sam say and show its contents"
+    llm = _FakeChatSummarizer(replies=[plan, "VALID", "composed"])
+    cal = _StatusAgent("I need a start time.", status="failed")
+    mail = _StatusAgent("It said hello.")
+    orch = OrchestratorGraph(llm=llm, agents={"calendar": cal, "email": mail, "compliance": _StatusAgent("c")})
+
+    result = orch.handle("move the call to Friday, and what did that email to Sam say?")
+
+    assert len(mail.calls) == 1
+    assert "NOT carried out" not in result.answer
+
+
+def test_lookup_referring_to_an_earlier_result_is_skipped_after_failure():
+    from orchestrator_agent import _is_independent
+
+    assert not _is_independent({"agent": "case", "task": "show the case just opened"})
+    assert not _is_independent({"agent": "email", "task": "what was the summary"})
+    assert _is_independent({"agent": "email", "task": "show its contents"})
+    assert not _is_independent({"agent": "email", "task": "email Sam about it"})  # mutating stays fail-closed
+
+
+@pytest.mark.parametrize("msg", ["thanks", "Thanks!", "ok", "OK, got it", "thx", "cool", "thank you so much", "sounds good"])
+def test_acknowledgement_gets_static_reply_with_no_llm_or_dispatch(msg):
+    llm = _FakeChatSummarizer(replies=[])
+    comp = _FakeDomainAgent()
+    orch = OrchestratorGraph(llm=llm, agents={"compliance": comp})
+
+    result = orch.handle(msg)
+
+    assert llm.calls == [] and comp.calls == []
+    assert "welcome" in result.answer.lower()
+    assert result.subtasks == []
+
+
+@pytest.mark.parametrize("msg", ["thanks, but what about CTRs?", "ok book a meeting", "why?", "ok", "what is a CTR"][:3] + ["got it, now file a SAR"])
+def test_non_acknowledgements_still_plan_normally(msg):
+    from orchestrator_agent import is_acknowledgement
+
+    assert not is_acknowledgement(msg)
+
+
+def test_new_case_number_is_passed_to_a_later_subtask_that_says_it():
+    plan = "case: open a case for structuring on account 1234\nnotification: notify the compliance officer about it"
+    llm = _FakeChatSummarizer(replies=[plan, "VALID", "composed"])
+    case = _StatusAgent("Opened case #7: 'Structuring' (bsa_aml, high priority).")
+    notif = _StatusAgent("notified")
+    orch = OrchestratorGraph(llm=llm, agents={"case": case, "notification": notif, "compliance": _StatusAgent("c")})
+
+    orch.handle("open a case for structuring on account 1234 and notify the compliance officer about it")
+
+    assert "case 7" in notif.calls[0]
+
+
+def test_case_number_not_added_when_case_step_failed_or_task_has_its_own_number():
+    plan = "case: open a case\nnotification: notify the officer about case 3"
+    llm = _FakeChatSummarizer(replies=[plan, "VALID", "composed"])
+    notif = _StatusAgent("notified")
+    orch = OrchestratorGraph(
+        llm=llm,
+        agents={"case": _StatusAgent("Opened case #9", status="ok"), "notification": notif, "compliance": _StatusAgent("c")},
+    )
+    orch.handle("open a case and notify the officer about case 3")
+    assert notif.calls == ["notify the officer about case 3"]
+
+    from orchestrator_agent import _with_case_number
+
+    failed = [{"agent": "case", "status": "failed", "answer": "Opened case #9"}]
+    assert _with_case_number("notify the officer about it", failed) == "notify the officer about it"

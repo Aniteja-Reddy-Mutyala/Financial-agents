@@ -90,6 +90,22 @@ class OrchestratorState(TypedDict, total=False):
 # --- Node functions ---------------------------------------------------------
 
 
+# Issue #31 follow-up: a message that is only an acknowledgement gets a static
+# reply in code - no planner/verifier LLM call, no dispatch. Every token must be
+# an acknowledgement word (and at least one a core one), so "thanks, but what
+# about CTRs?" is not matched and plans normally.
+_ACK_CORE = frozenset({"thanks", "thank", "thx", "ty", "ok", "okay", "got", "cool", "great", "nice", "perfect", "awesome", "sounds"})
+_ACK_FILLER = frozenset({"you", "it", "good", "so", "much", "a", "lot", "very", "again", "then", "all", "k"})
+ACK_REPLY = "You're welcome. Ask me anything else about compliance, or about your calendar, email, cases, notifications or document reviews."
+
+
+def is_acknowledgement(query: str) -> bool:
+    tokens = re.findall(r"[a-z']+", query.lower())
+    if not tokens or len(tokens) > 4:
+        return False
+    return all(t in _ACK_CORE or t in _ACK_FILLER for t in tokens) and any(t in _ACK_CORE for t in tokens)
+
+
 def _is_none_plan(subtasks: list) -> bool:
     return len(subtasks) == 1 and subtasks[0]["agent"] == NONE_AGENT
 
@@ -200,7 +216,15 @@ _LOOKUP_TASK = re.compile(
     r"^\W*(?:what|which|who|when|where|show|list|find|search|look\s?up|lookup|check|display|get|is|are|did|does|do|has|have)\b",
     re.IGNORECASE,
 )
-_DEPENDENCY_WORDS = re.compile(r"\b(it|its|this|they|them|those|these|above|result|results|summary|outcome)\b", re.IGNORECASE)
+# Only real references to an earlier step's result/entity count. Bare
+# pronouns do not: the planner writes self-contained lookups like "what did the
+# email to Sam say and show its contents", where "its" is internal.
+_DEPENDENCY_WORDS = re.compile(
+    r"\b(above|results?|summary|outcome|same|previous|earlier|"
+    r"(?:just|newly|just now)\s+(?:opened|booked|sent|created|filed|submitted)|"
+    r"(?:the|that|this)\s+(?:new|newly\s+\w+|above|previous|earlier)\s+\w+)\b",
+    re.IGNORECASE,
+)
 
 
 def _is_independent(subtask: dict) -> bool:
@@ -219,6 +243,25 @@ _REFERS_TO_RESULT = re.compile(
     re.IGNORECASE,
 )
 _RESULT_CHARS = 1500
+
+
+# Issue #31 follow-up: "open a case ... and notify the officer about it" - the
+# notification agent derives case_id from the request text, so the new case's
+# number (parsed from the case agent's own answer) is added to a later subtask
+# that points at it with no number of its own.
+_CASE_NUMBER = re.compile(r"\bcase\s*#?\s*(\d+)", re.IGNORECASE)
+_REFERS_TO_CASE = re.compile(r"\b(it|them|the case|that case|this case|the new case|the ticket)\b", re.IGNORECASE)
+
+
+def _with_case_number(task: str, earlier_results: list) -> str:
+    if re.search(r"\d", task) or not _REFERS_TO_CASE.search(task):
+        return task
+    for r in reversed(earlier_results):
+        if r["agent"] == "case" and r.get("status") == STATUS_OK:
+            m = _CASE_NUMBER.search(r.get("answer", ""))
+            if m:
+                return f"{task} (regarding case {m.group(1)})"
+    return task
 
 
 def _with_results(task: str, earlier_results: list) -> str:
@@ -283,6 +326,7 @@ def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dic
         else:
             base = subtask["task"]
             task = _with_context(base, earlier) + _with_results(base, results)[len(base):]
+            task += _with_case_number(base, results)[len(base):]
         try:
             result = agent.handle(task, read_only=True) if subtask.get("read_only") else agent.handle(task)
         except Exception as exc:  # never let one domain agent's crash escape .handle()
@@ -418,6 +462,15 @@ class OrchestratorGraph:
         ([{"query", "answer"}, ...], oldest first) — used only to resolve
         follow-up references; nothing is stored between calls."""
         recent = list(history or [])[-MAX_HISTORY_TURNS:]
+        if is_acknowledgement(query):
+            return SimpleNamespace(
+                query=query,
+                history=recent,
+                subtasks=[],
+                subtask_results=[],
+                answer=ACK_REPLY,
+                trace=["[Orchestrator] message is only an acknowledgement; static reply, no LLM call, no dispatch"],
+            )
         with _traced_invocation(
             self.langfuse_handler, "OrchestratorGraph", ["orchestrator"], {"query": query}
         ) as (config, set_answer):
