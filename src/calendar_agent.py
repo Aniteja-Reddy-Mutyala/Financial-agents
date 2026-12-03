@@ -253,6 +253,13 @@ def extract_duration_minutes(request: str) -> Optional[int]:
     return found.pop() if len(found) == 1 else None
 
 
+# An end time the user literally gave: "3pm to 4pm", "3-4:30", "until 5pm".
+_END_TIME_RE = re.compile(
+    r"\b\d{1,2}(?::\d{2})?\s*(?:am|pm)?\s*(?:to|until|till|-|–)\s*\d{1,2}(?::\d{2})?\s*(?:am|pm)?\b"
+    r"|\b(?:until|till|ending at|ends at)\s+\d{1,2}",
+    re.I,
+)
+
 # "check whether I'm free ... and if so schedule/book ..." is a conditional
 # booking, not a bare availability check.
 _BOOK_VERB_RE = re.compile(r"\b(?:schedule|book|set up|put (?:it|that|this) on)\b", re.I)
@@ -375,7 +382,16 @@ def parse_request_node(state: CalendarState, *, llm: Chatter) -> dict:
     parsed.setdefault("title", "")
     parsed.setdefault("attendees", [])
     stated = extract_duration_minutes(state["request"])
-    if stated is not None and not parsed["end_time"]:
+    if stated is not None and not _END_TIME_RE.search(state["request"]):
+        # The user stated a duration and gave no end time: the stated value
+        # wins over the model's. A model-invented end_time that disagrees
+        # (issue #47: "30 min ... 3pm" -> end 16:00) is discarded so it can't
+        # re-derive the duration below; an agreeing one is left alone.
+        parsed["duration_minutes"] = stated
+        if parsed["start_time"] and parsed["end_time"]:
+            if _minutes(parsed["end_time"]) - _minutes(parsed["start_time"]) != stated:
+                parsed["end_time"] = ""
+    elif stated is not None and not parsed["end_time"]:
         parsed["duration_minutes"] = stated
     if (
         parsed["intent"] == "check_availability"
