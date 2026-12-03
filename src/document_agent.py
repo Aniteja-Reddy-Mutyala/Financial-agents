@@ -133,6 +133,45 @@ def _referenced_id(query, fuzzy_text=None) -> Optional[int]:
     return int(m.group(1)) if m else None
 
 
+# #54: a status question ("Is it approved yet?") must never mutate the store,
+# even when the LLM parses it as sign_off/approved (measured ~10% of live runs,
+# and the Orchestrator may hand over the planner's rewrite, not the user's words).
+# A sign_off needs an explicit decision cue in the request text itself, and a
+# question-shaped request only counts when it is a polite imperative.
+_DECISION_CUE = re.compile(
+    r"\b(?:approve|reject|deny)\b"
+    r"|\bsign(?:ing)?\s+(?:\w+\s+){0,2}off\b"
+    r"|\bmark\b[^.?!]{0,60}?\b(?:as\s+)?(?:approved|rejected)\b"
+    r"|\bas\s+(?:approved|rejected)\b",
+    re.I,
+)
+_QUESTION_SHAPED = re.compile(
+    r"\?\s*$|^\s*(?:is|are|was|were|has|have|had|did|does|do|what|what's|whats|where|who|when|how|any)\b"
+    r"|\bstatus\s+of\b|\b(?:should|shall)\s+(?:i|we)\b",
+    re.I,
+)
+_POLITE_REQUEST = re.compile(
+    r"\b(?:(?:can|could|would|will)\s+you(?:\s+please)?|please)\s+"
+    r"(?:go\s+ahead\s+and\s+)?(?:approve|reject|deny|sign|mark)\b",
+    re.I,
+)
+
+
+def _own_request_text(request) -> str:
+    """The request itself, without context the Orchestrator appends after it."""
+    text = str(request or "").split("\n", 1)[0]
+    return text.split(' ("it" refers', 1)[0].split(" (regarding case", 1)[0]
+
+
+def _explicit_sign_off(request) -> bool:
+    text = _own_request_text(request)
+    if not _DECISION_CUE.search(text):
+        return False
+    if _QUESTION_SHAPED.search(text) and not _POLITE_REQUEST.search(text):
+        return False
+    return True
+
+
 def _search_fallback(state: DocumentState, why: str) -> dict:
     """Read-only status-lookup search: no filters, no writes."""
     request = state["request"]
@@ -153,6 +192,10 @@ def parse_request_node(state: DocumentState, *, llm: Chatter) -> dict:
             # Set by the Orchestrator when the planner's status-lookup guard
             # routed here: a status-framed query must never write.
             return _search_fallback(state, f"read-only request parsed as {intent}")
+        if intent == "sign_off" and not _explicit_sign_off(state["request"]):
+            if _STATUS_CUE.search(state["request"] or ""):
+                return _search_fallback(state, "sign_off without an explicit decision in the request (status question)")
+            raise ValueError(f"'sign_off' request had no explicit approve/reject decision: {parsed!r}")
         if _STATUS_CUE.search(state["request"] or ""):
             if intent == "none":
                 return _search_fallback(state, "intent none on a status-style request")
