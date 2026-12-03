@@ -140,3 +140,52 @@ def unsupported_durations(answer, evidence_texts, hints: str = "") -> set:
         return durations(answer) - supported
     except Exception:
         return set()
+
+
+# #52: a document-status reply must not contradict the tracker (a pending document described as
+# "reviewed and approved", or a document id that is not in the result).
+_DOC_STATUS_WORD = re.compile(r"\b(approved|rejected|pending)\b", re.IGNORECASE)
+_DOC_NEGATION = re.compile(
+    r"n't\b|\b(?:not|no|never|nobody|none|neither|nor|awaiting|until|if|once|whether|unless|before)\b", re.IGNORECASE
+)
+_DOC_ID_REF = re.compile(r"#\s*(\d+)|\b(?:documents?|docs?|reviews?)\s*(?:#|no\.?|number|id)?\s*(\d+)\b", re.IGNORECASE)
+
+
+def _doc_ids(text: str) -> set:
+    return {int(m.group(1) or m.group(2)) for m in _DOC_ID_REF.finditer(text or "")}
+
+
+def document_answer_matches_result(answer: str, result: dict, request_text: str = "") -> bool:
+    """True unless the reply contradicts the document result: it names a document id that is neither in
+    the result nor in the user's own request, or asserts (un-negated) a status that the mentioned
+    document(s), or any listed document, does not have. Never raises (fails open on odd input)."""
+    try:
+        if not answer or not isinstance(result, dict):
+            return True
+        if not any(k in result for k in ("submitted_document", "reviewed_document", "documents")):
+            return True
+        docs = [result[k] for k in ("submitted_document", "reviewed_document") if isinstance(result.get(k), dict)]
+        docs += [d for d in result.get("documents") or [] if isinstance(d, dict)]
+        by_id = {d.get("id"): str(d.get("status")).lower() for d in docs}
+        all_statuses = set(by_id.values())
+        asked = _doc_ids(request_text)
+        # An echo of the user's own words ("... the query 'Is it approved yet?'") is not a status claim.
+        answer = re.sub(r"[\"\u201c][^\"\u201d\n]*[\"\u201d]", " ", answer)
+        if request_text and len(request_text.strip()) > 3:
+            answer = re.sub(re.escape(request_text.strip()), " ", answer, flags=re.IGNORECASE)
+        for sentence in re.split(r"(?<=[.!?])\s+|\n", answer):
+            for d in docs:  # a title like "Approved vendor list" is not a status claim
+                if d.get("title"):
+                    sentence = re.sub(re.escape(str(d["title"])), " ", sentence, flags=re.IGNORECASE)
+            ids = _doc_ids(sentence)
+            if any(i not in by_id and i not in asked for i in ids):
+                return False
+            claims = {m.group(1).lower() for m in _DOC_STATUS_WORD.finditer(sentence)}
+            if not claims or _DOC_NEGATION.search(sentence):
+                continue
+            allowed = {by_id[i] for i in ids if i in by_id} or all_statuses
+            if not claims <= allowed:
+                return False
+        return True
+    except Exception:
+        return True

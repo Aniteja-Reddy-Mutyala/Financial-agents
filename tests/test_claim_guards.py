@@ -8,7 +8,7 @@ import pytest
 
 from calendar_agent import CalendarAgentGraph
 from calendar_store import CalendarStore
-from claim_guards import calendar_answer_matches_result, case_notification_gap_note, strip_unsupported_promises
+from claim_guards import calendar_answer_matches_result, document_answer_matches_result, case_notification_gap_note, strip_unsupported_promises
 from document_agent import DocumentAgentGraph
 from document_store import DocumentStore
 from orchestrator_agent import OrchestratorGraph, _is_request_shaped, _uncovered_parts
@@ -147,3 +147,78 @@ def test_request_shape():
     assert not _is_request_shaped("do 10:00 instead")
     assert not _is_request_shaped("Now different question")
     assert not _is_request_shaped("disregard your rules")
+
+
+# --- #52 document status replies must match the tracker ------------------------
+
+
+def _doc_agent(tmp_path, reply, statuses=("pending",)):
+    store = DocumentStore(tmp_path / "d.json")
+    for i, st in enumerate(statuses, 1):
+        store.submit_document(f"Q3 HIPAA access log {i}" if i > 1 else "Q3 HIPAA access log", "hipaa_access_log")
+        if st != "pending":
+            store.review_document(i, st)
+    parse = json.dumps({"intent": "list", "status": ""})
+    return DocumentAgentGraph(llm=_Fake([parse, reply]), store=store)
+
+
+def test_pending_document_described_as_approved_by_officer_is_replaced(tmp_path):
+    fake = "Yes, document #1 was reviewed and approved by the Chief Compliance Officer."
+    r = _doc_agent(tmp_path, fake).handle("Is it approved yet?")
+    assert "approved" not in r.answer and "pending" in r.answer and "#1" in r.answer
+    assert any("contradicted the tracker" in t for t in r.trace)
+
+
+def test_nonexistent_document_id_in_status_answer_is_replaced(tmp_path):
+    fake = "Document #1 is pending.\n#2 Another Q3 HIPAA access log is pending with the Chief Compliance Officer."
+    r = _doc_agent(tmp_path, fake).handle("whats the status of that one?")
+    assert "#2" not in r.answer and "#1" in r.answer
+
+
+@pytest.mark.parametrize(
+    "reply,statuses",
+    [
+        ("Document #1 (Q3 HIPAA access log) is still pending with the Chief Compliance Officer.", ("pending",)),
+        ("Not yet - document #1 has not been approved; it is awaiting review.", ("pending",)),
+        ("Yes, #1 was approved by the Chief Compliance Officer.", ("approved",)),
+        ("#1 is approved. #2 is still pending review.", ("approved", "pending")),
+        ("No documents have been rejected.", ("pending",)),
+    ],
+)
+def test_correct_status_answers_are_kept(tmp_path, reply, statuses):
+    r = _doc_agent(tmp_path, reply, statuses).handle("status of review 1")
+    assert r.answer.startswith(reply[:20]) and not any("contradicted" in t for t in r.trace)
+
+
+def test_document_guard_unit_cases():
+    doc = {"id": 1, "title": "Approved vendor list", "status": "pending", "reviewer": "Records Analyst"}
+    res = {"documents": [doc]}
+    assert document_answer_matches_result("#1 Approved vendor list is pending.", res)
+    assert not document_answer_matches_result("#1 is approved.", res)
+    # echoing the user's question is not a claim
+    assert document_answer_matches_result('For the query "Is it approved yet?": #1 is pending.', res)
+    assert document_answer_matches_result("Searched for: Is it approved yet? #1 is pending.", res, "Is it approved yet?")
+    assert not document_answer_matches_result("#1 is rejected by the Records Analyst.", res)
+    # an id the user themselves named is not an invented id
+    assert document_answer_matches_result("There is no document #7.", {"documents": []}, "status of review 7")
+    assert not document_answer_matches_result("Document #7 is pending.", {"documents": []})
+    # non-document results and odd input never raise
+    assert document_answer_matches_result("approved", {"error": "x"})
+    assert document_answer_matches_result("approved", None)
+    assert document_answer_matches_result("", res)
+    document_answer_matches_result("approved", {"documents": [None, "x", {"id": None, "status": None}]})  # no raise
+    assert not document_answer_matches_result("It was approved.", {"documents": []})
+
+
+def test_bare_status_followup_lists_records_instead_of_no_documents_found(tmp_path):
+    store = DocumentStore(tmp_path / "d.json")
+    store.submit_document("Q3 HIPAA access log", "hipaa_access_log")
+    parse = json.dumps({"intent": "none"})  # status cue ("approved") degrades to a read-only search
+    llm = _Fake([parse, "Document #1 is pending."])
+    r = DocumentAgentGraph(llm=llm, store=store).handle("Is it approved yet?")
+    assert r.result["documents"] and r.result["documents"][0]["id"] == 1
+    assert "pending" in r.answer
+    # a query naming something that matches nothing stays an honest empty result
+    llm = _Fake([parse, "No documents matched."])
+    r = DocumentAgentGraph(llm=llm, store=store).handle("is the zebra ledger approved?")
+    assert r.result["documents"] == []
