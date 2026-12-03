@@ -144,3 +144,41 @@ def test_default_model_id_is_cheapest_nova_model():
     # cheapest Amazon model. If this ever changes it should be a deliberate
     # decision (see bedrock-llm-integration skill), not an accident.
     assert BedrockSummarizer().model_id == "amazon.nova-micro-v1:0"
+
+
+# --- Truncation guard (#42) ---------------------------------------------------
+
+
+class _TruncatedChatModel:
+    def invoke(self, messages):
+        r = _FakeResponse("This includes any reports filed under 31 CFR 1010.306(a")
+        r.response_metadata = {"stopReason": "max_tokens"}
+        return r
+
+
+def test_output_cap_is_not_the_old_400():
+    from bedrock_llm import MAX_OUTPUT_TOKENS
+
+    assert MAX_OUTPUT_TOKENS >= 1200
+
+
+@pytest.mark.parametrize("method", ["summarize", "respond_ungrounded", "chat"])
+def test_max_tokens_stop_reason_raises_instead_of_returning_truncated_text(method):
+    s = _summarizer_with_fake_llm(_TruncatedChatModel())
+    args = {
+        "summarize": ("q", "d", EVIDENCE),
+        "respond_ungrounded": ("q",),
+        "chat": ("sys", "user"),
+    }[method]
+    with pytest.raises(BedrockUnavailable, match="max_tokens"):
+        getattr(s, method)(*args)
+
+
+def test_end_turn_stop_reason_returns_text():
+    class _M:
+        def invoke(self, messages):
+            r = _FakeResponse(" Done. ")
+            r.response_metadata = {"stopReason": "end_turn"}
+            return r
+
+    assert _summarizer_with_fake_llm(_M()).chat("s", "u") == "Done."

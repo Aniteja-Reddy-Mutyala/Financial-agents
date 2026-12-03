@@ -509,7 +509,7 @@ def test_llm_answer_not_duplicated_when_it_states_the_total(store):
     llm = _FakeChatSummarizer(replies=[_parse_reply("list"), "Showing 10 of 12 cases."])
     result = CaseAgentGraph(llm=llm, case_store=store).handle("list cases")
 
-    assert result.answer == "Showing 10 of 12 cases."
+    assert result.answer.count("Showing 10 of 12") == 1
 
 
 def test_list_under_cap_has_no_notice(store):
@@ -582,3 +582,41 @@ def test_search_finds_in_review_case_despite_status_filter_and_says_all_statuses
     r = CaseAgentGraph(llm=llm, case_store=store).handle("find the structuring case for acct 48213 again")
     assert [x["id"] for x in r.result["cases"]] == [c["id"]]
     assert r.result["status"] is None
+
+
+# --- Count/filter computed in code (issue #49) --------------------------------
+
+
+def test_model_invented_showing_line_is_replaced_by_code_count(store):
+    for i in range(2):
+        store.create_case(f"acct 5521 case {i}")
+    for i in range(4):
+        store.create_case(f"other {i}")
+    llm = _FakeChatSummarizer(
+        replies=[_parse_reply("search", query="5521"), "#2 and #1.\n\nShowing 5 of 6 cases."]
+    )
+    result = CaseAgentGraph(llm=llm, case_store=store).handle("list cases about acct 5521")
+
+    assert "5 of 6" not in result.answer
+    assert "Showing" not in result.answer
+    assert result.result["total"] == 2
+
+
+def test_priority_filter_applied_in_code_for_list(store):
+    store.create_case("hi one", priority="high")
+    store.create_case("med one", priority="medium")
+    store.create_case("hi two", priority="high")
+    llm = _FakeChatSummarizer(replies=[_parse_reply("list", priority="high"), "ok"])
+    result = CaseAgentGraph(llm=llm, case_store=store).handle("show all high priority cases")
+
+    assert {c["title"] for c in result.result["cases"]} == {"hi one", "hi two"}
+    assert result.result["total"] == 2
+
+
+def test_priority_filter_applied_in_code_for_search(store):
+    store.create_case("structuring hi", priority="high")
+    store.create_case("structuring med", priority="medium")
+    llm = _FakeChatSummarizer(replies=[_parse_reply("search", query="structuring", priority="high"), "ok"])
+    result = CaseAgentGraph(llm=llm, case_store=store).handle("high priority structuring")
+
+    assert [c["title"] for c in result.result["cases"]] == ["structuring hi"]
