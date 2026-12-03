@@ -417,3 +417,38 @@ def test_planner_passes_history_into_the_llm_message():
         "bump that one to high", history=[{"query": "open a case", "answer": "Case #4 opened"}]
     )
     assert "Case #4 opened" in llm.calls[0]["user_message"]
+
+
+# --- Issues #33/#37: deterministic cue guards ------------------------------
+
+
+def _plan(query, reply):
+    llm = _FakeChatSummarizer(replies=reply)
+    return PlannerGraph(llm=llm).handle(query).subtasks
+
+
+@pytest.mark.parametrize("wrong", ["compliance: fda part 11 guidance", "none: unclear"])
+def test_web_lookup_with_sources_is_overridden_to_research(wrong):
+    q = "hey, can u look up recent FDA guidance on electronic records / part 11 and summarize it w/ sources pls"
+    assert _plan(q, wrong) == [{"agent": "research", "task": q}]
+
+
+@pytest.mark.parametrize("q", [
+    "What does 21 CFR part 11 require for electronic signatures?",
+    "look up my pending reviews with sources",
+    "look up the sar deadline",
+])
+def test_plain_compliance_questions_are_not_pushed_to_research(q):
+    assert _plan(q, "compliance: x")[0]["agent"] == "compliance"
+
+
+@pytest.mark.parametrize("wrong", ["document: search reviews about the SAR backlog", "compliance: sar backlog", "none: x"])
+def test_what_i_sent_is_overridden_to_email(wrong):
+    q = "can u pull up what i sent about the SAR backlog? want to see exactly what it said"
+    assert _plan(q, wrong) == [{"agent": "email", "task": q}]
+
+
+def test_sent_guard_leaves_review_requests_and_multi_agent_plans_alone():
+    assert _plan("show the review I submitted for the SAR log", "document: list reviews")[0]["agent"] == "document"
+    two = "compliance: a\nemail: what i sent"
+    assert len(_plan("what i sent about SAR and the deadline", two)) == 2

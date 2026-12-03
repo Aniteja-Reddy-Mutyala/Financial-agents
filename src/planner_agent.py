@@ -163,6 +163,26 @@ _DOC_STATUS = re.compile(
 )
 
 
+# Issue #37 guard: explicit web wording ("look up recent ... with sources") is a
+# research request, but the LLM planner sometimes picks compliance. A
+# single-agent compliance/none plan whose query has a lookup verb AND a web cue,
+# and nothing pointing at the user's own tracker/mailbox/calendar, becomes research.
+_WEB_LOOKUP = re.compile(
+    r"(?=.*(?:\blook\s?up\b|\bsearch\s+(?:the\s+)?(?:web|internet|online)\b|\bgoogle\b|\bon the web\b|\bonline\b))"
+    r"(?=.*(?:\bsources?\b|\bw/\s*sources|\blinks?\b|\bcitations?\b|\brecent\b|\blatest\b|\bcurrent\b|\bnews\b|\bweb\b|\bonline\b|\binternet\b))"
+    r"(?!.*\b(?:reviews?|my|case|cases|notifications?|e-?mail|inbox|calendar|meetings?|sign-?off)\b)",
+    re.I | re.S,
+)
+
+# Issues #33/#37 guard: "what I sent about X" / "my sent mail" is a mailbox
+# lookup, not a document-review lookup.
+_SENT_MAIL = re.compile(
+    r"(?=.*(?:\b(?:what|that|which|anything|everything)\s+i\s+(?:sent|wrote)\b|\bmy\s+sent\s+(?:mail|e-?mails?|messages?|items?|folder)\b|\bi\s+(?:sent|emailed)\b))"
+    r"(?!.*\b(?:reviews?|sign-?offs?|submitted\s+for)\b)",
+    re.I | re.S,
+)
+
+
 def _format_plan(subtasks: list) -> str:
     return "\n".join(f"{s['agent']}: {s['task']}" for s in subtasks)
 
@@ -184,6 +204,22 @@ def plan_node(state: PlannerState, *, llm: Chatter, available_agents, feedback: 
     # happens to reject (see GitHub issue #9).
     if subtasks and all(s["agent"] == NONE_AGENT for s in subtasks) and DEFAULT_AGENT in available_agents and _TXN_AMOUNT.match(query):
         subtasks = [{"agent": DEFAULT_AGENT, "task": query}]
+
+    if (
+        len(subtasks) == 1
+        and subtasks[0]["agent"] in (NONE_AGENT, "compliance", "document", "research")
+        and "email" in available_agents
+        and _SENT_MAIL.match(query)
+    ):
+        subtasks = [{"agent": "email", "task": query}]
+
+    if (
+        len(subtasks) == 1
+        and subtasks[0]["agent"] in (NONE_AGENT, "compliance")
+        and "research" in available_agents
+        and _WEB_LOOKUP.match(query)
+    ):
+        subtasks = [{"agent": "research", "task": query}]
 
     if (
         subtasks
