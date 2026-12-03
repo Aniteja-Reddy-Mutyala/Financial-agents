@@ -119,6 +119,19 @@ def _id_in_text(doc_id: int, text: str) -> bool:
     return any(int(n) == doc_id for n in re.findall(r"\d+", text or ""))
 
 
+# #30: "review 1" / "document #1" / a bare "1" is an id lookup, not a text search.
+_ID_REF = re.compile(r"^\s*(?:(?:review|document|doc)\s*(?:#|no\.?|number|id)?\s*)?#?\s*(\d+)\s*[?.!]*\s*$", re.I)
+_ID_REF_IN_TEXT = re.compile(r"\b(?:review|document|doc)\s*(?:#|no\.?|number|id)?\s*#?\s*(\d+)\b", re.I)
+
+
+def _referenced_id(query, fuzzy_text=None) -> Optional[int]:
+    m = _ID_REF.match(query or "")
+    if m:
+        return int(m.group(1))
+    m = _ID_REF_IN_TEXT.search(query or "") or _ID_REF_IN_TEXT.search(fuzzy_text or "")
+    return int(m.group(1)) if m else None
+
+
 def _search_fallback(state: DocumentState, why: str) -> dict:
     """Read-only status-lookup search: no filters, no writes."""
     request = state["request"]
@@ -271,7 +284,14 @@ def sign_off_node(state: DocumentState, *, document_store: DocumentStore) -> dic
 def search_node(state: DocumentState, *, document_store: DocumentStore) -> dict:
     p = state["parsed"]
     try:
-        if p.get("fuzzy_text"):
+        ref = _referenced_id(p.get("query"), p.get("fuzzy_text"))
+        if ref is not None:
+            try:
+                documents = [document_store.get_document(ref)]
+            except DocumentStoreError:
+                documents = []
+            p["query"] = p.get("query") or f"document {ref}"
+        elif p.get("fuzzy_text"):
             want = _fuzzy_tokens(p["fuzzy_text"])
             scored = [
                 (len(want & _fuzzy_tokens(d["title"])), d)

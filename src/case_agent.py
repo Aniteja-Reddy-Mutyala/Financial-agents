@@ -243,13 +243,20 @@ def _truncation_notice(result: dict) -> str:
 
 def search_cases_node(state: CaseState, *, case_store: CaseStore) -> dict:
     p = state["parsed"]
+    status = p["status"]
     try:
-        cases = case_store.search_cases(p["query"], status=p["status"], limit=None)
+        cases = case_store.search_cases(p["query"], status=status, limit=None)
+        if not cases and status:
+            # A status the parser inferred from words like "what's open" must
+            # not hide a case in another status (#31): widen to all statuses.
+            cases = case_store.search_cases(p["query"], status=None, limit=None)
+            if cases:
+                status = None
     except StoreUnavailable as exc:
         trace = _log(state, "CaseRetriever", f"case store unavailable ({exc})")
         return {"result": {"error": str(exc)}, "trace": trace}
-    trace = _log(state, "CaseRetriever", f"found {len(cases)} case(s) matching {p['query']!r}")
-    return {"result": {"query": p["query"], "status": p["status"], **_capped(cases)}, "trace": trace}
+    trace = _log(state, "CaseRetriever", f"found {len(cases)} case(s) matching {p['query']!r} (status: {status or 'all'})")
+    return {"result": {"query": p["query"], "status": status, **_capped(cases)}, "trace": trace}
 
 
 def list_cases_node(state: CaseState, *, case_store: CaseStore) -> dict:
@@ -285,6 +292,8 @@ def _template_draft(state: CaseState) -> str:
         lines.append(f"Couldn't update that case: {result['rejected']}.")
     elif "cases" in result:
         scope = f" with status '{result['status']}'" if result.get("status") else ""
+        if "query" in result and not result.get("status"):
+            scope = " (searched all statuses)"
         if not result["cases"]:
             if "query" in result:
                 lines.append(f"No cases{scope} matching '{result['query']}'.")
@@ -313,6 +322,14 @@ def synthesize_node(state: CaseState, *, llm: Chatter) -> dict:
         answer = _template_draft(state)
         trace = _log(state, "CaseSummarizer", f"LLM unavailable ({exc}); using template fallback")
     return {"answer": answer, "trace": trace}
+
+
+def _case_id(state: dict) -> Optional[int]:
+    """Id of the case this call created or updated, else None (read by the
+    orchestrator to link a notification to the case)."""
+    result = state.get("result") or {}
+    case = result.get("opened_case") or result.get("updated_case")
+    return case["id"] if case else None
 
 
 class CaseAgentGraph:
@@ -354,7 +371,7 @@ class CaseAgentGraph:
         ) as (config, set_answer):
             final_state = self.app.invoke({"request": request, "trace": []}, config=config)
             set_answer(final_state.get("answer"))
-        return SimpleNamespace(**{"status": STATUS_OK, **final_state})
+        return SimpleNamespace(**{"status": STATUS_OK, "case_id": _case_id(final_state), **final_state})
 
 
 if __name__ == "__main__":

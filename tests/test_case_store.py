@@ -182,3 +182,14 @@ def test_corrupted_store_file_raises_jsondecodeerror_on_read(tmp_path):
 
     with pytest.raises(json.JSONDecodeError):
         CaseStore(store_path).list_cases()
+
+
+def test_search_cases_token_match_order_independent_across_statuses(store):
+    c = store.create_case("Suspected Structuring for account 48213")
+    store.update_case(c["id"], status="in_review")
+    store.create_case("Unrelated wire case on account 7781")
+
+    hits = store.search_cases("find the structuring case for acct 48213 again")
+    assert [x["id"] for x in hits] == [c["id"]]
+    assert [x["id"] for x in store.search_cases("48213 structuring")] == [c["id"]]
+    assert store.search_cases("structuring 99999") == []

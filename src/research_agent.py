@@ -246,7 +246,28 @@ def _template_draft(state: ResearchState) -> str:
     return "\n".join(lines)
 
 
-def synthesize_node(state: ResearchState, *, llm: Chatter) -> dict:
+def _with_fallback(draft: str, state: ResearchState, fallback) -> str:
+    """#37: when web search found nothing, append the injected fallback's
+    text (e.g. a local-KB lookup), clearly labelled. Any fallback failure or
+    empty result leaves the plain "Searched as ..." draft unchanged."""
+    if fallback is None:
+        return draft
+    topics = state.get("topics", [])
+    query = derive_search_query(topics[0]) if topics else derive_search_query(state.get("query", ""))
+    try:
+        text = fallback(query)
+    except Exception:  # injected boundary: any failure degrades, never raises
+        return draft
+    if not text or not str(text).strip():
+        return draft
+    return (
+        "Web search found nothing for this request, so the following comes from the local knowledge base "
+        "instead (not from web sources):\n\n"
+        f"{str(text).strip()}\n\n---\n{draft}"
+    )
+
+
+def synthesize_node(state: ResearchState, *, llm: Chatter, fallback=None) -> dict:
     topics = state.get("topics", [])
     search_results = state.get("search_results", {})
 
@@ -254,7 +275,7 @@ def synthesize_node(state: ResearchState, *, llm: Chatter) -> dict:
         # Nothing to ground a synthesis in — don't let the model guess
         # with no sources, same principle as verifier_node's
         # grounded/escalate split in the compliance agent.
-        answer = _template_draft(state)
+        answer = _with_fallback(_template_draft(state), state, fallback)
         trace = _log(state, "ResearchSummarizer", "no web results for any topic — using template fallback")
         return {"answer": answer, "trace": trace}
 
@@ -269,10 +290,13 @@ def synthesize_node(state: ResearchState, *, llm: Chatter) -> dict:
 
 
 class ResearchAgentGraph:
-    def __init__(self, llm: Chatter = None, web_searcher: WebSearcher = None, document_parser=None):
+    def __init__(self, llm: Chatter = None, web_searcher: WebSearcher = None, document_parser=None, fallback=None):
         self.llm = llm or _default_llm()
         self.web_searcher = web_searcher or WebSearcher()
         self.document_parser = document_parser or parse_document
+        # Optional `fallback(query) -> str | None`, used only when web search
+        # found nothing for every topic. None = unchanged behaviour.
+        self.fallback = fallback
         self.langfuse_handler = _get_langfuse_handler()
         self.app = self._build_graph()
 
@@ -282,7 +306,7 @@ class ResearchAgentGraph:
         graph.add_node("parse_document", lambda s: parse_document_node(s, document_parser=self.document_parser))
         graph.add_node("extract_topics", lambda s: extract_topics_node(s, llm=self.llm))
         graph.add_node("web_research", lambda s: web_research_node(s, web_searcher=self.web_searcher))
-        graph.add_node("synthesize", lambda s: synthesize_node(s, llm=self.llm))
+        graph.add_node("synthesize", lambda s: synthesize_node(s, llm=self.llm, fallback=self.fallback))
 
         graph.set_entry_point("intake")
         graph.add_conditional_edges(

@@ -560,3 +560,25 @@ def test_wider_cues_never_override_a_specific_model_domain(store):
     agent = CaseAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "ok"]), case_store=store)
 
     assert agent.handle("open a case about wire transfers").result["opened_case"]["domain"] == "hipaa"
+
+
+def test_handle_exposes_case_id_for_open_update_and_none_otherwise(store):
+    r = CaseAgentGraph(llm=_FakeChatSummarizer([_parse_reply("open", title="T"), "ok"]), case_store=store).handle("x")
+    assert r.case_id == 1
+    r = CaseAgentGraph(
+        llm=_FakeChatSummarizer([_parse_reply("update", case_id=1, status="escalated"), "ok"]), case_store=store
+    ).handle("x")
+    assert r.case_id == 1
+    r = CaseAgentGraph(llm=_FakeChatSummarizer([_parse_reply("list"), "ok"]), case_store=store).handle("x")
+    assert r.case_id is None
+    r = CaseAgentGraph(llm=_FakeChatSummarizer(["not json"]), case_store=store).handle("x")
+    assert r.case_id is None
+
+
+def test_search_finds_in_review_case_despite_status_filter_and_says_all_statuses(store):
+    c = store.create_case("Suspected Structuring for account 48213")
+    store.update_case(c["id"], status="in_review")
+    llm = _FakeChatSummarizer([_parse_reply("search", query="structuring case acct 48213", status="open"), "found"])
+    r = CaseAgentGraph(llm=llm, case_store=store).handle("find the structuring case for acct 48213 again")
+    assert [x["id"] for x in r.result["cases"]] == [c["id"]]
+    assert r.result["status"] is None

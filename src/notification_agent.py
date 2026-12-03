@@ -404,6 +404,25 @@ def _send_blocked_answer(warning: str) -> str:
     )
 
 
+# A reply claiming a real delivery channel was used. Nothing here is ever
+# emailed/texted/paged — the notification is only logged (#34).
+_FALSE_DELIVERY = re.compile(
+    r"[^.\n]*\b(e-?mail(ed)?|text(ed)?|sms|paged?|pager|slack|messaged)\b[^.\n]*(\.|$)", re.IGNORECASE
+)
+
+
+def _guard_delivery_claims(answer: str, result: dict) -> str:
+    """Code guarantee: only for a "sent" result, any sentence claiming an
+    email/text/page/SMS went out is replaced by a plain "logged" statement."""
+    n = result.get("sent_notification")
+    if not n or not _FALSE_DELIVERY.search(answer):
+        return answer
+    logged = f"Notification #{n['id']} logged for {n['recipient']} (local log only; nothing was emailed or texted)."
+    return _FALSE_DELIVERY.sub(" " + logged, answer, count=1) if not _FALSE_DELIVERY.sub("", answer, count=1).strip() else (
+        _FALSE_DELIVERY.sub("", answer).strip() + "\n" + logged
+    )
+
+
 def synthesize_node(state: NotificationState, *, llm: Chatter) -> dict:
     if "send_blocked" in state["result"]:
         # Fixed wording, no LLM call: a model must never be able to say "sent" here.
@@ -414,6 +433,7 @@ def synthesize_node(state: NotificationState, *, llm: Chatter) -> dict:
             NOTIFICATION_SYNTHESIS_SYSTEM_PROMPT, build_synthesis_message(state["parsed"], state["result"])
         )
         trace = _log(state, "NotificationSummarizer", f"generated via {llm.model_id}")
+        answer = _guard_delivery_claims(answer, state["result"])
         notice = _truncation_notice(state["result"])
         if notice and f"of {state['result']['total']}" not in answer:
             # Code guarantee: a cut list is never presented as the whole list.
