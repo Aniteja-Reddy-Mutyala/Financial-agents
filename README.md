@@ -1030,6 +1030,23 @@ CLAUDE.md               project guide for Claude Code
   a vendor-lost-PHI question ("vendor" is treated as a business associate) gets
   no HHS fact; the SOX whistleblower answer can still cite a statute section
   ("Section 301/806") from memory, which the CFR-citation guard does not see.
+  Follow-up (breach wording and mixed questions): a breach described without the
+  word "breach" ("a stolen laptop with patient data", "ransomware hit our EHR")
+  was not recognised, and a plain breach question retrieved 164.404/.406/.410 but
+  not 164.408 (the HHS notice). Now an incident word plus a health-data word
+  (`regime_scope.breach_cue`) adds a standalone breach-notification search, in
+  single-regime and mixed questions alike, and the CTR half of a mixed question
+  also searches the 15-day text (1010.306). The code-verified 60-day, HHS and
+  15-day facts now also apply when the question never says "breach" or "CTR" but
+  mentions a cash amount over $10,000 (cash only, not checks or wires). Measured
+  live (Nova Micro, 3 reps, 10 fresh cases written before the change, set h3 in
+  `eval/issue_53b_cases.json`): 8/30 -> 27/30; the earlier #53 sets 66/75 ->
+  72/75; #40/#41 slice unchanged within noise (the SOX differences are the
+  model, no SOX query reaches the new code). Remaining: the one h3 case that
+  still fails (an "EHR vendor" ransomware question) is treated as a business
+  associate, which by design gets no individual-notice fact; media notice for 500+
+  is conditional on 500 residents of one State, so answers state it
+  conditionally; the incident cue is regex-based.
 - **Orchestrator follow-up plans are still LLM-noisy (#48/#51 residuals).**
   Code now restores a dropped "escalate" on a case update, adds a compliance
   step when an email asks for "the full explanation" of a regulation, restores

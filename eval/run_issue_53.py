@@ -24,11 +24,12 @@ from run_issue_40_41 import score_issue  # noqa: E402
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--set", default="dev", choices=["dev", "heldout", "heldout2", "both"])
+    ap.add_argument("--set", default="dev", choices=["dev", "heldout", "heldout2", "both", "h3"])
+    ap.add_argument("--file", default="issue_53_cases.json", help="case file in eval/ (issue_53b_cases.json holds set h3)")
     ap.add_argument("--reps", type=int, default=3)
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
-    cases = [c for c in json.loads((HERE / "issue_53_cases.json").read_text()) if a.set in ("both", c["set"])]
+    cases = [c for c in json.loads((HERE / a.file).read_text()) if a.set in ("both", c["set"])]
     graph = agents.ComplianceAgentGraph()
     graph.retriever = rat.CachedRetriever(graph.retriever)
     graph.app = graph._build_graph()

@@ -320,7 +320,19 @@ DEADLINE_FACTS = (
 )
 
 # HIPAA breach-notification deadlines (GitHub #40): the 60-day outer limit never reached the answer.
-_BREACH = r"\bbreach"
+# A privacy incident worded without the word "breach" ("a stolen laptop with patient data", "ransomware hit our EHR")
+# still triggers breach notification (GitHub #53). Needs an incident word and a health-data word together, so
+# "breach of contract" or a bank's own data incident does not match.
+INCIDENT = (
+    r"\bbreach(?:es|ed)?\b(?!\s+of\s+(?:contract|agreement|fiduciary|duty|warranty|trust))|ransomware|malware|phishing|hack\w*|"
+    r"\bstol[ea]n?\b|\blost\b|\bmisplaced\b|\bleak\w*|\bexposed\b|unauthori[sz]ed (?:access|disclosure|use)|"
+    r"(?:wrong|incorrect) (?:person|recipient|patient|address|fax)|mistakenly (?:sent|emailed|faxed|disclosed)"
+)
+HEALTH_DATA = (
+    r"patients?|\bphi\b|\bephi\b|health (?:information|records?|data)|medical|hipaa|\bhhs\b|hospital|clinic|"
+    r"covered entit|business associate|\behrs?\b"
+)
+_BREACH = rf"(?:\bbreach|(?:{INCIDENT})[\s\S]*(?:{HEALTH_DATA})|(?:{HEALTH_DATA})[\s\S]*(?:{INCIDENT}))"
 _BREACH_CUE = rf"{_DEADLINE_CUE}|notif|\breport|\btell\b|\binform|what (?:do|must|should|are)|obligations?|\bowe\b|requirements?|need to do"
 _BA = r"business associate|\bbaa?s?\b|vendor|subcontractor"
 _BREACH_APPLIES = _re(rf"(?=[\s\S]*{_BREACH})(?=[\s\S]*({_BREACH_CUE}))")
@@ -373,9 +385,13 @@ def breach_size_note(query, source_ids) -> str:
             return ""
         n = int(m.group(1).replace(",", ""))
         if n >= 500:
-            return (f"{n:,} is 500 or more individuals, so HHS must be notified contemporaneously with the individual "
-                    "notice (45 CFR 164.408(b)), not on the year-end schedule.")
-        return (f"{n:,} is fewer than 500 individuals, so HHS notice is due not later than 60 days after the end of the "
+            media = ""
+            if "45 CFR 164.406" in {str(x) for x in source_ids or []}:
+                media = (" If more than 500 of them live in one State or jurisdiction, prominent media outlets serving it "
+                         "must also be told (45 CFR 164.406).")
+            return (f"For the breach of {n:,} individuals: {n:,} is 500 or more individuals, so HHS must be notified "
+                    "contemporaneously with the individual notice (45 CFR 164.408(b)), not on the year-end schedule." + media)
+        return (f"For the breach of {n:,} individuals: {n:,} is fewer than 500 individuals, so HHS notice is due not later than 60 days after the end of the "
                 "calendar year in which the breach was discovered (45 CFR 164.408(c)); individuals are still notified "
                 "within 60 calendar days of discovery.")
     except Exception:
@@ -432,12 +448,22 @@ def bsa_extra_query(query) -> str:
     return ""
 
 
+def cash_over_ctr(query) -> bool:
+    """True when the query mentions cash/currency and a dollar amount above the $10,000 CTR line. Never raises."""
+    try:
+        q = str(query or "")
+        return bool(re.search(r"\bcash\b|\bcurrency\b", q, re.I)) and any(a > 10_000 for a in extract_amounts(q))
+    except Exception:
+        return False
+
+
 def deadline_facts(query, source_ids) -> list:
     """Filing-deadline statements for SAR/CTR questions, only when the section was retrieved."""
     try:
         q, ids = str(query or ""), {str(s) for s in (source_ids or [])}
         out = [f.statement for f in DEADLINE_FACTS + BREACH_FACTS + RETENTION_FACTS
-               if f.section in ids and f.applies.search(q) and not (f.not_applies and f.not_applies.search(q))]
+               if f.section in ids and not (f.not_applies and f.not_applies.search(q))
+               and (f.applies.search(q) or (f.concept == "ctr_deadline" and cash_over_ctr(q)))]
         size = breach_size_note(q, ids) if any(f.concept == "breach_hhs_notice" and f.statement in out for f in BREACH_FACTS) else ""
         return out + ([size] if size else [])
     except Exception:

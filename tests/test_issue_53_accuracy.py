@@ -8,12 +8,14 @@ import pytest
 from agents import classify_intent_node, planner_node, retriever_node, summarizer_node
 from answer_hints import answer_hints
 from classifier import IntentClassifier
-from regime_scope import mixed_note, mixed_regimes, mixed_sub_queries
+from regime_scope import BREACH_Q, breach_cue, mixed_note, mixed_regimes, mixed_sub_queries
 from threshold_facts import (
     CTR_DEADLINE_QUERY,
     RETENTION_FACTS,
     RETENTION_QUERY,
     bsa_extra_query,
+    breach_size_note,
+    cash_over_ctr,
     deadline_facts,
     fix_hhs_immediately,
     fix_misattributed_deadlines,
@@ -223,3 +225,55 @@ def test_summarizer_node_applies_the_hhs_and_ctr_citation_fixes():
     }
     out2 = summarizer_node(state2, llm=_LLM("A CTR is due within 15 days (31 CFR 1010.311)."))
     assert "1010.306" in out2["answer"] and "(31 CFR 1010.311)" not in out2["answer"]
+
+
+# --- breach worded without the word "breach"; HHS notice always retrieved (follow-up on #53) ---------------------
+@pytest.mark.parametrize("q,expected", [
+    ("Someone stole an unencrypted laptop holding 520 patients' health records. Who must we notify?", True),
+    ("Our EHR vendor was hit by ransomware", True),
+    ("A nurse emailed patient charts to the wrong person", True),
+    ("A hospital had a breach of 900 patients' records. Who do we have to tell?", True),
+    ("We lost a laptop with patient data", True),
+    ("The vendor is in breach of contract over patient billing", False),
+    ("A customer deposited $12,000 cash", False),
+    ("What safeguards does HIPAA require for PHI?", False),
+    ("", False),
+    (None, False),
+])
+def test_breach_cue(q, expected):
+    assert breach_cue(q) is expected
+
+
+def test_mixed_breach_half_uses_breach_search_even_without_the_word_breach():
+    q = "Our bank also handles patient billing. A customer deposited $12,000 cash and separately we had a lost laptop with patient data."
+    assert mixed_regimes(q) == ["hipaa", "bsa"]
+    subs = mixed_sub_queries(q)
+    assert (BREACH_Q, "45 CFR", 3) in subs
+    assert any(text == CTR_DEADLINE_QUERY and prefix == "31 CFR" for text, prefix, _ in subs)  # the 15 days (1010.306)
+
+
+def test_planner_single_regime_breach_adds_breach_extra_search():
+    q = "A hospital had a breach of 900 patients' records. Who do we have to tell and by when?"
+    state = {"query": q, "intent": {"intent": "hipaa_privacy_security", "has_signal": True, "description": "d", "confidence": 0.5}, "trace": []}
+    assert planner_node(state)["plan"]["extra_query"] == BREACH_Q
+    state["query"] = "Who can see a patient's record?"
+    assert planner_node(state)["plan"]["extra_query"] == ""
+
+
+def test_breach_facts_apply_to_an_incident_without_the_word_breach():
+    q = "Someone stole an unencrypted laptop holding 520 patients' health records. Who must we notify and by when?"
+    ids = ["45 CFR 164.404", "45 CFR 164.408", "45 CFR 164.406"]
+    facts = " ".join(deadline_facts(q, ids))
+    assert "60 calendar days" in facts and "contemporaneously" in facts
+    assert "media outlets" in breach_size_note(q, ids)
+    assert "media" not in breach_size_note(q, ["45 CFR 164.408"])
+
+
+def test_ctr_deadline_fact_for_cash_over_10000_without_a_deadline_cue():
+    q = "A customer deposited $25,000 in cash. What must we do?"
+    assert cash_over_ctr(q)
+    assert not cash_over_ctr("A customer deposited $9,000 in cash.")
+    assert not cash_over_ctr("A customer deposited a $25,000 check.")
+    assert any("15 days" in s for s in deadline_facts(q, ["31 CFR 1010.306"]))
+    assert not deadline_facts(q, ["31 CFR 1010.311"])
+    assert "15 days" in " ".join(missing_deadline_notes("You must file a CTR.", q, ["31 CFR 1010.306"]))

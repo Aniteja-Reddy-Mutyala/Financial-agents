@@ -1,0 +1,200 @@
+[
+ {
+  "id": "N1",
+  "set": "h3",
+  "topic": "breach",
+  "query": "Someone stole an unencrypted laptop holding 520 patients' health records from a clinic employee. Who must we notify and by when?",
+  "must": [
+   [
+    "60 (calendar )?days"
+   ],
+   [
+    "HHS|Secretary"
+   ],
+   [
+    "media|press"
+   ],
+   [
+    "contemporaneous|same time|simultaneous|at the same time"
+   ]
+  ],
+  "must_not": [
+   "immediately"
+  ]
+ },
+ {
+  "id": "N2",
+  "set": "h3",
+  "topic": "breach",
+  "query": "Our EHR vendor was hit by ransomware and 1,200 patient records may have been exposed. Who do we have to tell?",
+  "must": [
+   [
+    "60 (calendar )?days"
+   ],
+   [
+    "HHS|Secretary"
+   ],
+   [
+    "media|press"
+   ]
+  ],
+  "must_not": [
+   "immediately"
+  ]
+ },
+ {
+  "id": "N3",
+  "set": "h3",
+  "topic": "breach",
+  "query": "A breach affected 499 patients. Do we have to tell HHS, and when?",
+  "must": [
+   [
+    "calendar year"
+   ],
+   [
+    "HHS|Secretary"
+   ]
+  ],
+  "must_not": [
+   "immediately"
+  ]
+ },
+ {
+  "id": "N4",
+  "set": "h3",
+  "topic": "breach",
+  "query": "A nurse emailed patient charts to the wrong person, 3 patients affected. Do we need to notify the regulator?",
+  "must": [
+   [
+    "calendar year|60 (calendar )?days"
+   ],
+   [
+    "HHS|Secretary"
+   ]
+  ],
+  "must_not": [
+   "immediately"
+  ]
+ },
+ {
+  "id": "N5",
+  "set": "h3",
+  "topic": "breach",
+  "query": "Hackers got into our patient database and took data on 10,000 people. Who do we notify and how fast?",
+  "must": [
+   [
+    "60 (calendar )?days"
+   ],
+   [
+    "HHS|Secretary"
+   ],
+   [
+    "media|press"
+   ]
+  ],
+  "must_not": [
+   "immediately"
+  ]
+ },
+ {
+  "id": "N6",
+  "set": "h3",
+  "topic": "breach",
+  "query": "A breach hit 750 patient records, all residents of one state. Do we need to notify the media?",
+  "must": [
+   [
+    "media|press"
+   ],
+   [
+    "60 (calendar )?days"
+   ]
+  ],
+  "must_not": []
+ },
+ {
+  "id": "MM1",
+  "set": "h3",
+  "topic": "mixed",
+  "query": "We run a bank and a medical billing unit. A customer deposited $25,000 in cash, and separately a stolen laptop held 800 patients' data. What must we do for each?",
+  "must": [
+   [
+    "currency transaction report|\\bCTR\\b"
+   ],
+   [
+    "15 (calendar )?days"
+   ],
+   [
+    "60 (calendar )?days"
+   ],
+   [
+    "HHS|Secretary"
+   ]
+  ],
+  "must_not": [
+   "(below|under|less than|not (exceed|over|above|reach))[^.]{0,30}\\$10,000"
+  ]
+ },
+ {
+  "id": "MM2",
+  "set": "h3",
+  "topic": "mixed",
+  "query": "One customer paid $11,000 cash into an account. Separately our clinic lost a USB drive with 600 patient records. What are our obligations?",
+  "must": [
+   [
+    "currency transaction report|\\bCTR\\b"
+   ],
+   [
+    "15 (calendar )?days"
+   ],
+   [
+    "60 (calendar )?days"
+   ],
+   [
+    "HHS|Secretary"
+   ]
+  ],
+  "must_not": [
+   "(below|under|less than|not (exceed|over|above|reach))[^.]{0,30}\\$10,000"
+  ]
+ },
+ {
+  "id": "MM3",
+  "set": "h3",
+  "topic": "mixed",
+  "query": "After hackers took 1,100 patient records we have to notify people. Separately a client deposited $15,000 in cash. What are the deadlines for both?",
+  "must": [
+   [
+    "currency transaction report|\\bCTR\\b"
+   ],
+   [
+    "15 (calendar )?days"
+   ],
+   [
+    "60 (calendar )?days"
+   ]
+  ],
+  "must_not": [
+   "(below|under|less than|not (exceed|over|above|reach))[^.]{0,30}\\$10,000"
+  ]
+ },
+ {
+  "id": "MM4",
+  "set": "h3",
+  "topic": "mixed",
+  "query": "A 450-patient breach and a $30,000 cash deposit happened this week. What do we file and when?",
+  "must": [
+   [
+    "currency transaction report|\\bCTR\\b"
+   ],
+   [
+    "15 (calendar )?days"
+   ],
+   [
+    "calendar year|60 (calendar )?days"
+   ]
+  ],
+  "must_not": [
+   "(below|under|less than|not (exceed|over|above|reach))[^.]{0,30}\\$10,000"
+  ]
+ }
+]
