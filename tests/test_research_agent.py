@@ -190,6 +190,91 @@ def test_synthesis_llm_failure_falls_back_to_template_draft_with_raw_results():
     assert any("LLM unavailable" in line for line in result.trace)
 
 
+# --- Query derivation + empty-results fallback (issue #37) -------------------
+
+
+from research_agent import derive_search_query, simplify_query  # noqa: E402
+
+
+@pytest.mark.parametrize("raw,expected", [
+    ("Kubernetes", "Kubernetes"),
+    ("can you please research the FDA 21 CFR Part 11 audit trail rules for me?", "FDA 21 CFR Part 11 audit trail rules"),
+    ("What is HIPAA breach notification?", "HIPAA breach notification"),
+    ("  look up   Acme Corp  ", "Acme Corp"),
+    ("please", "please"),  # never collapses to empty
+])
+def test_derive_search_query_strips_chat_wrapping(raw, expected):
+    assert derive_search_query(raw) == expected
+
+
+def test_derive_search_query_caps_word_count():
+    q = derive_search_query(" ".join(f"w{i}" for i in range(40)))
+    assert len(q.split()) == 12
+
+
+def test_simplify_query_drops_stopwords_and_caps_keywords():
+    assert simplify_query("what are the BSA structuring rules for banks in the US today") == "BSA structuring rules banks US"
+
+
+def test_chat_phrased_query_is_cleaned_before_searching():
+    searcher = _FakeWebSearcher(results_by_topic={"HIPAA breach notification": SAMPLE_RESULTS})
+    agent = ResearchAgentGraph(llm=_FakeChatSummarizer(replies="ok"), web_searcher=searcher)
+
+    result = agent.handle(query="Can you please research HIPAA breach notification for me?")
+
+    assert searcher.calls == ["HIPAA breach notification"]
+    assert result.answer == "ok"
+
+
+def test_empty_first_search_retries_once_with_simplified_query():
+    long_q = "latest guidance about structuring and the reporting thresholds under the BSA regulations"
+    searcher = _FakeWebSearcher(results_by_topic={"latest guidance structuring reporting thresholds": SAMPLE_RESULTS})
+    agent = ResearchAgentGraph(llm=_FakeChatSummarizer(replies="ok"), web_searcher=searcher)
+
+    result = agent.handle(query=long_q)
+
+    assert len(searcher.calls) == 2
+    assert searcher.calls[1] == "latest guidance structuring reporting thresholds"
+    assert result.search_results[long_q] == SAMPLE_RESULTS
+    assert result.answer == "ok"
+
+
+def test_exception_on_first_search_also_retries_simplified():
+    q = "what are the rules about structuring deposits"
+    searcher = _FakeWebSearcher(
+        results_by_topic={"rules structuring deposits": SAMPLE_RESULTS},
+        fail_for={"rules about structuring deposits"},
+    )
+    agent = ResearchAgentGraph(llm=_FakeChatSummarizer(replies="ok"), web_searcher=searcher)
+
+    result = agent.handle(query=q)
+
+    assert searcher.calls == ["rules about structuring deposits", "rules structuring deposits"]
+    assert result.answer == "ok"
+
+
+def test_both_attempts_empty_degrades_honestly_without_llm_and_names_queries_tried():
+    searcher = _EmptySearcher()
+    llm = _FakeChatSummarizer()
+    agent = ResearchAgentGraph(llm=llm, web_searcher=searcher)
+
+    result = agent.handle(query="what are the rules about structuring deposits")
+
+    assert len(searcher.calls) == 2
+    assert llm.calls == []
+    assert "No web search results were found for" in result.answer
+    assert "rules about structuring deposits" in result.answer and "rules structuring deposits" in result.answer
+
+
+def test_both_attempts_raising_never_propagates():
+    searcher = _FakeWebSearcher(fail_for={"rules about structuring deposits", "rules structuring deposits"})
+    agent = ResearchAgentGraph(llm=_FakeChatSummarizer(), web_searcher=searcher)
+
+    result = agent.handle(query="what are the rules about structuring deposits")
+
+    assert "No web search results were found for" in result.answer
+
+
 # --- Provider selection (mirrors test_agents_integration.py's _default_llm coverage) ---
 
 
