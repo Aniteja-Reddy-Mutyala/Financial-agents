@@ -19,12 +19,17 @@ plain, and limited to lessons that would cost real time or cause real harm.
 
 - If your prompt gives a date (`YYYY-MM-DD`), process only that date and skip
   the backfill below (an explicit re-run overwrites in place).
-- Otherwise this is a scheduled run, and a night may have been missed (Mac
-  asleep, app closed). Build the list of candidate dates: **yesterday and the
-  6 days before it, in local time** (`date -v-1d +%F`, `date -v-2d +%F`, ...
-  `date -v-7d +%F` on macOS). Never include today.
-- For each candidate date, skip it if `docs/daily/<date>.md` **and**
-  `docs/daily/<date>.pdf` both already exist. Process every remaining date,
+- Otherwise this is a scheduled run. It normally fires at **11:15 PM local
+  time**, so the day it covers is still in progress, and a run may also have
+  been missed (Mac asleep, app closed). Build the list of candidate dates:
+  **today and the 6 days before it, in local time** (`date +%F`,
+  `date -v-1d +%F`, ... `date -v-6d +%F` on macOS).
+- **Today is always processed** (update in place if its file exists, since
+  sessions may have run since an earlier run). For every earlier date, skip it
+  if `docs/daily/<date>.md` **and** `docs/daily/<date>.pdf` both already exist.
+  Sessions that run between 11:15 PM and midnight are not in that night's file;
+  say so under "Left open" for today's file.
+- Process every remaining date,
   oldest first, running steps 2 to 4 (including 2b) for each one. A candidate date with no
   sessions needs no file and is simply skipped.
 - Do step 5 (main document update) once, after all dates are done, using the
