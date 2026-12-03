@@ -61,7 +61,7 @@ MAX_FALLBACK_KEYWORDS = 5
 # Conversational lead-ins stripped (repeatedly, from the front) so "can you
 # please research X for me?" searches for "X". Pure code, no LLM.
 _LEAD_IN = re.compile(
-    r"^(?:please|pls|plz|hey|hi|yo|ok|okay|thx|thanks|thank you|so|and|then|"
+    r"^(?:please|pls|plz|hey|hi|yo|ok|okay|sorry|only|thx|thanks|thank you|so|and|then|"
     r"(?:can|could|would|will) (?:you|u|ya)|"
     r"i(?:'d| would)? (?:like|want|need)(?: you)?(?: to)?|"
     r"(?:do|run|perform) (?:some|a) (?:web )?(?:research|search)(?: on| about| for)?|"
@@ -77,6 +77,8 @@ _LEAD_IN = re.compile(
 _TRAILING = re.compile(
     r"(?:(?:\s*[,;&]\s*|\s+(?:and|then|also)\s+)(?:(?:and|then|also)\s+)?(?:summari[sz]e|explain|give me|list|compare|write)\b.*"
     r"|[\s,;&-]+(?:and\s+)?(?:w/|with|incl\.?|including)\s+(?:the\s+)?(?:sources?|citations?|links?|references?)\b.*"
+    r"|[\s,;&-]+(?:then[\s,]+)?(?:please[\s,]+)?search(?: (?:it|this))?(?: (?:on|in))?(?: the)? (?:web|internet|online)"
+    r"|\s+then"
     r"|\s+(?:for me|please|pls|plz|thanks|thank you|thx|stuff|etc\.?|or something|if you can))"
     r"[\s.,?!]*$",
     re.IGNORECASE,
@@ -267,6 +269,68 @@ def _with_fallback(draft: str, state: ResearchState, fallback) -> str:
     )
 
 
+_TRUNC_MARKER = "\n\n[Note: the end of this report was cut off and has been removed.]"
+_DANGLING_LINK = re.compile(r"(?:\[[^\]\n]*\]\([^)\s]*|\[[^\]\n]*|\(https?://[^)\s]*)$")
+_SENTENCE_END = re.compile(r"[.!?][\"')\]*]*(?=\s|$)")
+
+
+def repair_truncated(answer: str) -> str:
+    """#50: an answer cut off mid-link (token cap, provider
+    quirk) is cut back to the last complete sentence with an explicit note,
+    never shown as a dangling "[text](https://..." fragment. A reply that
+    already ends cleanly (sentence end, closed link, bare closed URL) is
+    returned unchanged."""
+    text = (answer or "").rstrip()
+    if not text:
+        return answer
+    m = _DANGLING_LINK.search(text)
+    if m and m.group(0).startswith(("[", "(")):
+        head = text[: m.start()].rstrip()  # open link/paren at the very end
+    else:
+        return answer  # no dangling link/paren: leave the text as written
+    ends = list(_SENTENCE_END.finditer(head))
+    if ends:
+        head = head[: ends[-1].end()]
+    return head.rstrip() + _TRUNC_MARKER
+
+
+def _scope_note(state: ResearchState) -> str:
+    """#50: qualifiers in the request ("... for banks") that no retrieved
+    title/snippet mentions. Computed in code from the search results, so the
+    report can't silently answer a broader question than the one asked."""
+    topics = state.get("topics", [])
+    results = state.get("search_results", {})
+    corpus = " ".join(
+        f"{r.get('title', '')} {r.get('snippet', '')}" for t in topics for r in results.get(t, [])
+    ).lower()
+    missing = []
+    for topic in topics:
+        # Only the qualifier after the last "for/in/at/among/within/by"
+        # ("GDPR fines FOR BANKS"): precise, unlike checking every keyword
+        # against short snippets.
+        parts = re.split(r"\b(?:for|in|at|among|within|by|affecting)\b", derive_search_query(topic), flags=re.I)
+        qualifier = parts[-1] if len(parts) > 1 else ""
+        for w in re.findall(r"[A-Za-z][\w'-]*", qualifier):
+            lw = w.lower()
+            if len(lw) < 4 or lw in _STOPWORDS or lw in _SCOPE_IGNORE or lw in (m.lower() for m in missing):
+                continue
+            if lw[:5] not in corpus:  # crude stem: "banks" ~ "bank", "banking"
+                missing.append(w)
+    if not missing:
+        return ""
+    return (
+        "\n\nCoverage note: none of the retrieved sources mention "
+        + ", ".join(f"'{w}'" for w in missing[:4])
+        + ", so this report may not address that part of your request."
+    )
+
+
+_SCOPE_IGNORE = frozenset(
+    "only then sorry search web online internet google summary overview latest current "
+    "please tell give list find show some also just really actually".split()
+)
+
+
 def synthesize_node(state: ResearchState, *, llm: Chatter, fallback=None) -> dict:
     topics = state.get("topics", [])
     search_results = state.get("search_results", {})
@@ -282,6 +346,7 @@ def synthesize_node(state: ResearchState, *, llm: Chatter, fallback=None) -> dic
     user_message = build_synthesis_message(state.get("document_text", ""), topics, search_results)
     try:
         answer = llm.chat(RESEARCH_SYNTHESIS_SYSTEM_PROMPT, user_message)
+        answer = repair_truncated(answer) + _scope_note(state)
         trace = _log(state, "ResearchSummarizer", f"generated via {llm.model_id}")
     except ChatterUnavailable as exc:
         answer = _template_draft(state)

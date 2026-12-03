@@ -409,3 +409,65 @@ def test_fallback_failure_or_empty_degrades_to_searched_as_message(fb):
 def test_no_fallback_default_unchanged():
     result = _fallback_agent(None).handle(query="part 11 audit trails")
     assert result.answer.startswith("No web search results were found")
+
+
+# --- #50: truncation repair, scope note, query cleanup ----------------------
+
+from research_agent import repair_truncated  # noqa: E402
+
+_GDPR_SNIPPET = [{"title": "GDPR fines", "url": "https://x.example/gdpr", "snippet": "Fines up to 10 million or 2%, or 20 million or 4%."}]
+
+
+def test_repair_truncated_cuts_dangling_link():
+    out = repair_truncated("Fines are tiered. See [GDPR-info.eu](https://gdpr-info.eu/issues/fines-")
+    assert out.startswith("Fines are tiered.")
+    assert "gdpr-info.eu" not in out and "cut off" in out
+
+
+def test_repair_truncated_cuts_open_bracket_and_paren_url():
+    for tail in ("Second point, see [Source", "Second point (https://a.example/pa"):
+        out = repair_truncated("First point. " + tail)
+        assert out.startswith("First point.") and "Second" not in out
+
+
+@pytest.mark.parametrize("text", [
+    "Complete answer.",
+    "See [a](https://a.example/x).",
+    "Sources:\n- https://a.example/x",
+    "Done (unverified web sources).",
+])
+def test_repair_truncated_leaves_clean_endings(text):
+    assert repair_truncated(text) == text
+
+
+def test_repair_truncated_empty_is_noop():
+    assert repair_truncated("") == ""
+
+
+def test_synthesize_repairs_cut_off_llm_answer():
+    searcher = _FakeWebSearcher({"GDPR fines": _GDPR_SNIPPET})
+    llm = _FakeChatSummarizer("Tiers are 10M and 20M. [src](https://x.example/gdpr-fines-")
+    result = ResearchAgentGraph(llm=llm, web_searcher=searcher).handle(query="GDPR fines")
+    assert "x.example" not in result.answer and "cut off" in result.answer
+
+
+def test_scope_note_flags_qualifier_missing_from_sources():
+    searcher = _FakeWebSearcher({"GDPR fines for banks": _GDPR_SNIPPET})
+    llm = _FakeChatSummarizer("General GDPR fine tiers.")
+    result = ResearchAgentGraph(llm=llm, web_searcher=searcher).handle(query="GDPR fines for banks")
+    assert "Coverage note" in result.answer and "'banks'" in result.answer
+    assert "'GDPR'" not in result.answer and "'fines'" not in result.answer
+
+
+def test_no_scope_note_when_sources_cover_qualifier():
+    snippet = [{"title": "Bank fines", "url": "https://x.example/b", "snippet": "GDPR fines for banks and banking."}]
+    searcher = _FakeWebSearcher({"GDPR fines for banks": snippet})
+    llm = _FakeChatSummarizer("Answer.")
+    result = ResearchAgentGraph(llm=llm, web_searcher=searcher).handle(query="GDPR fines for banks")
+    assert "Coverage note" not in result.answer
+
+
+def test_derive_search_query_strips_apology_and_search_on_web_tail():
+    q = derive_search_query("Ok sorry, only the GDPR fines for banks then, please search on web")
+    assert q == "GDPR fines for banks"
+
