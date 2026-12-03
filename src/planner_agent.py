@@ -354,9 +354,27 @@ _FALLBACK_CUES = {
     "calendar": re.compile(r"\b(?:meetings?|calendar|schedule|reschedule|appointments?|availability|book\s+(?:a|an|the)\b)", re.I),
     "email": re.compile(r"\b(?:e-?mails?|inbox|mailbox)\b", re.I),
     "case": re.compile(r"\b(?:case\s*#?\d+|(?:open|create|file|update|close)\s+(?:a|an|the)\b[^.?!]*\bcase|tickets?)\b", re.I),
-    "notification": re.compile(r"\b(?:notify|alert\s+the|escalat\w+)\b", re.I),
-    "document": re.compile(r"\b(?:documents?|sign-?off|access\s+log|submit\b[^.?!]*\bfor\s+review)\b", re.I),
+    "notification": re.compile(
+        r"\b(?:notify|alert\s+the|escalat\w+|acknowledge\s+(?:notification|alert)|"
+        r"(?:let|tell)\b[^.?!]*\b(?:officer|compliance)\b[^.?!]*\bknow)\b", re.I),
+    # A bare "document" is too often an object ("open the case study document"),
+    # so only review/sign-off verbs, a numbered document, or an access log count.
+    "document": re.compile(
+        r"\b(?:sign-?off|access\s+log|submit\b[^.?!]*\bfor\s+review|"
+        r"(?:approve|reject)\b[^.?!]*\bdocument|documents?\s*#?\d+)", re.I),
     "research": re.compile(r"\b(?:search\s+the\s+web|look\s?up\s+online|latest\s+news|google)\b", re.I),
+}
+# Phrases where a cue word is a topic noun, not an action ("email retention
+# requirements", "schedule of fees", "the case study document"). Removed before
+# cue matching.
+_FALSE_FRIENDS = re.compile(
+    r"\b(?:case\s+stud(?:y|ies)(?:\s+documents?)?|(?:e-?mail|document|record)s?\s+retention|"
+    r"schedules?\s+of|case\s+management)\b", re.I)
+# A numbered document is usually the *object* of another action
+# ("schedule a meeting to review document 2"); it only decides the route on its
+# own, never against a verb-led cue from another agent.
+_WEAK_CUES = {
+    "document": re.compile(r"^documents?\s*#?\d+$", re.I),
 }
 _QUESTION_START = re.compile(r"^\W*(?:what|who|when|where|why|how|does|do|is|are|must|should|which|can)\b", re.I)
 PLANNER_FALLBACK_NOTE = (
@@ -370,7 +388,13 @@ def _keyword_fallback_plan(query: str, available_agents) -> list:
     when nothing can be said (caller then applies the DEFAULT_AGENT fallback)."""
     if _REG_TERM.search(query) and _QUESTION_START.match(query):
         return []  # a regulation question: compliance, even if it says "notify"
-    hits = [a for a, rx in _FALLBACK_CUES.items() if a in available_agents and rx.search(query)]
+    q = _FALSE_FRIENDS.sub(" ", query)
+    hits, weak = [], []
+    for a, rx in _FALLBACK_CUES.items():
+        m = rx.search(q) if a in available_agents else None
+        if m:
+            (weak if a in _WEAK_CUES and _WEAK_CUES[a].match(m.group(0)) else hits).append(a)
+    hits = hits or weak
     if len(hits) == 1:
         return [{"agent": hits[0], "task": query}]
     if len(hits) > 1:

@@ -703,3 +703,27 @@ def test_planner_failed_is_false_when_llm_works_but_output_is_garbage():
     result = PlannerGraph(llm=_FakeChatSummarizer(replies="garbage"), available_agents=ALL_AGENTS).handle("book a meeting")
     assert result.planner_failed is False
     assert result.used_fallback is True
+
+
+# --- keyword fallback router: frozen labelled sets (#57 follow-up) --------
+
+from fallback_router_cases import DEV as _FB_DEV, HELDOUT as _FB_HELDOUT  # noqa: E402
+
+
+def _fallback_label(query):
+    # The router itself, not .handle(): plan_node's later guards (e.g. a "none"
+    # plan with a regulation term becomes compliance) are tested elsewhere.
+    from planner_agent import _keyword_fallback_plan
+
+    plan = _keyword_fallback_plan(query, ALL_AGENTS)
+    return plan[0]["agent"] if plan else "compliance"
+
+
+@pytest.mark.parametrize("query, expected", _FB_DEV + _FB_HELDOUT)
+def test_llm_outage_fallback_router_labelled_queries(query, expected):
+    assert _fallback_label(query) == expected
+
+
+def test_llm_outage_numbered_document_is_object_not_a_second_agent():
+    assert _fallback_label("schedule a meeting with Sam to review document 2") == "calendar"
+    assert _fallback_label("review document 2") == "document"
