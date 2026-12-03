@@ -88,6 +88,23 @@ _DATE_ALIASES = {
     "thu": "thursday", "thur": "thursday", "thurs": "thursday", "fri": "friday",
     "sat": "saturday", "sun": "sunday",
 }
+_MONTHS = {
+    "january": 1, "jan": 1, "february": 2, "feb": 2, "march": 3, "mar": 3, "april": 4, "apr": 4,
+    "may": 5, "june": 6, "jun": 6, "july": 7, "jul": 7, "august": 8, "aug": 8,
+    "september": 9, "sept": 9, "sep": 9, "october": 10, "oct": 10, "november": 11, "nov": 11,
+    "december": 12, "dec": 12,
+}
+_MONTH_ALT = "|".join(sorted(_MONTHS, key=len, reverse=True))
+_WD_ALT = "|".join(list(_WEEKDAYS) + ["mon", "tues?", "wed", "thu(?:rs?)?", "fri", "sat", "sun"])
+# Optional weekday + month/day ("monday december 7", "dec 7th", "7 december",
+# "monday, december 7, 2026"). Commas/periods/ordinal suffixes are stripped first.
+_MONTH_DAY_RE = re.compile(
+    r"(?:(?P<wd>" + _WD_ALT + r")\s+)?(?:the\s+)?"
+    r"(?:(?P<m1>" + _MONTH_ALT + r")\s+(?P<d1>\d{1,2})|(?P<d2>\d{1,2})\s+(?:of\s+)?(?P<m2>" + _MONTH_ALT + r"))"
+    r"(?:\s+(?P<y>\d{4}))?"
+)
+# A month-day this far in the past is read as next year's ("January 5" said in December).
+_MONTH_DAY_ROLLOVER_DAYS = 90
 _DATE_LIST_SPLIT_RE = re.compile(r"\s*(?:,|&|/|\+|\band\b)\s*")
 MAX_DATES = 7
 
@@ -146,7 +163,37 @@ def resolve_date_phrase(phrase: str, today: str) -> str:
         days_ahead = (target - today_date.weekday() - 1) % 7 + 1
         return (today_date + timedelta(days=days_ahead)).isoformat()
 
+    md = _resolve_month_day(phrase, today_date)
+    if md:
+        return md
+
     raise ValueError(f"can't resolve date phrase {phrase!r} against today={today!r}")
+
+
+def _resolve_month_day(phrase: str, today_date: _date) -> Optional[str]:
+    """"monday december 7" / "dec 7th" / "7 december" -> ISO date, else None
+    (not this shape). A weekday that disagrees with the month/day (e.g.
+    "tuesday december 7" in 2026, where Dec 7 is a Monday) raises ValueError
+    rather than guessing which of the two the user meant."""
+    cleaned = re.sub(r"(?<=\d)(?:st|nd|rd|th)\b", "", re.sub(r"[,.]", " ", phrase))
+    m = _MONTH_DAY_RE.fullmatch(" ".join(cleaned.split()))
+    if not m:
+        return None
+    month = _MONTHS[m.group("m1") or m.group("m2")]
+    day = int(m.group("d1") or m.group("d2"))
+    explicit_year = int(m.group("y")) if m.group("y") else None
+    try:
+        d = _date(explicit_year or today_date.year, month, day)
+        if explicit_year is None and (today_date - d).days > _MONTH_DAY_ROLLOVER_DAYS:
+            d = _date(today_date.year + 1, month, day)
+    except ValueError:
+        raise ValueError(f"invalid calendar date in phrase {phrase!r}")
+    wd = m.group("wd")
+    if wd:
+        wd = _DATE_ALIASES.get(wd, wd)
+        if _WEEKDAYS.index(wd) != d.weekday():
+            raise ValueError(f"{phrase!r}: {d.isoformat()} is a {_WEEKDAYS[d.weekday()]}, not a {wd}")
+    return d.isoformat()
 
 
 def resolve_date_phrases(phrase: str, today: str) -> List[str]:
@@ -154,7 +201,15 @@ def resolve_date_phrases(phrase: str, today: str) -> List[str]:
     "mon, wed"), returning de-duplicated ISO dates in order. Common
     abbreviations (tmrw, thurs, ...) are normalised first. Any one
     unresolvable part raises ValueError."""
-    parts = [p for p in _DATE_LIST_SPLIT_RE.split(phrase.strip().lower()) if p]
+    lowered = phrase.strip().lower()
+    if re.search(r"\b(?:" + _MONTH_ALT + r")\b", lowered):
+        # "monday, december 7" must not be split on its comma into two dates.
+        try:
+            return [resolve_date_phrase(lowered, today)]
+        except ValueError as exc:
+            if "is a " in str(exc) or "invalid calendar date" in str(exc):
+                raise  # a real month-day that is wrong; don't retry as a list
+    parts = [p for p in _DATE_LIST_SPLIT_RE.split(lowered) if p]
     if not parts:
         raise ValueError(f"can't resolve date phrase {phrase!r} against today={today!r}")
     dates: List[str] = []
@@ -166,6 +221,62 @@ def resolve_date_phrases(phrase: str, today: str) -> List[str]:
         if d not in dates:
             dates.append(d)
     return dates
+
+
+_NUM_WORDS = {
+    "a": 1, "an": 1, "one": 1, "two": 2, "three": 3, "four": 4, "half": 0.5,
+    "quarter": 0.25,
+}
+_DURATION_RE = re.compile(
+    r"\b(?P<n>\d+(?:\.\d+)?|a|an|one|two|three|four|half(?:\s+an?)?|quarter(?:\s+of\s+an?)?)"
+    r"[\s-]*(?P<u>hours?|hrs?|minutes?|mins?)\b",
+    re.I,
+)
+
+
+def extract_duration_minutes(request: str) -> Optional[int]:
+    """The duration the user literally stated ("30 min", "one hour", "1.5
+    hours", "half an hour"), computed in code; None when absent, zero, or
+    when the request states two different durations (ambiguous -- leave it
+    to the LLM's value). The LLM misread these (issue #47: "30 min" booked
+    as 60, "one hour" checked as 30)."""
+    found = set()
+    for m in _DURATION_RE.finditer(request):
+        n = m.group("n").lower()
+        key = n.split()[0]
+        value = float(n) if re.fullmatch(r"\d+(?:\.\d+)?", n) else _NUM_WORDS.get(key)
+        if value is None:
+            continue
+        minutes = round(value * (60 if m.group("u").lower().startswith("h") else 1))
+        if minutes > 0:
+            found.add(minutes)
+    return found.pop() if len(found) == 1 else None
+
+
+# "check whether I'm free ... and if so schedule/book ..." is a conditional
+# booking, not a bare availability check.
+_BOOK_VERB_RE = re.compile(r"\b(?:schedule|book|set up|put (?:it|that|this) on)\b", re.I)
+_CONDITIONAL_RE = re.compile(
+    r"\bif\s+(?:so|yes|not busy|that works|(?:i'?m|i am|it'?s|it is|that'?s|that is|im)\s+(?:free|available|open))\b"
+    r"|\bif\s+(?:free|available|open)\b|\band\s+then\b|\bthen\s+(?:schedule|book)\b",
+    re.I,
+)
+_PRONOUN_TITLE_RE = re.compile(r"\b(?:it|this|that|them)\b", re.I)
+_CASE_REF_RE = re.compile(r"\bcase\s*(?:#|no\.?\s*|number\s*)?(\d+)\b", re.I)
+
+
+def _fix_pronoun_title(title: str, request: str, attendees: list) -> str:
+    """A title with a dangling pronoun ("meeting to review it with Jane")
+    is resolved to the one case number in the request if there is exactly
+    one, else replaced by a generic title; never left unresolved."""
+    if not title or not _PRONOUN_TITLE_RE.search(title):
+        return title
+    cases = set(_CASE_REF_RE.findall(request))
+    if len(cases) == 1:
+        ref = f"case {cases.pop()}"
+        return _PRONOUN_TITLE_RE.sub(ref, title, count=1)
+    names = [str(a) for a in attendees if a]
+    return f"Meeting with {names[0]}" if names else "Meeting"
 
 
 def _with_topic(title: str, request: str) -> str:
@@ -263,7 +374,20 @@ def parse_request_node(state: CalendarState, *, llm: Chatter) -> dict:
     parsed.setdefault("duration_minutes", 30 if parsed["intent"] == "schedule" else 0)
     parsed.setdefault("title", "")
     parsed.setdefault("attendees", [])
+    stated = extract_duration_minutes(state["request"])
+    if stated is not None and not parsed["end_time"]:
+        parsed["duration_minutes"] = stated
+    if (
+        parsed["intent"] == "check_availability"
+        and parsed["start_time"]
+        and _BOOK_VERB_RE.search(state["request"])
+        and _CONDITIONAL_RE.search(state["request"])
+    ):
+        # "check if I'm free ... and if so book it": the booking half is
+        # in the request; route_after_availability books only when free.
+        parsed["intent"] = "schedule"
     if parsed["intent"] == "schedule":
+        parsed["title"] = _fix_pronoun_title(parsed["title"], state["request"], parsed["attendees"])
         parsed["title"] = _with_topic(parsed["title"], state["request"])
 
     if (

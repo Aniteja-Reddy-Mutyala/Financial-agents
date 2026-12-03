@@ -626,3 +626,146 @@ def test_topic_is_kept_in_title(store, request_text, title, expected):
     fake_llm = _FakeChatSummarizer(replies=[_parse_reply("schedule", date_phrase="tomorrow", title=title), "ok"])
     result = CalendarAgentGraph(llm=fake_llm, calendar_store=store).handle(request_text, today=WED)
     assert result.result["booked_event"]["title"] == expected
+
+
+# --- Issue #46: weekday + month/day phrases ---------------------------------
+
+TODAY_DEC = "2026-12-02"  # a Wednesday
+
+
+@pytest.mark.parametrize(
+    "phrase",
+    ["monday december 7", "Monday, December 7", "monday dec 7th", "mon dec 7", "december 7", "7 december", "the 7th of december", "dec. 7", "monday december 7 2026"],
+)
+def test_resolve_date_phrase_month_day_forms(phrase):
+    assert resolve_date_phrase(phrase, TODAY_DEC) == "2026-12-07"
+
+
+def test_resolve_date_phrase_month_day_weekday_mismatch_raises():
+    with pytest.raises(ValueError):
+        resolve_date_phrase("tuesday december 7", TODAY_DEC)
+
+
+def test_resolve_date_phrase_invalid_month_day_raises():
+    with pytest.raises(ValueError):
+        resolve_date_phrase("february 30", TODAY_DEC)
+
+
+def test_resolve_date_phrase_month_day_far_past_rolls_to_next_year():
+    assert resolve_date_phrase("january 5", TODAY_DEC) == "2027-01-05"
+    assert resolve_date_phrase("december 1", TODAY_DEC) == "2026-12-01"  # recent past stays
+
+
+def test_resolve_date_phrases_comma_in_weekday_month_day_is_not_a_list():
+    from calendar_agent import resolve_date_phrases
+
+    assert resolve_date_phrases("monday, december 7", TODAY_DEC) == ["2026-12-07"]
+    assert resolve_date_phrases("december 7 and december 8", TODAY_DEC) == ["2026-12-07", "2026-12-08"]
+
+
+def test_issue_46_monday_december_7_books_instead_of_parse_error(store):
+    fake = _FakeChatSummarizer(replies=[
+        _parse_reply("schedule", date_phrase="monday december 7", start_time="11:00", duration_minutes=60,
+                     title="Compliance Review", attendees=["Mr. Patel"]),
+        "Booked.",
+    ])
+    agent = CalendarAgentGraph(llm=fake, calendar_store=store)
+    result = agent.handle("Yes, Monday December 7 at 11:00 for 1 hour with Mr. Patel, titled Compliance Review please.", today=TODAY_DEC)
+    assert result.result["booked_event"]["date"] == "2026-12-07"
+    assert result.result["booked_event"]["start_time"] == "11:00"
+    assert result.result["booked_event"]["end_time"] == "12:00"
+
+
+def test_issue_46_mismatched_weekday_gets_parse_error_and_books_nothing(store):
+    fake = _FakeChatSummarizer(replies=[_parse_reply("schedule", date_phrase="tuesday december 7", start_time="11:00")])
+    agent = CalendarAgentGraph(llm=fake, calendar_store=store)
+    result = agent.handle("book tuesday december 7 at 11", today=TODAY_DEC)
+    assert "couldn't understand" in result.answer
+    assert store.list_events("2026-12-07") == []
+
+
+# --- Issue #47: durations, conditional booking, pronoun titles --------------
+
+
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        ("book 30 min w/ Jane tmrw 3pm", 30),
+        ("a 30-minute meeting", 30),
+        ("schedule a one hour review", 60),
+        ("for 1 hour", 60),
+        ("1.5 hours", 90),
+        ("half an hour", 30),
+        ("for 2 hrs", 120),
+        ("no duration here", None),
+        ("30 minutes or maybe 1 hour", None),
+    ],
+)
+def test_extract_duration_minutes(text, expected):
+    from calendar_agent import extract_duration_minutes
+
+    assert extract_duration_minutes(text) == expected
+
+
+def test_issue_47_stated_30_min_overrides_llm_60(store):
+    fake = _FakeChatSummarizer(replies=[
+        _parse_reply("schedule", date_phrase="tomorrow", start_time="15:00", duration_minutes=60,
+                     title="meeting to review it with Jane", attendees=["Jane"]),
+        "Booked.",
+    ])
+    agent = CalendarAgentGraph(llm=fake, calendar_store=store)
+    result = agent.handle("ok. escalate case 8 to the compliance officer and book 30 min w/ Jane tmrw 3pm to review it", today=TODAY_DEC)
+    ev = result.result["booked_event"]
+    assert (ev["start_time"], ev["end_time"]) == ("15:00", "15:30")
+    assert "case 8" in ev["title"] and " it " not in f" {ev['title']} "
+
+
+def test_issue_47_pronoun_title_without_case_becomes_generic(store):
+    from calendar_agent import _fix_pronoun_title
+
+    assert _fix_pronoun_title("meeting to review it with Jane", "book 30 min with Jane", ["Jane"]) == "Meeting with Jane"
+    assert _fix_pronoun_title("Sync", "x", []) == "Sync"
+    assert _fix_pronoun_title("review it", "x", []) == "Meeting"
+
+
+def test_issue_47_one_hour_availability_check_uses_60_minutes(store):
+    fake = _FakeChatSummarizer(replies=[
+        _parse_reply("check_availability", date_phrase="next monday", start_time="11:00", duration_minutes=0), "Free.",
+    ])
+    agent = CalendarAgentGraph(llm=fake, calendar_store=store)
+    result = agent.handle("am I available next Monday at 11am for one hour?", today=TODAY_DEC)
+    assert (result.result["start_time"], result.result["end_time"]) == ("11:00", "12:00")
+
+
+def test_issue_47_check_then_book_conditional_books_when_free(store):
+    fake = _FakeChatSummarizer(replies=[
+        _parse_reply("check_availability", date_phrase="next monday", start_time="11:00", duration_minutes=30,
+                     title="", attendees=["Mr. Patel"]),
+        "Booked.",
+    ])
+    agent = CalendarAgentGraph(llm=fake, calendar_store=store)
+    result = agent.handle(
+        "Could you kindly check whether I am available next Monday at 11am, and if so please schedule a one hour review with Mr. Patel?",
+        today=TODAY_DEC,
+    )
+    ev = result.result["booked_event"]
+    assert (ev["date"], ev["start_time"], ev["end_time"]) == ("2026-12-07", "11:00", "12:00")
+
+
+def test_issue_47_check_then_book_conditional_does_not_book_when_busy(store):
+    store.create_event("2026-12-07", "11:30", "12:00", "Existing", [])
+    fake = _FakeChatSummarizer(replies=[
+        _parse_reply("check_availability", date_phrase="next monday", start_time="11:00"), "Busy.",
+    ])
+    agent = CalendarAgentGraph(llm=fake, calendar_store=store)
+    result = agent.handle("check if I'm free next Monday at 11am and if so book a one hour review", today=TODAY_DEC)
+    assert "booked_event" not in result.result
+    assert len(store.list_events("2026-12-07")) == 1
+
+
+def test_plain_availability_check_is_not_upgraded_to_booking(store):
+    fake = _FakeChatSummarizer(replies=[_parse_reply("check_availability", date_phrase="tomorrow", start_time="15:00"), "Free."])
+    agent = CalendarAgentGraph(llm=fake, calendar_store=store)
+    result = agent.handle("am I free tomorrow at 3pm?", today=TODAY_DEC)
+    assert "booked_event" not in result.result
+    assert store.list_events("2026-12-03") == []
