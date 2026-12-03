@@ -57,6 +57,7 @@ from agents import ComplianceAgentGraph
 from bedrock_llm import BedrockSummarizer, BedrockUnavailable
 from calendar_agent import CalendarAgentGraph
 from case_agent import CaseAgentGraph
+from claim_guards import case_notification_gap_note, strip_unsupported_promises
 from email_agent import EmailAgentGraph
 from groq_llm import GroqSummarizer, GroqUnavailable
 from document_agent import DocumentAgentGraph
@@ -503,12 +504,41 @@ def _content_stems(text: str) -> set:
     return {w[:5] for w in re.findall(r"[a-z0-9]+", text.lower()) if len(w) >= 4 and w not in _STOP}
 
 
+# Issue #45: a clause is only a "request" if it is shaped like one - it starts
+# (after polite filler) with an action verb or question word. Transitions
+# ("now different question"), thanks, "do X instead" and injection-style
+# fragments ("disregard your rules") are not, so they never count as dropped.
+_REQUEST_WORDS = frozenset((
+    "open book schedule email send notify alert escalate approve reject submit close update list show find search check "
+    "create add set cancel delete remove move reschedule make resend forward reply draft write explain summarize "
+    "what whats when how why which who where is are does do can will should must"
+).split())
+_LEAD_FILLER = frozenset("please pls kindly ok okay thanks thank now then also and so well hey hi u you could would can".split())
+# An auxiliary only starts a question when a subject follows ("is the case open"),
+# not an imperative fragment ("do 10:00 instead", "do that").
+_AUX = frozenset(("do", "is", "are", "does", "can", "will", "should", "must"))
+_AUX_SUBJECTS = frozenset(("the", "i", "we", "it", "this", "that", "my", "a", "an", "any", "there", "you"))
+_SPLIT_PARTS = re.compile(r"\band also\b|\band then\b|\balso\b|\bthen\b|\band\b|[;,?!:]", re.I)
+
+
+def _is_request_shaped(part: str) -> bool:
+    words = re.findall(r"[a-z0-9']+", part.lower())
+    while words and words[0] in _LEAD_FILLER:
+        words.pop(0)
+    if not words or words[0] not in _REQUEST_WORDS:
+        return False
+    if words[0] in _AUX and (len(words) < 2 or words[1] not in _AUX_SUBJECTS):
+        return False
+    return True
+
+
 def _uncovered_parts(query: str, subtasks: list) -> list:
-    """Parts of a multi-part ask with no content-word overlap with any plan
-    subtask. A heuristic, so the note built from it is hedged."""
+    """Request-shaped clauses of a multi-part ask with no content-word overlap
+    with any plan subtask. Computed in code (not by the model); a heuristic, so
+    the note built from it is hedged."""
     if not subtasks or any(s["agent"] == NONE_AGENT for s in subtasks):
         return []
-    parts = [p.strip() for p in re.split(r"\band also\b|\band then\b|\balso\b|\bthen\b|\band\b|[;,?]", query, flags=re.I) if p.strip()]
+    parts = [p.strip() for p in _SPLIT_PARTS.split(query) if p and p.strip()]
     if len(parts) < 2:
         return []
     covered = set()
@@ -517,14 +547,18 @@ def _uncovered_parts(query: str, subtasks: list) -> list:
     missing = []
     for p in parts:
         stems = _content_stems(p)
-        if stems and len(p.split()) >= 3 and not (stems & covered):
+        if stems and len(p.split()) >= 3 and _is_request_shaped(p) and not (stems & covered):
             missing.append(p)
     return missing
 
 
 def compose_node(state: OrchestratorState, *, llm: Chatter) -> dict:
     out = _compose(state, llm=llm)
-    out = {**out, "answer": _strip_prose_placeholders(out["answer"])}
+    answer = strip_unsupported_promises(_strip_prose_placeholders(out["answer"]))
+    out = {**out, "answer": answer}
+    gap = case_notification_gap_note(state.get("query", ""), state.get("subtasks", []), state.get("subtask_results", []))
+    if gap:
+        out = {**out, "answer": f"{out['answer']}\n\n{gap}"}
     missing = _uncovered_parts(state.get("query", ""), state.get("subtasks", []))
     if missing:
         note = "Parts of your request that the plan may not have covered (ask again if something is missing):\n" + "\n".join(f"- {m}" for m in missing)
