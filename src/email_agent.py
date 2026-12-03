@@ -191,7 +191,11 @@ def _strip_placeholders(body: str) -> str:
 # the real content around it is kept.
 _BOILERPLATE_SENTENCE = re.compile(
     r"local demo|not connected to a real|\bShowing\s+(?:all\s+)?\d+\s+of\s+\d+"
-    r"|\bHere(?:'s| is| are)\b[^.\n:]{0,40}\b(?:cases?|tracker)\b[^.\n:]{0,30}:?\s*$",
+    r"|\bHere(?:'s| is| are)\b[^.\n:]{0,40}\b(?:cases?|tracker)\b[^.\n:]{0,30}:?\s*$"
+    # #51: a previous composed answer's lead-in ("Regarding your request, here's a comprehensive update:")
+    # is chat prose to the user, not part of a message to a recipient.
+    r"|^\s*Regarding your (?:request|question)\b[^\n]*:\s*$"
+    r"|^\s*Here(?:'s| is)\s+(?:a|an|the)\s+(?:comprehensive|complete|full|detailed)\b[^\n:]*:\s*$",
     re.I,
 )
 
@@ -401,12 +405,29 @@ def _template_draft(state: EmailState) -> str:
     return "\n".join(lines)
 
 
+_RE_PREFIX = re.compile(r"^\s*re:\s*", re.I)
+
+
+def _faithful_subject(answer: str, subject: str) -> str:
+    """#48: a reply goes out as "Re: X"; a summary that calls it "X" misstates the
+    subject line. Where the answer names the subject without its "Re:", restore
+    it (code, not prompt)."""
+    if not _RE_PREFIX.match(subject) or subject.lower() in answer.lower():
+        return answer
+    bare = _RE_PREFIX.sub("", subject).strip()
+    if not bare:
+        return answer
+    return re.sub(re.escape(bare), lambda _m: subject, answer, flags=re.I)
+
+
 def synthesize_node(state: EmailState, *, llm: Chatter) -> dict:
     try:
         answer = llm.chat(EMAIL_SYNTHESIS_SYSTEM_PROMPT, build_synthesis_message(state["parsed"], state["result"]))
         trace = _log(state, "EmailSummarizer", f"generated via {llm.model_id}")
         answer = _strip_prose_placeholders(answer)
         sent = state["result"].get("sent_email")
+        if sent:
+            answer = _faithful_subject(answer, sent["subject"])
         if sent and sent["body"] not in answer:
             # Guarantee: the user always sees what actually went out.
             answer = f"{answer}\n\nMessage sent:\n{sent['body']}"

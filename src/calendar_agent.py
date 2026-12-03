@@ -630,7 +630,7 @@ def synthesize_node(state: CalendarState, *, llm: Chatter) -> dict:
     try:
         answer = llm.chat(CALENDAR_SYNTHESIS_SYSTEM_PROMPT, build_synthesis_message(state["parsed"], state["result"]))
         trace = _log(state, "CalendarSummarizer", f"generated via {llm.model_id}")
-        if not calendar_answer_matches_result(answer, state["result"]):
+        if not calendar_answer_matches_result(answer, state["result"], json.dumps(state.get("parsed", {}), default=str)):
             # Code guarantee (#48): a reply contradicting the store outcome is replaced by the template.
             answer = _template_draft(state)
             trace = _log({"trace": trace}, "CalendarSummarizer", "reply contradicted the booking result; used template")

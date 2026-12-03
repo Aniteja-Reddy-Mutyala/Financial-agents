@@ -293,6 +293,55 @@ def _repair_case_subtasks(subtasks: list, query: str, history) -> list:
     return out
 
 
+# #51: "make that case high priority and escalate it" - the planner sometimes
+# keeps the priority clause and drops "escalate" (status stayed open, 0/3 live).
+# When the user asked to escalate (not "escalate to <someone>", which is a
+# notification) and a case update subtask exists without the word, add it.
+_ESCALATE = re.compile(r"\bescalat\w*", re.I)
+_ESCALATE_TO_PERSON = re.compile(r"\bescalat\w*\s+(?:\w+\s+){0,2}?(?:to|with)\b", re.I)
+
+
+def _ensure_case_escalation(subtasks: list, query: str) -> list:
+    if not _ESCALATE.search(query) or _ESCALATE_TO_PERSON.search(query):
+        return subtasks
+    if any(s["agent"] == "notification" for s in subtasks):
+        return subtasks
+    cases = [s for s in subtasks if s["agent"] == "case"]
+    if not cases or any(_ESCALATE.search(s["task"]) for s in cases):
+        return subtasks
+    out, done = [], False
+    for s in subtasks:
+        # Only an existing-case update (it names a case id); an "open" task is left alone.
+        if not done and s["agent"] == "case" and re.search(r"\bcase\s*#?\s*\d+|#\d+", s["task"], re.I) and not _CASE_CREATION.search(s["task"]):
+            s = {**s, "task": f"{s['task'].rstrip(' .')} and escalate it"}
+            done = True
+        out.append(s)
+    return out
+
+
+# #51: "open a case and email Jane the full explanation" - the email body can
+# only be as rich as the case step's answer. A regulation-explanation email
+# with no step that actually explains the regulation gets a compliance step.
+_EXPLAIN_EMAIL = re.compile(
+    r"\b(?:full|detailed|complete|thorough)\s+(?:explanation|explanatory|rundown|breakdown|write-?up)\b"
+    r"|\b(?:explanation|explain\w*)\s+of\b",
+    re.I,
+)
+_EMAIL_CLAUSE = re.compile(r"\b(?:and\s+(?:then\s+)?|then\s+)?(?:e-?mail|send)\b", re.I)
+
+
+def _add_explanation_step(subtasks: list, query: str, available_agents) -> list:
+    if "compliance" not in available_agents or not _REG_TERM.search(query) and not is_reg_concept_query(query):
+        return subtasks
+    emails = [s for s in subtasks if s["agent"] == "email" and _EXPLAIN_EMAIL.search(s["task"])]
+    if not emails or any(s["agent"] in ("compliance", "research") for s in subtasks):
+        return subtasks
+    m = _EMAIL_CLAUSE.search(query)
+    topic = query[: m.start()].strip(" ,.;") if m and m.start() > 15 else ""
+    task = f"Explain the regulatory requirements behind this: {topic or query}"
+    return subtasks[:subtasks.index(emails[0])] + [{"agent": "compliance", "task": task}] + subtasks[subtasks.index(emails[0]):]
+
+
 def _format_plan(subtasks: list) -> str:
     return "\n".join(f"{s['agent']}: {s['task']}" for s in subtasks)
 
@@ -353,7 +402,10 @@ def plan_node(state: PlannerState, *, llm: Chatter, available_agents, feedback: 
             subtasks = _reg_question_to_compliance(subtasks)
 
     if subtasks and "case" in available_agents:
-        subtasks = _repair_case_subtasks(subtasks, query, history)
+        subtasks = _ensure_case_escalation(_repair_case_subtasks(subtasks, query, history), query)
+
+    if subtasks and "email" in available_agents:
+        subtasks = _add_explanation_step(subtasks, query, available_agents)
 
     used_fallback = not subtasks
     if used_fallback:

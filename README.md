@@ -1006,6 +1006,19 @@ CLAUDE.md               project guide for Claude Code
   retrieves; a follow-up with no regime/SAR word ("so is the $5,000 thing
   real?") is still context-free; Nova Micro still sometimes drops one part of a
   multi-part question or phrases the HHS timing loosely.
+- **Orchestrator follow-up plans are still LLM-noisy (#48/#51 residuals).**
+  Code now restores a dropped "escalate" on a case update, adds a compliance
+  step when an email asks for "the full explanation" of a regulation, restores
+  the "Re:" prefix in a reply summary, strips a composed answer's unbacked
+  "the review is finished" sentence, and checks calendar replies against the
+  stored result (booking phrasing, "free" vs a conflict, clock times). Still
+  open: the Planner (Nova Micro) sometimes adds a spurious `case:` line to
+  "send Sam the details from that" (measured 3/20 to 5/30 on both the old and
+  new code), which makes the email step skip; a follow-up email asking for "the
+  explanation" with no regulation word in the message gets only the previous
+  answer, not a fresh compliance step; the completion-claim and previous-answer
+  lead-in guards are regex-based and did not reproduce live before the fix, so
+  they are unproven against the real model.
 - **Research agent answers are only as good as an open web search's top
   results** — `ddgs` results are not fact-checked, not peer-reviewed, and
   can be outdated or promotional; the synthesis prompt is instructed to
