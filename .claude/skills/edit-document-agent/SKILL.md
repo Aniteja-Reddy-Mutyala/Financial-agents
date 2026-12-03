@@ -81,3 +81,7 @@ document is submitted; no `case_id` means no lookup. `DocumentAgentGraph`
 takes an optional `case_store`; with none injected, the default
 `data/cases.json` is consulted only if it already exists (never created).
 Tests monkeypatch `DEFAULT_CASE_STORE_PATH` (autouse fixture).
+
+## Sign-off needs an explicit decision cue (#54)
+
+`parse_request_node` executes a `sign_off` only if the request text itself (first line, minus Orchestrator-appended context) has an explicit decision cue (`approve`/`reject`/`sign ... off`/`mark ... approved`/`as approved`) and is not question-shaped (leading is/has/was..., trailing `?`, `status of`, `should I`) unless it is a polite imperative ("can you approve ..."). Otherwise a status-cue request degrades to a read-only search (logged in the trace) and anything else gets the rephrase answer. Guards on the text the agent sees, which may be the planner rewrite.

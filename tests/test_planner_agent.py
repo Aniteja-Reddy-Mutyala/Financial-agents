@@ -544,3 +544,32 @@ def test_regulation_guards_leave_other_agents_alone():
 def test_duplicate_update_subtasks_are_collapsed():
     plan = _plan_with("case: open a case on acct 5521\ncase: open another case on acct 5521", "make the case high priority")
     assert [s["task"] for s in plan] == ["update case 1: make the case high priority"]
+
+
+# --- Issue #43 residual: terse "breach notice to hhs?" -----------------------
+
+
+@pytest.mark.parametrize("q", [
+    "breach notice to hhs?", "hhs breach reporting", "ephi encryption required?", "protected health information rules",
+    "fincen reporting thresholds?", "bank secrecy act recordkeeping", "anti-money laundering program elements",
+    "breach notified within 60 days?",
+])
+def test_none_plan_for_more_terse_regulation_terms_is_overridden_to_compliance(q):
+    assert _plan(q, "none: not a request for any agent") == [{"agent": "compliance", "task": q}]
+
+
+@pytest.mark.parametrize("q", [
+    "hello there", "weather?", "ocr this scanned invoice", "my health is fine, thanks",
+    "book a call with Raj tomorrow at 10", "the office for lunch",
+])
+def test_more_terse_terms_do_not_pull_unrelated_none_plans(q):
+    assert _plan(q, "none: not a request")[0]["agent"] == "none"
+
+
+@pytest.mark.parametrize("agent, q", [
+    ("case", "open a case for the hhs complaint on account 88"),
+    ("notification", "notify the compliance officer about the breach notice"),
+    ("research", "look up news about FinCEN fines with sources"),
+])
+def test_more_terse_terms_leave_non_none_plans_alone(agent, q):
+    assert _plan(q, f"{agent}: {q}")[0]["agent"] == agent

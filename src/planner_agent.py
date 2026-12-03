@@ -138,7 +138,9 @@ _TXN_AMOUNT = re.compile(
 # (2) A research subtask that is a plain regulation question (a rule/deadline/
 # threshold frame, a strong term, no web/lookup cue) is re-pointed to compliance.
 _REG_TERM = re.compile(
-    r"\b(?:ctrs?|sars?|hipaa|phi|bsa|aml|sox|sarbanes|part\s*11|breach\s+notifications?|"
+    r"\b(?:ctrs?|sars?|hipaa|phi|ephi|hhs|fincen|bsa|aml|sox|sarbanes|part\s*11|"
+    r"breach\s+(?:notifications?|notices?|notif(?:y|ied|ying))|protected\s+health\s+information|"
+    r"office\s+for\s+civil\s+rights|bank\s+secrecy|anti[- ]money[- ]laundering|"
     r"currency\s+transaction\s+reports?|suspicious\s+activity\s+reports?|(?:21|31|45)\s*cfr)\b",
     re.I,
 )

@@ -431,3 +431,47 @@ def test_search_by_missing_id_reference_is_empty_not_text_search(store):
     store.submit_document("Review 7 notes")  # title text must not match an id lookup
     r = DocumentAgentGraph(llm=_ParseThenFail(_parse("search", query="review 7")), store=store).handle("x")
     assert r.result["documents"] == []
+
+
+# --- issue #54: a status question must never approve/reject -----------------
+
+
+@pytest.mark.parametrize("decision", ["approved", "rejected"])
+@pytest.mark.parametrize("text", [
+    "Is it approved yet?",
+    "has it been approved?",
+    "was it signed off yet",
+    "is it approved yet for document #1 (Q3 HIPAA access log)",  # a planner rewrite
+    "what's the status of document 1",
+    "Should I approve it?",
+    'Has anyone signed off on it? ("it" refers to the outcome of this other request: submitted #1)',
+])
+def test_status_question_misparsed_as_sign_off_never_mutates_and_is_logged(store, text, decision):
+    store.submit_document("Q3 HIPAA access log")
+    fake = _Fake([_parse("sign_off", document_id=1, decision=decision), "still pending"])
+    r = DocumentAgentGraph(llm=fake, store=store).handle(text)
+    assert store.get_document(1)["status"] == "pending"
+    assert "reviewed document" not in " ".join(r.trace)
+    assert any("read-only search" in t and "explicit decision" in t for t in r.trace)
+
+
+def test_sign_off_without_any_decision_cue_or_status_cue_asks_to_rephrase(store):
+    store.submit_document("T")
+    r = _agent(store, [_parse("sign_off", document_id=1, decision="approved")]).handle("go ahead with document 1")
+    assert store.get_document(1)["status"] == "pending"
+    assert "couldn't understand" in r.answer
+
+
+@pytest.mark.parametrize("text, decision", [
+    ("approve review 2", "approved"),
+    ("sign off as approved on document 2 with note looks fine", "approved"),
+    ("reject document 2", "rejected"),
+    ("Sorry, the Q3 log was approved by the officer, please sign off as approved on document 2", "approved"),
+    ("Can you approve document 2?", "approved"),
+    ("please mark document 2 as rejected", "rejected"),
+])
+def test_explicit_sign_offs_still_execute(store, text, decision):
+    _seeded(store)
+    r = _agent(store, [_parse("sign_off", document_id=2, decision=decision), "done"]).handle(text)
+    assert store.get_document(2)["status"] == decision
+    assert r.answer == "done"
