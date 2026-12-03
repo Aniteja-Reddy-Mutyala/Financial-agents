@@ -74,7 +74,8 @@ def test_send_stores_in_sent_folder(store):
 
     assert result.result["sent_email"]["to"] == "jane@example.com"
     assert store.list_emails("sent")[0]["subject"] == "Q3 numbers"
-    assert result.answer == "Sent it."
+    assert result.answer.startswith("Sent it.")
+    assert store.list_emails("sent")[0]["body"] in result.answer
 
 
 def test_send_does_not_touch_inbox(store):
@@ -324,3 +325,86 @@ def test_handle_passes_langfuse_callback_when_configured(monkeypatch, fake_langf
         },
         {"type": "span_update", "output": {"answer": "the final answer"}, "usage_details": None},
     ]
+
+
+# --- Issue #33: folder inference, keyword search, body polish ---------------
+
+
+def test_what_i_sent_searches_sent_folder_with_keywords(store):
+    store.create_email("sent", "jane@example.com", "me@example.com", "Q3 SAR backlog", "14 SARs pending")
+    reply = _parse_reply("search", query="what i sent about the SAR backlog", folder="inbox")
+    fake_llm = _FakeChatSummarizer(replies=[reply, "Found it."])
+    agent = EmailAgentGraph(llm=fake_llm, email_store=store)
+
+    result = agent.handle("can u pull up what i sent about the SAR backlog? want to see exactly what it said")
+
+    assert result.result["folder"] == "sent"
+    assert result.result["emails"][0]["subject"] == "Q3 SAR backlog"
+
+
+def test_search_empty_query_derived_from_request_keywords(store):
+    store.create_email("sent", "jane@example.com", "me@example.com", "Q3 SAR backlog", "x")
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("search", query="", folder="inbox"), "ok"])
+    agent = EmailAgentGraph(llm=fake_llm, email_store=store)
+
+    result = agent.handle("find what I sent about SAR backlog")
+
+    assert len(result.result["emails"]) == 1
+
+
+def test_search_keywords_anded_when_not_a_contiguous_phrase(store):
+    store.create_email("sent", "jane@example.com", "me@example.com", "Backlog update", "pending SAR items")
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("search", query="SAR backlog", folder="sent"), "ok"])
+    agent = EmailAgentGraph(llm=fake_llm, email_store=store)
+
+    result = agent.handle("search my sent mail for SAR backlog")
+
+    assert len(result.result["emails"]) == 1
+
+
+def test_inbox_wording_keeps_inbox(store):
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("search", query="Q3", folder="inbox"), "ok"])
+    agent = EmailAgentGraph(llm=fake_llm, email_store=store)
+
+    assert agent.handle("what did Jane send me about Q3").result["folder"] == "inbox"
+
+
+def test_send_body_instruction_is_rewritten_with_greeting(store):
+    body = "Tell her we have 14 SARs pending and I need her update by EOD Friday."
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("send", to="jane.cooper@acmebank.com", body=body), "Sent."])
+    agent = EmailAgentGraph(llm=fake_llm, email_store=store)
+
+    result = agent.handle("send an email to jane.cooper@acmebank.com ... tell her we have 14 SARs pending")
+
+    stored = store.list_emails("sent")[0]["body"]
+    assert stored.startswith("Hi Jane,")
+    assert "Tell her" not in stored
+    assert "We have 14 SARs pending and I need your update by EOD Friday." in stored
+    assert stored.rstrip().endswith("Best regards")
+    assert stored in result.answer  # confirmation shows what went out
+
+
+def test_well_formed_body_not_double_wrapped(store):
+    body = "Hello Jane,\n\nPlease review.\n\nThanks,\nMe"
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("send", body=body), "Sent."])
+    agent = EmailAgentGraph(llm=fake_llm, email_store=store)
+
+    agent.handle("send Jane an email")
+
+    assert store.list_emails("sent")[0]["body"] == body
+
+
+def test_template_fallback_shows_sent_body(store):
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("send", body="Hi Jane,\n\nNumbers attached.\n\nBest regards")])
+
+    class _OkThenFail(_FakeChatSummarizer):
+        def chat(self, sp, um):
+            if self.calls:
+                from groq_llm import GroqUnavailable
+                raise GroqUnavailable("down")
+            return super().chat(sp, um)
+
+    llm = _OkThenFail(replies=[_parse_reply("send", body="Hi Jane,\n\nNumbers attached.\n\nBest regards")])
+    result = EmailAgentGraph(llm=llm, email_store=store).handle("send Jane the numbers")
+
+    assert "Numbers attached." in result.answer

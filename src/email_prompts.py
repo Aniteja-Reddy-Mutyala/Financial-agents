@@ -18,10 +18,15 @@ PARSE_REQUEST_SYSTEM_PROMPT = (
     '- "subject": a short subject line for a "send" request (invent a '
     'reasonable one if none was given), otherwise "".\n'
     '- "body": the email body for a "send" request, written in the '
-    "user's voice from what they asked to say, otherwise \"\".\n"
-    '- "query": the search term for a "search" request, otherwise "".\n'
+    "user's voice and addressed TO the recipient (greeting, second "
+    "person 'you', sign-off) - never the user's instruction repeated "
+    "verbatim like 'tell her ...', otherwise \"\".\n"
+    '- "query": the 1-3 key content words to search for in a "search" '
+    "request (e.g. 'SAR backlog'), not the whole sentence, otherwise "
+    '"".\n'
     '- "folder": "inbox" or "sent" — which folder the request concerns '
-    '("search"/"list" only; default "inbox" if not specified).\n'
+    '("search"/"list" only; "sent" if the user refers to what THEY sent/wrote, '
+    'default "inbox" if not specified).\n'
     "Only use information actually present in the request — never "
     "invent a recipient, subject, or body detail the request doesn't "
     "support."

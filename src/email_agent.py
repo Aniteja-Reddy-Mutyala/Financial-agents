@@ -28,6 +28,7 @@ and the `.chat()` method BedrockSummarizer/GroqSummarizer already
 expose — no new LLM method needed.
 """
 import json
+import re
 from types import SimpleNamespace
 from typing import List, Optional, TypedDict, Union
 
@@ -71,6 +72,103 @@ class EmailState(TypedDict, total=False):
     trace: List[str]
 
 
+# --- Code guarantees around LLM-parsed fields (issue #33) -------------------
+
+_SENT_CUE = re.compile(
+    r"\b(i|we)\s+(just\s+|already\s+|recently\s+)?(sent|wrote|emailed|mailed)\b"
+    r"|\bsent\s+(mail|folder|items?|messages?|emails?)\b"
+    r"|\b(my|the)\s+sent\b|\boutbox\b",
+    re.I,
+)
+_INBOX_CUE = re.compile(r"\b(inbox|received|sent\s+(me|to\s+me|us))\b", re.I)
+_SENT_FOLDER_CUE = re.compile(r"\bsent\s+(mail|folder|items?)\b|\b(my|the)\s+sent\b", re.I)
+
+_SEARCH_FILLER = frozenset(
+    "a an the and or of in on at to for from with about regarding re me my i we u you your it its is was were "
+    "be been do did does can could would should will please pls want need like see show find search look "
+    "pull up get check read what whats which that this those these exactly said say says wrote write sent send "
+    "email emails mail mails message messages folder inbox any all some there where when how just".split()
+)
+
+_INSTRUCTION_PREFIX = re.compile(
+    r"^\s*(please\s+)?(tell|let|inform|remind|notify|ask)\s+\w+\s+(know\s+)?(that\s+|to\s+)?",
+    re.I,
+)
+_GREETING = re.compile(r"^\s*(hi|hello|hey|dear|good\s+(morning|afternoon|evening))\b", re.I)
+_CLOSING = re.compile(r"(regards|thanks|thank you|sincerely|best|cheers)\s*,?\s*\n?[^\n]*\s*$", re.I)
+
+
+def _infer_folder(request: str, parsed_folder: str) -> str:
+    """Folder is a guarantee computed from the request text, not left
+    to the LLM's default: 'what I sent ...' means Sent, even if the
+    parse said inbox. Received-style wording ('sent me', 'inbox') wins
+    unless the sent folder is named explicitly."""
+    if _SENT_FOLDER_CUE.search(request):
+        return "sent"
+    if _INBOX_CUE.search(request):
+        return "inbox"
+    if _SENT_CUE.search(request):
+        return "sent"
+    return parsed_folder if parsed_folder in VALID_FOLDERS else "inbox"
+
+
+def _keywords(text: str) -> List[str]:
+    seen, out = set(), []
+    for tok in re.findall(r"[A-Za-z0-9][A-Za-z0-9'\-]*", text.lower()):
+        if tok in _SEARCH_FILLER or tok in seen:
+            continue
+        seen.add(tok)
+        out.append(tok)
+    return out
+
+
+def _search_with_fallback(email_store: EmailStore, query: str, request: str, folder: str) -> list:
+    """Literal query first; on no hits, retry with filler words stripped
+    (as a phrase, then every keyword AND-ed independently), so a
+    sentence-shaped query never yields a false 'nothing found'."""
+    emails = email_store.search_emails(query, folder=folder) if query.strip() else []
+    if emails:
+        return emails
+    kws = _keywords(query) or _keywords(request)
+    if not kws:
+        return []
+    emails = email_store.search_emails(" ".join(kws), folder=folder)
+    if emails or len(kws) == 1:
+        return emails
+    by_token = [{e["id"]: e for e in email_store.search_emails(k, folder=folder, limit=10_000)} for k in kws]
+    common = set(by_token[0]).intersection(*by_token[1:])
+    return sorted((by_token[0][i] for i in common), key=lambda e: e["timestamp"], reverse=True)[:10]
+
+
+def _first_name(to: str) -> str:
+    local = to.split("@")[0].strip()
+    first = re.split(r"[._\-\s+]+", local)[0] if local else ""
+    return first.capitalize() if first else ""
+
+
+def _you(text: str) -> str:
+    text = re.sub(r"\b(her|his|their)\b(?=\s+\w)", "your", text, flags=re.I)
+    return re.sub(r"\b(her|him|them)\b", "you", text, flags=re.I)
+
+
+def _polish_body(body: str, to: str) -> str:
+    """The body must read as a message to the recipient, not the user's
+    instruction pasted in. In code: turn a leading 'tell her (that) ...'
+    into direct address, and guarantee a greeting and a sign-off."""
+    body = (body or "").strip() or "I wanted to follow up with you."
+    m = _INSTRUCTION_PREFIX.match(body)
+    if m:
+        rest = _you(body[m.end():].strip())
+        if rest:
+            body = rest[0].upper() + rest[1:]
+    if not _GREETING.match(body):
+        name = _first_name(to)
+        body = f"Hi {name},\n\n{body}" if name else f"Hello,\n\n{body}"
+    if not _CLOSING.search(body):
+        body = f"{body}\n\nBest regards"
+    return body
+
+
 # --- Node functions ---------------------------------------------------------
 
 
@@ -97,6 +195,12 @@ def parse_request_node(state: EmailState, *, llm: Chatter) -> dict:
     parsed.setdefault("query", "")
     folder = parsed.get("folder") or "inbox"
     parsed["folder"] = folder if folder in VALID_FOLDERS else "inbox"
+    if parsed["intent"] in ("search", "list"):
+        parsed["folder"] = _infer_folder(state["request"], parsed["folder"])
+    if parsed["intent"] == "search" and not parsed["query"].strip():
+        parsed["query"] = " ".join(_keywords(state["request"]))
+    if parsed["intent"] == "send":
+        parsed["body"] = _polish_body(parsed["body"], parsed["to"])
     trace = _log(state, "EmailOrchestrator", f"parsed -> {parsed}")
     return {"parsed": parsed, "trace": trace}
 
@@ -153,7 +257,7 @@ def send_email_node(state: EmailState, *, email_store: EmailStore) -> dict:
 def search_emails_node(state: EmailState, *, email_store: EmailStore) -> dict:
     parsed = state["parsed"]
     try:
-        emails = email_store.search_emails(parsed["query"], folder=parsed["folder"])
+        emails = _search_with_fallback(email_store, parsed["query"], state.get("request", ""), parsed["folder"])
     except StoreUnavailable as exc:
         trace = _log(state, "EmailRetriever", f"mailbox store unavailable ({exc})")
         return {"result": {"error": str(exc)}, "trace": trace}
@@ -180,7 +284,7 @@ def _template_draft(state: EmailState) -> str:
     lines = []
     if "sent_email" in result:
         e = result["sent_email"]
-        lines.append(f"Sent '{e['subject']}' to {e['to']}.")
+        lines.append(f"Sent '{e['subject']}' to {e['to']}. Here is exactly what was sent:\n\n{e['body']}")
     elif "emails" in result:
         folder = result["folder"]
         if not result["emails"]:
@@ -202,6 +306,10 @@ def synthesize_node(state: EmailState, *, llm: Chatter) -> dict:
     try:
         answer = llm.chat(EMAIL_SYNTHESIS_SYSTEM_PROMPT, build_synthesis_message(state["parsed"], state["result"]))
         trace = _log(state, "EmailSummarizer", f"generated via {llm.model_id}")
+        sent = state["result"].get("sent_email")
+        if sent and sent["body"] not in answer:
+            # Guarantee: the user always sees what actually went out.
+            answer = f"{answer}\n\nMessage sent:\n{sent['body']}"
     except ChatterUnavailable as exc:
         answer = _template_draft(state)
         trace = _log(state, "EmailSummarizer", f"LLM unavailable ({exc}); using template fallback")
