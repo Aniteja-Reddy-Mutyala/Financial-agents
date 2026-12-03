@@ -38,7 +38,7 @@ from bedrock_embeddings import BedrockEmbeddingUnavailable
 from bedrock_llm import BedrockSummarizer, BedrockUnavailable
 from claim_guards import ASKS_DURATION, strip_unretrieved_citations, unsupported_durations
 from classifier import IntentClassifier
-from regime_scope import REGIMES, anchor_intent, filter_hits, mixed_regimes, mixed_sub_queries, not_covered_reply, query_regime, statute_alias
+from regime_scope import BREACH_Q, REGIMES, anchor_intent, breach_cue, filter_hits, mixed_regimes, mixed_sub_queries, not_covered_reply, query_regime, statute_alias
 from groq_llm import GroqSummarizer, GroqUnavailable
 from retriever import Retriever
 
@@ -267,6 +267,10 @@ def planner_node(state: ComplianceState) -> dict:
         # GitHub #14: "a log of who accessed patient records" embeds nearest the privacy-rule access sections,
         # not 164.312(b) audit controls: search that standalone too, with two more slots.
         extra, top_k = ACCESS_LOG_QUERY, top_k + 2
+    elif breach_cue(state["query"]) and not mixed_regimes(state["query"]):
+        # GitHub #53: "who do we have to tell about 900 patients' records?" embeds nearest 164.404/.410/.406 and
+        # misses 164.408 (the HHS notice): search the breach-notification rules standalone too.
+        extra = BREACH_Q
     elif intent in BANK_BSA_INTENTS and bsa_extra_query(state["query"]):
         # GitHub #53: "how long to file a currency transaction report" / "how long keep funds-transfer records" embed
         # nowhere near the text that states the period (1010.306(a)(1), 1010.430(d)): search it standalone too.

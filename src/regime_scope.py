@@ -18,6 +18,8 @@ Pure functions, never raise.
 
 import re
 
+from threshold_facts import CTR_DEADLINE_QUERY, HEALTH_DATA, INCIDENT
+
 REGIMES = {
     "sox": {
         "label": "SOX (Sarbanes-Oxley)",
@@ -180,13 +182,22 @@ _MIXED_ORDER = ("hipaa", "bsa", "fda", "sox")
 def mixed_regimes(query):
     """The regimes (2 or more) a query is about, by content cues; [] for a single-regime or no-regime query."""
     try:
-        found = [k for k in _MIXED_ORDER if _CONTENT_CUES[k].search(str(query or ""))]
+        found = [k for k in _MIXED_ORDER if _CONTENT_CUES[k].search(str(query or "")) or (k == "hipaa" and breach_cue(query))]
         return found if len(found) >= 2 else []
     except Exception:
         return []
 
 
-_BREACH_Q = "breach of unsecured protected health information: notification to individuals, to the Secretary (HHS) and to the media"
+def breach_cue(query):
+    """True when the query describes a privacy incident involving health data (so breach notification applies)."""
+    try:
+        q = str(query or "")
+        return bool(re.search(INCIDENT, q, re.I) and re.search(HEALTH_DATA, q, re.I))
+    except Exception:
+        return False
+
+
+BREACH_Q = "breach of unsecured protected health information: notification to individuals, to the Secretary (HHS) and to the media"
 _CTR_Q = "currency transaction report for a transaction in currency of more than $10,000, filed within 15 days"
 _SAR_Q = "suspicious activity report filing requirement and deadline for a bank"
 _CASH_RE = re.compile(r"currency|\bcash\b|deposits?\b|\bctrs?\b", re.I)
@@ -199,11 +210,12 @@ def mixed_sub_queries(query):
         q, out = str(query or ""), []
         for regime in mixed_regimes(q):
             prefix = REGIMES[regime]["prefix"]
-            if regime == "hipaa" and re.search(r"\bbreach", q, re.I):
-                out.append((_BREACH_Q, prefix, 3))
+            if regime == "hipaa" and breach_cue(q):
+                out.append((BREACH_Q, prefix, 3))
             elif regime == "bsa" and (_CASH_RE.search(q) or _SAR_RE.search(q)):
                 if _CASH_RE.search(q):
-                    out.append((_CTR_Q, prefix, 4 if not _SAR_RE.search(q) else 2))
+                    out.append((_CTR_Q, prefix, 2 if not _SAR_RE.search(q) else 1))
+                    out.append((CTR_DEADLINE_QUERY, prefix, 2 if not _SAR_RE.search(q) else 1))  # 1010.306 states the 15 days
                 if _SAR_RE.search(q):
                     out.append((_SAR_Q, prefix, 2))
             else:
