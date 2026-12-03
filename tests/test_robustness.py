@@ -262,7 +262,12 @@ def test_planner_llm_down_always_yields_a_plan_with_fallback_flag(query):
     assert result.subtasks == [{"agent": "compliance", "task": query}]
 
 
-@pytest.mark.parametrize("query", JUNK_INPUTS)
+# The Spanish SAR question is a real regulation question; since #43 a "none"
+# plan for a query naming a regulation term is overridden to compliance.
+NON_REQUESTS = [q for q in JUNK_INPUTS if "SAR" not in q]
+
+
+@pytest.mark.parametrize("query", NON_REQUESTS)
 def test_planner_none_route_for_non_requests_is_not_a_fallback(query):
     result = PlannerGraph(llm=_ChatLLM("none: not a request")).handle(query)
     assert [s["agent"] for s in result.subtasks] == [NONE_AGENT]
@@ -311,7 +316,7 @@ def test_orchestrator_every_llm_down_still_answers_via_default_agent(query):
     assert compliance.calls == [query]
 
 
-@pytest.mark.parametrize("query", JUNK_INPUTS)
+@pytest.mark.parametrize("query", NON_REQUESTS)
 def test_orchestrator_none_route_clarifies_without_dispatch(query):
     agents = {"compliance": _DomainAgent(), "email": _DomainAgent()}
     result = _orch(_ChatLLM("none: not a request"), **agents).handle(query)

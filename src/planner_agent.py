@@ -130,6 +130,45 @@ _TXN_AMOUNT = re.compile(
 )
 
 
+# Issue #43 guard: terse in-domain queries ("ctr threshold?", "sar deadline")
+# get a "none" plan from the LLM, and a regulation-deadline part of a multi-part
+# request sometimes goes to web research. A named regulation/form term is a
+# strong in-domain cue. (1) A none-only plan for a query containing one becomes
+# compliance ("never choose none for a question about a regulation").
+# (2) A research subtask that is a plain regulation question (a rule/deadline/
+# threshold frame, a strong term, no web/lookup cue) is re-pointed to compliance.
+_REG_TERM = re.compile(
+    r"\b(?:ctrs?|sars?|hipaa|phi|bsa|aml|sox|sarbanes|part\s*11|breach\s+notifications?|"
+    r"currency\s+transaction\s+reports?|suspicious\s+activity\s+reports?|(?:21|31|45)\s*cfr)\b",
+    re.I,
+)
+_REG_QUESTION = re.compile(
+    r"\b(?:deadlines?|thresholds?|time\s?lines?|time\s+limits?|windows?|retention|requirements?|requires?|required|"
+    r"say|says|notification|notify|within|how\s+(?:long|many|soon)|when\s+(?:must|do|is|are))\b",
+    re.I,
+)
+_WEB_CUE = re.compile(
+    r"\b(?:research|online|web|internet|news|latest|recent|articles?|sources?|links?|google|look\s?up|search|"
+    r"sec|fines?|enforcement|lawsuits?|cases?|trends?|history|blogs?|guidance\s+updates?|best\s+practices?|vendors?|tools?|software)\b",
+    re.I,
+)
+
+
+def _reg_question_to_compliance(subtasks: list) -> list:
+    out = []
+    for s in subtasks:
+        if (
+            s["agent"] == "research"
+            and _REG_TERM.search(s["task"])
+            and _REG_QUESTION.search(s["task"])
+            and not _WEB_CUE.search(s["task"])
+        ):
+            s = {**s, "agent": DEFAULT_AGENT}
+        if s not in out:
+            out.append(s)
+    return out
+
+
 # Issue #22 guard: "Find reviews about the SOX section 404 control testing" is a
 # lookup of the document-review tracker, but the LLM planner answers "none" or
 # "research" every time (measured 5/5). A none/research-only plan for a query
@@ -280,6 +319,12 @@ def plan_node(state: PlannerState, *, llm: Chatter, available_agents, feedback: 
         # read_only: this route came from a status-lookup guess, so the
         # document agent must not submit/sign off (see orchestrator dispatch).
         subtasks = [{"agent": "document", "task": query, "read_only": True}]
+
+    if DEFAULT_AGENT in available_agents and subtasks:
+        if all(s["agent"] == NONE_AGENT for s in subtasks) and _REG_TERM.search(query):
+            subtasks = [{"agent": DEFAULT_AGENT, "task": query}]
+        elif any(s["agent"] == "research" for s in subtasks):
+            subtasks = _reg_question_to_compliance(subtasks)
 
     if subtasks and "case" in available_agents:
         subtasks = _repair_case_subtasks(subtasks, query, history)

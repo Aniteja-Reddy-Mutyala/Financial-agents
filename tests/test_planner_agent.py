@@ -353,7 +353,7 @@ def test_guard_does_not_apply_when_roster_lacks_compliance():
     ("research: x", "Find recent reviews and news about HIPAA enforcement", "research"),   # research cue
     ("research: x", "research reviews of SOX 404 audit tools online", "research"),         # research cue
     ("none: x", "what are the reviews like for Italian restaurants", "none"),              # no regulation/record term
-    ("none: x", "Review the SOX 404 control testing", "none"),                             # singular, not a lookup
+    ("none: x", "Review the SOX 404 control testing", "compliance"),                       # singular, not a lookup; #43 none->compliance
     ("compliance: x", "Find reviews about the SOX section 404 control testing", "compliance"),  # plan untouched
     ("document: x", "Find reviews about the SOX section 404 control testing", "document"),
 ])
@@ -365,7 +365,7 @@ def test_none_or_research_plan_overridden_to_document_only_for_review_lookup(rep
 def test_document_guard_does_not_apply_when_roster_lacks_document():
     planner = PlannerGraph(llm=_FakeChatSummarizer(replies="none: x"), available_agents=["compliance", "research"])
     result = planner.handle("Find reviews about the SOX section 404 control testing")
-    assert [s["agent"] for s in result.subtasks] == [NONE_AGENT]
+    assert "document" not in [s["agent"] for s in result.subtasks]  # #43: none->compliance on the SOX term
 
 
 # --- document-review status-lookup guard, singular/paraphrased (issue #22) ---
@@ -491,6 +491,54 @@ def test_real_case_id_and_explicit_open_requests_are_left_alone():
 def test_no_history_means_no_case_rewrite():
     plan = _plan_with("case: open a case for fraud", "make the case high priority", history=[])
     assert plan[0]["task"] == "open a case for fraud"
+
+
+# --- Issue #43: terse in-domain queries / regulation questions ------------
+
+
+@pytest.mark.parametrize("q", [
+    "ctr threshold?", "sar deadline", "hipaa breach notification time", "part 11 audit trail?",
+    "sox 404 requirements?", "phi disclosure rules",
+])
+def test_none_plan_for_terse_regulation_query_is_overridden_to_compliance(q):
+    assert _plan(q, "none: not a request for any agent") == [{"agent": "compliance", "task": q}]
+
+
+@pytest.mark.parametrize("q", ["hello", "thx!", "weather?", "best pizza in chicago"])
+def test_none_plan_without_regulation_term_is_kept(q):
+    assert _plan(q, "none: not a request")[0]["agent"] == "none"
+
+
+def test_none_override_does_not_apply_when_roster_lacks_compliance():
+    plan = PlannerGraph(llm=_FakeChatSummarizer(replies="none: x"), available_agents=["research"]).handle("ctr threshold?").subtasks
+    assert plan[0]["agent"] == "none"
+
+
+def test_research_subtask_that_is_a_plain_regulation_question_goes_to_compliance():
+    plan = _plan(
+        "check my calendar and tell me what HIPAA says about breach notification deadline",
+        "calendar: check my calendar tomorrow\nresearch: what HIPAA says about the breach notification deadline",
+    )
+    assert [s["agent"] for s in plan] == ["calendar", "compliance"]
+
+
+@pytest.mark.parametrize("task", [
+    "look up recent news on HIPAA breach notification fines with sources",
+    "research the history of the SOX 404 requirements",
+    "Has the SEC approved the new SOX rule changes?",
+    "latest guidance on CTR filing deadline from the web",
+])
+def test_research_subtask_with_web_cue_stays_research(task):
+    assert _plan(task, f"research: {task}") == [{"agent": "research", "task": task}]
+
+
+def test_research_subtask_without_regulation_term_stays_research():
+    assert _plan("what is the filing deadline for taxes", "research: tax filing deadline")[0]["agent"] == "research"
+
+
+def test_regulation_guards_leave_other_agents_alone():
+    q = "search my inbox for the CTR memo"
+    assert _plan(q, f"email: {q}")[0]["agent"] == "email"
 
 
 def test_duplicate_update_subtasks_are_collapsed():
