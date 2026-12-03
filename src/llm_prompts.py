@@ -46,10 +46,17 @@ def build_user_message(query, intent_description, evidence):
     excerpt_block = "\n\n".join(
         f"{e['source_id']} — {e['title']}\n{e['text']}" for e in evidence
     )
+    # The caller appends code-verified hints after the intent description (agents.summarizer_node); put them
+    # after the excerpts, next to the instruction, where the small answer models weigh them most (GitHub #40).
+    description, _, hints = intent_description.partition("\n")
+    hint_block = (
+        f"System-verified facts (follow these exactly; never contradict them):\n{hints}\n\n" if hints.strip() else ""
+    )
     return (
         f"Compliance question: {query}\n"
-        f"Detected intent: {intent_description}\n\n"
+        f"Detected intent: {description}\n\n"
         f"Regulatory excerpts:\n{excerpt_block}\n\n"
+        f"{hint_block}"
         "Write a short, conversational answer (3-6 sentences) for a "
         "compliance analyst, as connected prose rather than a list of "
         "citations, citing the specific regulatory sections used (as "

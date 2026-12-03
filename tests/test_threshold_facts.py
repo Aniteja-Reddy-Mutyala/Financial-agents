@@ -129,7 +129,7 @@ def test_multiple_amounts_compared_individually_and_aggregated():
 
 
 def test_no_amount_or_no_concept_gives_nothing():
-    assert threshold_facts("what is the CTR threshold for cash", ["31 CFR 1010.311"]) == []
+    assert threshold_facts("how do I handle cash deposits", ["31 CFR 1010.311"]) == []
     assert threshold_facts("a $10,500 payment of HIPAA fines", ["31 CFR 1010.311"]) == []
     assert threshold_block("hello", []) == ""
 
@@ -320,3 +320,122 @@ def test_single_amount_without_day_cue_is_not_multi():
     from threshold_facts import multi_amounts
 
     assert multi_amounts("what is the CTR threshold for a $10,000 deposit") == []
+
+
+# --- GitHub #40: stated threshold without an amount; HIPAA breach deadlines ---------------------------------
+
+from threshold_facts import BREACH_FACTS, breach_size_note
+
+
+def test_threshold_question_without_amount_states_the_sections_own_threshold():
+    out = threshold_facts("what is the CTR threshold for cash", ["31 CFR 1010.311"])
+    assert len(out) == 1 and "more than $10,000" in out[0]
+    sar = threshold_facts("Is there a dollar floor for a bank SAR?", ["31 CFR 1020.320"])
+    assert len(sar) == 1 and "$5,000" in sar[0] and "do not say the rule has no dollar amount" in sar[0]
+    assert threshold_facts("Is there a dollar floor for a bank SAR?", ["31 CFR 1010.311"]) == []  # section not retrieved
+
+
+@pytest.mark.parametrize("fact", BREACH_FACTS, ids=lambda f: f.concept)
+def test_breach_quote_is_verbatim_in_the_kb(fact):
+    assert fact.quote in KB_TEXT[fact.section]
+
+
+_BREACH_IDS = ["45 CFR 164.404", "45 CFR 164.406", "45 CFR 164.408", "45 CFR 164.410"]
+
+
+def test_breach_deadline_states_the_60_day_outer_limit():
+    out = " ".join(deadline_facts("HIPAA: if breach affect 600 patients, in how many days must we notify them and the HHS?", _BREACH_IDS))
+    assert "no case later than 60 calendar days" in out and "45 CFR 164.404(b)" in out
+    assert "164.408(b)" in out
+    assert "600 is 500 or more individuals" in out  # head-count compared in code (breach_size_note)
+
+
+def test_breach_size_is_compared_in_code():
+    assert "fewer than 500" in breach_size_note("breach of 120 patients, when does HHS get told", _BREACH_IDS)
+    assert "500 or more" in breach_size_note("a breach affecting 1,200 patients: when is HHS notified", _BREACH_IDS)
+    assert breach_size_note("breach of 120 patients", ["45 CFR 164.404"]) == ""  # 164.408 not retrieved
+    assert breach_size_note("when is HHS told about a breach", _BREACH_IDS) == ""  # no head-count
+
+
+def test_breach_facts_need_breach_cue_and_retrieved_section():
+    assert deadline_facts("how long to notify patients", _BREACH_IDS) == []  # no 'breach'
+    assert deadline_facts("breach notification deadline", ["31 CFR 1020.320"]) == []
+    assert deadline_facts("what is a breach", ["45 CFR 164.404"]) == []  # no timing/notify cue
+
+
+def test_business_associate_question_gets_the_ba_rule_not_the_covered_entity_one():
+    out = deadline_facts("how soon must a business associate tell the covered entity about a breach", _BREACH_IDS)
+    assert len(out) == 1 and "164.410(b)" in out[0]
+
+
+def test_media_notice_only_when_media_or_state_is_asked():
+    q = "breach of unsecured PHI affecting 800 people in one state, what are the notification timelines"
+    assert any("164.406" in f for f in deadline_facts(q, _BREACH_IDS))
+    assert not any("164.406" in f for f in deadline_facts("breach affecting 20 patients, how many days to notify", _BREACH_IDS))
+
+
+# --- GitHub #40: SAR compares the aggregate; spelled-out counts; contradiction check ----------------------
+
+from threshold_facts import contradiction_notes
+
+
+def test_spelled_out_transaction_count_is_aggregated():
+    assert multi_amounts("three cash deposits of $4,000 each over two days") == [4000.0] * 3
+    assert multi_amounts("one deposit of $4,000") == []
+
+
+def test_sar_fact_compares_the_aggregate_not_each_deposit():
+    out = threshold_facts("three cash deposits of $4,000 each, SAR minimum?", ["31 CFR 1020.320"])
+    assert len(out) == 1 and "$12,000 is greater than $5,000" in out[0] and "$4,000 is less than" not in out[0]
+    # a single deposit is still compared on its own
+    assert "$4,000 is less than $5,000" in threshold_facts("a $4,000 deposit, SAR?", ["31 CFR 1020.320"])[0]
+
+
+_SAR_Q = "three cash deposits of $4,000 each over two days. SAR minimum amount?"
+
+
+@pytest.mark.parametrize("answer", [
+    "The $12,000 total falls short of the $5,000 minimum for a SAR.",
+    "There is no specific dollar amount threshold to file a SAR.",
+    "The $5,000 threshold isn't a real filing requirement; file regardless of the amount.",
+])
+def test_contradiction_note_corrects_a_wrong_sar_threshold_claim(answer):
+    notes = contradiction_notes(answer, _SAR_Q, ["31 CFR 1020.320"])
+    assert len(notes) == 1 and "Correction" in notes[0] and "$5,000" in notes[0] and "IS met" in notes[0]
+
+
+@pytest.mark.parametrize("answer", [
+    "The deposits total $12,000, above the $5,000 SAR minimum, so file within 30 days.",
+    "A SAR is filed on suspicion; the $5,000 minimum is exceeded here.",
+    "",
+])
+def test_no_correction_when_the_answer_agrees(answer):
+    assert contradiction_notes(answer, _SAR_Q, ["31 CFR 1020.320"]) == []
+
+
+def test_contradiction_note_needs_the_section_retrieved_and_never_raises():
+    assert contradiction_notes("no specific dollar amount threshold", _SAR_Q, ["31 CFR 1010.311"]) == []
+    assert contradiction_notes(None, None, None) == []
+    # a stated threshold with no amount in the query: "no dollar threshold" is still wrong
+    assert contradiction_notes("there is no dollar threshold for a SAR", "what is the SAR dollar minimum", ["31 CFR 1020.320"])
+
+
+from threshold_facts import missing_deadline_notes
+
+
+def test_missing_deadline_is_appended_only_when_the_answer_omits_the_figure():
+    q = "deposits of $9,500, do we need a SAR and how many days to file"
+    ids = ["31 CFR 1020.320"]
+    notes = missing_deadline_notes("Yes, file a SAR; the total exceeds $5,000.", q, ids)
+    assert len(notes) == 1 and "30 calendar days" in notes[0] and "31 CFR 1020.320" in notes[0]
+    assert missing_deadline_notes("File within 30 days of detection.", q, ids) == []
+    assert missing_deadline_notes("anything", q, ["31 CFR 1010.311"]) == []  # section not retrieved
+    assert missing_deadline_notes("anything", "what is the SAR threshold", ids) == []  # not a deadline question
+
+
+def test_missing_breach_deadline_is_appended_for_the_hipaa_60_day_rule():
+    q = "HIPAA: breach affects 600 patients, in how many days must we notify them and the HHS?"
+    notes = missing_deadline_notes("You must notify immediately.", q, _BREACH_IDS)
+    assert any("60 calendar days" in n and "164.404(b)" in n for n in notes)
+    assert missing_deadline_notes("Within 60 days of discovery.", q, _BREACH_IDS) == []
+    assert missing_deadline_notes(None, None, None) == []

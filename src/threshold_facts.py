@@ -177,7 +177,23 @@ def _fact_text(fact: ThresholdFact, amounts: list, query: str) -> str:
     )
 
 
-_COUNT_RE = re.compile(r"\b(\d+)\s+(?:[\w-]+\s+){0,2}?(?:transactions?|deposits?|withdrawals?|payments?|transfers?|wires?)\b", re.I)
+_ASKS_THRESHOLD_RE = re.compile(
+    r"\b(?:threshold|minimum|min\b|floor|dollar (?:amount|figure|value)|how much|what amount|at what amount|limit)", re.I
+)
+
+
+def _stated_text(fact: ThresholdFact) -> str:
+    return (
+        f"{fact.section} sets {fact.subject} at {_OPS[fact.op]} {_money(fact.amount)} "
+        f'(the section says "{fact.quote}"). This is a real dollar threshold in the regulation; state it plainly and '
+        "do not say the rule has no dollar amount."
+    )
+
+
+_WORD_COUNTS = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "twelve": 12}
+_COUNT_RE = re.compile(
+    r"\b(\d+|" + "|".join(_WORD_COUNTS) + r")\s+(?:[\w-]+\s+){0,2}?(?:transactions?|deposits?|withdrawals?|payments?|transfers?|wires?)\b", re.I
+)
 _MANY_RE = re.compile(r"\b(?:multiple|several|repeated|keeps|consecutive|separate days|different days|several days|few days|each day|every day)\b", re.I)
 # Several amounts told as prose across different days ("$9,000 Monday, $9,500 Tuesday ..."), GitHub #36.
 _DAYS_RE = re.compile(
@@ -196,8 +212,9 @@ def multi_amounts(query) -> list:
     6,000" -> [6000]), or several amounts joined by an aggregation cue. Else []."""
     q = str(query or "")
     amounts, m = extract_amounts(q), _COUNT_RE.search(q)
-    if len(amounts) == 1 and m and 2 <= int(m.group(1)) <= 100:
-        return amounts * int(m.group(1))
+    count = (int(m.group(1)) if m.group(1).isdigit() else _WORD_COUNTS[m.group(1).lower()]) if m else 0
+    if len(amounts) == 1 and 2 <= count <= 100:
+        return amounts * count
     if len(amounts) == 1 and _MANY_RE.search(q):
         return amounts
     return amounts if len(amounts) >= 2 and (_AGGREGATE_RE.search(q) or _DAYS_RE.search(q)) else []
@@ -234,8 +251,22 @@ def threshold_facts(query, source_ids) -> list:
         amounts = extract_amounts(q)
         ids = {str(s) for s in (source_ids or [])}
         if not amounts:
-            return []
-        return [_fact_text(f, amounts, q) for f in THRESHOLD_FACTS if _applicable(f, q, ids)]
+            # "What is the minimum for a SAR?" names no figure: still state the section's own threshold.
+            if not _ASKS_THRESHOLD_RE.search(q):
+                return []
+            return [_stated_text(f) for f in THRESHOLD_FACTS if _applicable(f, q, ids)]
+        multi = multi_amounts(q)
+        out = []
+        for f in THRESHOLD_FACTS:
+            if not _applicable(f, q, ids):
+                continue
+            if f.concept == "sar_dollar_minimum" and len(multi) > 1:
+                # a SAR threshold is met when the activity "involves or aggregates" the amount: compare the
+                # total, never each deposit on its own (GitHub #40: "$4,000 each ... falls short of $5,000").
+                out.append(_fact_text(f, [sum(multi)], q).replace("(the section says", f"(the {len(multi)} transactions aggregate; the section says"))
+            else:
+                out.append(_fact_text(f, amounts, q))
+        return out
     except Exception:  # an optional extra; never break an answer
         return []
 
@@ -266,6 +297,7 @@ class DeadlineFact:
     quote: str
     statement: str  # plain-words rule handed to the model
     applies: re.Pattern
+    not_applies: re.Pattern = None
 
 
 _DEADLINE_CUE = r"deadline|due date|how (many days|long)|within how|time ?frame|time limit|by when|when (is|must|do|does|should)|how soon|days (to|after)"
@@ -287,6 +319,69 @@ DEADLINE_FACTS = (
     ),
 )
 
+# HIPAA breach-notification deadlines (GitHub #40): the 60-day outer limit never reached the answer.
+_BREACH = r"\bbreach"
+_BREACH_CUE = rf"{_DEADLINE_CUE}|notif|\breport|\btell\b|\binform"
+_BA = r"business associate|\bbaa?s?\b|vendor|subcontractor"
+_BREACH_APPLIES = _re(rf"(?=[\s\S]*{_BREACH})(?=[\s\S]*({_BREACH_CUE}))")
+BREACH_FACTS = (
+    DeadlineFact(
+        "breach_individual_notice", "45 CFR 164.404",
+        "without unreasonable delay and in no case later than 60 calendar days after discovery of a breach",
+        "A covered entity must notify each affected individual of a breach of unsecured PHI without unreasonable "
+        "delay and in no case later than 60 calendar days after discovery of the breach (45 CFR 164.404(b)); "
+        "60 days is an outer limit, not a permitted delay, and 'immediately' is not the rule.",
+        _BREACH_APPLIES, _re(_BA),
+    ),
+    DeadlineFact(
+        "breach_hhs_notice", "45 CFR 164.408",
+        "contemporaneously with the notice required by",
+        "Notice to HHS (the Secretary) depends on size: for a breach of 500 or more individuals, notify HHS "
+        "contemporaneously with the individual notice (45 CFR 164.408(b)), i.e. also without unreasonable delay and "
+        "no later than 60 calendar days after discovery; for fewer than 500, keep a log and notify HHS not later "
+        "than 60 days after the end of each calendar year, for breaches discovered in that year (45 CFR 164.408(c)).",
+        _BREACH_APPLIES, _re(_BA),
+    ),
+    DeadlineFact(
+        "breach_media_notice", "45 CFR 164.406",
+        "in no case later than 60 calendar days after discovery of a breach",
+        "For a breach involving more than 500 residents of a State or jurisdiction, the covered entity must also "
+        "notify prominent media outlets serving it, without unreasonable delay and no later than 60 calendar days "
+        "after discovery (45 CFR 164.406).",
+        _re(rf"(?=[\s\S]*{_BREACH})(?=[\s\S]*({_BREACH_CUE}))(?=[\s\S]*(media|press|state|residents|jurisdiction))"), _re(_BA),
+    ),
+    DeadlineFact(
+        "breach_ba_notice", "45 CFR 164.410",
+        "in no case later than 60 calendar days after discovery of a breach",
+        "A business associate must notify the covered entity of a breach of unsecured PHI without unreasonable delay "
+        "and in no case later than 60 calendar days after discovery (45 CFR 164.410(b)).",
+        _re(rf"(?=[\s\S]*{_BREACH})(?=[\s\S]*({_BREACH_CUE}))(?=[\s\S]*({_BA}))"),
+    ),
+)
+_PEOPLE_RE = re.compile(
+    r"\b(\d[\d,]*)\s+(?:[\w-]+\s+){0,2}?(?:patients?|individuals?|people|persons?|members?|customers?|residents?|records?)\b", re.I
+)
+
+
+def breach_size_note(query, source_ids) -> str:
+    """Computed 500-individual comparison for the HHS notice when the query gives a head-count."""
+    try:
+        if "45 CFR 164.408" not in {str(s) for s in source_ids or []}:
+            return ""
+        m = _PEOPLE_RE.search(str(query or ""))
+        if not m:
+            return ""
+        n = int(m.group(1).replace(",", ""))
+        if n >= 500:
+            return (f"{n:,} is 500 or more individuals, so HHS must be notified contemporaneously with the individual "
+                    "notice (45 CFR 164.408(b)), not on the year-end schedule.")
+        return (f"{n:,} is fewer than 500 individuals, so HHS notice is due not later than 60 days after the end of the "
+                "calendar year in which the breach was discovered (45 CFR 164.408(c)); individuals are still notified "
+                "within 60 calendar days of discovery.")
+    except Exception:
+        return ""
+
+
 STRUCTURING_RE = _re(
     r"structur|smurf|\bsplit(s|ting)?\b.{0,40}(deposit|cash|amount|transaction|payment|it up|up over)"
     r"|(break|breaking|broke)\s+(it|the (cash|money|deposit|amount))?\s*up|just (under|below)\b|stay(s|ing)? (under|below)"
@@ -304,7 +399,10 @@ def deadline_facts(query, source_ids) -> list:
     """Filing-deadline statements for SAR/CTR questions, only when the section was retrieved."""
     try:
         q, ids = str(query or ""), {str(s) for s in (source_ids or [])}
-        return [f.statement for f in DEADLINE_FACTS if f.section in ids and f.applies.search(q)]
+        out = [f.statement for f in DEADLINE_FACTS + BREACH_FACTS
+               if f.section in ids and f.applies.search(q) and not (f.not_applies and f.not_applies.search(q))]
+        size = breach_size_note(q, ids) if any(f.concept == "breach_hhs_notice" and f.statement in out for f in BREACH_FACTS) else ""
+        return out + ([size] if size else [])
     except Exception:
         return []
 
@@ -321,3 +419,55 @@ def structuring_note(query, source_ids) -> str:
                 "unrelated section.")
     except Exception:
         return ""
+
+
+# --- post-answer contradiction check (GitHub #40) ------------------------------------------------------------
+_NO_DOLLAR_RE = re.compile(
+    r"\bno (?:specific |set |fixed |minimum |particular )*(?:dollar|monetary)(?: amount| threshold| minimum| floor| figure)?"
+    r"|\bno (?:specific |set |fixed |particular )*(?:dollar |monetary )?(?:threshold|minimum|floor)\b"
+    r"|(?:isn't|is not|not) a real (?:filing )?(?:requirement|threshold)|regardless of (?:the )?(?:dollar )?amount",
+    re.I,
+)
+_SHORT_OF = r"(?:fall(?:s|ing)? short of|below|under|less than|(?:does|do|did) not (?:meet|reach|exceed|satisfy)|(?:not|never) (?:meets?|reach(?:es)?|exceeds?|satisf(?:y|ies)))"
+
+
+def contradiction_notes(answer, query, source_ids) -> list:
+    """Verified sentences for a threshold fact the answer contradicts: it says the rule has no dollar amount, or
+    that an amount the code computed as MEETING the threshold falls short of it. Never raises."""
+    try:
+        q, ids, text = str(query or ""), {str(s) for s in (source_ids or [])}, str(answer or "")
+        amounts, multi, notes = extract_amounts(q), multi_amounts(q), []
+        for f in THRESHOLD_FACTS:
+            if not _applicable(f, q, ids):
+                continue
+            fig = re.escape(f"${f.amount:,.0f}")
+            checked = [sum(multi)] if (f.concept == "sar_dollar_minimum" and len(multi) > 1) else amounts
+            met = [a for a in checked if meets(a, f.op, f.amount)]
+            says_none = _NO_DOLLAR_RE.search(text)
+            says_short = bool(met) and re.search(rf"{_SHORT_OF}[^.]{{0,60}}{fig}|{fig}[^.]{{0,60}}{_SHORT_OF}", text, re.I)
+            if says_none and (met or not amounts) or says_short:
+                best = max(met) if met else None
+                notes.append(
+                    f"Correction (checked against {f.section}): {f.subject} is {_OPS[f.op]} {_money(f.amount)}"
+                    + (f", and {_money(best)} {'is' if best != f.amount else 'is exactly'} {'over' if best > f.amount else 'at'} it, so the threshold IS met." if met else ".")
+                    + (" Whether to file also turns on the facts and circumstances, not the amount alone." if f.concept == "sar_dollar_minimum" else "")
+                )
+        return notes
+    except Exception:
+        return []
+
+
+def missing_deadline_notes(answer, query, source_ids) -> list:
+    """Verified deadline statements (SAR 30 days, CTR 15 days, HIPAA breach 60 days) for a deadline question
+    whose answer never states the figure. Never raises."""
+    try:
+        text, notes = str(answer or ""), []
+        for f in DEADLINE_FACTS + BREACH_FACTS:
+            m = re.search(r"\d+", f.quote)
+            if not m or re.search(rf"\b{m.group(0)}\b", text):
+                continue
+            if deadline_facts(query, source_ids) and f.statement in deadline_facts(query, source_ids):
+                notes.append(f"Deadline (checked against {f.section}): {f.statement}")
+        return notes
+    except Exception:
+        return []

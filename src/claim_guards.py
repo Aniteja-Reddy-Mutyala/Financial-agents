@@ -82,3 +82,61 @@ def case_notification_gap_note(query: str, subtasks: list, results: list) -> str
         "Note: only the case record was updated; no notification was sent or logged for the compliance officer. "
         "Ask me to notify them if you want one."
     )
+
+
+# A "NN CFR <section or Part>" citation in a grounded answer that was never retrieved is invented
+# (GitHub #41: "17 CFR Part 250" for a SOX question). Sections the system's own hints named count as supported.
+_CFR_CITE = re.compile(r"\b(\d{1,2}) CFR (?:Part |§ ?)?(\d+)(?:\.(\d+[A-Za-z0-9]*(?:-\d+)?))?")
+
+
+def _unsupported_cite(match, supported_ids) -> bool:
+    title, part, sec = match.group(1), match.group(2), match.group(3)
+    return not any(
+        i.startswith(f"{title} CFR {part}.") and (sec is None or i == f"{title} CFR {part}.{sec}") for i in supported_ids
+    )
+
+
+def strip_unretrieved_citations(answer: str, retrieved_ids, hints: str = "") -> str:
+    """Remove sentences that cite a CFR section/Part outside `retrieved_ids` (and the hints' own cites).
+    Returns the answer unchanged if nothing is unsupported or removing would leave it empty. Never raises."""
+    try:
+        supported = {str(i) for i in retrieved_ids or []}
+        supported |= {
+            f"{m.group(1)} CFR {m.group(2)}.{m.group(3)}" for m in _CFR_CITE.finditer(hints or "") if m.group(3)
+        }
+        sentences = re.split(r"(?<=[.!?])\s+(?=[A-Z\"'(])", answer or "")
+        kept = [s for s in sentences if not any(_unsupported_cite(m, supported) for m in _CFR_CITE.finditer(s))]
+        if len(kept) == len(sentences) or not kept:
+            return answer
+        return " ".join(kept)
+    except Exception:
+        return answer
+
+
+# A time period ("five years", "30 days") in the answer that no retrieved excerpt or system hint states is
+# invented (GitHub #41: audit workpapers "retained for five years" from a section about disclosure controls).
+_NUMWORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+             "twelve": 12, "fifteen": 15, "twenty": 20, "thirty": 30, "sixty": 60, "ninety": 90}
+_DURATION = re.compile(
+    r"\b(\d+|" + "|".join(_NUMWORDS) + r")(?:\s+|-)(?:(?:calendar|business|consecutive|working)\s+)?(year|month|week|day)s?\b", re.I
+)
+ASKS_DURATION = re.compile(r"\bhow (?:long|many (?:years?|months?|days?|weeks?))\b|\bretention period\b|\bhow soon\b|\bwithin how\b", re.I)
+
+
+def durations(text) -> set:
+    out = set()
+    for m in _DURATION.finditer(str(text or "")):
+        n = m.group(1).lower()
+        out.add((int(n) if n.isdigit() else _NUMWORDS[n], m.group(2).lower()))
+    return out
+
+
+def unsupported_durations(answer, evidence_texts, hints: str = "") -> set:
+    """Time periods stated in `answer` that appear in no evidence text and no hint. Never raises."""
+    try:
+        supported = durations(hints)
+        for t in evidence_texts or []:
+            supported |= durations(t)
+        return durations(answer) - supported
+    except Exception:
+        return set()
