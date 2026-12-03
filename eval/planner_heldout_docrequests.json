@@ -1,0 +1,722 @@
+[
+ {
+  "case_id": 0,
+  "category": "heldout_docrequests",
+  "phrasing": "no_review_word",
+  "query": "What's happening with the documents I submitted last week?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 1,
+  "category": "heldout_docrequests",
+  "phrasing": "no_review_word",
+  "query": "Where do my pending document submissions stand?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 2,
+  "category": "heldout_docrequests",
+  "phrasing": "no_review_word",
+  "query": "Can you check on the status of the records I turned in?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 3,
+  "category": "heldout_docrequests",
+  "phrasing": "no_review_word",
+  "query": "Any news on the HIPAA access log submissions?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 4,
+  "category": "heldout_docrequests",
+  "phrasing": "no_review_word",
+  "query": "How many documents are still waiting in the queue?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 5,
+  "category": "heldout_docrequests",
+  "phrasing": "no_review_word",
+  "query": "Show me everything outstanding on document requests for the Q3 audit.",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 6,
+  "category": "heldout_docrequests",
+  "phrasing": "no_review_word",
+  "query": "Tell me where things stand on the FDA validation protocol I filed.",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 7,
+  "category": "heldout_docrequests",
+  "phrasing": "no_review_word",
+  "query": "Give me a rundown of all submitted documents and their state.",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 8,
+  "category": "heldout_docrequests",
+  "phrasing": "no_review_word",
+  "query": "Did anyone pick up the audit trail export I sent in?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 9,
+  "category": "heldout_docrequests",
+  "phrasing": "no_review_word",
+  "query": "What documents are open right now?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 10,
+  "category": "heldout_docrequests",
+  "phrasing": "no_review_word",
+  "query": "Is there any progress on the SOX walkthrough memo I sent over?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 11,
+  "category": "heldout_docrequests",
+  "phrasing": "no_review_word",
+  "query": "List the pending requests in the document tracker.",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 12,
+  "category": "heldout_docrequests",
+  "phrasing": "review_word_status",
+  "query": "Has the review of the Part 11 validation report finished?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 13,
+  "category": "heldout_docrequests",
+  "phrasing": "review_word_status",
+  "query": "What's the state of the access log review for Q3?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 14,
+  "category": "heldout_docrequests",
+  "phrasing": "review_word_status",
+  "query": "Is the SOX 404 control memo review done yet?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 15,
+  "category": "heldout_docrequests",
+  "phrasing": "review_word_status",
+  "query": "Where is the review of my HIPAA policy document at?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 16,
+  "category": "heldout_docrequests",
+  "phrasing": "review_word_status",
+  "query": "Any movement on the manifest review?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 17,
+  "category": "heldout_docrequests",
+  "phrasing": "review_word_status",
+  "query": "Can you tell me if the audit trail report review has been completed?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 18,
+  "category": "heldout_docrequests",
+  "phrasing": "review_word_status",
+  "query": "Who is currently reviewing the data retention policy?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 19,
+  "category": "heldout_docrequests",
+  "phrasing": "review_word_status",
+  "query": "Is the electronic signature protocol still under review?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 20,
+  "category": "heldout_docrequests",
+  "phrasing": "review_word_status",
+  "query": "What reviews are pending right now?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 21,
+  "category": "heldout_docrequests",
+  "phrasing": "review_word_status",
+  "query": "Show me all open document reviews.",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 22,
+  "category": "heldout_docrequests",
+  "phrasing": "review_word_status",
+  "query": "How many reviews are still outstanding for the SOX certification package?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 23,
+  "category": "heldout_docrequests",
+  "phrasing": "review_word_status",
+  "query": "Check whether the breach notification policy review has wrapped up.",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 24,
+  "category": "heldout_docrequests",
+  "phrasing": "signoff_approval",
+  "query": "Did the compliance officer sign off on the Q2 access log?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 25,
+  "category": "heldout_docrequests",
+  "phrasing": "signoff_approval",
+  "query": "Has the HIPAA risk assessment been approved or rejected?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 26,
+  "category": "heldout_docrequests",
+  "phrasing": "signoff_approval",
+  "query": "Is the Part 11 audit trail export approved yet?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 27,
+  "category": "heldout_docrequests",
+  "phrasing": "signoff_approval",
+  "query": "What's the sign-off progress on the SOX 302 memo?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 28,
+  "category": "heldout_docrequests",
+  "phrasing": "signoff_approval",
+  "query": "Which documents have been signed off so far?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 29,
+  "category": "heldout_docrequests",
+  "phrasing": "signoff_approval",
+  "query": "Were any of my records rejected?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 30,
+  "category": "heldout_docrequests",
+  "phrasing": "signoff_approval",
+  "query": "Is the vendor assessment still awaiting approval?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 31,
+  "category": "heldout_docrequests",
+  "phrasing": "signoff_approval",
+  "query": "Give me the approval outcome for the clinical protocol document.",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 32,
+  "category": "heldout_docrequests",
+  "phrasing": "signoff_approval",
+  "query": "Has anyone approved the disaster recovery policy?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 33,
+  "category": "heldout_docrequests",
+  "phrasing": "signoff_approval",
+  "query": "Update me on sign-offs for the access control records.",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 34,
+  "category": "heldout_docrequests",
+  "phrasing": "signoff_approval",
+  "query": "Which documents are awaiting approval from the compliance team?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 35,
+  "category": "heldout_docrequests",
+  "phrasing": "signoff_approval",
+  "query": "Was the manifest for the batch record approved?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 36,
+  "category": "heldout_docrequests",
+  "phrasing": "conversational",
+  "query": "Hey, just checking in on my document requests, anything new?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 37,
+  "category": "heldout_docrequests",
+  "phrasing": "conversational",
+  "query": "I submitted some records for review earlier. Where are they?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 38,
+  "category": "heldout_docrequests",
+  "phrasing": "conversational",
+  "query": "Quick question, did my access log get reviewed?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 39,
+  "category": "heldout_docrequests",
+  "phrasing": "conversational",
+  "query": "Any updates on my pending compliance documents?",
+  "expected_agents": [
+   "document"
+  ]
+ },
+ {
+  "case_id": 40,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "What documents does HIPAA require for access requests?",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 41,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "What does 45 CFR 164.524 say about individual requests for access?",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 42,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "How long must we retain audit logs under 21 CFR Part 11?",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 43,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "What approval does SOX section 404 require from management?",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 44,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "Is a sign-off required before releasing electronic records under Part 11?",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 45,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "When must an access request be answered under HIPAA?",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 46,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "What records must a bank keep for cash transactions over $10,000?",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 47,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "Who has to review SOX internal control reports?",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 48,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "Do I need to file a CTR for a $12,000 cash deposit?",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 49,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "What are the HIPAA requirements for reviewing information system activity logs?",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 50,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "Explain the requirement for document retention in SOX 802.",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 51,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "What does Part 11 say about electronic signature manifestations?",
+  "expected_agents": [
+   "compliance"
+  ]
+ },
+ {
+  "case_id": 52,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "Research the latest industry news on document management for HIPAA",
+  "expected_agents": [
+   "research"
+  ]
+ },
+ {
+  "case_id": 53,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "Find articles about best practices for approval workflows",
+  "expected_agents": [
+   "research"
+  ]
+ },
+ {
+  "case_id": 54,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "Look up recent enforcement actions about access log failures",
+  "expected_agents": [
+   "research"
+  ]
+ },
+ {
+  "case_id": 55,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "Search the web for document review software for compliance teams",
+  "expected_agents": [
+   "research"
+  ]
+ },
+ {
+  "case_id": 56,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "Summarize online guidance on SOX sign-off procedures",
+  "expected_agents": [
+   "research"
+  ]
+ },
+ {
+  "case_id": 57,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "Research what auditors expect in a document request list",
+  "expected_agents": [
+   "research"
+  ]
+ },
+ {
+  "case_id": 58,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "Schedule a meeting with Jane to discuss the pending document requests",
+  "expected_agents": [
+   "calendar"
+  ]
+ },
+ {
+  "case_id": 59,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "Am I free Thursday at 2pm for a sign-off review call?",
+  "expected_agents": [
+   "calendar"
+  ]
+ },
+ {
+  "case_id": 60,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "Book 30 minutes tomorrow morning to review the access log",
+  "expected_agents": [
+   "calendar"
+  ]
+ },
+ {
+  "case_id": 61,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "What's on my calendar for the audit kickoff this week?",
+  "expected_agents": [
+   "calendar"
+  ]
+ },
+ {
+  "case_id": 62,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "Send Jane an email asking about the document request",
+  "expected_agents": [
+   "email"
+  ]
+ },
+ {
+  "case_id": 63,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "Email the auditor to request the access log export",
+  "expected_agents": [
+   "email"
+  ]
+ },
+ {
+  "case_id": 64,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "Do I have any emails from legal about the review?",
+  "expected_agents": [
+   "email"
+  ]
+ },
+ {
+  "case_id": 65,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "Show my inbox messages about document approvals",
+  "expected_agents": [
+   "email"
+  ]
+ },
+ {
+  "case_id": 66,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "Open a high priority case for the missing access log",
+  "expected_agents": [
+   "case"
+  ]
+ },
+ {
+  "case_id": 67,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "List all open cases about document requests",
+  "expected_agents": [
+   "case"
+  ]
+ },
+ {
+  "case_id": 68,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "Update case 3 to say the review request was escalated",
+  "expected_agents": [
+   "case"
+  ]
+ },
+ {
+  "case_id": 69,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "Search cases mentioning sign-off failures",
+  "expected_agents": [
+   "case"
+  ]
+ },
+ {
+  "case_id": 70,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "Notify the compliance officer that the access log request is overdue, it's urgent",
+  "expected_agents": [
+   "notification"
+  ]
+ },
+ {
+  "case_id": 71,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "Acknowledge notification 2 about the failed review",
+  "expected_agents": [
+   "notification"
+  ]
+ },
+ {
+  "case_id": 72,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "List unacknowledged notifications about document requests",
+  "expected_agents": [
+   "notification"
+  ]
+ },
+ {
+  "case_id": 73,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "What's the weather in Chicago today?",
+  "expected_agents": [
+   "none"
+  ]
+ },
+ {
+  "case_id": 74,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "hi",
+  "expected_agents": [
+   "none"
+  ]
+ },
+ {
+  "case_id": 75,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "thanks!",
+  "expected_agents": [
+   "none"
+  ]
+ },
+ {
+  "case_id": 76,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "Tell me a joke about auditors",
+  "expected_agents": [
+   "none"
+  ]
+ },
+ {
+  "case_id": 77,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "What is the capital of France?",
+  "expected_agents": [
+   "none"
+  ]
+ },
+ {
+  "case_id": 78,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "How do I bake sourdough bread?",
+  "expected_agents": [
+   "none"
+  ]
+ },
+ {
+  "case_id": 79,
+  "category": "heldout_docrequests_neg",
+  "phrasing": "negative",
+  "query": "!!!",
+  "expected_agents": [
+   "none"
+  ]
+ }
+]

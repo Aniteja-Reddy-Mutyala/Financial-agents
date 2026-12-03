@@ -75,6 +75,38 @@ def test_parse_plan_none_route_defaults_task_when_empty():
     assert subtasks == [{"agent": NONE_AGENT, "task": "not a request for any available agent"}]
 
 
+def test_parse_plan_placeholder_none_task_gets_fixed_reason():
+    for ph in ("<short reason>", "<...>", "<short reason>."):
+        assert _parse_plan(f"none: {ph}", {"compliance"}) == [
+            {"agent": NONE_AGENT, "task": "not a request for any available agent"}
+        ]
+
+
+def test_parse_plan_placeholder_real_agent_task_is_dropped_like_empty():
+    assert _parse_plan("compliance: <short reason>", {"compliance"}) == []
+
+
+def test_parse_plan_placeholder_real_agent_falls_back_to_query_in_plan_node():
+    g = PlannerGraph(llm=_FakeChatSummarizer(replies="compliance: <subtask text>"))
+    out = g.handle("is a SAR needed for this?")
+    assert out.subtasks == [{"agent": DEFAULT_AGENT, "task": "is a SAR needed for this?"}]
+
+
+def test_parse_plan_normal_task_text_untouched():
+    raw = "compliance: check <b>SAR</b> filing thresholds"
+    assert _parse_plan(raw, {"compliance"}) == [
+        {"agent": "compliance", "task": "check <b>SAR</b> filing thresholds"}
+    ]
+    assert _parse_plan("none: just a greeting", {"compliance"})[0]["task"] == "just a greeting"
+
+
+def test_parse_plan_multiline_keeps_valid_lines_and_drops_placeholder_lines():
+    raw = "research: <short reason>\ncompliance: file a SAR\ncalendar: <...>"
+    assert _parse_plan(raw, {"compliance", "research", "calendar"}) == [
+        {"agent": "compliance", "task": "file a SAR"}
+    ]
+
+
 def test_parse_plan_none_route_ignores_any_other_lines():
     # "none" is mutually exclusive with real agent lines — if the LLM
     # outputs both, the none route wins and nothing else is returned.

@@ -1057,6 +1057,21 @@ CLAUDE.md               project guide for Claude Code
   negative sets). Single model, sets written by the same session,
   non-deterministic Verifier; it can still reject valid plans, and a
   Planner that routes a status lookup to compliance is a separate gap.
+- **(Mitigated, not eliminated — GitHub issue #28)** Requests like "can you
+  give me an update on document requests?" were planned as `none` (the
+  `_DOC_STATUS` guard needs a review/sign-off/approval word), and 18% of
+  Planner outputs carried the literal `<short reason>` from the prompt's
+  format example. `_parse_plan` now repairs placeholder task text in code,
+  and the Document-agent bullet in the Planner prompt describes the whole
+  review lifecycle (requests, queue, pending, updates) instead of keywords.
+  Held-out `eval/planner_heldout_docrequests.json` (40 positives, 40
+  negatives, written before measuring), Nova Micro, 3 reps, post-guard:
+  document routing 66% -> 75%, negatives 40/40 -> 40/40; the existing
+  docstatus sets are flat. About a quarter of phrasings still go
+  elsewhere, and bare "is X approved yet?" queries got worse (three of
+  them went from 2-3 document routings to 0/3, all to compliance). Those
+  can legitimately be compliance questions. n=40, reps are not
+  independent, one model; 1-2 queries are noise.
 - **(Mitigated — tracked as GitHub issue #24)** A vaguely-worded
   transaction report ("4 transactions each of 5000 usd over 2 days, what
   should I do?") has no regulation keyword, so the LLM Planner (Nova

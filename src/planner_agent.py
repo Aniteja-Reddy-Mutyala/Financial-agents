@@ -90,6 +90,12 @@ class PlannerState(TypedDict, total=False):
 # --- Node functions ----------------------------------------------------
 
 
+# Issue #28: the LLM sometimes copies the prompt's format example verbatim
+# ("none: <short reason>"). Task text that is only angle-bracket template
+# text is treated as empty (same handling as an empty task below).
+_PLACEHOLDER_TASK = re.compile(r"^<[^<>]*>[\s.]*$")
+
+
 def _parse_plan(raw: str, available_agents) -> list:
     subtasks = []
     for line in raw.splitlines():
@@ -98,6 +104,8 @@ def _parse_plan(raw: str, available_agents) -> list:
         name, task = line.split(":", 1)
         name = name.strip().lower()
         task = task.strip()
+        if _PLACEHOLDER_TASK.match(task):
+            task = ""
         if name == NONE_AGENT:
             # Mutually exclusive with every other line: the planner is
             # saying no agent is needed at all, so return immediately
