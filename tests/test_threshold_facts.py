@@ -291,3 +291,32 @@ def test_planner_adds_structuring_extra_query_for_a_vague_structuring_question()
     plan = planner_node(st)["plan"]
     assert plan["extra_query"].startswith("structure") and plan["top_k"] == 5
     assert plan["retrieval_query"] == st["query"] + " SAR"  # main query is not padded with the aggregation text
+
+
+_PROSE_DAYS = [
+    "A customer deposited $9,000 Monday, $9,500 Tuesday, $9,000 Wednesday in cash at separate days, is that a problem",
+    "he put in $9,000 on Monday and then $9,500 on Tuesday, what do we do",
+    "our member made cash deposits of about $9k on separate days this week, is it reportable",
+]
+
+
+@pytest.mark.parametrize("q", _PROSE_DAYS)
+def test_prose_multi_day_amounts_fire_cue_hint_and_extra_query(q):
+    from agents import planner_node
+    from threshold_facts import multi_amounts
+
+    assert structuring_cue(q) or multi_amounts(q)  # structuring note and/or aggregation path
+    plan = planner_node(_state(q))["plan"]
+    assert plan["extra_query"].startswith("structure") and plan["top_k"] >= 5
+
+
+def test_prose_multi_day_amounts_are_summed_in_code():
+    from threshold_facts import multi_amounts
+
+    assert multi_amounts(_PROSE_DAYS[0]) == [9000, 9500, 9000]
+
+
+def test_single_amount_without_day_cue_is_not_multi():
+    from threshold_facts import multi_amounts
+
+    assert multi_amounts("what is the CTR threshold for a $10,000 deposit") == []

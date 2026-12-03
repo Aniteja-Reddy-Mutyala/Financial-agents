@@ -148,6 +148,65 @@ def scope_notice(query: str) -> str:
     )
 
 
+# GitHub #30: the agent only ever sees the single latest message, so an answer must never claim the user
+# said or supplied something they did not ("the passages you provided", "the other records you
+# mentioned"). Code guarantee on top of the prompt instruction: neutralise those phrases unless the
+# user's own query contains the same kind of claim.
+_CLAIM_VERB = r"(?:mentioned|said|stated|noted|described|brought up|referred to|asked about|talked about|told me)"
+_CLAIM_TAIL = r"(?: earlier| before| above| previously)?"
+_PROVIDED_RE = re.compile(
+    r"\b(?:the )?(?:passages?|excerpts?|texts?|documents?|materials?|sections?|information|records?|context)"
+    r"(?: that| which)? you(?:'ve| have)? (?:provided|gave|given|shared|supplied|sent|attached|pasted)\b",
+    re.I,
+)
+_AS_YOU_RE = re.compile(rf"\bas you(?:'ve| have)? {_CLAIM_VERB}{_CLAIM_TAIL},?\s*", re.I)
+_OTHER_RE = re.compile(rf"\bthe other ((?:\w+ ){{0,2}}?\w+) (?:that |which |what )?you(?:'ve| have)? {_CLAIM_VERB}{_CLAIM_TAIL}", re.I)
+_YOU_MENTIONED_RE = re.compile(rf",? (?:that |which |what )?you(?:'ve| have)? {_CLAIM_VERB}{_CLAIM_TAIL}", re.I)
+_QUERY_CLAIM_RE = re.compile(r"\b(?:mentioned|provided|earlier|above|previous(?:ly)?|attached|pasted|i said|i told)\b", re.I)
+
+
+def strip_invented_context(query: str, answer: str) -> str:
+    """Remove "you mentioned"/"you provided"-style claims the query does not support. Never raises."""
+    try:
+        if not answer or _QUERY_CLAIM_RE.search(query or ""):
+            return answer
+        out = _PROVIDED_RE.sub("the retrieved regulatory excerpts", answer)
+        out = _AS_YOU_RE.sub("", out)
+        out = _OTHER_RE.sub(r"other \1", out)
+        return _YOU_MENTIONED_RE.sub("", out)
+    except Exception:
+        return answer
+
+
+# GitHub #30: a short pronoun-only follow-up ("how long do we need to keep them") has no domain signal;
+# retrieval would default to whatever the class prior favours (BSA). Ask instead of guessing.
+_PRONOUN_RE = re.compile(r"\b(?:them|those|these|it|that one|the same|that|this|they|their)\b", re.I)
+_DOMAIN_WORD_RE = re.compile(
+    r"\b(?:sars?|ctrs?|bsa|aml|hipaa|phi|fda|sox|sarbanes|bank|banks|patient|patients|cash|currency|transactions?|deposits?|"
+    r"audits?|signatures?|electronic|records?|reports?|reporting|filing|filings|files?|disclos\w*|privacy|security|"
+    r"controls?|regulations?|cfr|laundering|suspicious|fincen|part 11|compliance|gdpr|ccpa)\b|\d",
+    re.I,
+)
+CLARIFY_REPLY = (
+    "I only see your latest message, so I'm not sure what \"{what}\" refers to. Which regulation or topic do you "
+    "mean (BSA/AML, FDA Part 11, HIPAA or SOX), and which records or requirement? Please restate it in one sentence."
+)
+
+
+def is_context_free_followup(query: str) -> bool:
+    q = (query or "").strip()
+    return bool(q) and len(q.split()) <= 12 and bool(_PRONOUN_RE.search(q)) and not _DOMAIN_WORD_RE.search(q)
+
+
+ACCESS_LOG_RE = re.compile(
+    r"(?:\blog\b|\blogs\b|logging|audit (?:trail|log)s?|access (?:log|record|history)s?|track(?:ing)?|who (?:accessed|viewed|opened|looked))"
+    r".{0,80}(?:patient|phi|ephi|health (?:record|information)|medical record)"
+    r"|(?:patient|phi|ephi|health (?:record|information)|medical record).{0,80}(?:access (?:log|history)s?|audit (?:trail|log)s?|who (?:accessed|viewed|opened|looked))",
+    re.I,
+)
+ACCESS_LOG_QUERY = "audit controls: hardware, software and procedural mechanisms that record and examine activity in information systems that contain or use electronic protected health information"
+
+
 def classify_intent_node(state: ComplianceState, *, intent_clf: IntentClassifier) -> dict:
     intent = intent_clf.predict(state["query"])
     trace = _log(state, "Orchestrator", f"classified intent -> {intent['intent']}")
@@ -187,6 +246,10 @@ def planner_node(state: ComplianceState) -> dict:
         # A vague "splits it up to dodge that, is it illegal?" embeds nowhere near 1010.314 (GitHub #36):
         # search the structuring rule standalone too, with two more slots. No padding of the main query.
         extra, top_k = MULTI_TXN_QUERY, top_k + 2
+    elif ACCESS_LOG_RE.search(state["query"]):
+        # GitHub #14: "a log of who accessed patient records" embeds nearest the privacy-rule access sections,
+        # not 164.312(b) audit controls: search that standalone too, with two more slots.
+        extra, top_k = ACCESS_LOG_QUERY, top_k + 2
     prefer, demote = (), ()
     if state["intent"]["has_signal"]:
         prefer = INTENT_DOMAIN_PREFIXES.get(intent, ())
@@ -268,7 +331,20 @@ def verifier_node(state: ComplianceState) -> dict:
 
 
 def route_after_classify(state: ComplianceState) -> str:
-    return "chitchat" if ACK_RE.match(state["query"].strip()) else "plan"
+    q = state["query"].strip()
+    if ACK_RE.match(q):
+        return "chitchat"
+    return "clarify" if is_context_free_followup(q) else "plan"
+
+
+def clarify_node(state: ComplianceState) -> dict:
+    trace = _log(state, "Orchestrator", "context-free follow-up, no domain signal -> clarification question, no retrieval")
+    return {
+        "answer": CLARIFY_REPLY.format(what=state["query"].strip()),
+        "evidence": [],
+        "verification": {"grounded": False, "citations": [], "reason": "needs clarification"},
+        "trace": trace,
+    }
 
 
 def chitchat_node(state: ComplianceState) -> dict:
@@ -310,6 +386,7 @@ def _cited_in_answer(answer: str, citations: List[str]) -> List[str]:
 
 def _with_notice(state: ComplianceState, answer: str) -> str:
     notice = scope_notice(state["query"])
+    answer = strip_invented_context(state["query"], answer)
     return f"{notice}\n\n{answer}" if notice else answer
 
 
@@ -351,6 +428,14 @@ def escalate_node(state: ComplianceState, *, llm: Summarizer) -> dict:
     the model could ignore. See edit-compliance-graph for why this
     replaced a separate classifier-based chitchat detector.
     """
+    if scope_notice(state["query"]):
+        # GitHub #35: out-of-scope framework (GDPR, SOC 2, ...) or off-topic ask with no grounded evidence:
+        # never let the LLM answer from memory; the scope notice (added by _with_notice) plus a static line.
+        trace = _log(state, "Summarizer", "out-of-scope topic in ungrounded query; static reply, no LLM call")
+        answer = ("I don't have grounded regulatory evidence for the rest of this request. If part of it is a "
+                  "BSA/AML, FDA Part 11, HIPAA or SOX question, please ask that on its own; otherwise "
+                  "recommend routing it to a human compliance officer.")
+        return {"answer": _with_notice(state, answer), "trace": trace}
     try:
         llm_answer = llm.respond_ungrounded(state["query"])
         trace = _log(state, "Summarizer", f"generated ungrounded reply via {llm.model_id}")
@@ -383,6 +468,7 @@ class ComplianceAgentGraph:
         graph = StateGraph(ComplianceState)
         graph.add_node("classify_intent", lambda s: classify_intent_node(s, intent_clf=self.intent_clf))
         graph.add_node("chitchat", chitchat_node)
+        graph.add_node("clarify", clarify_node)
         graph.add_node("plan", planner_node)
         graph.add_node("retrieve", lambda s: retriever_node(s, retriever=self.retriever))
         graph.add_node("verify", verifier_node)
@@ -390,8 +476,9 @@ class ComplianceAgentGraph:
         graph.add_node("escalate", lambda s: escalate_node(s, llm=self.llm))
 
         graph.set_entry_point("classify_intent")
-        graph.add_conditional_edges("classify_intent", route_after_classify, {"plan": "plan", "chitchat": "chitchat"})
+        graph.add_conditional_edges("classify_intent", route_after_classify, {"plan": "plan", "chitchat": "chitchat", "clarify": "clarify"})
         graph.add_edge("chitchat", END)
+        graph.add_edge("clarify", END)
         graph.add_edge("plan", "retrieve")
         graph.add_edge("retrieve", "verify")
         graph.add_conditional_edges(

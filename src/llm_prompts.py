@@ -33,7 +33,11 @@ SYSTEM_PROMPT = (
     "flowing, conversational prose, like a knowledgeable colleague "
     "explaining it out loud — not a list with one citation stacked per "
     "line. Weave each section number naturally into the sentence that "
-    "needs it instead of leading every sentence with a citation."
+    "needs it instead of leading every sentence with a citation. You only see "
+    "the user's latest message and the excerpts; never say or imply the user "
+    "mentioned, said, provided or shared anything (e.g. \"the passages you "
+    "provided\", \"the records you mentioned\") unless it is literally in "
+    "their message - refer to \"the regulatory excerpts\" instead."
 )
 
 
@@ -79,7 +83,12 @@ UNGROUNDED_SYSTEM_PROMPT = (
     "can help with (one example question is fine). If it reads like a "
     "genuine compliance question, say plainly that you don't have grounded "
     "regulatory evidence to answer it confidently, and recommend routing "
-    "it to a human compliance officer. Keep it to 1-4 sentences."
+    "it to a human compliance officer. Never say or imply the user mentioned or "
+    "provided anything not literally in their message. If the message asks "
+    "about a framework outside BSA/AML, FDA Part 11, HIPAA or SOX (e.g. GDPR, "
+    "CCPA, SOC 2, PCI DSS, ISO 27001) or something non-compliance (a recipe), "
+    "say it is out of scope; never state that framework's requirements from "
+    "memory. Keep it to 1-4 sentences."
 )
 
 
