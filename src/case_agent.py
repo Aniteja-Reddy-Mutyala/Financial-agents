@@ -234,6 +234,21 @@ def _capped(cases: list) -> dict:
     return {"cases": cases[:MAX_LISTED], "total": len(cases)}
 
 
+# A "showing N of M" line the model wrote itself (#49: it quoted the store
+# total, "5 of 6", under a list of 2). The count is computed in code only.
+_SHOWING_CLAIM = re.compile(r"\(?\s*showing\s+\d+\s+of\s+\d+[^.\n)]*[.)]*", re.IGNORECASE)
+
+
+def _strip_count_claims(answer: str) -> str:
+    cleaned = _SHOWING_CLAIM.sub("", answer)
+    return re.sub(r"\n{3,}", "\n\n", cleaned).strip()
+
+
+def _by_priority(cases: list, priority: Optional[str]) -> list:
+    """A priority the request named is a filter applied in code (#49)."""
+    return [c for c in cases if c["priority"] == priority] if priority else cases
+
+
 def _truncation_notice(result: dict) -> str:
     total, shown = result.get("total", 0), len(result.get("cases", []))
     if total > shown:
@@ -252,22 +267,23 @@ def search_cases_node(state: CaseState, *, case_store: CaseStore) -> dict:
             cases = case_store.search_cases(p["query"], status=None, limit=None)
             if cases:
                 status = None
+        cases = _by_priority(cases, p["priority"])
     except StoreUnavailable as exc:
         trace = _log(state, "CaseRetriever", f"case store unavailable ({exc})")
         return {"result": {"error": str(exc)}, "trace": trace}
     trace = _log(state, "CaseRetriever", f"found {len(cases)} case(s) matching {p['query']!r} (status: {status or 'all'})")
-    return {"result": {"query": p["query"], "status": status, **_capped(cases)}, "trace": trace}
+    return {"result": {"query": p["query"], "status": status, "priority": p["priority"], **_capped(cases)}, "trace": trace}
 
 
 def list_cases_node(state: CaseState, *, case_store: CaseStore) -> dict:
     p = state["parsed"]
     try:
-        cases = case_store.list_cases(status=p["status"], limit=None)
+        cases = _by_priority(case_store.list_cases(status=p["status"], limit=None), p["priority"])
     except StoreUnavailable as exc:
         trace = _log(state, "CaseRetriever", f"case store unavailable ({exc})")
         return {"result": {"error": str(exc)}, "trace": trace}
     trace = _log(state, "CaseRetriever", f"found {len(cases)} case(s)")
-    return {"result": {"status": p["status"], **_capped(cases)}, "trace": trace}
+    return {"result": {"status": p["status"], "priority": p["priority"], **_capped(cases)}, "trace": trace}
 
 
 def _case_line(c: dict) -> str:
@@ -314,10 +330,13 @@ def synthesize_node(state: CaseState, *, llm: Chatter) -> dict:
     try:
         answer = llm.chat(CASE_SYNTHESIS_SYSTEM_PROMPT, build_synthesis_message(state["parsed"], state["result"]))
         trace = _log(state, "CaseSummarizer", f"generated via {llm.model_id}")
-        notice = _truncation_notice(state["result"])
-        if notice and f"of {state['result']['total']}" not in answer:
-            # Code guarantee: a cut list is never presented as the whole list.
-            answer = f"{answer}\n{notice}"
+        if "cases" in state["result"]:
+            # Code guarantee (#34, #49): the count line comes from the
+            # filtered list, never from the model.
+            answer = _strip_count_claims(answer)
+            notice = _truncation_notice(state["result"])
+            if notice:
+                answer = f"{answer}\n{notice}".strip()
     except ChatterUnavailable as exc:
         answer = _template_draft(state)
         trace = _log(state, "CaseSummarizer", f"LLM unavailable ({exc}); using template fallback")

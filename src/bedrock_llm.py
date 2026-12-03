@@ -33,10 +33,27 @@ from retry_utils import log_retry, retry_with_backoff
 
 DEFAULT_MODEL_ID = "amazon.nova-micro-v1:0"
 DEFAULT_REGION = os.environ.get("AWS_REGION", "us-east-1")
+# Was 400, which cut longer answers off mid-sentence (#42). Matches Groq's cap.
+MAX_OUTPUT_TOKENS = 1200
 
 
 class BedrockUnavailable(Exception):
     pass
+
+
+def _final_text(response, model_id):
+    """The reply text, or BedrockUnavailable when the model stopped at the
+    token cap (#42) — a sentence cut off mid-word is worse than the caller's
+    static fallback. Same contract as groq_llm's finish_reason="length"."""
+    meta = getattr(response, "response_metadata", None) or {}
+    reason = meta.get("stopReason") or meta.get("stop_reason")
+    if reason == "max_tokens":
+        raise BedrockUnavailable(
+            f"{model_id} hit max_tokens before finishing the answer "
+            "(stopReason='max_tokens') — treating as unavailable rather "
+            "than returning a truncated answer"
+        )
+    return response.content.strip()
 
 
 class BedrockSummarizer:
@@ -57,7 +74,7 @@ class BedrockSummarizer:
                 model=self.model_id,
                 region_name=self.region,
                 temperature=self.temperature,
-                max_tokens=400,
+                max_tokens=MAX_OUTPUT_TOKENS,
             )
         return self._llm
 
@@ -72,7 +89,7 @@ class BedrockSummarizer:
                 ),
                 on_retry=log_retry("BedrockSummarizer.summarize"),
             )
-            return response.content.strip()
+            return _final_text(response, self.model_id)
         except Exception as exc:  # noqa: BLE001 - want to degrade gracefully either way
             raise BedrockUnavailable(str(exc)) from exc
 
@@ -91,7 +108,7 @@ class BedrockSummarizer:
                 ),
                 on_retry=log_retry("BedrockSummarizer.respond_ungrounded"),
             )
-            return response.content.strip()
+            return _final_text(response, self.model_id)
         except Exception as exc:  # noqa: BLE001 - want to degrade gracefully either way
             raise BedrockUnavailable(str(exc)) from exc
 
@@ -108,7 +125,7 @@ class BedrockSummarizer:
                 ),
                 on_retry=log_retry("BedrockSummarizer.chat"),
             )
-            return response.content.strip()
+            return _final_text(response, self.model_id)
         except Exception as exc:  # noqa: BLE001 - want to degrade gracefully either way
             raise BedrockUnavailable(str(exc)) from exc
 
