@@ -42,6 +42,7 @@ from agent_common import STATUS_FAILED, STATUS_OK
 from agent_common import default_llm as _default_llm
 from agent_common import get_langfuse_handler as _get_langfuse_handler
 from agent_common import log_step as _log
+from agent_common import strip_count_claims as _strip_count_claims
 from agent_common import traced_invocation as _traced_invocation
 from bedrock_llm import BedrockSummarizer, BedrockUnavailable
 from case_prompts import (
@@ -93,6 +94,27 @@ def _derive_domain(*texts) -> Optional[str]:
     """The one compliance domain whose keywords appear in `texts`, else None."""
     text = " ".join(t for t in texts if t)
     hits = [d for d, rx in DOMAIN_CUES.items() if rx.search(text)]
+    return hits[0] if len(hits) == 1 else None
+
+
+# Priority/status a list/search request names in plain words (#49: the model
+# parse sometimes dropped "high priority", leaking medium cases). Exactly one
+# distinct level wins; none or several keep the model's parse.
+_PRIORITY_CUES = {
+    "high": re.compile(r"\b(high[- ]?priority|priority[: ]+high|urgent|critical)\b", re.IGNORECASE),
+    "medium": re.compile(r"\b(medium|normal)[- ]?priority\b|\bpriority[: ]+medium\b", re.IGNORECASE),
+    "low": re.compile(r"\b(low[- ]?priority|priority[: ]+low)\b", re.IGNORECASE),
+}
+_STATUS_CUES = {
+    "open": re.compile(r"\bopen\b", re.IGNORECASE),
+    "in_review": re.compile(r"\bin[ _-]review\b", re.IGNORECASE),
+    "escalated": re.compile(r"\bescalated\b", re.IGNORECASE),
+    "closed": re.compile(r"\b(closed|resolved)\b", re.IGNORECASE),
+}
+
+
+def _derive_one(cues: dict, request: str) -> Optional[str]:
+    hits = [k for k, rx in cues.items() if rx.search(request)]
     return hits[0] if len(hits) == 1 else None
 
 
@@ -163,7 +185,17 @@ def parse_request_node(state: CaseState, *, llm: Chatter) -> dict:
     # change only if the request actually named one.
     parsed["priority"] = _clean(parsed.get("priority"), VALID_PRIORITIES)
     parsed["status"] = _clean(parsed.get("status"), VALID_STATUSES)
+    notes = []
+    if intent in ("list", "search"):
+        # Code guarantee (#49): the request's own wording decides the filters.
+        for field, cues in (("priority", _PRIORITY_CUES), ("status", _STATUS_CUES)):
+            derived = _derive_one(cues, state["request"])
+            if derived and derived != parsed[field]:
+                notes.append(f"{field} filter set to {derived!r} from the request wording (model said {parsed[field]!r})")
+                parsed[field] = derived
     trace = _log(state, "CaseOrchestrator", f"parsed -> {parsed}")
+    for note in notes:
+        trace = _log({"trace": trace}, "CaseOrchestrator", note)
     return {"parsed": parsed, "trace": trace}
 
 
@@ -232,16 +264,6 @@ def _capped(cases: list) -> dict:
     """The first MAX_LISTED cases plus the true total, so a reply can say
     "showing N of M" when the list was cut."""
     return {"cases": cases[:MAX_LISTED], "total": len(cases)}
-
-
-# A "showing N of M" line the model wrote itself (#49: it quoted the store
-# total, "5 of 6", under a list of 2). The count is computed in code only.
-_SHOWING_CLAIM = re.compile(r"\(?\s*showing\s+\d+\s+of\s+\d+[^.\n)]*[.)]*", re.IGNORECASE)
-
-
-def _strip_count_claims(answer: str) -> str:
-    cleaned = _SHOWING_CLAIM.sub("", answer)
-    return re.sub(r"\n{3,}", "\n\n", cleaned).strip()
 
 
 def _by_priority(cases: list, priority: Optional[str]) -> list:
@@ -330,10 +352,10 @@ def synthesize_node(state: CaseState, *, llm: Chatter) -> dict:
     try:
         answer = llm.chat(CASE_SYNTHESIS_SYSTEM_PROMPT, build_synthesis_message(state["parsed"], state["result"]))
         trace = _log(state, "CaseSummarizer", f"generated via {llm.model_id}")
+        # Code guarantee (#34, #49): a count line comes from the filtered list,
+        # never from the model - stripped from every answer path.
+        answer = _strip_count_claims(answer)
         if "cases" in state["result"]:
-            # Code guarantee (#34, #49): the count line comes from the
-            # filtered list, never from the model.
-            answer = _strip_count_claims(answer)
             notice = _truncation_notice(state["result"])
             if notice:
                 answer = f"{answer}\n{notice}".strip()

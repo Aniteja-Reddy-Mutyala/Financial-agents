@@ -251,3 +251,17 @@ def strip_prose_placeholders(text: str) -> str:
         return text
     cleaned = re.sub(r"[ \t]+\n", "\n", cleaned)
     return re.sub(r"\n{3,}", "\n\n", cleaned).strip()
+
+
+# A "showing N of M" count the model wrote itself (#49: invented even on
+# single-case update answers). Counts are only ever emitted by code, so any
+# such claim is stripped from every LLM answer. Handles "(Note: Showing 1 of
+# 1)", "(showing 1 of 1 case)" and a bare "Showing 5 of 6 cases." sentence.
+_SHOWING_PAREN = re.compile(r"\(\s*(?:note:\s*)?showing\s+(?:all\s+)?\d+\s+of\s+\d+[^)\n]*\)", re.IGNORECASE)
+_SHOWING_BARE = re.compile(r"showing\s+(?:all\s+)?\d+\s+of\s+\d+[^.\n]*\.?", re.IGNORECASE)
+
+
+def strip_count_claims(answer: str) -> str:
+    cleaned = _SHOWING_BARE.sub("", _SHOWING_PAREN.sub("", answer))
+    cleaned = re.sub(r"[ \t]+\n", "\n", cleaned)
+    return re.sub(r"\n{3,}", "\n\n", cleaned).strip()

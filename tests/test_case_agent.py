@@ -620,3 +620,48 @@ def test_priority_filter_applied_in_code_for_search(store):
     result = CaseAgentGraph(llm=llm, case_store=store).handle("high priority structuring")
 
     assert [c["title"] for c in result.result["cases"]] == ["structuring hi"]
+
+
+# --- Follow-up to #49: wording-derived filters, count claims on every path ----
+
+
+@pytest.mark.parametrize("intent", ["list", "search"])
+@pytest.mark.parametrize(
+    "text", ["show me all high priority open cases", "list all high-priority open cases", "any urgent open cases?"]
+)
+def test_priority_and_status_derived_from_wording_when_model_returns_none(store, intent, text):
+    store.create_case("hi open case", priority="high")
+    store.create_case("med open case", priority="medium")
+    c = store.create_case("hi closed case", priority="high")
+    store.update_case(c["id"], status="closed")
+    llm = _FakeChatSummarizer(replies=[_parse_reply(intent, query="case" if intent == "search" else ""), "ok"])
+    result = CaseAgentGraph(llm=llm, case_store=store).handle(text)
+
+    assert [c["title"] for c in result.result["cases"]] == ["hi open case"]
+    assert any("priority filter set to 'high'" in t for t in result.trace)
+
+
+def test_ambiguous_or_absent_wording_keeps_model_parse(store):
+    store.create_case("hi", priority="high")
+    store.create_case("lo", priority="low")
+    llm = _FakeChatSummarizer(replies=[_parse_reply("list", priority="low"), "ok"])
+    result = CaseAgentGraph(llm=llm, case_store=store).handle("show cases")
+    assert [c["title"] for c in result.result["cases"]] == ["lo"]
+    llm = _FakeChatSummarizer(replies=[_parse_reply("list"), "ok"])
+    result = CaseAgentGraph(llm=llm, case_store=store).handle("show high priority or low priority cases")
+    assert result.result["total"] == 2
+
+
+@pytest.mark.parametrize("claim", ["(Note: Showing 1 of 1)", "(showing 1 of 1 case)", "Showing 1 of 1 case."])
+def test_invented_showing_claim_stripped_from_update_answer(store, claim):
+    c = store.create_case("a case")
+    llm = _FakeChatSummarizer(replies=[_parse_reply("update", case_id=c["id"], status="closed"), f"Case #1 closed. {claim}"])
+    result = CaseAgentGraph(llm=llm, case_store=store).handle("close case 1")
+    assert "howing" not in result.answer
+    assert "closed" in result.answer
+
+
+def test_invented_showing_claim_stripped_from_open_answer(store):
+    llm = _FakeChatSummarizer(replies=[_parse_reply("open", title="t"), "Opened #1.\n(Showing 1 of 1)"])
+    result = CaseAgentGraph(llm=llm, case_store=store).handle("open a case t")
+    assert "howing" not in result.answer
