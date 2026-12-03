@@ -226,3 +226,16 @@ def test_flush_calls_client_flush_when_configured(monkeypatch, fake_langfuse):
     flush_langfuse()
 
     assert fake_langfuse.calls == [{"type": "flush"}]
+
+
+# --- Issue #38: placeholder stripping in prose -------------------------------
+
+
+def test_strip_prose_placeholders_removes_your_name_but_keeps_links_and_citations():
+    from agent_common import strip_prose_placeholders
+
+    assert strip_prose_placeholders("Thanks,\n[Your Name]") == "Thanks,"
+    assert strip_prose_placeholders("Best [Recipient], hi") == "Best , hi"
+    text = "See [FinCEN guidance](https://fincen.gov) and note [1]."
+    assert strip_prose_placeholders(text) == text
+    assert strip_prose_placeholders("") == ""

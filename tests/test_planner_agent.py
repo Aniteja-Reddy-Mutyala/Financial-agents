@@ -452,3 +452,47 @@ def test_sent_guard_leaves_review_requests_and_multi_agent_plans_alone():
     assert _plan("show the review I submitted for the SAR log", "document: list reviews")[0]["agent"] == "document"
     two = "compliance: a\nemail: what i sent"
     assert len(_plan("what i sent about SAR and the deadline", two)) == 2
+
+
+# --- Issue #38: follow-up case mutations update, never duplicate ------------
+
+_HIST = [{"query": "open a case for a $12,000 deposit on acct 5521", "answer": "Opened case #1: Cash deposit on account 5521."}]
+
+
+def _plan_with(reply, query, history=_HIST):
+    return PlannerGraph(llm=_FakeChatSummarizer(replies=reply)).handle(query, history=history).subtasks
+
+
+def test_open_case_subtask_for_make_the_case_high_priority_becomes_update_of_existing_case():
+    plan = _plan_with(
+        "email: resend to sam with the case number\ncase: open a case for a $12,000 cash deposit on acct 5521 and make it high priority",
+        "resend to sam with the case number, and make the case high priority",
+    )
+    case = [s for s in plan if s["agent"] == "case"]
+    assert len(case) == 1 and case[0]["task"] == "update case 1: make the case high priority"
+
+
+def test_case_subtask_without_a_number_is_resolved_to_history_case():
+    plan = _plan_with("case: make the case high priority", "make the case high priority")
+    assert plan == [{"agent": "case", "task": "update case 1: make the case high priority"}]
+
+
+def test_account_number_is_never_used_as_case_id():
+    plan = _plan_with("case: escalate case 5521 to high", "escalate that case to high")
+    assert "case 1" in plan[0]["task"] and "5521" not in plan[0]["task"]
+
+
+def test_real_case_id_and_explicit_open_requests_are_left_alone():
+    assert _plan_with("case: close case 1", "close case 1")[0]["task"] == "close case 1"
+    plan = _plan_with("case: open a new case for wire fraud", "open a new case for wire fraud and make the case high priority")
+    assert plan[0]["task"] == "open a new case for wire fraud"
+
+
+def test_no_history_means_no_case_rewrite():
+    plan = _plan_with("case: open a case for fraud", "make the case high priority", history=[])
+    assert plan[0]["task"] == "open a case for fraud"
+
+
+def test_duplicate_update_subtasks_are_collapsed():
+    plan = _plan_with("case: open a case on acct 5521\ncase: open another case on acct 5521", "make the case high priority")
+    assert [s["task"] for s in plan] == ["update case 1: make the case high priority"]
