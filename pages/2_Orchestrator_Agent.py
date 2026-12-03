@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 import streamlit as st  # noqa: E402
 
 from groq_llm import GroqSummarizer  # noqa: E402
+from ui_text import escape_dollars  # noqa: E402
 from orchestrator_agent import OrchestratorGraph  # noqa: E402
 from planner_agent import roster_phrase  # noqa: E402
 
@@ -94,6 +95,6 @@ if st.button("Run", type="primary"):
         with st.spinner("Planning, dispatching to agent(s), composing…"):
             result = agent.handle(query)
 
-        st.write(result.answer)
+        st.write(escape_dollars(result.answer))
         with st.expander("Show reasoning trace"):
             st.code("\n".join(result.trace), language=None)

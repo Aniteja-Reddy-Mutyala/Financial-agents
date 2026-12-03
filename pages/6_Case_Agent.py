@@ -28,6 +28,7 @@ import streamlit as st  # noqa: E402
 from case_agent import CaseAgentGraph  # noqa: E402
 from case_store import CaseStore  # noqa: E402
 from groq_llm import GroqSummarizer  # noqa: E402
+from ui_text import escape_dollars  # noqa: E402
 
 # Same st.secrets -> os.environ bridge as every other page — see
 # app_ui.py and CLAUDE.md's "Future deployment".
@@ -109,9 +110,9 @@ if not st.session_state.case_history:
 
 for turn in st.session_state.case_history:
     with st.chat_message("user"):
-        st.write(turn["request"])
+        st.write(escape_dollars(turn["request"]))
     with st.chat_message("assistant"):
-        st.write(turn["answer"])
+        st.write(escape_dollars(turn["answer"]))
         with st.expander("Show reasoning trace"):
             st.code("\n".join(turn["trace"]), language=None)
 
@@ -121,11 +122,11 @@ request = pending or typed
 
 if request:
     with st.chat_message("user"):
-        st.write(request)
+        st.write(escape_dollars(request))
     with st.chat_message("assistant"):
         with st.spinner("Parsing request, updating the case tracker, synthesizing…"):
             result = agent.handle(request)
-        st.write(result.answer)
+        st.write(escape_dollars(result.answer))
         with st.expander("Show reasoning trace"):
             st.code("\n".join(result.trace), language=None)
 
@@ -139,6 +140,6 @@ st.subheader("Open cases")
 open_cases = CaseStore().list_cases("open")
 if open_cases:
     for c in open_cases:
-        st.write(f"**#{c['id']} {c['title']}** — {c['domain']}, {c['priority']} priority ({c['updated']})")
+        st.write(escape_dollars(f"**#{c['id']} {c['title']}** — {c['domain']}, {c['priority']} priority ({c['updated']})"))
 else:
     st.caption("No open cases in the local tracker.")

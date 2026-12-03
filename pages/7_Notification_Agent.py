@@ -26,6 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 import streamlit as st  # noqa: E402
 
 from groq_llm import GroqSummarizer  # noqa: E402
+from ui_text import escape_dollars  # noqa: E402
 from notification_agent import NotificationAgentGraph  # noqa: E402
 from notification_store import NotificationStore  # noqa: E402
 
@@ -110,9 +111,9 @@ if not st.session_state.notification_history:
 
 for turn in st.session_state.notification_history:
     with st.chat_message("user"):
-        st.write(turn["request"])
+        st.write(escape_dollars(turn["request"]))
     with st.chat_message("assistant"):
-        st.write(turn["answer"])
+        st.write(escape_dollars(turn["answer"]))
         with st.expander("Show reasoning trace"):
             st.code("\n".join(turn["trace"]), language=None)
 
@@ -122,11 +123,11 @@ request = pending or typed
 
 if request:
     with st.chat_message("user"):
-        st.write(request)
+        st.write(escape_dollars(request))
     with st.chat_message("assistant"):
         with st.spinner("Parsing request, updating the notification log, synthesizing…"):
             result = agent.handle(request)
-        st.write(result.answer)
+        st.write(escape_dollars(result.answer))
         with st.expander("Show reasoning trace"):
             st.code("\n".join(result.trace), language=None)
 
@@ -140,6 +141,6 @@ st.subheader("Unacknowledged notifications")
 pending_notifications = NotificationStore().list_notifications("sent")
 if pending_notifications:
     for n in pending_notifications:
-        st.write(f"**#{n['id']} {n['subject']}** — to {n['recipient']}, {n['severity']} severity ({n['created']})")
+        st.write(escape_dollars(f"**#{n['id']} {n['subject']}** — to {n['recipient']}, {n['severity']} severity ({n['created']})"))
 else:
     st.caption("No unacknowledged notifications in the local log.")

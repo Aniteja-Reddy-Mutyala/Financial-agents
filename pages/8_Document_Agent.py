@@ -26,6 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 import streamlit as st  # noqa: E402
 
 from groq_llm import GroqSummarizer  # noqa: E402
+from ui_text import escape_dollars  # noqa: E402
 from document_agent import DocumentAgentGraph  # noqa: E402
 from document_store import DocumentStore  # noqa: E402
 
@@ -108,9 +109,9 @@ if not st.session_state.document_history:
 
 for turn in st.session_state.document_history:
     with st.chat_message("user"):
-        st.write(turn["request"])
+        st.write(escape_dollars(turn["request"]))
     with st.chat_message("assistant"):
-        st.write(turn["answer"])
+        st.write(escape_dollars(turn["answer"]))
         with st.expander("Show reasoning trace"):
             st.code("\n".join(turn["trace"]), language=None)
 
@@ -120,11 +121,11 @@ request = pending or typed
 
 if request:
     with st.chat_message("user"):
-        st.write(request)
+        st.write(escape_dollars(request))
     with st.chat_message("assistant"):
         with st.spinner("Parsing request, updating the review tracker, synthesizing…"):
             result = agent.handle(request)
-        st.write(result.answer)
+        st.write(escape_dollars(result.answer))
         with st.expander("Show reasoning trace"):
             st.code("\n".join(result.trace), language=None)
 
@@ -138,6 +139,6 @@ st.subheader("Pending reviews")
 pending_documents = DocumentStore().list_documents("pending")
 if pending_documents:
     for n in pending_documents:
-        st.write(f"**#{n['id']} {n['title']}** — {n['doc_type']}, reviewer {n['reviewer']} ({n['created']})")
+        st.write(escape_dollars(f"**#{n['id']} {n['title']}** — {n['doc_type']}, reviewer {n['reviewer']} ({n['created']})"))
 else:
     st.caption("No pending reviews in the local store.")

@@ -28,6 +28,7 @@ import streamlit as st  # noqa: E402
 from email_agent import EmailAgentGraph  # noqa: E402
 from email_store import EmailStore  # noqa: E402
 from groq_llm import GroqSummarizer  # noqa: E402
+from ui_text import escape_dollars  # noqa: E402
 
 # Same st.secrets -> os.environ bridge as every other page — see
 # app_ui.py and CLAUDE.md's "Future deployment".
@@ -108,9 +109,9 @@ if not st.session_state.email_history:
 
 for turn in st.session_state.email_history:
     with st.chat_message("user"):
-        st.write(turn["request"])
+        st.write(escape_dollars(turn["request"]))
     with st.chat_message("assistant"):
-        st.write(turn["answer"])
+        st.write(escape_dollars(turn["answer"]))
         with st.expander("Show reasoning trace"):
             st.code("\n".join(turn["trace"]), language=None)
 
@@ -120,11 +121,11 @@ request = pending or typed
 
 if request:
     with st.chat_message("user"):
-        st.write(request)
+        st.write(escape_dollars(request))
     with st.chat_message("assistant"):
         with st.spinner("Parsing request, updating the mailbox, synthesizing…"):
             result = agent.handle(request)
-        st.write(result.answer)
+        st.write(escape_dollars(result.answer))
         with st.expander("Show reasoning trace"):
             st.code("\n".join(result.trace), language=None)
 
@@ -138,6 +139,6 @@ st.subheader("Inbox")
 inbox_emails = EmailStore().list_emails("inbox")
 if inbox_emails:
     for e in inbox_emails:
-        st.write(f"**{e['subject']}** — from {e['from']} ({e['timestamp']})")
+        st.write(escape_dollars(f"**{e['subject']}** — from {e['from']} ({e['timestamp']})"))
 else:
     st.caption("No emails stored in the local inbox.")

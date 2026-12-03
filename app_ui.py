@@ -27,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 import streamlit as st  # noqa: E402
 
 from groq_llm import GroqSummarizer  # noqa: E402
+from ui_text import escape_dollars  # noqa: E402
 from orchestrator_agent import OrchestratorGraph  # noqa: E402
 from planner_agent import AGENT_DISPLAY_NAMES, DEFAULT_AVAILABLE_AGENTS  # noqa: E402
 
@@ -173,12 +174,12 @@ if not st.session_state.history:
 
 for turn in st.session_state.history:
     with st.chat_message("user"):
-        st.write(turn["query"])
+        st.write(escape_dollars(turn["query"]))
     with st.chat_message("assistant"):
         badge = _routed_badge(turn["subtasks"])
         if badge:
             st.caption(badge)
-        st.write(_answer_body(turn["answer"]))
+        st.write(escape_dollars(_answer_body(turn["answer"])))
         with st.expander("Show reasoning trace"):
             st.code("\n".join(turn["trace"]), language=None)
 
@@ -188,14 +189,14 @@ query = pending or typed
 
 if query:
     with st.chat_message("user"):
-        st.write(query)
+        st.write(escape_dollars(query))
     with st.chat_message("assistant"):
         with st.spinner("Planning, dispatching to agent(s), composing…"):
             result = agent.handle(query)
         badge = _routed_badge(result.subtasks)
         if badge:
             st.caption(badge)
-        st.write(_answer_body(result.answer))
+        st.write(escape_dollars(_answer_body(result.answer)))
         with st.expander("Show reasoning trace"):
             st.code("\n".join(result.trace), language=None)
 

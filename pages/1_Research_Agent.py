@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 import streamlit as st  # noqa: E402
 
 from groq_llm import GroqSummarizer  # noqa: E402
+from ui_text import escape_dollars  # noqa: E402
 from research_agent import ResearchAgentGraph  # noqa: E402
 
 # Streamlit re-runs each page script independently (app_ui.py's own top-level
@@ -95,6 +96,6 @@ if st.button("Research", type="primary"):
             # here; a failed parse just shows up in the trace below.
             result = agent.handle(query=query, document_path=uploaded)
 
-        st.write(result.answer)
+        st.write(escape_dollars(result.answer))
         with st.expander("Show reasoning trace"):
             st.code("\n".join(result.trace), language=None)
