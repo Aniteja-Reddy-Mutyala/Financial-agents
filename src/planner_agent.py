@@ -84,6 +84,7 @@ class PlannerState(TypedDict, total=False):
     history: list
     subtasks: list  # [{"agent": str, "task": str}, ...]
     used_fallback: bool
+    planner_failed: bool
     answer: str
     trace: List[str]
 
@@ -342,17 +343,54 @@ def _add_explanation_step(subtasks: list, query: str, available_agents) -> list:
     return subtasks[:subtasks.index(emails[0])] + [{"agent": "compliance", "task": task}] + subtasks[subtasks.index(emails[0]):]
 
 
+# Issue #57: when the planner's own LLM call fails (e.g. a 429), the blanket
+# compliance fallback silently misroutes every calendar/email/case/... request.
+# This is a deliberately small, deterministic cue router used ONLY on that
+# failure path. It is not a second planner: exactly one clearly-cued action
+# agent -> that agent; a plain regulation question -> compliance; cues for two
+# or more agents -> a "none" plan (fail closed, an action agent must not run on
+# a guess); no cue -> compliance as before.
+_FALLBACK_CUES = {
+    "calendar": re.compile(r"\b(?:meetings?|calendar|schedule|reschedule|appointments?|availability|book\s+(?:a|an|the)\b)", re.I),
+    "email": re.compile(r"\b(?:e-?mails?|inbox|mailbox)\b", re.I),
+    "case": re.compile(r"\b(?:case\s*#?\d+|(?:open|create|file|update|close)\s+(?:a|an|the)\b[^.?!]*\bcase|tickets?)\b", re.I),
+    "notification": re.compile(r"\b(?:notify|alert\s+the|escalat\w+)\b", re.I),
+    "document": re.compile(r"\b(?:documents?|sign-?off|access\s+log|submit\b[^.?!]*\bfor\s+review)\b", re.I),
+    "research": re.compile(r"\b(?:search\s+the\s+web|look\s?up\s+online|latest\s+news|google)\b", re.I),
+}
+_QUESTION_START = re.compile(r"^\W*(?:what|who|when|where|why|how|does|do|is|are|must|should|which|can)\b", re.I)
+PLANNER_FALLBACK_NOTE = (
+    "Note: my request-routing step was temporarily unavailable, so I picked an agent with simple "
+    "keyword matching instead of a full plan. If this isn't what you meant, please try again in a moment."
+)
+
+
+def _keyword_fallback_plan(query: str, available_agents) -> list:
+    """Deterministic routing for the planner-LLM-outage path only. Returns []
+    when nothing can be said (caller then applies the DEFAULT_AGENT fallback)."""
+    if _REG_TERM.search(query) and _QUESTION_START.match(query):
+        return []  # a regulation question: compliance, even if it says "notify"
+    hits = [a for a, rx in _FALLBACK_CUES.items() if a in available_agents and rx.search(query)]
+    if len(hits) == 1:
+        return [{"agent": hits[0], "task": query}]
+    if len(hits) > 1:
+        return [{"agent": NONE_AGENT, "task": "planner unavailable and the request needs several agents"}]
+    return []
+
+
 def _format_plan(subtasks: list) -> str:
     return "\n".join(f"{s['agent']}: {s['task']}" for s in subtasks)
 
 
 def plan_node(state: PlannerState, *, llm: Chatter, available_agents, feedback: str = "", history=None) -> dict:
     query = state["query"]
+    planner_failed = False
     try:
         raw = llm.chat(PLANNER_SYSTEM_PROMPT, build_planner_message(query, feedback, history))
         subtasks = _parse_plan(raw, available_agents)
     except ChatterUnavailable:
-        subtasks = []
+        planner_failed = True
+        subtasks = _keyword_fallback_plan(query, available_agents)
 
     # Either the LLM call failed or its output didn't parse into any
     # known agent (including the "none" sentinel) — fall back to the
@@ -407,8 +445,8 @@ def plan_node(state: PlannerState, *, llm: Chatter, available_agents, feedback: 
     if subtasks and "email" in available_agents:
         subtasks = _add_explanation_step(subtasks, query, available_agents)
 
-    used_fallback = not subtasks
-    if used_fallback:
+    used_fallback = not subtasks or planner_failed
+    if not subtasks:
         if DEFAULT_AGENT in available_agents:
             subtasks = [{"agent": DEFAULT_AGENT, "task": query}]
         else:
@@ -418,7 +456,9 @@ def plan_node(state: PlannerState, *, llm: Chatter, available_agents, feedback: 
             subtasks = [{"agent": NONE_AGENT, "task": "planner produced no usable plan"}]
 
     trace = _log(state, "Planner", f"plan -> {subtasks}")
-    return {"subtasks": subtasks, "used_fallback": used_fallback, "answer": _format_plan(subtasks), "trace": trace}
+    if planner_failed:
+        trace = _log({"trace": trace}, "Planner", "LLM unavailable; used deterministic keyword fallback routing")
+    return {"subtasks": subtasks, "used_fallback": used_fallback, "planner_failed": planner_failed, "answer": _format_plan(subtasks), "trace": trace}
 
 
 class PlannerGraph:
