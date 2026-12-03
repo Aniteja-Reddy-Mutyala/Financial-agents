@@ -1060,6 +1060,28 @@ CLAUDE.md               project guide for Claude Code
   associate, which by design gets no individual-notice fact; media notice for 500+
   is conditional on 500 residents of one State, so answers state it
   conditionally; the incident cue is regex-based.
+  Second follow-up (false breach trigger): "We signed a breach of contract
+  notice with a vendor; what does HIPAA say about minimum necessary?" pulled in
+  164.404/.408 and the answer talked about breach notification. This pre-existed
+  the follow-up above (the plain embedding search matches on the word "breach";
+  the older code returned the same sections). The follow-up did add two new
+  false triggers ("breach of the agreement with our business associate", "in
+  breach of the BAA"), because the legal-sense exclusion only covered "breach
+  of contract" and a few exact phrasings. Now "breach" followed by contract /
+  agreement / BAA / fiduciary / duty / warranty / trust (within two words) is
+  not an incident, and when nothing else in the question describes an
+  incident, the four breach-notice sections are dropped from the evidence.
+  Measured on a 12-negative / 10-positive probe written first: negatives
+  triggering 3 -> 0, retrieved breach sections 4 -> 0 (old code 3/12 retrieved);
+  positives 10/10 kept. Live Nova Micro, 3 reps: the original query no longer
+  cites or mentions 164.404/.408 (3/3); #53 sets 69/75 -> 71/75, h3 26/30 ->
+  26/30 (no regression; per-case differences are noise). Residual: a legal
+  "breach" sentence that also holds an incident word keeps the notice
+  sections; "breach of patient privacy obligations" style phrasing is still
+  treated as an incident (deliberately). Not fixed: an answer once said HHS
+  has 60 days for under-500 breaches (correct: 60 days after the end of the
+  calendar year); not reproduced in 3 live runs here, and fixing it needs a
+  sentence-level rewrite of the model's wording.
 - **Orchestrator follow-up plans are still LLM-noisy (#48/#51 residuals).**
   Code now restores a dropped "escalate" on a case update, adds a compliance
   step when an email asks for "the full explanation" of a regulation, restores
