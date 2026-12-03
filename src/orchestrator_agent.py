@@ -41,6 +41,7 @@ just a lookup in self.agents keyed by the planner's own agent names.
 needed) or, when more than one agent ran, asks the LLM to weave them
 into one coherent answer.
 """
+import inspect
 import re
 from types import SimpleNamespace
 from typing import Dict, List, Optional, TypedDict, Union
@@ -410,6 +411,15 @@ def order_subtasks(subtasks: list) -> list:
     return others + consumers
 
 
+def _accepts_kwarg(agent, name: str) -> bool:
+    """True if `agent.handle` declares an explicit keyword `name` (so agents with
+    the plain `.handle(query)` shape are never passed extras)."""
+    try:
+        return name in inspect.signature(agent.handle).parameters
+    except (TypeError, ValueError):
+        return False
+
+
 def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dict:
     results = []
     trace = list(state.get("trace", []))
@@ -461,7 +471,13 @@ def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dic
             task = _with_context(base, earlier) + _with_case_number(base, results, state.get("history"))[len(base):]
             task += _with_results(base, results, subtask["agent"], state.get("history"))[len(base):]
         try:
-            result = agent.handle(task, read_only=True) if subtask.get("read_only") else agent.handle(task)
+            kwargs = {"read_only": True} if subtask.get("read_only") else {}
+            if _accepts_kwarg(agent, "original_query"):
+                # The user's own words, for agents that guard a state change on
+                # them (document sign-off, #54): the planner may have rewritten
+                # a status follow-up into an imperative.
+                kwargs["original_query"] = state["query"]
+            result = agent.handle(task, **kwargs)
         except Exception as exc:  # never let one domain agent's crash escape .handle()
             result = SimpleNamespace(
                 answer=f"The {subtask['agent']} agent hit an unexpected error and could not complete this request ({type(exc).__name__}).",

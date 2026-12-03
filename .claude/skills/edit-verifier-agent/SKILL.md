@@ -136,3 +136,7 @@ line naming the retry count), and verifier LLM failure (fails open,
 no retry triggered) — all with fake domain agents and a fake LLM whose
 `.chat()` is scripted with a list of sequential replies (plan, verify,
 plan, verify, ... in call order).
+
+## Deterministic accepts (no LLM call)
+
+`verify_node` accepts without calling the LLM: a none plan, a transaction report routed whole to compliance, a document status lookup routed to document, and (#43 follow-up) a single-compliance-subtask plan whose query `planner_agent.is_reg_concept_query` flags (strong regulation term + concept/comparison frame such as "pillars", "vs", "difference", "requirements", and no web cue). Measured before: "ctr vs sar difference" was rejected 3/3 by the LLM ("assign to research"). The LLM-failure path still fails open.

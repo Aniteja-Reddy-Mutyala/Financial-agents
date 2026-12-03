@@ -1150,3 +1150,24 @@ def test_stray_your_name_placeholder_is_stripped_from_composed_answer():
     result = orch.handle("open a case and notify the officer about it")
 
     assert "[Your Name]" not in result.answer and "All done." in result.answer
+
+
+# --- #54 follow-up: the user's own words reach agents that declare original_query ---
+
+
+class _OriginalAwareAgent(_FakeDomainAgent):
+    def handle(self, query, read_only=False, original_query=None):
+        self.original_query = original_query
+        return super().handle(query)
+
+
+def test_original_query_is_passed_only_to_agents_that_declare_it():
+    from planner_agent import PlannerGraph
+
+    doc, comp = _OriginalAwareAgent(), _FakeDomainAgent()
+    planner = PlannerGraph(llm=_FakeChatSummarizer(replies="document: approve document review 1"), available_agents=["document", "compliance"])
+    orch = OrchestratorGraph(llm=_FakeChatSummarizer(replies="VALID"), agents={"document": doc, "compliance": comp}, planner=planner)
+    history = [{"query": "submit the Q3 log", "answer": "Submitted document #1.", "subtasks": [{"agent": "document", "task": "submit"}]}]
+    orch.handle("is that one done", history=history)
+    assert doc.original_query == "is that one done"  # while the planner's resolved task was what got dispatched
+    assert doc.calls == ["approve document review 1"]

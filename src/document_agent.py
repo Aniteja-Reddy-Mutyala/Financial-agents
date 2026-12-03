@@ -63,6 +63,7 @@ VALID_INTENTS = {"submit", "sign_off", "search", "list"}
 
 class DocumentState(TypedDict, total=False):
     request: str
+    original_query: str
     read_only: bool
     parsed: dict
     result: dict
@@ -163,11 +164,22 @@ def _own_request_text(request) -> str:
     return text.split(' ("it" refers', 1)[0].split(" (regarding case", 1)[0]
 
 
-def _explicit_sign_off(request) -> bool:
-    text = _own_request_text(request)
+def _has_decision(text: str) -> bool:
     if not _DECISION_CUE.search(text):
         return False
     if _QUESTION_SHAPED.search(text) and not _POLITE_REQUEST.search(text):
+        return False
+    return True
+
+
+def _explicit_sign_off(request, original_query=None) -> bool:
+    """The dispatched text must carry an explicit decision. When the Orchestrator
+    also hands over the user's own words (`original_query`), those must carry one
+    too: the planner rewrites a follow-up like "is that one done" into the
+    imperative "approve document review 1" (measured 3 of 16 live runs, #54)."""
+    if not _has_decision(_own_request_text(request)):
+        return False
+    if original_query and not _has_decision(_own_request_text(original_query)):
         return False
     return True
 
@@ -192,14 +204,25 @@ def parse_request_node(state: DocumentState, *, llm: Chatter) -> dict:
             # Set by the Orchestrator when the planner's status-lookup guard
             # routed here: a status-framed query must never write.
             return _search_fallback(state, f"read-only request parsed as {intent}")
-        if intent == "sign_off" and not _explicit_sign_off(state["request"]):
-            if _STATUS_CUE.search(state["request"] or ""):
+        if intent == "sign_off" and not _explicit_sign_off(state["request"], state.get("original_query")):
+            original = state.get("original_query")
+            if _STATUS_CUE.search(state["request"] or "") or (original and _has_decision(_own_request_text(state["request"]))):
+                # Either a status question, or the user's own words had no decision
+                # (the dispatched text is a planner rewrite): answer read-only.
                 return _search_fallback(state, "sign_off without an explicit decision in the request (status question)")
             raise ValueError(f"'sign_off' request had no explicit approve/reject decision: {parsed!r}")
+        # An explicit sign-off that names no id at all ("please sign off the Q3 log as
+        # approved") is resolved in sign_off_node against the single matching pending
+        # document, or refused; never guessed from the LLM's parse.
+        no_id_sign_off = (
+            intent == "sign_off"
+            and parsed.get("decision") in VALID_DECISIONS
+            and not re.search(r"\b\d+\b", _own_request_text(state["request"]))  # "Q3" is not an id
+        )
         if _STATUS_CUE.search(state["request"] or ""):
             if intent == "none":
                 return _search_fallback(state, "intent none on a status-style request")
-            if intent == "sign_off":
+            if intent == "sign_off" and not no_id_sign_off:
                 doc_id = _optional_int(parsed.get("document_id"))
                 if doc_id is None or parsed.get("decision") not in VALID_DECISIONS:
                     return _search_fallback(state, "sign_off without usable id/decision")
@@ -209,7 +232,9 @@ def parse_request_node(state: DocumentState, *, llm: Chatter) -> dict:
             raise ValueError(f"malformed parse result: {parsed!r}")
         if intent == "submit" and _is_placeholder_title(parsed.get("title")):
             raise ValueError(f"'submit' request had no title: {parsed!r}")
-        if intent == "sign_off":
+        if intent == "sign_off" and no_id_sign_off:
+            parsed["document_id"] = None
+        elif intent == "sign_off":
             try:
                 parsed["document_id"] = int(parsed.get("document_id"))
             except (TypeError, ValueError):
@@ -311,9 +336,33 @@ def submit_node(state: DocumentState, *, document_store: DocumentStore, case_sto
     return {"result": {"submitted_document": document}, "trace": trace}
 
 
+def _resolve_pending_id(request, pending: list) -> Optional[int]:
+    """The one pending document an id-less sign-off request is about: exactly one
+    pending, sharing a word with the request, and every digit-bearing word of the
+    request ("q3") appears in its title. Otherwise None (ask which one)."""
+    if len(pending) != 1:
+        return None
+    title = _fuzzy_tokens(pending[0].get("title"))
+    words = _fuzzy_tokens(_own_request_text(request))
+    if not (words & title):
+        return None
+    if any(any(c.isdigit() for c in w) and w not in title for w in words):
+        return None
+    return pending[0]["id"]
+
+
 def sign_off_node(state: DocumentState, *, document_store: DocumentStore) -> dict:
     p = state["parsed"]
     try:
+        if p["document_id"] is None:
+            doc_id = _resolve_pending_id(state["request"], document_store.list_documents(status="pending", limit=1000))
+            if doc_id is None:
+                trace = _log(state, "DocumentSummarizer", "sign-off named no document id and none could be resolved safely")
+                return {
+                    "result": {"rejected": "I could not tell which document to sign off. Please give the review id (e.g. 'approve document 1')."},
+                    "trace": trace,
+                }
+            p["document_id"] = doc_id
         document = document_store.review_document(p["document_id"], p["decision"], p["notes"])
     except (OSError, json.JSONDecodeError) as exc:
         trace = _log(state, "DocumentSummarizer", f"document store unavailable ({exc})")
@@ -503,12 +552,15 @@ class DocumentAgentGraph:
         graph.add_edge("synthesize", END)
         return graph.compile()
 
-    def handle(self, request: str, read_only: bool = False) -> SimpleNamespace:
+    def handle(self, request: str, read_only: bool = False, original_query: Optional[str] = None) -> SimpleNamespace:
         with _traced_invocation(self.langfuse_handler, "DocumentAgentGraph", ["document"], {"request": request}) as (
             config,
             set_answer,
         ):
-            final_state = self.app.invoke({"request": request, "read_only": read_only, "trace": []}, config=config)
+            final_state = self.app.invoke(
+                {"request": request, "original_query": original_query or "", "read_only": read_only, "trace": []},
+                config=config,
+            )
             set_answer(final_state.get("answer"))
         return SimpleNamespace(**{"status": STATUS_OK, **final_state})
 

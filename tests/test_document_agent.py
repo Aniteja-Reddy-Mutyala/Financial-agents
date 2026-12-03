@@ -475,3 +475,66 @@ def test_explicit_sign_offs_still_execute(store, text, decision):
     r = _agent(store, [_parse("sign_off", document_id=2, decision=decision), "done"]).handle(text)
     assert store.get_document(2)["status"] == decision
     assert r.answer == "done"
+
+
+# --- #54 follow-up: the planner's imperative rewrite must not hide a status question
+
+
+@pytest.mark.parametrize("original", ["is that one done", "is that one finished?", "are we done with it?", "done with that one yet?"])
+@pytest.mark.parametrize("rewrite", ["approve document review 1", "approve document 1"])
+def test_rewritten_imperative_of_a_status_question_never_mutates(store, original, rewrite):
+    store.submit_document("Q3 HIPAA access log")
+    fake = _Fake([_parse("sign_off", document_id=1, decision="approved"), "still pending"])
+    r = DocumentAgentGraph(llm=fake, store=store).handle(rewrite, original_query=original)
+    assert store.get_document(1)["status"] == "pending"
+    assert any("read-only search" in t for t in r.trace)
+
+
+@pytest.mark.parametrize("text, original, decision", [
+    ("approve document 1", "approve document 1", "approved"),
+    ("reject document 1", "reject document 1", "rejected"),
+    ("sign off review 1 as approved with note no anomalies", "sign off review 1 as approved with note no anomalies", "approved"),
+    ("can you approve document 1?", "can you approve document 1?", "approved"),
+    ("approve document review 1", "ok approve that one", "approved"),  # original has its own cue
+])
+def test_legit_sign_off_with_original_query_still_executes(store, text, original, decision):
+    store.submit_document("Q3 HIPAA access log")
+    DocumentAgentGraph(llm=_Fake([_parse("sign_off", document_id=1, decision=decision), "ok"]), store=store).handle(
+        text, original_query=original
+    )
+    assert store.get_document(1)["status"] == decision
+
+
+def test_no_original_query_keeps_old_behavior(store):
+    store.submit_document("T")
+    DocumentAgentGraph(llm=_Fake([_parse("sign_off", document_id=1, decision="approved"), "ok"]), store=store).handle("approve document 1")
+    assert store.get_document(1)["status"] == "approved"
+
+
+_NO_ID = "Sorry, the Q3 log was approved by the officer, please sign off as approved"
+
+
+def test_id_less_sign_off_resolves_the_single_matching_pending_document(store):
+    store.submit_document("Q3 HIPAA access log")
+    r = DocumentAgentGraph(llm=_Fake([_parse("sign_off", document_id=1, decision="approved"), "ok"]), store=store).handle(_NO_ID, original_query=_NO_ID)
+    assert store.get_document(1)["status"] == "approved"
+    assert r.answer == "ok"
+
+
+@pytest.mark.parametrize("titles", [
+    ["Q3 HIPAA access log", "Q3 FDA record"],  # two pending: ambiguous
+    ["Q2 HIPAA access log"],  # digit word disagrees with the title
+    ["Vendor contract"],  # no shared word
+])
+def test_id_less_sign_off_that_cannot_be_resolved_safely_does_nothing(store, titles):
+    for t in titles:
+        store.submit_document(t)
+    r = DocumentAgentGraph(llm=_Fake([_parse("sign_off", document_id=1, decision="approved"), "could not"]), store=store).handle(_NO_ID)
+    assert all(d["status"] == "pending" for d in store.list_documents())
+    assert r.result["rejected"].startswith("I could not tell which document")
+
+
+def test_id_less_status_question_is_still_read_only(store):
+    store.submit_document("Q3 HIPAA access log")
+    DocumentAgentGraph(llm=_Fake([_parse("sign_off", document_id=1, decision="approved"), "pending"]), store=store).handle("was the Q3 log approved yet")
+    assert store.get_document(1)["status"] == "pending"
