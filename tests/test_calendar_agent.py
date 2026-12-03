@@ -517,3 +517,112 @@ def test_handle_passes_langfuse_callback_when_configured(monkeypatch, fake_langf
         },
         {"type": "span_update", "output": {"answer": "the final answer"}, "usage_details": None},
     ]
+
+
+# --- Issue #32: unsupported cancel/reschedule, abbreviations, multi-day, topic ---
+
+WED = "2026-12-02"
+
+
+@pytest.mark.parametrize("request_text", [
+    "actually cancel the Jane meeting tomorrow, she's out",
+    "reschedule the SAR review with Jane Cooper from tomorrow 2pm to Friday 2pm",
+    "move my 3pm call to Thursday",
+    "please postpone the standup",
+])
+def test_cancel_or_reschedule_gets_honest_unsupported_message_without_llm(store, request_text):
+    fake_llm = _FakeChatSummarizer()
+    result = CalendarAgentGraph(llm=fake_llm, calendar_store=store).handle(request_text, today=WED)
+
+    assert fake_llm.calls == []
+    assert "can't cancel, reschedule" in result.answer
+    assert "rephrase" not in result.answer
+    assert result.status == "failed"
+    assert store.list_events("2026-12-03") == []
+
+
+def test_llm_modify_intent_is_also_unsupported(store):
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("modify", date_phrase="tomorrow")])
+    result = CalendarAgentGraph(llm=fake_llm, calendar_store=store).handle("scrap that thing", today=WED)
+    assert "can't cancel, reschedule" in result.answer
+
+
+def test_booking_request_with_normal_words_is_not_flagged_unsupported(store):
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("schedule", date_phrase="tomorrow"), "ok"])
+    result = CalendarAgentGraph(llm=fake_llm, calendar_store=store).handle("book a call with Mark tomorrow at 2pm", today=WED)
+    assert "booked_event" in result.result
+
+
+@pytest.mark.parametrize("phrase,expected", [
+    ("tmrw", "2026-12-03"), ("tmr", "2026-12-03"), ("2morrow", "2026-12-03"),
+    ("tonight", "2026-12-02"), ("thurs", "2026-12-03"), ("next fri", "2026-12-04"),
+])
+def test_resolve_date_phrases_abbreviations(phrase, expected):
+    from calendar_agent import resolve_date_phrases
+    assert resolve_date_phrases(phrase, WED) == [expected]
+
+
+def test_resolve_date_phrases_lists_and_dedupes():
+    from calendar_agent import resolve_date_phrases
+    assert resolve_date_phrases("thursday and friday", WED) == ["2026-12-03", "2026-12-04"]
+    assert resolve_date_phrases("mon, wed & mon", WED) == ["2026-12-07", "2026-12-09"]
+    with pytest.raises(ValueError):
+        resolve_date_phrases("thursday and someday", WED)
+
+
+def test_tmrw_booking_end_to_end(store):
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("schedule", date_phrase="tmrw", start_time="14:15", duration_minutes=60), "ok"])
+    result = CalendarAgentGraph(llm=fake_llm, calendar_store=store).handle("put a call with Mark from Legal tmrw 2:15pm, 1 hr", today=WED)
+    assert result.result["booked_event"]["date"] == "2026-12-03"
+    assert result.result["booked_event"]["end_time"] == "15:15"
+
+
+def test_list_events_across_two_weekdays(store):
+    store.create_event("2026-12-03", "10:00", "10:30", "Standup")
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("list_events", date_phrase="thursday and friday", start_time=""), "ok"])
+    result = CalendarAgentGraph(llm=fake_llm, calendar_store=store).handle("what do i have on my calendar thursday and friday?", today=WED)
+    assert [d["date"] for d in result.result["days"]] == ["2026-12-03", "2026-12-04"]
+    assert len(result.result["days"][0]["events"]) == 1
+
+
+def test_list_events_multi_day_template_fallback(store):
+    from bedrock_llm import BedrockUnavailable
+
+    class _Flaky(_FakeChatSummarizer):
+        def chat(self, s, u):
+            if self._call_index == 0:
+                return super().chat(s, u)
+            raise BedrockUnavailable("down")
+
+    store.create_event("2026-12-03", "10:00", "10:30", "Standup")
+    flaky = _Flaky(replies=[_parse_reply("list_events", date_phrase="thursday and friday", start_time="")])
+    result = CalendarAgentGraph(llm=flaky, calendar_store=store).handle("thursday and friday?", today=WED)
+    assert "Standup" in result.answer and "No events found on 2026-12-04" in result.answer
+
+
+def test_list_events_multi_day_store_failure_falls_back(tmp_path):
+    bad = tmp_path / "events.json"
+    store = CalendarStore(bad)
+    bad.write_text("not json")
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("list_events", date_phrase="thursday and friday", start_time="")])
+    result = CalendarAgentGraph(llm=fake_llm, calendar_store=store).handle("thursday and friday?", today=WED)
+    assert "couldn't reach the local calendar store" in result.answer
+
+
+def test_multi_day_schedule_is_not_booked(store):
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("schedule", date_phrase="thursday and friday")])
+    result = CalendarAgentGraph(llm=fake_llm, calendar_store=store).handle("book Jane thursday and friday 2pm", today=WED)
+    assert "one day at a time" in result.answer
+    assert store.list_events("2026-12-03") == []
+
+
+@pytest.mark.parametrize("request_text,title,expected", [
+    ("book a 30 min meeting w/ Jane Cooper tomorrow at 2pm about the SAR review", "Meeting with Jane Cooper", "Meeting with Jane Cooper: SAR review"),
+    ("meet Jane about Q3 numbers tomorrow 2pm", "Meeting with Jane", "Meeting with Jane: Q3 numbers"),
+    ("meet Jane tomorrow at 2pm", "Meeting with Jane", "Meeting with Jane"),
+    ("meet Jane about the SAR review", "SAR review with Jane", "SAR review with Jane"),
+])
+def test_topic_is_kept_in_title(store, request_text, title, expected):
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("schedule", date_phrase="tomorrow", title=title), "ok"])
+    result = CalendarAgentGraph(llm=fake_llm, calendar_store=store).handle(request_text, today=WED)
+    assert result.result["booked_event"]["title"] == expected
