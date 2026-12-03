@@ -769,3 +769,33 @@ def test_plain_availability_check_is_not_upgraded_to_booking(store):
     result = agent.handle("am I free tomorrow at 3pm?", today=TODAY_DEC)
     assert "booked_event" not in result.result
     assert store.list_events("2026-12-03") == []
+
+
+# --- Issue #47: stated duration beats a model-invented end_time ------------
+
+
+def _booked(store, request_text, **reply_kwargs):
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("schedule", date_phrase="tmrw", **reply_kwargs), "ok"])
+    r = CalendarAgentGraph(llm=fake_llm, calendar_store=store).handle(request_text, today=WED)
+    return r.result["booked_event"], store.list_events("2026-12-03")
+
+
+def test_stated_30_min_overrides_models_wrong_end_time(store):
+    ev, stored = _booked(store, "book 30 min w/ Jane tmrw 3pm to review it", start_time="15:00", duration_minutes=60, end_time="16:00")
+    assert (ev["start_time"], ev["end_time"]) == ("15:00", "15:30")
+    assert [(e["start_time"], e["end_time"]) for e in stored] == [("15:00", "15:30")]
+
+
+def test_stated_duration_agreeing_with_models_window_is_unchanged(store):
+    ev, _ = _booked(store, "book 30 min w/ Jane tmrw 3pm", start_time="15:00", duration_minutes=30, end_time="15:30")
+    assert (ev["start_time"], ev["end_time"]) == ("15:00", "15:30")
+
+
+def test_explicit_end_time_in_request_is_never_overridden(store):
+    ev, _ = _booked(store, "book Jane tmrw 3pm to 4pm", start_time="15:00", duration_minutes=60, end_time="16:00")
+    assert (ev["start_time"], ev["end_time"]) == ("15:00", "16:00")
+
+
+def test_explicit_range_wins_even_if_a_duration_is_also_mentioned(store):
+    ev, _ = _booked(store, "book a 30 min slot with Jane tmrw from 3pm to 4pm", start_time="15:00", duration_minutes=60, end_time="16:00")
+    assert (ev["start_time"], ev["end_time"]) == ("15:00", "16:00")
