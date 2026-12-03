@@ -213,11 +213,26 @@ If `/tmp/pdfenv/bin/python` is missing, create it (see
 
 Check the PDF opens and has no empty pages.
 
-## 5. Update the main document only if warranted
+## 5. Update the main document only for significant learnings
 
-Read `docs/LEARNINGS_AND_PRODUCTION_ROADMAP.md` first. Merge a learning into it
-only when it is (a) new, (b) general enough to help someone on another
-multi-agent project, and (c) not already covered. Then:
+The main document is the short, durable guide. Most days should leave it
+alone. Read `docs/LEARNINGS_AND_PRODUCTION_ROADMAP.md` first. Merge a learning
+into it only when it is **significant**, meaning all of these hold:
+
+- (a) It is **new**: not already in the document, memory or CLAUDE.md.
+- (b) It is **general**: it would help someone on another multi-agent or LLM
+  project, not just this repo.
+- (c) It is **costly or risky**: it caused a real bug, wasted real time or
+  money, changed a design decision, or overturned a number or claim already in
+  the document.
+- (d) It is **backed by evidence**: a measured result, a commit, or an issue
+  you confirmed in 2c, not only a session's unverified claim.
+
+Routine progress, one-off fixes, project-specific details, and claims you could
+not confirm stay in the daily file only. Do not add more than **two** bullets to
+the main document in one run. If more qualify, keep the two most significant and
+list the rest in the daily file under "Left open" as "Main-doc candidates".
+Then:
 
 - Edit it **into the matching lettered section (A to L)**, in the existing
   style, instead of adding a new section. Keep the document concise.
