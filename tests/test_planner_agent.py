@@ -573,3 +573,34 @@ def test_more_terse_terms_do_not_pull_unrelated_none_plans(q):
 ])
 def test_more_terse_terms_leave_non_none_plans_alone(agent, q):
     assert _plan(q, f"{agent}: {q}")[0]["agent"] == agent
+
+
+# --- #43 follow-up: regulatory-concept / comparison questions -----------------
+
+
+@pytest.mark.parametrize("q", [
+    "aml program pillars", "ctr vs sar difference", "difference between ctr and sar", "sox 404 vs 302 difference",
+    "the five pillars of aml compliance", "what is the difference between phi and ephi", "part 11 audit trail elements",
+])
+@pytest.mark.parametrize("task", ["{q}", "research {q} overview"])
+def test_research_only_plan_for_a_regulatory_concept_question_becomes_compliance(q, task):
+    assert _plan(q, "research: " + task.format(q=q)) == [{"agent": "compliance", "task": q}]
+
+
+@pytest.mark.parametrize("q", [
+    "research the difference between react vs vue frameworks",
+    "look up latest news on aml enforcement vs sox enforcement with sources",
+    "aml program pillars best practices articles",
+    "python vs rust performance difference",
+])
+def test_research_plan_for_non_regulatory_or_web_cued_concept_question_stays_research(q):
+    assert _plan(q, "research: " + q)[0]["agent"] == "research"
+
+
+@pytest.mark.parametrize("agent, q", [
+    ("calendar", "schedule a ctr vs sar training meeting tomorrow at 3"),
+    ("case", "open a case for the ctr vs sar mismatch on account 77"),
+    ("notification", "notify the compliance officer about case 5"),
+])
+def test_concept_guard_never_touches_non_research_plans(agent, q):
+    assert _plan(q, f"{agent}: {q}")[0]["agent"] == agent

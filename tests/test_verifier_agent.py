@@ -297,3 +297,20 @@ def test_verifier_message_includes_history_when_given():
     msg = build_verifier_message("ack it", plan, ["notification"], [{"query": "notify officer", "answer": "Notification 2 sent"}])
     assert "Notification 2 sent" in msg
     assert "Recent conversation" not in build_verifier_message("q", plan, ["notification"])
+
+
+# --- #43 follow-up: regulatory-concept question routed whole to compliance --------
+
+
+@pytest.mark.parametrize("q", ["ctr vs sar difference", "aml program pillars", "sox 404 vs 302 difference"])
+def test_regulatory_concept_plan_to_compliance_is_valid_without_an_llm_call(q):
+    llm = _FakeChatSummarizer(replies="INVALID\nFeedback: assign to research")
+    result = VerifierGraph(llm=llm).handle(q, [{"agent": "compliance", "task": q}])
+    assert result.valid is True and llm.calls == []
+
+
+@pytest.mark.parametrize("q", ["python vs rust performance difference", "look up aml program pillars news with sources"])
+def test_non_regulatory_or_web_cued_concept_plan_still_goes_to_the_llm(q):
+    llm = _FakeChatSummarizer(replies="INVALID\nFeedback: assign to research")
+    result = VerifierGraph(llm=llm).handle(q, [{"agent": "compliance", "task": q}])
+    assert result.valid is False

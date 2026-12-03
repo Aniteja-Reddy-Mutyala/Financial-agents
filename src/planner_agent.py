@@ -156,6 +156,25 @@ _WEB_CUE = re.compile(
 )
 
 
+# #43 residual: a terse regulatory-CONCEPT question ("aml program pillars",
+# "ctr vs sar difference") has no deadline/threshold frame, so the research
+# reroute above missed it (measured 3/3 to research, and 3/3 Verifier
+# rejections of the compliance plan). Same strong-term + no-web-cue gate, with
+# a concept/comparison frame instead.
+_REG_CONCEPT = re.compile(
+    r"\b(?:pillars?|elements?|components?|principles?|requirements?|overview|explained?|definitions?|differences?|differ|"
+    r"vs\.?|versus|compared?\s+(?:to|with))(?!\w)",
+    re.I,
+)
+
+
+def is_reg_concept_query(query: str) -> bool:
+    """A regulatory-concept/comparison question naming a strong regulation term
+    and no web-research cue (deterministic; shared with the Verifier)."""
+    q = query or ""
+    return bool(_REG_TERM.search(q) and _REG_CONCEPT.search(q) and not _WEB_CUE.search(q))
+
+
 def _reg_question_to_compliance(subtasks: list) -> list:
     out = []
     for s in subtasks:
@@ -324,6 +343,11 @@ def plan_node(state: PlannerState, *, llm: Chatter, available_agents, feedback: 
 
     if DEFAULT_AGENT in available_agents and subtasks:
         if all(s["agent"] == NONE_AGENT for s in subtasks) and _REG_TERM.search(query):
+            subtasks = [{"agent": DEFAULT_AGENT, "task": query}]
+        elif all(s["agent"] == "research" for s in subtasks) and is_reg_concept_query(query):
+            # The whole plan is web research for a regulatory-concept question
+            # (judged on the user's query: the planner's task text often adds
+            # "research"/"overview" wording).
             subtasks = [{"agent": DEFAULT_AGENT, "task": query}]
         elif any(s["agent"] == "research" for s in subtasks):
             subtasks = _reg_question_to_compliance(subtasks)

@@ -30,7 +30,7 @@ from agent_common import log_step as _log
 from agent_common import traced_invocation as _traced_invocation
 from bedrock_llm import BedrockSummarizer, BedrockUnavailable
 from groq_llm import GroqSummarizer, GroqUnavailable
-from planner_agent import _DOC_REVIEWS, _DOC_STATUS, _TXN_AMOUNT, DEFAULT_AGENT, DEFAULT_AVAILABLE_AGENTS, NONE_AGENT
+from planner_agent import _DOC_REVIEWS, _DOC_STATUS, _TXN_AMOUNT, DEFAULT_AGENT, DEFAULT_AVAILABLE_AGENTS, NONE_AGENT, is_reg_concept_query
 from verifier_prompts import VERIFIER_SYSTEM_PROMPT, build_verifier_message
 
 Chatter = Union[BedrockSummarizer, GroqSummarizer]
@@ -93,6 +93,13 @@ def verify_node(state: VerifierState, *, llm: Chatter, available_agents) -> dict
         # the LLM verifier sometimes rejected it, and the retry could land on
         # compliance. Deterministic cue, so no LLM call.
         trace = _log(state, "Verifier", "document-review status lookup routed to document; valid by definition, skipping LLM call")
+        return {"valid": True, "feedback": "", "answer": "VALID", "trace": trace}
+    if len(subtasks) == 1 and subtasks[0]["agent"] == DEFAULT_AGENT and is_reg_concept_query(query):
+        # #43: a terse regulatory-concept/comparison question ("ctr vs sar
+        # difference") routed whole to compliance is the plan the planner's
+        # guard produces; the LLM verifier rejected it 3/3 ("assign to
+        # research"). Deterministic cue, so no LLM call.
+        trace = _log(state, "Verifier", "regulatory-concept question routed to compliance; valid by definition, skipping LLM call")
         return {"valid": True, "feedback": "", "answer": "VALID", "trace": trace}
     try:
         raw = llm.chat(
