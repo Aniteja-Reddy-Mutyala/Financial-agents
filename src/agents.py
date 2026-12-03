@@ -27,7 +27,8 @@ from langgraph.graph import END, StateGraph
 
 from agent_common import default_llm as _default_llm
 from answer_hints import answer_hints as _answer_hints
-from threshold_facts import MULTI_TXN_PAD, MULTI_TXN_QUERY, multi_amounts
+from answer_hints import out_of_scope_labels as _out_of_scope_labels
+from threshold_facts import MULTI_TXN_PAD, MULTI_TXN_QUERY, multi_amounts, structuring_cue
 from agent_common import get_langfuse_handler as _get_langfuse_handler
 from agent_common import log_step as _log
 from agent_common import traced_invocation as _traced_invocation
@@ -118,6 +119,35 @@ def _unique_evidence(state: ComplianceState):
 # --- Node functions -------------------------------------------------------
 
 
+# A bare thank-you / acknowledgement / goodbye. Deterministic (no retrieval, no LLM): it is
+# neither an error nor a compliance question (GitHub #35). Whole message only, so "thanks, but
+# what about CTRs?" still goes through the pipeline.
+ACK_RE = re.compile(
+    r"^\W*(?:(?:ok(?:ay)?|great|cool|perfect|awesome|nice|got it|understood|makes sense|fair enough|sounds good|alright|right)\W+)*"
+    r"(?:(?:thanks?|thank you|thx|ty|cheers|much appreciated|appreciate it|bye|goodbye|see you|that helps|that('s| is) (helpful|great|all))"
+    r"(?:\W+(?:so|a lot|very|much|you|that|this|it|for (?:the )?(?:help|that|everything)|helps|helpful|great|all|again|appreciate it|appreciated|more))*"
+    r"|ok(?:ay)?|got it|understood|makes sense|sounds good|alright)\W*$",
+    re.I,
+)
+ACK_REPLY = "You're welcome! Ask me anytime about BSA/AML, FDA Part 11, HIPAA or SOX requirements."
+
+# Frameworks/topics outside the 4-domain knowledge base. Mentioned -> a deterministic scope
+# notice is prepended to the answer, so out-of-corpus claims are never presented as grounded.
+OFFTOPIC_RE = re.compile(r"\b(recipes?|lasagna|cook(?:ing)?|poems?|jokes?|weather|horoscope|movie recommendations?)\b", re.I)
+
+
+def scope_notice(query: str) -> str:
+    labels = _out_of_scope_labels(query)
+    if OFFTOPIC_RE.search(query):
+        labels = labels + ["the non-compliance part of your request"]
+    if not labels:
+        return ""
+    return (
+        f"Note: not covered by this assistant's knowledge base (BSA/AML, FDA Part 11, HIPAA, SOX): {'; '.join(labels)}. "
+        "It is not answered here; nothing below should be read as covering it."
+    )
+
+
 def classify_intent_node(state: ComplianceState, *, intent_clf: IntentClassifier) -> dict:
     intent = intent_clf.predict(state["query"])
     trace = _log(state, "Orchestrator", f"classified intent -> {intent['intent']}")
@@ -153,6 +183,10 @@ def planner_node(state: ComplianceState) -> dict:
         # The intent description alone retrieves only the SAR/CTR rule: pad the query with the
         # aggregation rule and search the structuring rule standalone, with two more slots.
         query, extra, top_k = f"{query} {MULTI_TXN_PAD}", MULTI_TXN_QUERY, top_k + 2
+    elif structuring_cue(state["query"]):
+        # A vague "splits it up to dodge that, is it illegal?" embeds nowhere near 1010.314 (GitHub #36):
+        # search the structuring rule standalone too, with two more slots. No padding of the main query.
+        extra, top_k = MULTI_TXN_QUERY, top_k + 2
     prefer, demote = (), ()
     if state["intent"]["has_signal"]:
         prefer = INTENT_DOMAIN_PREFIXES.get(intent, ())
@@ -233,6 +267,15 @@ def verifier_node(state: ComplianceState) -> dict:
     return {"verification": verification, "trace": trace}
 
 
+def route_after_classify(state: ComplianceState) -> str:
+    return "chitchat" if ACK_RE.match(state["query"].strip()) else "plan"
+
+
+def chitchat_node(state: ComplianceState) -> dict:
+    trace = _log(state, "Orchestrator", "acknowledgement/thanks -> static reply, no retrieval")
+    return {"answer": ACK_REPLY, "evidence": [], "verification": {"grounded": False, "citations": [], "reason": "chitchat"}, "trace": trace}
+
+
 def route_after_verify(state: ComplianceState) -> str:
     return "summarize" if state["verification"]["grounded"] else "escalate"
 
@@ -265,6 +308,11 @@ def _cited_in_answer(answer: str, citations: List[str]) -> List[str]:
     return used
 
 
+def _with_notice(state: ComplianceState, answer: str) -> str:
+    notice = scope_notice(state["query"])
+    return f"{notice}\n\n{answer}" if notice else answer
+
+
 def summarizer_node(state: ComplianceState, *, llm: Summarizer) -> dict:
     evidence = _unique_evidence(state)
     # Deterministic amount-vs-threshold fact + section clarifications, passed
@@ -283,12 +331,12 @@ def summarizer_node(state: ComplianceState, *, llm: Summarizer) -> dict:
         # model cited loosely), keep the full retrieved list. The template
         # fallback below always lists everything, since it quotes it all.
         cited = _cited_in_answer(llm_answer, retrieved) or retrieved
-        answer = f"{llm_answer}\n\nCitations: {', '.join(cited)}"
+        answer = _with_notice(state, f"{llm_answer}\n\nCitations: {', '.join(cited)}")
         verification = {**state["verification"], "citations": cited, "retrieved_citations": retrieved}
         return {"answer": answer, "verification": verification, "trace": trace}
     except SummarizerUnavailable as exc:
         trace = _log(state, "Summarizer", f"LLM unavailable ({exc}); using template fallback")
-        answer = _template_draft(state, evidence)
+        answer = _with_notice(state, _template_draft(state, evidence))
     return {"answer": answer, "trace": trace}
 
 
@@ -315,7 +363,7 @@ def escalate_node(state: ComplianceState, *, llm: Summarizer) -> dict:
             "⚠️ Could not confidently ground this answer in the regulatory "
             "knowledge base. Recommend routing to a human compliance officer."
         )
-    return {"answer": answer, "trace": trace}
+    return {"answer": _with_notice(state, answer), "trace": trace}
 
 
 # --- Graph assembly ---------------------------------------------------------
@@ -334,6 +382,7 @@ class ComplianceAgentGraph:
     def _build_graph(self):
         graph = StateGraph(ComplianceState)
         graph.add_node("classify_intent", lambda s: classify_intent_node(s, intent_clf=self.intent_clf))
+        graph.add_node("chitchat", chitchat_node)
         graph.add_node("plan", planner_node)
         graph.add_node("retrieve", lambda s: retriever_node(s, retriever=self.retriever))
         graph.add_node("verify", verifier_node)
@@ -341,7 +390,8 @@ class ComplianceAgentGraph:
         graph.add_node("escalate", lambda s: escalate_node(s, llm=self.llm))
 
         graph.set_entry_point("classify_intent")
-        graph.add_edge("classify_intent", "plan")
+        graph.add_conditional_edges("classify_intent", route_after_classify, {"plan": "plan", "chitchat": "chitchat"})
+        graph.add_edge("chitchat", END)
         graph.add_edge("plan", "retrieve")
         graph.add_edge("retrieve", "verify")
         graph.add_conditional_edges(
