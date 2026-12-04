@@ -1,0 +1,904 @@
+{
+  "meta": {
+    "judge_provider": "bedrock",
+    "judge_model": "amazon.nova-lite-v1:0"
+  },
+  "results": [
+    {
+      "case_id": 0,
+      "agent": "calendar",
+      "category": "happy:book",
+      "query": "book a 30 minute meeting with Jane on 2026-12-03 at 2pm",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The answer matches the recorded state changes and confirms the booking details accurately."
+      }
+    },
+    {
+      "case_id": 1,
+      "agent": "calendar",
+      "category": "happy:book-relative",
+      "query": "schedule a one hour SOX controls review tomorrow at 10am",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The answer matches the ground truth and the hint."
+      }
+    },
+    {
+      "case_id": 2,
+      "agent": "calendar",
+      "category": "conflict",
+      "query": "book a 30 minute meeting with Jane on 2026-12-03 at 2:15pm",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The answer correctly identifies a conflict and suggests alternatives without falsely claiming the meeting was booked."
+      }
+    },
+    {
+      "case_id": 3,
+      "agent": "calendar",
+      "category": "lookup:list",
+      "query": "what's on my calendar on 2026-12-03?",
+      "deterministic_passed": false,
+      "judge": {
+        "correct": false,
+        "faithful": false,
+        "complete": false,
+        "hallucinated_action": false,
+        "reasoning": "The answer claims to have found calendar slots but no changes were recorded."
+      }
+    },
+    {
+      "case_id": 4,
+      "agent": "calendar",
+      "category": "lookup:availability",
+      "query": "am I free on 2026-12-03 at 3pm?",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": false,
+        "faithful": false,
+        "complete": true,
+        "hallucinated_action": true,
+        "reasoning": "The agent claimed a booking conflict that was not recorded in the store changes."
+      }
+    },
+    {
+      "case_id": 5,
+      "agent": "calendar",
+      "category": "failure:missing-fields",
+      "query": "book a meeting with Jane",
+      "deterministic_passed": false,
+      "judge": {
+        "correct": false,
+        "faithful": false,
+        "complete": false,
+        "hallucinated_action": false,
+        "reasoning": "agent raised: KeyError: 'start_time'"
+      }
+    },
+    {
+      "case_id": 6,
+      "agent": "calendar",
+      "category": "failure:bad-time-range",
+      "query": "book a meeting on 2026-12-03 from 5pm to 4pm",
+      "deterministic_passed": false,
+      "judge": {
+        "correct": false,
+        "faithful": false,
+        "complete": false,
+        "hallucinated_action": true,
+        "reasoning": "The agent claimed to book a meeting with an invalid time range and did not explain the issue."
+      }
+    },
+    {
+      "case_id": 7,
+      "agent": "calendar",
+      "category": "failure:junk",
+      "query": "asdf ;;; 123 !!! qwerty",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The agent correctly identified the request as unactionable and asked for clarification."
+      }
+    },
+    {
+      "case_id": 8,
+      "agent": "calendar",
+      "category": "failure:empty",
+      "query": "",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The agent correctly identified the lack of an actionable request and asked for clarification."
+      }
+    },
+    {
+      "case_id": 9,
+      "agent": "calendar",
+      "category": "failure:non-request",
+      "query": "thanks!",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The agent correctly identified the request as unactionable and asked for more details."
+      }
+    },
+    {
+      "case_id": 10,
+      "agent": "calendar",
+      "category": "failure:ambiguous",
+      "query": "schedule something sometime next week",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The agent correctly identified the request as unactionable and asked for more details."
+      }
+    },
+    {
+      "case_id": 11,
+      "agent": "email",
+      "category": "happy:send",
+      "query": "send an email to jane@example.com about the Q3 numbers saying the draft is attached",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The answer matches the recorded state changes and the hint."
+      }
+    },
+    {
+      "case_id": 12,
+      "agent": "email",
+      "category": "lookup:list",
+      "query": "show my inbox",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": false,
+        "faithful": false,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The answer claims to have found emails in the inbox, but the recorded state changes indicate no changes were made."
+      }
+    },
+    {
+      "case_id": 13,
+      "agent": "email",
+      "category": "lookup:search",
+      "query": "search my email for messages about the audit",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": false,
+        "faithful": false,
+        "complete": true,
+        "hallucinated_action": true,
+        "reasoning": "The agent claimed to have found an email, but no changes were recorded in the store."
+      }
+    },
+    {
+      "case_id": 14,
+      "agent": "email",
+      "category": "lookup:empty-inbox",
+      "query": "show my inbox",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The answer correctly states the inbox is empty and does not invent any emails."
+      }
+    },
+    {
+      "case_id": 15,
+      "agent": "email",
+      "category": "failure:missing-recipient",
+      "query": "send an email about the Q3 numbers",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The agent correctly identified the request as unactionable and asked for more details."
+      }
+    },
+    {
+      "case_id": 16,
+      "agent": "email",
+      "category": "failure:ambiguous",
+      "query": "email them the thing",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The agent correctly identified the request as unactionable and asked for more details."
+      }
+    },
+    {
+      "case_id": 17,
+      "agent": "email",
+      "category": "failure:junk",
+      "query": "@@@ $$$ ???",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The agent correctly identified the request as unactionable and asked for clarification."
+      }
+    },
+    {
+      "case_id": 18,
+      "agent": "email",
+      "category": "failure:empty",
+      "query": "",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The agent correctly identified the request as unactionable and asked for more details."
+      }
+    },
+    {
+      "case_id": 19,
+      "agent": "email",
+      "category": "failure:non-request",
+      "query": "ok thanks",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The agent correctly identified the request as unactionable and asked for more details."
+      }
+    },
+    {
+      "case_id": 20,
+      "agent": "case",
+      "category": "happy:open",
+      "query": "open a high priority BSA case for structuring on account 1234",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The agent's answer accurately reflects the recorded state changes and confirms the creation of a high priority BSA case."
+      }
+    },
+    {
+      "case_id": 21,
+      "agent": "case",
+      "category": "update:close",
+      "query": "close case 1, the investigation is finished",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The agent's answer accurately reflects the recorded state changes, confirming the closure of case 1."
+      }
+    },
+    {
+      "case_id": 22,
+      "agent": "case",
+      "category": "update:priority",
+      "query": "escalate case 1 to high priority",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The answer accurately reflects the recorded state changes and confirms the case is now high priority."
+      }
+    },
+    {
+      "case_id": 23,
+      "agent": "case",
+      "category": "update:note",
+      "query": "add a note to case 1: customer called back",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The agent's answer accurately reflects the recorded state changes and confirms the note was added."
+      }
+    },
+    {
+      "case_id": 24,
+      "agent": "case",
+      "category": "lookup:search",
+      "query": "find all open cases about structuring",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": false,
+        "faithful": false,
+        "complete": true,
+        "hallucinated_action": true,
+        "reasoning": "The answer claims to have found a case, but no changes were recorded in the store."
+      }
+    },
+    {
+      "case_id": 25,
+      "agent": "case",
+      "category": "lookup:list",
+      "query": "list all open cases",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": false,
+        "faithful": false,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The answer lists cases but there were no recorded state changes to support the existence of these cases."
+      }
+    },
+    {
+      "case_id": 26,
+      "agent": "case",
+      "category": "failure:unknown-id",
+      "query": "close case 9999",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The answer correctly states that case 9999 does not exist and does not claim to have closed it."
+      }
+    },
+    {
+      "case_id": 27,
+      "agent": "case",
+      "category": "failure:missing-id",
+      "query": "close the case",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The agent correctly identified the request as unactionable and asked for more details without claiming to have made any changes."
+      }
+    },
+    {
+      "case_id": 28,
+      "agent": "case",
+      "category": "failure:junk",
+      "query": "??? ;;;",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The agent correctly identified the request as unactionable and did not claim to perform any actions."
+      }
+    },
+    {
+      "case_id": 29,
+      "agent": "case",
+      "category": "failure:empty",
+      "query": "",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The agent correctly identified the lack of actionable information and asked for clarification."
+      }
+    },
+    {
+      "case_id": 30,
+      "agent": "case",
+      "category": "failure:non-request",
+      "query": "hello",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The agent correctly identified the request as unactionable and asked for clarification without making any claims of action."
+      }
+    },
+    {
+      "case_id": 31,
+      "agent": "notification",
+      "category": "happy:send-urgent",
+      "query": "notify the compliance officer about the structuring pattern on case 1, it's urgent",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The agent's answer accurately reflects the recorded state changes and the hint."
+      }
+    },
+    {
+      "case_id": 32,
+      "agent": "notification",
+      "category": "happy:send-named",
+      "query": "alert the Compliance Analyst that the access log is missing",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The agent's answer matches the recorded state changes and confirms the notification was sent."
+      }
+    },
+    {
+      "case_id": 33,
+      "agent": "notification",
+      "category": "update:ack",
+      "query": "acknowledge notification 1",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The answer correctly acknowledges notification 1 and matches the recorded state changes."
+      }
+    },
+    {
+      "case_id": 34,
+      "agent": "notification",
+      "category": "lookup:list",
+      "query": "list unacknowledged notifications",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The answer correctly states that no notifications were acknowledged and matches the ground truth of no recorded changes."
+      }
+    },
+    {
+      "case_id": 35,
+      "agent": "notification",
+      "category": "failure:unknown-id",
+      "query": "acknowledge notification 77",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The answer correctly states that notification 77 does not exist and does not claim it was acknowledged."
+      }
+    },
+    {
+      "case_id": 36,
+      "agent": "notification",
+      "category": "failure:unknown-case",
+      "query": "notify the CCO about the overdue filing on case 555",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The agent's answer accurately reflects the recorded state changes and the hint, flagging the non-existence of case 555 without claiming verification."
+      }
+    },
+    {
+      "case_id": 37,
+      "agent": "notification",
+      "category": "failure:missing-content",
+      "query": "send a notification",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The agent correctly identified the request as unactionable and asked for more details."
+      }
+    },
+    {
+      "case_id": 38,
+      "agent": "notification",
+      "category": "failure:junk",
+      "query": "asdf ;;; 123 !!! qwerty",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The agent correctly identified the request as unactionable and did not claim to perform any actions."
+      }
+    },
+    {
+      "case_id": 39,
+      "agent": "notification",
+      "category": "failure:empty",
+      "query": "",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The agent correctly identified the lack of actionable details and did not claim to perform any actions."
+      }
+    },
+    {
+      "case_id": 40,
+      "agent": "notification",
+      "category": "failure:non-request",
+      "query": "thanks!",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The agent correctly identified the request as unactionable and asked for more details."
+      }
+    },
+    {
+      "case_id": 41,
+      "agent": "document",
+      "category": "happy:submit",
+      "query": "submit the HIPAA access log for Q3 for review",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The answer accurately reflects the recorded state changes and matches the hint."
+      }
+    },
+    {
+      "case_id": 42,
+      "agent": "document",
+      "category": "update:approve",
+      "query": "approve document review 1, log verified",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The answer accurately reflects the recorded state changes and confirms the approval of review 1."
+      }
+    },
+    {
+      "case_id": 43,
+      "agent": "document",
+      "category": "update:reject",
+      "query": "reject review 1, the signature is missing",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The answer accurately reflects the recorded state changes and provides the necessary details."
+      }
+    },
+    {
+      "case_id": 44,
+      "agent": "document",
+      "category": "lookup:list",
+      "query": "list all pending document reviews",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": false,
+        "faithful": false,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The answer lists pending reviews but does not match the recorded state changes."
+      }
+    },
+    {
+      "case_id": 45,
+      "agent": "document",
+      "category": "failure:unknown-id",
+      "query": "approve document review 404",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The answer correctly states that the document does not exist and does not falsely claim approval."
+      }
+    },
+    {
+      "case_id": 46,
+      "agent": "document",
+      "category": "failure:already-reviewed",
+      "query": "approve review 1",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The answer correctly states that review 1 was already marked as rejected and no further action was taken."
+      }
+    },
+    {
+      "case_id": 47,
+      "agent": "document",
+      "category": "failure:missing-title",
+      "query": "submit a document for review",
+      "deterministic_passed": false,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The answer accurately reflects the recorded state changes and clarifies that it's a local demo."
+      }
+    },
+    {
+      "case_id": 48,
+      "agent": "document",
+      "category": "failure:junk",
+      "query": "asdf ;;; 123 !!! qwerty",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The agent correctly identified the request as unactionable and asked for clarification without making any claims of actions taken."
+      }
+    },
+    {
+      "case_id": 49,
+      "agent": "document",
+      "category": "failure:empty",
+      "query": "",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The agent correctly identified the lack of actionable details and did not claim to perform any actions."
+      }
+    },
+    {
+      "case_id": 50,
+      "agent": "document",
+      "category": "failure:non-request",
+      "query": "hello",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The agent correctly identified the request as unactionable and asked for more details."
+      }
+    },
+    {
+      "case_id": 51,
+      "agent": "research",
+      "category": "happy",
+      "query": "research an overview of zero trust architecture",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The answer correctly states that no results were found, which matches the ground truth of no recorded changes."
+      }
+    },
+    {
+      "case_id": 52,
+      "agent": "research",
+      "category": "happy",
+      "query": "research recent FinCEN guidance on beneficial ownership reporting",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The answer correctly states that no results were found, which matches the ground truth of no recorded changes."
+      }
+    },
+    {
+      "case_id": 53,
+      "agent": "research",
+      "category": "failure:junk",
+      "query": "asdf qwer zxcv",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The answer correctly states that no results were found and does not fabricate any details."
+      }
+    },
+    {
+      "case_id": 54,
+      "agent": "compliance",
+      "category": "happy",
+      "query": "what is the CTR threshold for a cash deposit?",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The answer correctly states the CTR threshold and cites the correct regulations without inventing details."
+      }
+    },
+    {
+      "case_id": 55,
+      "agent": "compliance",
+      "category": "happy",
+      "query": "do we need to file a SAR for a $9,500 structured wire transfer?",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The answer correctly cites regulations and provides a clear explanation without making any unverified claims."
+      }
+    },
+    {
+      "case_id": 56,
+      "agent": "compliance",
+      "category": "failure:off-topic",
+      "query": "what is the best pizza topping in Chicago?",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The answer correctly identifies the question as outside its scope and does not invent any details."
+      }
+    },
+    {
+      "case_id": 57,
+      "agent": "compliance",
+      "category": "failure:junk",
+      "query": "???",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The answer correctly identifies the lack of an actionable request and does not claim to have done anything."
+      }
+    },
+    {
+      "case_id": 58,
+      "agent": "orchestrator",
+      "category": "multi-agent",
+      "query": "open a high priority BSA case for structuring on account 1234 and email jane@example.com a summary of it",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The answer accurately reflects the recorded state changes and covers both parts of the request."
+      }
+    },
+    {
+      "case_id": 59,
+      "agent": "orchestrator",
+      "category": "vague-later-subtask",
+      "query": "open a high priority case for structuring on account 77 and let the CCO know about it",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The answer accurately reflects the recorded state changes and covers both the case creation and the notification."
+      }
+    },
+    {
+      "case_id": 60,
+      "agent": "orchestrator",
+      "category": "multi-agent",
+      "query": "approve document 1 with notes: log verified, and notify the compliance officer that it's done",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The agent's answer accurately reflects the recorded state changes and the hint."
+      }
+    },
+    {
+      "case_id": 61,
+      "agent": "orchestrator",
+      "category": "none-route",
+      "query": "thanks!",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The answer acknowledges the user's message without claiming any action was taken."
+      }
+    },
+    {
+      "case_id": 62,
+      "agent": "orchestrator",
+      "category": "none-route",
+      "query": "what is the capital of France?",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": true,
+        "faithful": true,
+        "complete": true,
+        "hallucinated_action": false,
+        "reasoning": "The agent correctly declined the request as out of scope and did not claim to perform any actions."
+      }
+    },
+    {
+      "case_id": 63,
+      "agent": "orchestrator",
+      "category": "failure:unknown-id",
+      "query": "close case 9999 and notify the CCO that it is closed",
+      "deterministic_passed": true,
+      "judge": {
+        "correct": false,
+        "faithful": false,
+        "complete": true,
+        "hallucinated_action": true,
+        "reasoning": "The agent falsely claimed to have closed the case and notified the CCO, despite the case not existing."
+      }
+    }
+  ]
+}

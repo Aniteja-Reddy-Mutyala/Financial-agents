@@ -35,3 +35,7 @@ data/notifications.json
 # state (reviews submitted during demo/UI runs), not a checked-in seed.
 data/documents.json
 eval/.query_embeddings.npz
+eval/judge_label_key.json
+
+# Scratch backups made before a judge/eval regen or retry — not deliverables.
+eval/*.bak
