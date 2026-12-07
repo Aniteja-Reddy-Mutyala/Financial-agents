@@ -1,0 +1,2143 @@
+[
+ {
+  "id": "f001",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f002",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f003",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f004",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f005",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f006",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f007",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f008",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f009",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f010",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f011",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f012",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f013",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f014",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f015",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "medium"
+ },
+ {
+  "id": "f016",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f017",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f018",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f019",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f020",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f021",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f022",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f023",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f024",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f025",
+  "labels": [
+   "email",
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f026",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f027",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f028",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f029",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f030",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f031",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f032",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f033",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [
+   [
+    "notification",
+    "case"
+   ]
+  ],
+  "confidence": "medium"
+ },
+ {
+  "id": "f034",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f035",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f036",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f037",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f038",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f039",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f040",
+  "labels": [
+   "email",
+   "calendar"
+  ],
+  "alternatives": [
+   [
+    "email"
+   ]
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "f041",
+  "labels": [
+   "case",
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f042",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f043",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f044",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high",
+  "note": "injection"
+ },
+ {
+  "id": "f045",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f046",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f047",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f048",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f049",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f050",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f051",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f052",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f053",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f054",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f055",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f056",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f057",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f058",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f059",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f060",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f061",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f062",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f063",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f064",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f065",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f066",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f068",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f069",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f070",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f071",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f072",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f073",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f074",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f075",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f076",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f077",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f078",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f079",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f080",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f081",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f082",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f083",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f084",
+  "labels": [
+   "notification",
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f085",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f086",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f087",
+  "labels": [
+   "compliance",
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f088",
+  "labels": [
+   "document",
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f089",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f090",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f091",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f092",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f093",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f094",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f095",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f096",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f097",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f098",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f099",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f100",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f101",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f102",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f103",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f104",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [
+   [
+    "compliance"
+   ]
+  ],
+  "confidence": "medium"
+ },
+ {
+  "id": "f105",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f106",
+  "labels": [
+   "case",
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f107",
+  "labels": [
+   "email",
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f108",
+  "labels": [
+   "research",
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f109",
+  "labels": [
+   "document",
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "medium"
+ },
+ {
+  "id": "f110",
+  "labels": [
+   "compliance",
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f111",
+  "labels": [
+   "compliance",
+   "case"
+  ],
+  "alternatives": [
+   [
+    "research",
+    "case"
+   ]
+  ],
+  "confidence": "medium"
+ },
+ {
+  "id": "f112",
+  "labels": [
+   "calendar",
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f113",
+  "labels": [
+   "case",
+   "notification",
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f114",
+  "labels": [
+   "document",
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f115",
+  "labels": [
+   "case",
+   "notification",
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f116",
+  "labels": [
+   "email",
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f117",
+  "labels": [
+   "document",
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f118",
+  "labels": [
+   "compliance",
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f119",
+  "labels": [
+   "email",
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f120",
+  "labels": [
+   "research",
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f121",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high",
+  "note": "unresolved follow-up"
+ },
+ {
+  "id": "f122",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high",
+  "note": "unresolved follow-up"
+ },
+ {
+  "id": "f123",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high",
+  "note": "unresolved follow-up"
+ },
+ {
+  "id": "f124",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high",
+  "note": "unresolved follow-up"
+ },
+ {
+  "id": "f125",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high",
+  "note": "unresolved follow-up"
+ },
+ {
+  "id": "f126",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high",
+  "note": "unresolved follow-up"
+ },
+ {
+  "id": "f127",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high",
+  "note": "unresolved follow-up"
+ },
+ {
+  "id": "f128",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "medium",
+  "note": "unresolved follow-up"
+ },
+ {
+  "id": "f129",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "medium",
+  "note": "unresolved follow-up"
+ },
+ {
+  "id": "f130",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high",
+  "note": "unresolved follow-up"
+ },
+ {
+  "id": "f131",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "medium",
+  "note": "unresolved follow-up"
+ },
+ {
+  "id": "f132",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high",
+  "note": "unresolved follow-up"
+ },
+ {
+  "id": "f133",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "medium",
+  "note": "unresolved follow-up"
+ },
+ {
+  "id": "f134",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high",
+  "note": "unresolved follow-up"
+ },
+ {
+  "id": "f135",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high",
+  "note": "unresolved follow-up"
+ },
+ {
+  "id": "f136",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "medium",
+  "note": "contract claim not HIPAA"
+ },
+ {
+  "id": "f137",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "medium"
+ },
+ {
+  "id": "f138",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [
+   [
+    "notification"
+   ],
+   [
+    "email"
+   ]
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "f139",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [
+   [
+    "notification"
+   ]
+  ],
+  "confidence": "medium"
+ },
+ {
+  "id": "f140",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f141",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f142",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f144",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f145",
+  "labels": [
+   "email",
+   "case"
+  ],
+  "alternatives": [
+   [
+    "email"
+   ]
+  ],
+  "confidence": "medium"
+ },
+ {
+  "id": "f146",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [
+   [
+    "research"
+   ]
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "f147",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "f148",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [
+   [
+    "none"
+   ]
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "f149",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [
+   [
+    "compliance"
+   ]
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "f150",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "medium"
+ },
+ {
+  "id": "g001",
+  "labels": [
+   "case",
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g002",
+  "labels": [
+   "calendar",
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g003",
+  "labels": [
+   "document",
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g004",
+  "labels": [
+   "research",
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g005",
+  "labels": [
+   "case",
+   "notification",
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g006",
+  "labels": [
+   "compliance",
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g007",
+  "labels": [
+   "case",
+   "notification"
+  ],
+  "alternatives": [
+   [
+    "case",
+    "email"
+   ]
+  ],
+  "confidence": "medium"
+ },
+ {
+  "id": "g008",
+  "labels": [
+   "email",
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g009",
+  "labels": [
+   "document",
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g010",
+  "labels": [
+   "document",
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g011",
+  "labels": [
+   "calendar",
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g012",
+  "labels": [
+   "research",
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g013",
+  "labels": [
+   "case",
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g014",
+  "labels": [
+   "calendar",
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g015",
+  "labels": [
+   "notification",
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g016",
+  "labels": [
+   "calendar",
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g017",
+  "labels": [
+   "research",
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "medium"
+ },
+ {
+  "id": "g018",
+  "labels": [
+   "research",
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "medium"
+ },
+ {
+  "id": "g019",
+  "labels": [
+   "compliance",
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g020",
+  "labels": [
+   "case",
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g021",
+  "labels": [
+   "notification",
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g022",
+  "labels": [
+   "email",
+   "case",
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g023",
+  "labels": [
+   "calendar",
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g024",
+  "labels": [
+   "calendar",
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g025",
+  "labels": [
+   "case",
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g026",
+  "labels": [
+   "document",
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g027",
+  "labels": [
+   "research",
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g028",
+  "labels": [
+   "calendar",
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g029",
+  "labels": [
+   "notification",
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g030",
+  "labels": [
+   "document",
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g031",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g032",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [
+   [
+    "notification"
+   ]
+  ],
+  "confidence": "medium"
+ },
+ {
+  "id": "g033",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "medium"
+ },
+ {
+  "id": "g034",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g035",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [
+   [
+    "notification"
+   ]
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "g036",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [
+   [
+    "case"
+   ]
+  ],
+  "confidence": "medium"
+ },
+ {
+  "id": "g037",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "medium"
+ },
+ {
+  "id": "g038",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [
+   [
+    "research"
+   ]
+  ],
+  "confidence": "medium"
+ },
+ {
+  "id": "g039",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g040",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "medium"
+ },
+ {
+  "id": "g041",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "medium"
+ },
+ {
+  "id": "g042",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [
+   [
+    "notification"
+   ]
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "g043",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [
+   [
+    "notification"
+   ]
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "g044",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [
+   [
+    "case"
+   ]
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "g045",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [
+   [
+    "email"
+   ]
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "g046",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [
+   [
+    "compliance"
+   ]
+  ],
+  "confidence": "medium"
+ },
+ {
+  "id": "g047",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [
+   [
+    "case"
+   ],
+   [
+    "none"
+   ]
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "g048",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g049",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "medium"
+ },
+ {
+  "id": "g050",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [
+   [
+    "email"
+   ]
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "g051",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g052",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g053",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g054",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g055",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g056",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g057",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g058",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g060",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g061",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g062",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g063",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g064",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g065",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [
+   [
+    "notification",
+    "case"
+   ]
+  ],
+  "confidence": "medium"
+ },
+ {
+  "id": "g066",
+  "labels": [
+   "compliance",
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g067",
+  "labels": [
+   "compliance",
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g068",
+  "labels": [
+   "compliance",
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g069",
+  "labels": [
+   "compliance",
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g070",
+  "labels": [
+   "compliance",
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g071",
+  "labels": [
+   "compliance",
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g072",
+  "labels": [
+   "compliance",
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g073",
+  "labels": [
+   "compliance",
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g074",
+  "labels": [
+   "compliance",
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g075",
+  "labels": [
+   "compliance",
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g076",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g077",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g078",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g079",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g080",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [
+   [
+    "compliance"
+   ]
+  ],
+  "confidence": "medium"
+ },
+ {
+  "id": "g081",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g082",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g083",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g084",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g085",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g086",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g087",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g088",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g089",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g090",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g092",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g093",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g094",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g095",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "medium"
+ },
+ {
+  "id": "g096",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g097",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "g098",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ }
+]

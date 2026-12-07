@@ -10,6 +10,11 @@ Gated behind its OWN env var, never RUN_LIVE_BEDROCK_TESTS:
     set -a && source .env && set +a
     RUN_LIVE_PLANNER_TESTS=1 LLM_PROVIDER=groq python3 -m pytest tests/test_live_planner.py -v -s
 
+LIVE_PLANNER_MODEL_ID (optional) overrides the provider's default model, e.g.
+LLM_PROVIDER=openai LIVE_PLANNER_MODEL_ID=gpt-5-nano. With LLM_PROVIDER=openai
+it is skipped unless RUN_LIVE_OPENAI_TESTS=1 is set too (real, billed OpenAI
+calls).
+
 With LLM_PROVIDER=bedrock it is also skipped unless RUN_LIVE_BEDROCK_TESTS=1
 is set too (real, billed AWS calls: 15 queries x 3 runs = 45 calls).
 """
@@ -29,6 +34,10 @@ pytestmark = [
     pytest.mark.skipif(
         os.environ.get("RUN_LIVE_PLANNER_TESTS") != "1",
         reason="live planner routing test disabled by default (real LLM calls); set RUN_LIVE_PLANNER_TESTS=1",
+    ),
+    pytest.mark.skipif(
+        _PROVIDER == "openai" and os.environ.get("RUN_LIVE_OPENAI_TESTS") != "1",
+        reason="LLM_PROVIDER=openai bills OpenAI; also set RUN_LIVE_OPENAI_TESTS=1 to opt in",
     ),
     pytest.mark.skipif(
         _PROVIDER == "bedrock" and os.environ.get("RUN_LIVE_BEDROCK_TESTS") != "1",
@@ -71,14 +80,25 @@ class _FailureRecordingLLM:
         self._llm = llm
         self.model_id = llm.model_id
         self.failed = False
+        self.calls = 0
+        self.seconds = 0.0
+        self.chars_in = 0
+        self.chars_out = 0
 
     def chat(self, *args, **kwargs):
         self.failed = False
+        self.calls += 1
+        self.chars_in += sum(len(str(a)) for a in args)
+        start = time.perf_counter()
         try:
-            return self._llm.chat(*args, **kwargs)
+            reply = self._llm.chat(*args, **kwargs)
+            self.chars_out += len(reply or "")
+            return reply
         except Exception:
             self.failed = True
             raise
+        finally:
+            self.seconds += time.perf_counter() - start
 
 
 PACE_SECONDS = float(os.environ.get("LIVE_PLANNER_PACE_SECONDS", "3"))  # stay under Groq's per-minute token limit
@@ -94,7 +114,18 @@ def _real_sleep(monkeypatch):
 
 @pytest.fixture(scope="module")
 def llm():
-    return _FailureRecordingLLM(default_llm())
+    real = default_llm()
+    model_override = os.environ.get("LIVE_PLANNER_MODEL_ID")
+    if model_override:
+        real.model_id = model_override
+    recorder = _FailureRecordingLLM(real)
+    yield recorder
+    totals = getattr(real, "usage_totals", None)  # OpenAI only; others: char counts
+    print(
+        f"\n[usage] model={recorder.model_id} calls={recorder.calls} "
+        f"avg_latency={recorder.seconds / max(recorder.calls, 1):.2f}s "
+        f"chars_in={recorder.chars_in} chars_out={recorder.chars_out} usage_totals={totals}"
+    )
 
 
 @pytest.fixture(scope="module")

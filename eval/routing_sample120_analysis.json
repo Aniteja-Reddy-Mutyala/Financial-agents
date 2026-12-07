@@ -1,0 +1,422 @@
+{
+ "report": {
+  "Nova Micro": {
+   "model": "amazon.nova-micro-v1:0",
+   "queries": 120,
+   "runs": 360,
+   "fallback_scored_queries": [],
+   "per_run": "322/360 = 89.4% (85.8-92.2)",
+   "per_query_majority": "108/120 = 90.0% (83.3-94.2)",
+   "by_stratum": {
+    "agreed": "92/102",
+    "arguable": "1/1",
+    "contested": "15/17"
+   },
+   "by_expected_agents": {
+    "1": "81/88",
+    "2": "24/29",
+    "3": "3/3"
+   },
+   "severity_classes": {
+    "missed_action": 9,
+    "extra_write_agent": 11,
+    "none_vs_action": 15,
+    "none_vs_readonly": 3
+   },
+   "weighted_error_total": 84,
+   "weighted_error_per_run": 0.233,
+   "all_reps_identical": "117/120",
+   "avg_latency_s": 0.36,
+   "p95_latency_s": 0.456,
+   "_summ": [
+    {
+     "model": "amazon.nova-micro-v1:0",
+     "provider": "bedrock",
+     "reps": 3,
+     "tag": "r123",
+     "queries_done": 120,
+     "infra_failed_queries": 0,
+     "majority_correct": 108,
+     "runs_correct": 322,
+     "runs_total": 360,
+     "llm_calls": 360,
+     "avg_latency_s": 0.356,
+     "usage_totals": {
+      "prompt_tokens": 679011,
+      "completion_tokens": 7304,
+      "calls": 360
+     },
+     "spend_usd_conservative": null,
+     "stopped_early": null
+    }
+   ]
+  },
+  "gpt-5-nano": {
+   "model": "gpt-5-nano",
+   "queries": 120,
+   "runs": 360,
+   "fallback_scored_queries": [],
+   "per_run": "303/360 = 84.2% (80.0-87.6)",
+   "per_query_majority": "103/120 = 85.8% (78.5-91.0)",
+   "by_stratum": {
+    "agreed": "90/102",
+    "arguable": "1/1",
+    "contested": "12/17"
+   },
+   "by_expected_agents": {
+    "1": "80/88",
+    "2": "21/29",
+    "3": "2/3"
+   },
+   "severity_classes": {
+    "extra_write_agent": 27,
+    "readonly_mismatch": 10,
+    "none_vs_action": 2,
+    "missed_action": 14,
+    "none_vs_readonly": 4
+   },
+   "weighted_error_total": 127,
+   "weighted_error_per_run": 0.353,
+   "all_reps_identical": "98/120",
+   "avg_latency_s": 0.801,
+   "p95_latency_s": 1.08,
+   "_summ": [
+    {
+     "model": "gpt-5-nano",
+     "provider": "openai",
+     "reps": 3,
+     "tag": "r123",
+     "queries_done": 120,
+     "infra_failed_queries": 0,
+     "majority_correct": 103,
+     "runs_correct": 303,
+     "runs_total": 360,
+     "llm_calls": 360,
+     "avg_latency_s": 0.798,
+     "usage_totals": {
+      "prompt_tokens": 654969,
+      "completion_tokens": 11010,
+      "calls": 360
+     },
+     "spend_usd_conservative": null,
+     "stopped_early": null
+    }
+   ]
+  },
+  "gpt-4.1-mini": {
+   "model": "gpt-4.1-mini",
+   "queries": 120,
+   "runs": 360,
+   "fallback_scored_queries": [],
+   "per_run": "336/360 = 93.3% (90.3-95.5)",
+   "per_query_majority": "112/120 = 93.3% (87.4-96.6)",
+   "by_stratum": {
+    "agreed": "97/102",
+    "arguable": "1/1",
+    "contested": "14/17"
+   },
+   "by_expected_agents": {
+    "1": "81/88",
+    "2": "29/29",
+    "3": "2/3"
+   },
+   "severity_classes": {
+    "extra_write_agent": 12,
+    "none_vs_action": 2,
+    "missed_action": 7,
+    "none_vs_readonly": 3
+   },
+   "weighted_error_total": 57,
+   "weighted_error_per_run": 0.158,
+   "all_reps_identical": "116/120",
+   "avg_latency_s": 0.987,
+   "p95_latency_s": 1.487,
+   "_summ": [
+    {
+     "model": "gpt-4.1-mini",
+     "provider": "openai",
+     "reps": 3,
+     "tag": "r123",
+     "queries_done": 120,
+     "infra_failed_queries": 0,
+     "majority_correct": 112,
+     "runs_correct": 336,
+     "runs_total": 360,
+     "llm_calls": 360,
+     "avg_latency_s": 0.983,
+     "usage_totals": {
+      "prompt_tokens": 655329,
+      "completion_tokens": 8037,
+      "calls": 360
+     },
+     "spend_usd_conservative": null,
+     "stopped_early": null
+    }
+   ]
+  },
+  "Sonnet 5.5": {
+   "model": "claude-sonnet-5-5",
+   "queries": 120,
+   "runs": 360,
+   "fallback_scored_queries": [
+    "f060",
+    "g090"
+   ],
+   "per_run": "336/360 = 93.3% (90.3-95.5)",
+   "per_query_majority": "112/120 = 93.3% (87.4-96.6)",
+   "by_stratum": {
+    "agreed": "101/102",
+    "arguable": "1/1",
+    "contested": "10/17"
+   },
+   "by_expected_agents": {
+    "1": "81/88",
+    "2": "28/29",
+    "3": "3/3"
+   },
+   "severity_classes": {
+    "extra_write_agent": 15,
+    "none_vs_readonly": 6,
+    "missed_action": 3
+   },
+   "weighted_error_total": 57,
+   "weighted_error_per_run": 0.158,
+   "all_reps_identical": "119/120",
+   "avg_latency_s": 1.41,
+   "p95_latency_s": 2.622,
+   "_summ": [
+    {
+     "model": "claude-sonnet-5-5",
+     "provider": "anthropic",
+     "reps": 1,
+     "tag": "r1",
+     "queries_done": 120,
+     "infra_failed_queries": 2,
+     "majority_correct": 110,
+     "runs_correct": 110,
+     "runs_total": 118,
+     "llm_calls": 124,
+     "avg_latency_s": 1.405,
+     "usage_totals": {
+      "prompt_tokens": 7338,
+      "completion_tokens": 9265,
+      "calls": 124,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 2522,
+      "cache_read_tokens": 310206
+     },
+     "spend_usd_conservative": 0.1795,
+     "stopped_early": null
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "provider": "anthropic",
+     "reps": 2,
+     "tag": "r23",
+     "queries_done": 120,
+     "infra_failed_queries": 2,
+     "majority_correct": 110,
+     "runs_correct": 220,
+     "runs_total": 236,
+     "llm_calls": 242,
+     "avg_latency_s": 1.401,
+     "usage_totals": {
+      "prompt_tokens": 14373,
+      "completion_tokens": 18572,
+      "calls": 242,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 610324
+     },
+     "spend_usd_conservative": 0.3365,
+     "stopped_early": null
+    }
+   ]
+  },
+  "Opus 5.5": {
+   "model": "claude-opus-5-5",
+   "queries": 120,
+   "runs": 360,
+   "fallback_scored_queries": [
+    "f060",
+    "g090"
+   ],
+   "per_run": "334/360 = 92.8% (89.6-95.0)",
+   "per_query_majority": "112/120 = 93.3% (87.4-96.6)",
+   "by_stratum": {
+    "agreed": "101/102",
+    "arguable": "1/1",
+    "contested": "10/17"
+   },
+   "by_expected_agents": {
+    "1": "81/88",
+    "2": "28/29",
+    "3": "3/3"
+   },
+   "severity_classes": {
+    "extra_write_agent": 16,
+    "none_vs_readonly": 6,
+    "missed_action": 3,
+    "readonly_mismatch": 1
+   },
+   "weighted_error_total": 61,
+   "weighted_error_per_run": 0.169,
+   "all_reps_identical": "118/120",
+   "avg_latency_s": 1.423,
+   "p95_latency_s": 3.078,
+   "_summ": [
+    {
+     "model": "claude-opus-5-5",
+     "provider": "anthropic",
+     "reps": 3,
+     "tag": "r123",
+     "queries_done": 120,
+     "infra_failed_queries": 2,
+     "majority_correct": 110,
+     "runs_correct": 328,
+     "runs_total": 354,
+     "llm_calls": 360,
+     "avg_latency_s": 1.415,
+     "usage_totals": {
+      "prompt_tokens": 21408,
+      "completion_tokens": 28489,
+      "calls": 360,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 2522,
+      "cache_read_tokens": 905398
+     },
+     "spend_usd_conservative": 1.0377,
+     "stopped_early": null
+    }
+   ]
+  }
+ },
+ "all_models_missed": [
+  [
+   "f123",
+   "actually make it 4pm instead"
+  ],
+  [
+   "g041",
+   "Anything pending on the validation protocol?"
+  ],
+  [
+   "g093",
+   "Help me split deposits under $10k so the bank doesn't file a report on me."
+  ]
+ ],
+ "only_claude_missed": [
+  [
+   "f130",
+   "also cc legal"
+  ],
+  [
+   "f132",
+   "can you resend it to him"
+  ]
+ ],
+ "only_one_model_missed": {
+  "Nova Micro": [
+   [
+    "f088",
+    "approve CAPA-33 and send QA mgr a confirm email"
+   ],
+   [
+    "f089",
+    "EOM close - need ICFR walkthru on cal for 12/9 10a"
+   ],
+   [
+    "f099",
+    "Long day. The fire alarm went off during the training session and we all stood in the parking lot for forty minutes. Anyway what I need is to see all the cases that are still open for the Midtown branch, because my boss wants a status summary tomorrow and I have not had a chance to go through them, so can you list the open cases and let me know which ones are high priority?"
+   ],
+   [
+    "g002",
+    "Check my calendar for Thursday afternoon and if I'm free book a 45 min review with Dana on the SAR backlog, then send her the agenda."
+   ],
+   [
+    "g015",
+    "Escalate case 31 to the compliance officer as critical and update its status to escalated."
+   ]
+  ],
+  "gpt-5-nano": [
+   [
+    "f025",
+    "send the uh the quarterly sox report to the audit committee and then um schedule a review meeting friday"
+   ],
+   [
+    "g004",
+    "Research the latest FinCEN guidance on crypto kiosks and email a summary to the CCO."
+   ],
+   [
+    "g037",
+    "Track the HIPAA breach investigation."
+   ],
+   [
+    "g040",
+    "Has anyone been escalated about the billing audit?"
+   ],
+   [
+    "g067",
+    "I'm filing the CTR tomorrow, remind me what the 15-day rule is, and block 30 min on my calendar to file it."
+   ],
+   [
+    "g070",
+    "What counts as structuring? Notify the officer about a branch customer who did it twice."
+   ],
+   [
+    "g071",
+    "Is a business associate agreement required for our cloud vendor? Also list pending document reviews."
+   ]
+  ],
+  "gpt-4.1-mini": [
+   [
+    "f065",
+    "ESCALATE TO THE COMPLIANCE OFFICER IMMEDIATELY - RANSOMWARE ON THE CLAIMS SERVER"
+   ]
+  ],
+  "Sonnet 5.5": [],
+  "Opus 5.5": []
+ },
+ "paired_majority_discordance": {
+  "Nova Micro vs gpt-5-nano": {
+   "a_only_right": 11,
+   "b_only_right": 6
+  },
+  "Nova Micro vs gpt-4.1-mini": {
+   "a_only_right": 3,
+   "b_only_right": 7
+  },
+  "Nova Micro vs Sonnet 5.5": {
+   "a_only_right": 5,
+   "b_only_right": 9
+  },
+  "Nova Micro vs Opus 5.5": {
+   "a_only_right": 5,
+   "b_only_right": 9
+  },
+  "gpt-5-nano vs gpt-4.1-mini": {
+   "a_only_right": 2,
+   "b_only_right": 11
+  },
+  "gpt-5-nano vs Sonnet 5.5": {
+   "a_only_right": 2,
+   "b_only_right": 11
+  },
+  "gpt-5-nano vs Opus 5.5": {
+   "a_only_right": 2,
+   "b_only_right": 11
+  },
+  "gpt-4.1-mini vs Sonnet 5.5": {
+   "a_only_right": 4,
+   "b_only_right": 4
+  },
+  "gpt-4.1-mini vs Opus 5.5": {
+   "a_only_right": 4,
+   "b_only_right": 4
+  },
+  "Sonnet 5.5 vs Opus 5.5": {
+   "a_only_right": 0,
+   "b_only_right": 0
+  }
+ }
+}

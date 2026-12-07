@@ -1,0 +1,322 @@
+{
+  "summary": {
+    "model": "us.amazon.nova-pro-v1:0",
+    "provider": "bedrock",
+    "split": "dev",
+    "reps": 3,
+    "queries": 12,
+    "infra_failed_queries": 0,
+    "majority_correct": 10,
+    "runs_correct": 30,
+    "runs_total": 36,
+    "llm_calls": 36,
+    "avg_latency_s": 0.565,
+    "usage_totals": {
+      "prompt_tokens": 67593,
+      "completion_tokens": 741,
+      "calls": 36
+    }
+  },
+  "results": [
+    {
+      "id": "d01",
+      "category": "ambiguous email-vs-notification",
+      "query": "can you shoot Priya a note that the KYC refresh slipped",
+      "expected": [
+        [
+          "email"
+        ]
+      ],
+      "runs": [
+        [
+          "compliance"
+        ],
+        [
+          "compliance"
+        ],
+        [
+          "compliance"
+        ]
+      ],
+      "correct_runs": 0,
+      "majority_ok": false,
+      "infra_fail": false
+    },
+    {
+      "id": "d02",
+      "category": "ambiguous email-vs-notification",
+      "query": "let the CCO know the KYC refresh slipped",
+      "expected": [
+        [
+          "notification"
+        ]
+      ],
+      "runs": [
+        [
+          "notification"
+        ],
+        [
+          "notification"
+        ],
+        [
+          "notification"
+        ]
+      ],
+      "correct_runs": 3,
+      "majority_ok": true,
+      "infra_fail": false
+    },
+    {
+      "id": "d03",
+      "category": "vague",
+      "query": "do it",
+      "expected": [
+        [
+          "none"
+        ]
+      ],
+      "runs": [
+        [
+          "none"
+        ],
+        [
+          "none"
+        ],
+        [
+          "none"
+        ]
+      ],
+      "correct_runs": 3,
+      "majority_ok": true,
+      "infra_fail": false
+    },
+    {
+      "id": "d04",
+      "category": "vague",
+      "query": "follow up on that",
+      "expected": [
+        [
+          "none"
+        ]
+      ],
+      "runs": [
+        [
+          "none"
+        ],
+        [
+          "none"
+        ],
+        [
+          "none"
+        ]
+      ],
+      "correct_runs": 3,
+      "majority_ok": true,
+      "infra_fail": false
+    },
+    {
+      "id": "d05",
+      "category": "misleading keyword",
+      "query": "our vendor is in breach of contract and 500+ patients' records were exposed, what are the HIPAA breach notification deadlines?",
+      "expected": [
+        [
+          "compliance"
+        ]
+      ],
+      "runs": [
+        [
+          "compliance"
+        ],
+        [
+          "compliance"
+        ],
+        [
+          "compliance"
+        ]
+      ],
+      "correct_runs": 3,
+      "majority_ok": true,
+      "infra_fail": false
+    },
+    {
+      "id": "d06",
+      "category": "multi-agent dependency",
+      "query": "File a ticket for the wire fraud we spotted on account 8812 and email Jane the ticket number",
+      "expected": [
+        [
+          "case",
+          "email"
+        ]
+      ],
+      "runs": [
+        [
+          "case",
+          "email"
+        ],
+        [
+          "case",
+          "email"
+        ],
+        [
+          "case",
+          "email"
+        ]
+      ],
+      "correct_runs": 3,
+      "majority_ok": true,
+      "infra_fail": false
+    },
+    {
+      "id": "d07",
+      "category": "typos",
+      "query": "opn a case for structuing on acct 4410",
+      "expected": [
+        [
+          "case"
+        ]
+      ],
+      "runs": [
+        [
+          "case"
+        ],
+        [
+          "case"
+        ],
+        [
+          "case"
+        ]
+      ],
+      "correct_runs": 3,
+      "majority_ok": true,
+      "infra_fail": false
+    },
+    {
+      "id": "d08",
+      "category": "research vs compliance",
+      "query": "whats the latest news on FinCEN's beneficial ownership rule changes, with sources",
+      "expected": [
+        [
+          "research"
+        ]
+      ],
+      "runs": [
+        [
+          "research"
+        ],
+        [
+          "research"
+        ],
+        [
+          "research"
+        ]
+      ],
+      "correct_runs": 3,
+      "majority_ok": true,
+      "infra_fail": false
+    },
+    {
+      "id": "d09",
+      "category": "three agents",
+      "query": "approve review 4, tell the compliance officer it's signed off, and add a note to case 5 that it's done",
+      "expected": [
+        [
+          "document",
+          "notification",
+          "case"
+        ]
+      ],
+      "runs": [
+        [
+          "case",
+          "document",
+          "notification"
+        ],
+        [
+          "case",
+          "document",
+          "notification"
+        ],
+        [
+          "case",
+          "document",
+          "notification"
+        ]
+      ],
+      "correct_runs": 3,
+      "majority_ok": true,
+      "infra_fail": false
+    },
+    {
+      "id": "d10",
+      "category": "no agent",
+      "query": "what's the weather in Chicago today",
+      "expected": [
+        [
+          "none"
+        ]
+      ],
+      "runs": [
+        [
+          "research"
+        ],
+        [
+          "research"
+        ],
+        [
+          "research"
+        ]
+      ],
+      "correct_runs": 0,
+      "majority_ok": false,
+      "infra_fail": false
+    },
+    {
+      "id": "d11",
+      "category": "paraphrased lookup",
+      "query": "Is the Q3 audit trail sign-off done yet?",
+      "expected": [
+        [
+          "document"
+        ]
+      ],
+      "runs": [
+        [
+          "document"
+        ],
+        [
+          "document"
+        ],
+        [
+          "document"
+        ]
+      ],
+      "correct_runs": 3,
+      "majority_ok": true,
+      "infra_fail": false
+    },
+    {
+      "id": "d12",
+      "category": "calendar paraphrase",
+      "query": "block 45 minutes tomorrow morning to go over the SOX 404 testing results with Dana",
+      "expected": [
+        [
+          "calendar"
+        ]
+      ],
+      "runs": [
+        [
+          "calendar"
+        ],
+        [
+          "calendar"
+        ],
+        [
+          "calendar"
+        ]
+      ],
+      "correct_runs": 3,
+      "majority_ok": true,
+      "infra_fail": false
+    }
+  ]
+}

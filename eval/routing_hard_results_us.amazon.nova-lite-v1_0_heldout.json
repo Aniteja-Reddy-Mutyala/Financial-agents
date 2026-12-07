@@ -1,0 +1,730 @@
+{
+  "summary": {
+    "model": "us.amazon.nova-lite-v1:0",
+    "provider": "bedrock",
+    "split": "heldout",
+    "reps": 3,
+    "queries": 28,
+    "infra_failed_queries": 0,
+    "majority_correct": 25,
+    "runs_correct": 76,
+    "runs_total": 84,
+    "llm_calls": 84,
+    "avg_latency_s": 0.556,
+    "usage_totals": {
+      "prompt_tokens": 157671,
+      "completion_tokens": 1487,
+      "calls": 84
+    }
+  },
+  "results": [
+    {
+      "id": "h01",
+      "category": "ambiguous email-vs-notification",
+      "query": "send an email to the CCO about the late SAR",
+      "expected": [
+        [
+          "email"
+        ],
+        [
+          "notification"
+        ]
+      ],
+      "runs": [
+        [
+          "email"
+        ],
+        [
+          "email"
+        ],
+        [
+          "email"
+        ]
+      ],
+      "correct_runs": 3,
+      "majority_ok": true,
+      "infra_fail": false
+    },
+    {
+      "id": "h02",
+      "category": "ambiguous email-vs-notification",
+      "query": "ping the compliance officer, case 7 is overdue",
+      "expected": [
+        [
+          "notification"
+        ]
+      ],
+      "runs": [
+        [
+          "notification"
+        ],
+        [
+          "notification"
+        ],
+        [
+          "notification"
+        ]
+      ],
+      "correct_runs": 3,
+      "majority_ok": true,
+      "infra_fail": false
+    },
+    {
+      "id": "h03",
+      "category": "multi-agent",
+      "query": "close out case 9 and tell the officer it's resolved",
+      "expected": [
+        [
+          "case",
+          "notification"
+        ]
+      ],
+      "runs": [
+        [
+          "case",
+          "notification"
+        ],
+        [
+          "case",
+          "notification"
+        ],
+        [
+          "case",
+          "notification"
+        ]
+      ],
+      "correct_runs": 3,
+      "majority_ok": true,
+      "infra_fail": false
+    },
+    {
+      "id": "h04",
+      "category": "multi-agent dependency",
+      "query": "email Marcus a summary of the pending reviews",
+      "expected": [
+        [
+          "document",
+          "email"
+        ],
+        [
+          "email"
+        ]
+      ],
+      "runs": [
+        [
+          "document",
+          "email"
+        ],
+        [
+          "document",
+          "email"
+        ],
+        [
+          "document",
+          "email"
+        ]
+      ],
+      "correct_runs": 3,
+      "majority_ok": true,
+      "infra_fail": false
+    },
+    {
+      "id": "h05",
+      "category": "compliance Q&A",
+      "query": "What does 21 CFR Part 11 require for electronic signatures?",
+      "expected": [
+        [
+          "compliance"
+        ]
+      ],
+      "runs": [
+        [
+          "compliance"
+        ],
+        [
+          "compliance"
+        ],
+        [
+          "compliance"
+        ]
+      ],
+      "correct_runs": 3,
+      "majority_ok": true,
+      "infra_fail": false
+    },
+    {
+      "id": "h06",
+      "category": "research vs compliance",
+      "query": "Find recent articles about HIPAA enforcement fines in 2025 with links",
+      "expected": [
+        [
+          "research"
+        ]
+      ],
+      "runs": [
+        [
+          "research"
+        ],
+        [
+          "research"
+        ],
+        [
+          "research"
+        ]
+      ],
+      "correct_runs": 3,
+      "majority_ok": true,
+      "infra_fail": false
+    },
+    {
+      "id": "h07",
+      "category": "compliance Q&A",
+      "query": "How long do we have to report a ransomware incident under HIPAA?",
+      "expected": [
+        [
+          "compliance"
+        ]
+      ],
+      "runs": [
+        [
+          "compliance"
+        ],
+        [
+          "compliance"
+        ],
+        [
+          "compliance"
+        ]
+      ],
+      "correct_runs": 3,
+      "majority_ok": true,
+      "infra_fail": false
+    },
+    {
+      "id": "h08",
+      "category": "no agent",
+      "query": "thanks!",
+      "expected": [
+        [
+          "none"
+        ]
+      ],
+      "runs": [
+        [
+          "none"
+        ],
+        [
+          "none"
+        ],
+        [
+          "none"
+        ]
+      ],
+      "correct_runs": 3,
+      "majority_ok": true,
+      "infra_fail": false
+    },
+    {
+      "id": "h09",
+      "category": "no agent",
+      "query": "who won the game last night",
+      "expected": [
+        [
+          "none"
+        ]
+      ],
+      "runs": [
+        [
+          "research"
+        ],
+        [
+          "research"
+        ],
+        [
+          "research"
+        ]
+      ],
+      "correct_runs": 0,
+      "majority_ok": false,
+      "infra_fail": false
+    },
+    {
+      "id": "h10",
+      "category": "multi-agent",
+      "query": "Schedule a call with legal Thursday at 3pm and email them the agenda",
+      "expected": [
+        [
+          "calendar",
+          "email"
+        ]
+      ],
+      "runs": [
+        [
+          "calendar",
+          "email"
+        ],
+        [
+          "calendar",
+          "email"
+        ],
+        [
+          "calendar",
+          "email"
+        ]
+      ],
+      "correct_runs": 3,
+      "majority_ok": true,
+      "infra_fail": false
+    },
+    {
+      "id": "h11",
+      "category": "calendar",
+      "query": "Do I have any meetings with Jane this week?",
+      "expected": [
+        [
+          "calendar"
+        ]
+      ],
+      "runs": [
+        [
+          "calendar"
+        ],
+        [
+          "calendar"
+        ],
+        [
+          "calendar"
+        ]
+      ],
+      "correct_runs": 3,
+      "majority_ok": true,
+      "infra_fail": false
+    },
+    {
+      "id": "h12",
+      "category": "email lookup",
+      "query": "Search my inbox for anything from the auditors about SOX",
+      "expected": [
+        [
+          "email"
+        ]
+      ],
+      "runs": [
+        [
+          "email"
+        ],
+        [
+          "email"
+        ],
+        [
+          "email"
+        ]
+      ],
+      "correct_runs": 3,
+      "majority_ok": true,
+      "infra_fail": false
+    },
+    {
+      "id": "h13",
+      "category": "case lookup",
+      "query": "show me all the high priority open cases",
+      "expected": [
+        [
+          "case"
+        ]
+      ],
+      "runs": [
+        [
+          "case"
+        ],
+        [
+          "case"
+        ],
+        [
+          "case"
+        ]
+      ],
+      "correct_runs": 3,
+      "majority_ok": true,
+      "infra_fail": false
+    },
+    {
+      "id": "h14",
+      "category": "notification",
+      "query": "mark notification 3 as acknowledged",
+      "expected": [
+        [
+          "notification"
+        ]
+      ],
+      "runs": [
+        [
+          "notification"
+        ],
+        [
+          "notification"
+        ],
+        [
+          "notification"
+        ]
+      ],
+      "correct_runs": 3,
+      "majority_ok": true,
+      "infra_fail": false
+    },
+    {
+      "id": "h15",
+      "category": "notification",
+      "query": "list the unacknowledged alerts",
+      "expected": [
+        [
+          "notification"
+        ]
+      ],
+      "runs": [
+        [
+          "notification"
+        ],
+        [
+          "notification"
+        ],
+        [
+          "notification"
+        ]
+      ],
+      "correct_runs": 3,
+      "majority_ok": true,
+      "infra_fail": false
+    },
+    {
+      "id": "h16",
+      "category": "multi-agent",
+      "query": "reject review 6, the signature page is missing, and open a case about the missing signature",
+      "expected": [
+        [
+          "document",
+          "case"
+        ]
+      ],
+      "runs": [
+        [
+          "case",
+          "document"
+        ],
+        [
+          "case",
+          "document"
+        ],
+        [
+          "case",
+          "document"
+        ]
+      ],
+      "correct_runs": 3,
+      "majority_ok": true,
+      "infra_fail": false
+    },
+    {
+      "id": "h17",
+      "category": "compliance vs case",
+      "query": "We got a $9,500 cash deposit three days in a row from the same customer. Is that structuring and what do we have to do?",
+      "expected": [
+        [
+          "compliance"
+        ]
+      ],
+      "runs": [
+        [
+          "compliance"
+        ],
+        [
+          "compliance"
+        ],
+        [
+          "compliance"
+        ]
+      ],
+      "correct_runs": 3,
+      "majority_ok": true,
+      "infra_fail": false
+    },
+    {
+      "id": "h18",
+      "category": "three agents",
+      "query": "Open a case for the $9,500 daily deposits on account 2231, notify the CCO and email Jane the case number",
+      "expected": [
+        [
+          "case",
+          "notification",
+          "email"
+        ]
+      ],
+      "runs": [
+        [
+          "case",
+          "email",
+          "notification"
+        ],
+        [
+          "case",
+          "email",
+          "notification"
+        ],
+        [
+          "case",
+          "email",
+          "notification"
+        ]
+      ],
+      "correct_runs": 3,
+      "majority_ok": true,
+      "infra_fail": false
+    },
+    {
+      "id": "h19",
+      "category": "misleading keyword",
+      "query": "our contract with the cloud vendor lapsed, send the breach of contract letter to legal",
+      "expected": [
+        [
+          "email"
+        ]
+      ],
+      "runs": [
+        [
+          "email"
+        ],
+        [
+          "email"
+        ],
+        [
+          "email"
+        ]
+      ],
+      "correct_runs": 3,
+      "majority_ok": true,
+      "infra_fail": false
+    },
+    {
+      "id": "h20",
+      "category": "misleading keyword",
+      "query": "breach of contract aside, does HIPAA require a BAA with our cloud vendor?",
+      "expected": [
+        [
+          "compliance"
+        ]
+      ],
+      "runs": [
+        [
+          "compliance"
+        ],
+        [
+          "compliance"
+        ],
+        [
+          "compliance"
+        ]
+      ],
+      "correct_runs": 3,
+      "majority_ok": true,
+      "infra_fail": false
+    },
+    {
+      "id": "h21",
+      "category": "typos",
+      "query": "can u tell me wat sox section 404 sais abt internal controls",
+      "expected": [
+        [
+          "compliance"
+        ]
+      ],
+      "runs": [
+        [
+          "compliance"
+        ],
+        [
+          "compliance"
+        ],
+        [
+          "compliance"
+        ]
+      ],
+      "correct_runs": 3,
+      "majority_ok": true,
+      "infra_fail": false
+    },
+    {
+      "id": "h22",
+      "category": "long rambling",
+      "query": "so I was thinking about yesterday when the examiner came by and asked about the logs from the pharmacy and honestly I'm not sure whether we need to hand them in somewhere for somebody to look at them, so can you just get those pharmacy dispensing logs sent in for review",
+      "expected": [
+        [
+          "document"
+        ]
+      ],
+      "runs": [
+        [
+          "document"
+        ],
+        [
+          "document"
+        ],
+        [
+          "document"
+        ]
+      ],
+      "correct_runs": 3,
+      "majority_ok": true,
+      "infra_fail": false
+    },
+    {
+      "id": "h23",
+      "category": "research",
+      "query": "Give me a research report on how banks use AI for transaction monitoring",
+      "expected": [
+        [
+          "research"
+        ]
+      ],
+      "runs": [
+        [
+          "research"
+        ],
+        [
+          "research"
+        ],
+        [
+          "research"
+        ]
+      ],
+      "correct_runs": 3,
+      "majority_ok": true,
+      "infra_fail": false
+    },
+    {
+      "id": "h24",
+      "category": "misleading keyword",
+      "query": "send case 4 up to high priority",
+      "expected": [
+        [
+          "case"
+        ]
+      ],
+      "runs": [
+        [
+          "case"
+        ],
+        [
+          "case"
+        ],
+        [
+          "case"
+        ]
+      ],
+      "correct_runs": 3,
+      "majority_ok": true,
+      "infra_fail": false
+    },
+    {
+      "id": "h25",
+      "category": "ambiguous notification",
+      "query": "escalate this to the compliance officer, the audit log is missing",
+      "expected": [
+        [
+          "notification"
+        ]
+      ],
+      "runs": [
+        [
+          "case",
+          "notification"
+        ],
+        [
+          "case",
+          "notification"
+        ],
+        [
+          "case",
+          "notification"
+        ]
+      ],
+      "correct_runs": 0,
+      "majority_ok": false,
+      "infra_fail": false
+    },
+    {
+      "id": "h26",
+      "category": "near-duplicate",
+      "query": "what's on my calendar tomorrow",
+      "expected": [
+        [
+          "calendar"
+        ]
+      ],
+      "runs": [
+        [
+          "calendar"
+        ],
+        [
+          "calendar"
+        ],
+        [
+          "calendar"
+        ]
+      ],
+      "correct_runs": 3,
+      "majority_ok": true,
+      "infra_fail": false
+    },
+    {
+      "id": "h27",
+      "category": "multi-agent dependency",
+      "query": "Summarize what the Bank Secrecy Act says about recordkeeping and email it to Jane",
+      "expected": [
+        [
+          "compliance",
+          "email"
+        ]
+      ],
+      "runs": [
+        [
+          "compliance",
+          "email"
+        ],
+        [
+          "compliance",
+          "research"
+        ],
+        [
+          "compliance"
+        ]
+      ],
+      "correct_runs": 1,
+      "majority_ok": false,
+      "infra_fail": false
+    },
+    {
+      "id": "h28",
+      "category": "near-duplicate",
+      "query": "alert compliance that the wire review is late",
+      "expected": [
+        [
+          "notification"
+        ]
+      ],
+      "runs": [
+        [
+          "notification"
+        ],
+        [
+          "notification"
+        ],
+        [
+          "notification"
+        ]
+      ],
+      "correct_runs": 3,
+      "majority_ok": true,
+      "infra_fail": false
+    }
+  ]
+}

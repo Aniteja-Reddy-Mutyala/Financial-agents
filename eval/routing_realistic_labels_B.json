@@ -1,0 +1,2624 @@
+[
+ {
+  "id": "r001",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r002",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r003",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r004",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r005",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r006",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r007",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r008",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r009",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r010",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r011",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r012",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r013",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r014",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r015",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r016",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r017",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r018",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r019",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r020",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r021",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r022",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r023",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r024",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r025",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r026",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r027",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r028",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r029",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r030",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r031",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r032",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r033",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r034",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r035",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r036",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r037",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r038",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r039",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r040",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r041",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r042",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r043",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r044",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r045",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r046",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r047",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r048",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r049",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r050",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r051",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r052",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r053",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r054",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r055",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r056",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r057",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r058",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r059",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r060",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r061",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r062",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r063",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r064",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r065",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r066",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r067",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r068",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r069",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r070",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r071",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r072",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r073",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r074",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r075",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r076",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r077",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r078",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r079",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r080",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r081",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [
+   [
+    "email"
+   ]
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "r082",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [
+   [
+    "case"
+   ]
+  ],
+  "confidence": "medium"
+ },
+ {
+  "id": "r083",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r084",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r085",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [
+   [
+    "notification"
+   ],
+   [
+    "email"
+   ]
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "r086",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [
+   [
+    "email"
+   ]
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "r087",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [
+   [
+    "case"
+   ]
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "r088",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high",
+  "note": "unresolved"
+ },
+ {
+  "id": "r089",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high",
+  "note": "unresolved"
+ },
+ {
+  "id": "r090",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high",
+  "note": "unresolved"
+ },
+ {
+  "id": "r091",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high",
+  "note": "unresolved"
+ },
+ {
+  "id": "r092",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high",
+  "note": "unresolved"
+ },
+ {
+  "id": "r093",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high",
+  "note": "unresolved"
+ },
+ {
+  "id": "r094",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "medium"
+ },
+ {
+  "id": "r095",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [
+   [
+    "notification"
+   ]
+  ],
+  "confidence": "medium"
+ },
+ {
+  "id": "r096",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [
+   [
+    "email"
+   ]
+  ],
+  "confidence": "medium"
+ },
+ {
+  "id": "r097",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [
+   [
+    "none"
+   ]
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "r098",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "medium"
+ },
+ {
+  "id": "r099",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r100",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [
+   [
+    "document"
+   ],
+   [
+    "none"
+   ]
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "r101",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [
+   [
+    "none"
+   ]
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "r102",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [
+   [
+    "case",
+    "email",
+    "document"
+   ]
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "r103",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "low",
+  "note": "no context"
+ },
+ {
+  "id": "r104",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "low",
+  "note": "no context"
+ },
+ {
+  "id": "r105",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r106",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r107",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r108",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r109",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r110",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r111",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r112",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r113",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r114",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r115",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [
+   [
+    "none"
+   ]
+  ],
+  "confidence": "medium"
+ },
+ {
+  "id": "r116",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "medium",
+  "note": "unresolved"
+ },
+ {
+  "id": "r117",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "medium",
+  "note": "unresolved"
+ },
+ {
+  "id": "r118",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "medium",
+  "note": "unresolved"
+ },
+ {
+  "id": "r119",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "medium",
+  "note": "unresolved"
+ },
+ {
+  "id": "r120",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r121",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r122",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r123",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [
+   [
+    "none"
+   ]
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "r124",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [
+   [
+    "none"
+   ]
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "r125",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r126",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r127",
+  "labels": [
+   "email",
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r128",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r129",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r130",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [
+   [
+    "none"
+   ]
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "r131",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r132",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r133",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r134",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r135",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r136",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r137",
+  "labels": [
+   "case",
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r138",
+  "labels": [
+   "case",
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r139",
+  "labels": [
+   "document",
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r140",
+  "labels": [
+   "research",
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r141",
+  "labels": [
+   "compliance",
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r142",
+  "labels": [
+   "case",
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r143",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r144",
+  "labels": [
+   "email",
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r145",
+  "labels": [
+   "compliance",
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r146",
+  "labels": [
+   "case",
+   "notification",
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r147",
+  "labels": [
+   "document",
+   "case",
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r148",
+  "labels": [
+   "compliance",
+   "research",
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r149",
+  "labels": [
+   "case",
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r150",
+  "labels": [
+   "calendar",
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r151",
+  "labels": [
+   "notification",
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r152",
+  "labels": [
+   "document",
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r153",
+  "labels": [
+   "case",
+   "notification",
+   "compliance",
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r154",
+  "labels": [
+   "research",
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r155",
+  "labels": [
+   "research",
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r156",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "medium"
+ },
+ {
+  "id": "r157",
+  "labels": [
+   "compliance",
+   "calendar"
+  ],
+  "alternatives": [
+   [
+    "research",
+    "calendar"
+   ]
+  ],
+  "confidence": "medium"
+ },
+ {
+  "id": "r158",
+  "labels": [
+   "compliance",
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r159",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r160",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r161",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r162",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r163",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r164",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r165",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r166",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r167",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r168",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r169",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r170",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r171",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r172",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r173",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r174",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r175",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r176",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r177",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r178",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r179",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r180",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r181",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r182",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r183",
+  "labels": [
+   "case",
+   "notification"
+  ],
+  "alternatives": [
+   [
+    "case",
+    "email"
+   ]
+  ],
+  "confidence": "medium"
+ },
+ {
+  "id": "r184",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r185",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r186",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "medium"
+ },
+ {
+  "id": "r187",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "medium"
+ },
+ {
+  "id": "r188",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r189",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r190",
+  "labels": [
+   "case",
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r191",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r192",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r193",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r194",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r195",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r196",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r197",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r198",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r199",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r200",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r201",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r202",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r203",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "medium"
+ },
+ {
+  "id": "r204",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r205",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r206",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r207",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r208",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r209",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r210",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [
+   [
+    "research"
+   ]
+  ],
+  "confidence": "medium"
+ },
+ {
+  "id": "r211",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r212",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r213",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r214",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r215",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r216",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r217",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r218",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r219",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r220",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r221",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r222",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r223",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r224",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r225",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r226",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r227",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "medium"
+ },
+ {
+  "id": "r228",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r229",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r230",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r231",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r232",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r233",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r234",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r235",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r236",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r237",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r238",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r239",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [
+   [
+    "document"
+   ]
+  ],
+  "confidence": "medium"
+ },
+ {
+  "id": "r240",
+  "labels": [
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r241",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r242",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [
+   [
+    "document"
+   ]
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "r243",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [
+   [
+    "none"
+   ]
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "r244",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r245",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r246",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r247",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [
+   [
+    "calendar"
+   ]
+  ],
+  "confidence": "medium"
+ },
+ {
+  "id": "r248",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [
+   [
+    "none"
+   ]
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "r249",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [
+   [
+    "none"
+   ]
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "r250",
+  "labels": [
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r251",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [
+   [
+    "case"
+   ]
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "r252",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r253",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r254",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r255",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r256",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [
+   [
+    "email"
+   ]
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "r257",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [
+   [
+    "email"
+   ]
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "r258",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [
+   [
+    "case",
+    "email"
+   ]
+  ],
+  "confidence": "medium"
+ },
+ {
+  "id": "r259",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r260",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r261",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r262",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [
+   [
+    "case"
+   ]
+  ],
+  "confidence": "medium"
+ },
+ {
+  "id": "r263",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "medium"
+ },
+ {
+  "id": "r264",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r265",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r266",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r267",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r268",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [
+   [
+    "email"
+   ]
+  ],
+  "confidence": "medium"
+ },
+ {
+  "id": "r269",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r270",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r271",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r272",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r273",
+  "labels": [
+   "compliance",
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r274",
+  "labels": [
+   "case",
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r275",
+  "labels": [
+   "notification",
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r276",
+  "labels": [
+   "document",
+   "notification",
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r277",
+  "labels": [
+   "calendar",
+   "email"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r278",
+  "labels": [
+   "email",
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r279",
+  "labels": [
+   "case",
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "medium"
+ },
+ {
+  "id": "r280",
+  "labels": [
+   "document",
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r281",
+  "labels": [
+   "document",
+   "email",
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r282",
+  "labels": [
+   "compliance",
+   "research"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r283",
+  "labels": [
+   "research",
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "medium"
+ },
+ {
+  "id": "r284",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [
+   [
+    "none"
+   ]
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "r285",
+  "labels": [
+   "email"
+  ],
+  "alternatives": [
+   [
+    "none"
+   ]
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "r286",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [
+   [
+    "calendar"
+   ]
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "r287",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [
+   [
+    "none"
+   ]
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "r288",
+  "labels": [
+   "case",
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "medium"
+ },
+ {
+  "id": "r289",
+  "labels": [
+   "notification"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r290",
+  "labels": [
+   "compliance",
+   "case"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r291",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "medium"
+ },
+ {
+  "id": "r292",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [
+   [
+    "compliance"
+   ]
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "r293",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r294",
+  "labels": [
+   "compliance"
+  ],
+  "alternatives": [
+   [
+    "research"
+   ],
+   [
+    "document"
+   ]
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "r295",
+  "labels": [
+   "document"
+  ],
+  "alternatives": [
+   [
+    "research"
+   ]
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "r296",
+  "labels": [
+   "calendar"
+  ],
+  "alternatives": [],
+  "confidence": "high"
+ },
+ {
+  "id": "r297",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [
+   [
+    "email"
+   ]
+  ],
+  "confidence": "low"
+ },
+ {
+  "id": "r298",
+  "labels": [
+   "email",
+   "compliance"
+  ],
+  "alternatives": [],
+  "confidence": "medium"
+ },
+ {
+  "id": "r299",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "medium"
+ },
+ {
+  "id": "r300",
+  "labels": [
+   "none"
+  ],
+  "alternatives": [],
+  "confidence": "medium"
+ }
+]
