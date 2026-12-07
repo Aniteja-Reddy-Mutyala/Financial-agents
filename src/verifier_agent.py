@@ -30,11 +30,13 @@ from agent_common import log_step as _log
 from agent_common import traced_invocation as _traced_invocation
 from bedrock_llm import BedrockSummarizer, BedrockUnavailable
 from groq_llm import GroqSummarizer, GroqUnavailable
+from openai_llm import OpenAISummarizer, OpenAIUnavailable
+from anthropic_llm import AnthropicSummarizer, AnthropicUnavailable
 from planner_agent import _DOC_REVIEWS, _DOC_STATUS, _TXN_AMOUNT, DEFAULT_AGENT, DEFAULT_AVAILABLE_AGENTS, NONE_AGENT, is_reg_concept_query
 from verifier_prompts import VERIFIER_SYSTEM_PROMPT, build_verifier_message
 
-Chatter = Union[BedrockSummarizer, GroqSummarizer]
-ChatterUnavailable = (BedrockUnavailable, GroqUnavailable)
+Chatter = Union[BedrockSummarizer, GroqSummarizer, OpenAISummarizer, AnthropicSummarizer]
+ChatterUnavailable = (BedrockUnavailable, GroqUnavailable, OpenAIUnavailable, AnthropicUnavailable)
 
 
 class VerifierState(TypedDict, total=False):

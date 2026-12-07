@@ -130,11 +130,14 @@ python3 orchestrator_demo.py "a query"       # CLI: top-level Orchestrator — p
 python3 planner_demo.py "a query"            # CLI: top-level Planner alone — cheapest entry point, one LLM call
 python3 verifier_demo.py "a query"           # CLI: top-level Verifier alone — plans via PlannerGraph first, then reviews the plan
 LLM_PROVIDER=groq python3 <any of the above>.py "..."   # same provider toggle on every entry point
+LLM_PROVIDER=openai python3 <any of the above>.py "..." # billed OpenAI API (default gpt-4.1-mini; needs `pip install openai` + OPENAI_API_KEY; OPENAI_REASONING_EFFORT for gpt-5/o-series)
+LLM_PROVIDER=anthropic python3 <any of the above>.py "..." # billed direct Anthropic API (default claude-sonnet-5-5; needs `pip install anthropic` + ANTHROPIC_API_KEY; no temperature is ever sent; system prompt cached with a 1h TTL, `ANTHROPIC_CACHE_TTL=5m|off` to change)
 
 python3 -m pytest                            # full suite — no AWS calls, no cost
 RUN_LIVE_BEDROCK_TESTS=1 python3 -m pytest tests/test_live_bedrock.py tests/test_live_rag.py -v   # real, billed Bedrock calls
 RUN_LIVE_RESEARCH_TESTS=1 python3 -m pytest tests/test_live_research.py -v                        # real ddgs + real LLM
 RUN_LIVE_PLANNER_TESTS=1 LLM_PROVIDER=groq python3 -m pytest tests/test_live_planner.py -v -s     # planner routing, majority-of-3 per query
+RUN_LIVE_PLANNER_TESTS=1 RUN_LIVE_OPENAI_TESTS=1 LLM_PROVIDER=openai LIVE_PLANNER_MODEL_ID=gpt-5-nano python3 -m pytest tests/test_live_planner.py -v -s   # billed OpenAI
 
 # One-off quality eval (not part of pytest) — see run-evaluation-suite skill
 python3 eval/run_eval.py --estimate-only

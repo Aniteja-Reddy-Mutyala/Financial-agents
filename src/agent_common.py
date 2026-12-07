@@ -23,14 +23,18 @@ from typing import List, Union
 
 from bedrock_llm import BedrockSummarizer
 from groq_llm import GroqSummarizer
+from openai_llm import OpenAISummarizer
+from anthropic_llm import AnthropicSummarizer
 
-LLMProvider = Union[BedrockSummarizer, GroqSummarizer]
+LLMProvider = Union[BedrockSummarizer, GroqSummarizer, OpenAISummarizer, AnthropicSummarizer]
 
 
 def default_llm(default="bedrock") -> LLMProvider:
     """Which LLM provider an agent builds by default when no explicit
     `llm=` override is passed — "bedrock" (Amazon Nova Micro) or "groq"
-    (an open-weight model, no AWS cost), chosen via the LLM_PROVIDER env
+    (an open-weight model, no AWS cost) or "openai" (billed OpenAI API, default
+    gpt-4.1-mini; set OPENAI_API_KEY) or "anthropic" (billed direct
+    Anthropic API, default claude-sonnet-5-5; set ANTHROPIC_API_KEY), chosen via the LLM_PROVIDER env
     var. Read fresh on every call, not cached at import time, so
     switching it between agent instances in the same process (tests
     included) actually takes effect. Shared by every agent — see
@@ -40,8 +44,14 @@ def default_llm(default="bedrock") -> LLMProvider:
     provider = os.environ.get("LLM_PROVIDER", default).lower()
     if provider == "groq":
         return GroqSummarizer()
+    if provider == "openai":
+        return OpenAISummarizer()
+    if provider == "anthropic":
+        return AnthropicSummarizer()
     if provider != "bedrock":
-        raise ValueError(f"Unknown LLM_PROVIDER={provider!r} — expected 'bedrock' or 'groq'")
+        raise ValueError(
+            f"Unknown LLM_PROVIDER={provider!r} — expected 'bedrock', 'groq', 'openai' or 'anthropic'"
+        )
     return BedrockSummarizer()
 
 

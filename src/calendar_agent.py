@@ -55,9 +55,11 @@ from calendar_prompts import (
 )
 from calendar_store import CalendarStore, CalendarStoreError
 from groq_llm import GroqSummarizer, GroqUnavailable
+from openai_llm import OpenAISummarizer, OpenAIUnavailable
+from anthropic_llm import AnthropicSummarizer, AnthropicUnavailable
 
-Chatter = Union[BedrockSummarizer, GroqSummarizer]
-ChatterUnavailable = (BedrockUnavailable, GroqUnavailable)
+Chatter = Union[BedrockSummarizer, GroqSummarizer, OpenAISummarizer, AnthropicSummarizer]
+ChatterUnavailable = (BedrockUnavailable, GroqUnavailable, OpenAIUnavailable, AnthropicUnavailable)
 # A corrupted/unreadable data/calendar_events.json (OSError, bad JSON) or a
 # malformed store request (CalendarStoreError) — distinct from ChatterUnavailable,
 # but handled the same way: degrade to a static answer, never crash .handle().
@@ -366,7 +368,7 @@ def parse_request_node(state: CalendarState, *, llm: Chatter) -> dict:
             # NOT hit this guard. ISO "YYYY-MM-DD" strings compare
             # correctly as plain strings, no date parsing needed here.
             raise ValueError(f"resolved date {parsed['date']} is in the past (today is {state['today']})")
-    except (BedrockUnavailable, GroqUnavailable, ValueError, json.JSONDecodeError) as exc:
+    except (BedrockUnavailable, GroqUnavailable, OpenAIUnavailable, AnthropicUnavailable, ValueError, json.JSONDecodeError) as exc:
         # Nothing structured to route on — covers both "the LLM call
         # itself failed" and "it returned something we can't act on."
         # Same "don't let a bad parse guess further downstream" principle

@@ -40,10 +40,12 @@ from claim_guards import ASKS_DURATION, strip_unretrieved_citations, unsupported
 from classifier import IntentClassifier
 from regime_scope import BREACH_Q, REGIMES, anchor_intent, breach_cue, drop_breach_notice_hits, filter_hits, mixed_regimes, mixed_sub_queries, not_covered_reply, query_regime, statute_alias
 from groq_llm import GroqSummarizer, GroqUnavailable
+from openai_llm import OpenAISummarizer, OpenAIUnavailable
+from anthropic_llm import AnthropicSummarizer, AnthropicUnavailable
 from retriever import Retriever
 
-Summarizer = Union[BedrockSummarizer, GroqSummarizer]
-SummarizerUnavailable = (BedrockUnavailable, GroqUnavailable)
+Summarizer = Union[BedrockSummarizer, GroqSummarizer, OpenAISummarizer, AnthropicSummarizer]
+SummarizerUnavailable = (BedrockUnavailable, GroqUnavailable, OpenAIUnavailable, AnthropicUnavailable)
 
 # _default_llm and _log are re-exported from agent_common.py (shared
 # across every agent in this repo — see that module's docstring and

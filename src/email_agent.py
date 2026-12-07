@@ -49,9 +49,11 @@ from email_prompts import (
 )
 from email_store import EmailStore, EmailStoreError
 from groq_llm import GroqSummarizer, GroqUnavailable
+from openai_llm import OpenAISummarizer, OpenAIUnavailable
+from anthropic_llm import AnthropicSummarizer, AnthropicUnavailable
 
-Chatter = Union[BedrockSummarizer, GroqSummarizer]
-ChatterUnavailable = (BedrockUnavailable, GroqUnavailable)
+Chatter = Union[BedrockSummarizer, GroqSummarizer, OpenAISummarizer, AnthropicSummarizer]
+ChatterUnavailable = (BedrockUnavailable, GroqUnavailable, OpenAIUnavailable, AnthropicUnavailable)
 # A corrupted/unreadable data/emails.json (OSError, bad JSON) or a
 # malformed store request (EmailStoreError) — distinct from
 # ChatterUnavailable, but handled the same way: degrade to a static
@@ -283,7 +285,7 @@ def parse_request_node(state: EmailState, *, llm: Chatter) -> dict:
             raise ValueError(f"malformed parse result: {parsed!r}")
         if parsed["intent"] == "send" and not parsed.get("to"):
             raise ValueError(f"'send' request named no recipient: {parsed!r}")
-    except (BedrockUnavailable, GroqUnavailable, ValueError, json.JSONDecodeError) as exc:
+    except (BedrockUnavailable, GroqUnavailable, OpenAIUnavailable, AnthropicUnavailable, ValueError, json.JSONDecodeError) as exc:
         # Nothing structured to route on — covers both "the LLM call
         # itself failed" and "it returned something we can't act on."
         # Same "don't let a bad parse guess further downstream"

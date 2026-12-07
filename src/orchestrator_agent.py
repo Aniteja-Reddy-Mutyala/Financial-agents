@@ -61,6 +61,8 @@ from case_agent import CaseAgentGraph
 from claim_guards import case_notification_gap_note, strip_unbacked_completion_claims, strip_unsupported_promises
 from email_agent import EmailAgentGraph
 from groq_llm import GroqSummarizer, GroqUnavailable
+from openai_llm import OpenAISummarizer, OpenAIUnavailable
+from anthropic_llm import AnthropicSummarizer, AnthropicUnavailable
 from document_agent import DocumentAgentGraph
 from notification_agent import NotificationAgentGraph
 from orchestrator_prompts import COMPOSER_SYSTEM_PROMPT, MAX_HISTORY_TURNS, build_composer_message
@@ -68,8 +70,8 @@ from planner_agent import NONE_AGENT, PLANNER_FALLBACK_NOTE, PlannerGraph, case_
 from research_agent import ResearchAgentGraph
 from verifier_agent import VerifierGraph
 
-Chatter = Union[BedrockSummarizer, GroqSummarizer]
-ChatterUnavailable = (BedrockUnavailable, GroqUnavailable)
+Chatter = Union[BedrockSummarizer, GroqSummarizer, OpenAISummarizer, AnthropicSummarizer]
+ChatterUnavailable = (BedrockUnavailable, GroqUnavailable, OpenAIUnavailable, AnthropicUnavailable)
 
 # How many times a rejected plan gets sent back to the planner with the
 # verifier's feedback before the orchestrator gives up and dispatches

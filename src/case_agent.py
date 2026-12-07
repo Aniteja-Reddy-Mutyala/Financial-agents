@@ -59,9 +59,11 @@ from case_store import (
     CaseStoreError,
 )
 from groq_llm import GroqSummarizer, GroqUnavailable
+from openai_llm import OpenAISummarizer, OpenAIUnavailable
+from anthropic_llm import AnthropicSummarizer, AnthropicUnavailable
 
-Chatter = Union[BedrockSummarizer, GroqSummarizer]
-ChatterUnavailable = (BedrockUnavailable, GroqUnavailable)
+Chatter = Union[BedrockSummarizer, GroqSummarizer, OpenAISummarizer, AnthropicSummarizer]
+ChatterUnavailable = (BedrockUnavailable, GroqUnavailable, OpenAIUnavailable, AnthropicUnavailable)
 # A corrupted/unreadable data/cases.json (OSError, bad JSON) or a
 # malformed store request (CaseStoreError) — degrade to a static answer,
 # never crash .handle(). Same convention as email_agent.py.
@@ -157,7 +159,7 @@ def parse_request_node(state: CaseState, *, llm: Chatter) -> dict:
             )
             if not has_change:
                 raise ValueError(f"'update' request changed nothing: {parsed!r}")
-    except (BedrockUnavailable, GroqUnavailable, ValueError, json.JSONDecodeError, AttributeError) as exc:
+    except (BedrockUnavailable, GroqUnavailable, OpenAIUnavailable, AnthropicUnavailable, ValueError, json.JSONDecodeError, AttributeError) as exc:
         # Nothing structured to route on — covers both "the LLM call
         # itself failed" and "it returned something we can't act on."
         parsed = {"intent": "unavailable", "error": str(exc)}

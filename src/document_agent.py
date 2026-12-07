@@ -50,9 +50,11 @@ from document_store import (
     normalize_reviewer,
 )
 from groq_llm import GroqSummarizer, GroqUnavailable
+from openai_llm import OpenAISummarizer, OpenAIUnavailable
+from anthropic_llm import AnthropicSummarizer, AnthropicUnavailable
 
-Chatter = Union[BedrockSummarizer, GroqSummarizer]
-ChatterUnavailable = (BedrockUnavailable, GroqUnavailable)
+Chatter = Union[BedrockSummarizer, GroqSummarizer, OpenAISummarizer, AnthropicSummarizer]
+ChatterUnavailable = (BedrockUnavailable, GroqUnavailable, OpenAIUnavailable, AnthropicUnavailable)
 # A corrupted/unreadable data/documents.json (OSError, bad JSON) or a
 # malformed store request (DocumentStoreError) — degrade to a static
 # answer, never crash .handle().
@@ -243,7 +245,7 @@ def parse_request_node(state: DocumentState, *, llm: Chatter) -> dict:
                 raise ValueError(f"'sign_off' request had no approve/reject decision: {parsed!r}")
             if not _id_in_text(parsed["document_id"], state["request"]):
                 raise ValueError(f"'sign_off' id not present in request text: {parsed!r}")
-    except (BedrockUnavailable, GroqUnavailable, ValueError, json.JSONDecodeError, AttributeError) as exc:
+    except (BedrockUnavailable, GroqUnavailable, OpenAIUnavailable, AnthropicUnavailable, ValueError, json.JSONDecodeError, AttributeError) as exc:
         parsed = {"intent": "unavailable", "error": str(exc)}
         trace = _log(state, "DocumentOrchestrator", f"parse failed ({exc})")
         return {"parsed": parsed, "trace": trace}

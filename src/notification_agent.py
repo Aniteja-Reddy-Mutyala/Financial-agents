@@ -52,6 +52,8 @@ from agent_common import strip_count_claims as _strip_count_claims
 from agent_common import traced_invocation as _traced_invocation
 from bedrock_llm import BedrockSummarizer, BedrockUnavailable
 from groq_llm import GroqSummarizer, GroqUnavailable
+from openai_llm import OpenAISummarizer, OpenAIUnavailable
+from anthropic_llm import AnthropicSummarizer, AnthropicUnavailable
 from notification_prompts import (
     NOTIFICATION_SYNTHESIS_SYSTEM_PROMPT,
     PARSE_REQUEST_SYSTEM_PROMPT,
@@ -69,8 +71,8 @@ from notification_store import (
     normalize_recipient,
 )
 
-Chatter = Union[BedrockSummarizer, GroqSummarizer]
-ChatterUnavailable = (BedrockUnavailable, GroqUnavailable)
+Chatter = Union[BedrockSummarizer, GroqSummarizer, OpenAISummarizer, AnthropicSummarizer]
+ChatterUnavailable = (BedrockUnavailable, GroqUnavailable, OpenAIUnavailable, AnthropicUnavailable)
 # A corrupted/unreadable data/notifications.json (OSError, bad JSON) or a
 # malformed store request (NotificationStoreError) — degrade to a static
 # answer, never crash .handle(). Same convention as case_agent.py.
@@ -188,7 +190,7 @@ def parse_request_node(state: NotificationState, *, llm: Chatter) -> dict:
                 parsed["notification_id"] = int(parsed.get("notification_id"))
             except (TypeError, ValueError):
                 raise ValueError(f"'acknowledge' request named no notification id: {parsed!r}")
-    except (BedrockUnavailable, GroqUnavailable, ValueError, json.JSONDecodeError, AttributeError) as exc:
+    except (BedrockUnavailable, GroqUnavailable, OpenAIUnavailable, AnthropicUnavailable, ValueError, json.JSONDecodeError, AttributeError) as exc:
         # Nothing structured to route on — covers both "the LLM call
         # itself failed" and "it returned something we can't act on."
         parsed = {"intent": "unavailable", "error": str(exc)}

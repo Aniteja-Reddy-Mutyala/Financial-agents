@@ -184,3 +184,42 @@ safe harbor, CDD minimum at 1020.210(a)(2)(v), subpoena -> 164.512(e)). Each
 note fires only if its section is among the retrieved excerpts. These are
 hand-written and do not generalize; the prompt tells the model to follow lines
 starting "Computed amount check"/"Clarification". Tests: `tests/test_answer_hints.py`.
+
+
+## OpenAI provider (third option)
+
+`src/openai_llm.py` (`OpenAISummarizer`/`OpenAIUnavailable`) mirrors
+`groq_llm.py`; select it with `LLM_PROVIDER=openai`. Billed per token on the
+user's OpenAI account: default `gpt-4.1-mini` (non-reasoning, honours
+temperature); gpt-5/o-series ids omit temperature and send
+`reasoning_effort` from `OPENAI_REASONING_EFFORT` (default `minimal`). Output
+is capped with `max_completion_tokens=1200`, and `.usage_totals` tracks
+tokens for cost math. `openai` is opt-in (not in requirements.txt). Live
+tests need their own `RUN_LIVE_OPENAI_TESTS=1`. A new `*Unavailable` type
+must be added to every agent's `ChatterUnavailable` tuple and `except`
+clauses, as was done for this one.
+
+## Anthropic provider (fourth option, direct API)
+
+`src/anthropic_llm.py` (`AnthropicSummarizer`/`AnthropicUnavailable`) mirrors
+`openai_llm.py`; select it with `LLM_PROVIDER=anthropic`. This is the direct
+Anthropic API (not Claude on Bedrock), billed per token on the user's
+Anthropic account; needs `ANTHROPIC_API_KEY`. Default `claude-sonnet-5-5`;
+`claude-opus-5-5` also verified live. **No temperature is ever sent**: the
+`anthropic` SDK (2.x) has no such parameter and the API rejects it for these
+two models (HTTP 400), so they are not temperature-controllable. The system
+prompt is a top-level `system` field; output is capped with `max_tokens=1200`
+and `.usage_totals` tracks tokens. `anthropic` is opt-in (not in
+requirements.txt). Live tests need `RUN_LIVE_ANTHROPIC_TESTS=1`.
+
+**Prompt caching (1h TTL):** the system prompt goes out as one content block
+with `cache_control: {"type": "ephemeral", "ttl": "1h"}`; set
+`ANTHROPIC_CACHE_TTL=5m` or `off` to change it (`off` = the plain-string
+request). The real planner system prompt (~2,520 tokens) cached on both
+claude-sonnet-5-5 and claude-opus-5-5 in a live check (write on call 1, read on
+calls 2-3). A prompt below the model's minimum cacheable length is silently
+not cached, so check `usage_totals["cache_write_*_tokens"]` for shorter
+prompts. A 400 on `cache_control` retries once without it and keeps caching
+off for that instance (`.cache_rejected`). `usage_totals["prompt_tokens"]`
+is UNCACHED input only; use `cost_usd()` for dollars (writes 1.25x/2x, reads
+0.1x or the model's own multiplier).

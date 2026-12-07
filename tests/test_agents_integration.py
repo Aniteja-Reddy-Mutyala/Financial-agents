@@ -227,9 +227,23 @@ def test_default_llm_provider_selection_is_case_insensitive(monkeypatch):
 
 
 def test_default_llm_rejects_unknown_provider(monkeypatch):
-    monkeypatch.setenv("LLM_PROVIDER", "openai")
-    with pytest.raises(ValueError, match="openai"):
+    monkeypatch.setenv("LLM_PROVIDER", "something-else")
+    with pytest.raises(ValueError, match="something-else"):
         _default_llm()
+
+
+def test_default_llm_selects_openai(monkeypatch):
+    from openai_llm import OpenAISummarizer
+
+    monkeypatch.setenv("LLM_PROVIDER", "OpenAI")
+    assert isinstance(_default_llm(), OpenAISummarizer)
+
+
+def test_default_llm_selects_anthropic(monkeypatch):
+    from anthropic_llm import AnthropicSummarizer
+
+    monkeypatch.setenv("LLM_PROVIDER", "Anthropic")
+    assert isinstance(_default_llm(), AnthropicSummarizer)
 
 
 def test_default_llm_is_read_fresh_not_cached_at_import(monkeypatch):

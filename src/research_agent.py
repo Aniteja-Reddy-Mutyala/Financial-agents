@@ -39,6 +39,8 @@ from agent_common import traced_invocation as _traced_invocation
 from bedrock_llm import BedrockSummarizer, BedrockUnavailable
 from document_parser import DocumentParseError, parse_document
 from groq_llm import GroqSummarizer, GroqUnavailable
+from openai_llm import OpenAISummarizer, OpenAIUnavailable
+from anthropic_llm import AnthropicSummarizer, AnthropicUnavailable
 from research_prompts import (
     RESEARCH_SYNTHESIS_SYSTEM_PROMPT,
     TOPIC_EXTRACTION_SYSTEM_PROMPT,
@@ -47,8 +49,8 @@ from research_prompts import (
 )
 from web_search import WebSearcher, WebSearchUnavailable
 
-Chatter = Union[BedrockSummarizer, GroqSummarizer]
-ChatterUnavailable = (BedrockUnavailable, GroqUnavailable)
+Chatter = Union[BedrockSummarizer, GroqSummarizer, OpenAISummarizer, AnthropicSummarizer]
+ChatterUnavailable = (BedrockUnavailable, GroqUnavailable, OpenAIUnavailable, AnthropicUnavailable)
 
 MAX_TOPICS = 3  # hard cap enforced in code (not just the prompt) — bounds
                 # both the LLM's extraction output and the number of
