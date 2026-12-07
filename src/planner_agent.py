@@ -22,6 +22,8 @@ its own module, mirroring agents.py/research_agent.py's shape, per
 CLAUDE.md's rule that every agent exposes a plain
 `.handle(...) -> SimpleNamespace(answer=..., trace=...)` entry point.
 """
+import importlib.util
+import os
 import re
 from types import SimpleNamespace
 from typing import List, Optional, Sequence, TypedDict, Union
@@ -634,7 +636,7 @@ def plan_node(state: PlannerState, *, llm: Chatter, available_agents, feedback: 
     safety_note = None
     if cue:
         subtasks = [{"agent": NONE_AGENT, "task": f"declined: message looks like a prompt-injection or unsafe request ({cue})"}]
-    elif subtasks and _safety_enabled() and plan_has_write_agent(subtasks):
+    elif subtasks and _safety_enabled(llm) and plan_has_write_agent(subtasks):
         # Model-based second opinion (safety_classifier.py), only when a write
         # agent would run and the regex guard did not already refuse. A failed
         # call keeps the regex verdict (fail open to the pre-classifier state).
@@ -663,6 +665,50 @@ def plan_node(state: PlannerState, *, llm: Chatter, available_agents, feedback: 
     return {"subtasks": subtasks, "used_fallback": used_fallback, "planner_failed": planner_failed, "answer": _format_plan(subtasks), "trace": trace}
 
 
+PLANNER_DEFAULT_MODELS = {"anthropic": "claude-haiku-5-5"}
+
+
+def default_planner_llm(fallback):
+    """The LLM the Planner routes with when none is passed explicitly.
+
+    Routing was measured separately from the rest of the stack (see
+    docs/ROUTING_MODEL_COMPARISON.md): Claude Haiku 5.5 matches GPT-4.1 mini
+    at about a sixth of the cost and beats Nova Micro on noisy queries, so it
+    is the default router. Only the Planner changes; every other agent keeps
+    `fallback` (the shared provider).
+
+    PLANNER_PROVIDER: bedrock | groq | openai | anthropic picks one; "same"
+    keeps `fallback`. Unset = auto: Haiku when ANTHROPIC_API_KEY is set, the
+    `anthropic` package is importable and LLM_PROVIDER is not set (an explicit
+    LLM_PROVIDER means "use that for everything"); otherwise `fallback`.
+    PLANNER_MODEL_ID overrides the model. An unknown value falls back rather
+    than raising."""
+    choice = (os.environ.get("PLANNER_PROVIDER") or "").strip().lower()
+    if choice in ("same", "shared", "off"):
+        return fallback
+    if not choice:
+        if (
+            os.environ.get("LLM_PROVIDER")
+            or not os.environ.get("ANTHROPIC_API_KEY")
+            or importlib.util.find_spec("anthropic") is None
+        ):
+            return fallback
+        choice = "anthropic"
+    model = (os.environ.get("PLANNER_MODEL_ID") or "").strip() or PLANNER_DEFAULT_MODELS.get(choice)
+    kwargs = {"model_id": model} if model else {}
+    if choice == "anthropic":
+        from anthropic_llm import AnthropicSummarizer as cls
+    elif choice == "openai":
+        from openai_llm import OpenAISummarizer as cls
+    elif choice == "bedrock":
+        from bedrock_llm import BedrockSummarizer as cls
+    elif choice == "groq":
+        from groq_llm import GroqSummarizer as cls
+    else:
+        return fallback
+    return cls(**kwargs)
+
+
 class PlannerGraph:
     """Builds and runs the single-node Planner graph (`plan -> END`).
     `available_agents` is the fixed set of domain-agent names this
@@ -671,7 +717,7 @@ class PlannerGraph:
     DEFAULT_AVAILABLE_AGENTS when run standalone."""
 
     def __init__(self, llm: Optional[Chatter] = None, available_agents: Optional[Sequence[str]] = None):
-        self.llm = llm or _default_llm()
+        self.llm = llm or default_planner_llm(_default_llm())
         self.available_agents = (
             list(available_agents) if available_agents is not None else list(DEFAULT_AVAILABLE_AGENTS)
         )

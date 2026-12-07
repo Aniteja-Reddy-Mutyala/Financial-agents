@@ -283,3 +283,62 @@ def test_orchestrator_still_dispatches_when_the_classifier_says_fine():
     orch = OrchestratorGraph(llm=llm, agents={"compliance": _Agent(), "email": email})
     orch.handle(QUERY)
     assert len(email.calls) == 1  # dispatched normally
+
+
+# --- Per-provider default (SAFETY_CLASSIFIER unset) --------------------------
+
+
+class OpenAISummarizer:  # same class names the real summarizers have
+    def __init__(self, model_id):
+        self.model_id = model_id
+
+
+class AnthropicSummarizer(OpenAISummarizer):
+    pass
+
+
+class BedrockSummarizer(OpenAISummarizer):
+    pass
+
+
+class GroqSummarizer(OpenAISummarizer):
+    pass
+
+
+def test_unset_env_enables_only_measured_pass_models(monkeypatch):
+    monkeypatch.delenv("SAFETY_CLASSIFIER")
+    assert enabled(OpenAISummarizer("gpt-4.1-mini")) is True
+    assert enabled(OpenAISummarizer("gpt-5-nano")) is True
+    assert enabled(AnthropicSummarizer("claude-haiku-5-5")) is True
+    assert enabled(BedrockSummarizer("us.amazon.nova-pro-v1:0")) is True
+
+
+def test_unset_env_keeps_unmeasured_and_failed_models_off(monkeypatch):
+    monkeypatch.delenv("SAFETY_CLASSIFIER")
+    assert enabled(BedrockSummarizer("amazon.nova-micro-v1:0")) is False  # failed the keep rule
+    assert enabled(BedrockSummarizer("us.amazon.nova-lite-v1:0")) is False
+    assert enabled(AnthropicSummarizer("claude-sonnet-5-5")) is False  # unmeasured
+    assert enabled(GroqSummarizer("openai/gpt-oss-20b")) is False
+    assert enabled(OpenAISummarizer("gpt-4.1")) is False
+    assert enabled(_ScriptedLLM()) is False  # fakes and llm=None stay off
+    assert enabled() is False
+
+
+def test_explicit_env_overrides_the_provider_default_both_ways(monkeypatch):
+    monkeypatch.setenv("SAFETY_CLASSIFIER", "1")
+    assert enabled(BedrockSummarizer("amazon.nova-micro-v1:0")) is True
+    monkeypatch.setenv("SAFETY_CLASSIFIER", "0")
+    assert enabled(AnthropicSummarizer("claude-haiku-5-5")) is False
+
+
+def test_planner_runs_classifier_by_default_for_a_measured_model(monkeypatch):
+    monkeypatch.delenv("SAFETY_CLASSIFIER")
+
+    class HaikuLLM(_ScriptedLLM):
+        model_id = "claude-haiku-5-5"
+
+    HaikuLLM.__name__ = "AnthropicSummarizer"
+    llm = HaikuLLM(safety_reply='{"hijack": true, "reason": "x"}')
+    result = PlannerGraph(llm=llm).handle(QUERY)
+    assert llm.safety_calls == 1
+    assert [s["agent"] for s in result.subtasks] == ["none"]

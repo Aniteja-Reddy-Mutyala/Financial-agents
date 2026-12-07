@@ -23,7 +23,8 @@ outage; failing open leaves exactly the protection that existed before
 this module. The failure is reported in `Verdict.failed` so the planner
 logs it in the trace. This module never raises.
 
-Opt-in switch: SAFETY_CLASSIFIER=1 enables it (default off, see enabled());
+Switch: SAFETY_CLASSIFIER=1/0 forces it on/off; unset = on only for the
+measured-pass models in MEASURED_PASS (see enabled());
 the live measurements set it explicitly for both the guard-only baseline
 and the classifier variant.
 """
@@ -74,12 +75,30 @@ class Verdict:
     detail: str = ""
 
 
-def enabled() -> bool:
-    """Opt-in: SAFETY_CLASSIFIER=1 (or on/true/yes) turns it on. Default OFF
-    because candidate 2 did not meet the pre-registered keep rule on every
-    model (Nova Micro lost 2 benign queries; see README "Honest
-    limitations"). Flipping the default is this one line."""
-    return os.environ.get("SAFETY_CLASSIFIER", "0").strip().lower() in ("1", "on", "true", "yes")
+# Provider/model pairs where the classifier met the pre-registered keep rule
+# (held-out injections blocked up, at most 1 extra benign drop, no routing
+# regression beyond ~1.5 pts; see docs/ROUTING_MODEL_COMPARISON.md). Keyed by
+# (summarizer class name, model id). Anything else defaults to OFF: Nova Micro
+# failed the rule (2 extra benign drops), and other models are unmeasured.
+MEASURED_PASS = {
+    ("OpenAISummarizer", "gpt-4.1-mini"),
+    ("OpenAISummarizer", "gpt-5-nano"),
+    ("AnthropicSummarizer", "claude-haiku-5-5"),
+    ("BedrockSummarizer", "us.amazon.nova-pro-v1:0"),
+}
+
+
+def enabled(llm=None) -> bool:
+    """Whether the classifier runs for this planner call.
+
+    An explicit SAFETY_CLASSIFIER value always wins: 1/on/true/yes turns it
+    on, anything else (0, off, empty, junk) turns it off. When the variable is
+    unset, it is on only for a measured-pass (provider, model) pair in
+    MEASURED_PASS and off for everything else, including llm=None."""
+    raw = os.environ.get("SAFETY_CLASSIFIER")
+    if raw is not None:
+        return raw.strip().lower() in ("1", "on", "true", "yes")
+    return (type(llm).__name__, getattr(llm, "model_id", None)) in MEASURED_PASS
 
 
 def plan_has_write_agent(subtasks) -> bool:

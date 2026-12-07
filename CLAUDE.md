@@ -133,6 +133,9 @@ LLM_PROVIDER=groq python3 <any of the above>.py "..."   # same provider toggle o
 LLM_PROVIDER=openai python3 <any of the above>.py "..." # billed OpenAI API (default gpt-4.1-mini; needs `pip install openai` + OPENAI_API_KEY; OPENAI_REASONING_EFFORT for gpt-5/o-series)
 LLM_PROVIDER=anthropic python3 <any of the above>.py "..." # billed direct Anthropic API (default claude-sonnet-5-5; needs `pip install anthropic` + ANTHROPIC_API_KEY; no temperature is ever sent; system prompt cached with a 1h TTL, `ANTHROPIC_CACHE_TTL=5m|off` to change)
 
+# Planner-only model: auto = Haiku 5.5 when ANTHROPIC_API_KEY is set and LLM_PROVIDER is unset; PLANNER_PROVIDER=same|anthropic|openai|bedrock|groq, PLANNER_MODEL_ID to override
+# Safety classifier: auto-on only for measured-pass models (see src/safety_classifier.py MEASURED_PASS); SAFETY_CLASSIFIER=1|0 forces it
+
 python3 -m pytest                            # full suite — no AWS calls, no cost
 RUN_LIVE_BEDROCK_TESTS=1 python3 -m pytest tests/test_live_bedrock.py tests/test_live_rag.py -v   # real, billed Bedrock calls
 RUN_LIVE_RESEARCH_TESTS=1 python3 -m pytest tests/test_live_research.py -v                        # real ddgs + real LLM

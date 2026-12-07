@@ -66,7 +66,7 @@ from anthropic_llm import AnthropicSummarizer, AnthropicUnavailable
 from document_agent import DocumentAgentGraph
 from notification_agent import NotificationAgentGraph
 from orchestrator_prompts import COMPOSER_SYSTEM_PROMPT, MAX_HISTORY_TURNS, build_composer_message
-from planner_agent import NONE_AGENT, PLANNER_FALLBACK_NOTE, PlannerGraph, case_ids_in_history, roster_phrase
+from planner_agent import NONE_AGENT, PLANNER_FALLBACK_NOTE, PlannerGraph, case_ids_in_history, default_planner_llm, roster_phrase
 from research_agent import ResearchAgentGraph
 from verifier_agent import VerifierGraph
 
@@ -662,7 +662,10 @@ class OrchestratorGraph:
         # orchestrator's own llm (not PlannerGraph's own _default_llm())
         # and this orchestrator's own agent keys, so the two stay in
         # sync without this class special-casing agent names.
-        self.planner = planner or PlannerGraph(llm=self.llm, available_agents=list(self.agents.keys()))
+        self.planner = planner or PlannerGraph(
+            llm=self.llm if llm is not None else default_planner_llm(self.llm),
+            available_agents=list(self.agents.keys()),
+        )
         # Same reasoning as the planner above: pass this orchestrator's
         # own llm and agent keys down explicitly rather than letting
         # VerifierGraph resolve its own defaults.

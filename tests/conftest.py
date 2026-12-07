@@ -31,6 +31,15 @@ def _safety_classifier_off_by_default(monkeypatch):
     monkeypatch.setenv("SAFETY_CLASSIFIER", "0")
 
 
+@pytest.fixture(autouse=True)
+def _planner_uses_shared_llm_by_default(monkeypatch):
+    """The Planner auto-selects Haiku when ANTHROPIC_API_KEY is set
+    (planner_agent.default_planner_llm). Tests must never build a real
+    provider because of a developer's env, so they keep the shared llm;
+    tests/test_planner_llm.py sets the variables it needs explicitly."""
+    monkeypatch.setenv("PLANNER_PROVIDER", "same")
+
+
 class _FakeLangfuseSpan:
     """Stands in for the object `langfuse.start_as_current_observation()`
     yields — just enough of its interface (`.update(output=...)`) for
