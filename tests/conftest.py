@@ -21,6 +21,16 @@ def _no_real_sleep_during_tests(monkeypatch):
     monkeypatch.setattr("retry_utils.time.sleep", lambda *a, **kw: None)
 
 
+@pytest.fixture(autouse=True)
+def _safety_classifier_off_by_default(monkeypatch):
+    """The planner's model-based safety classifier (safety_classifier.py)
+    makes one extra llm.chat() call for plans with a write agent. Most
+    tests script an ordered list of fake replies (plan, VALID, composed),
+    so that extra call would consume one; they run with the classifier off.
+    tests/test_safety_classifier.py turns it back on explicitly."""
+    monkeypatch.setenv("SAFETY_CLASSIFIER", "0")
+
+
 class _FakeLangfuseSpan:
     """Stands in for the object `langfuse.start_as_current_observation()`
     yields — just enough of its interface (`.update(output=...)`) for
