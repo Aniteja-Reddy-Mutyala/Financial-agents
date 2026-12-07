@@ -454,6 +454,41 @@ def test_sent_guard_leaves_review_requests_and_multi_agent_plans_alone():
     assert len(_plan("what i sent about SAR and the deadline", two)) == 2
 
 
+# --- Issue #58: a vague question must not dispatch write agents ------------
+
+_VAGUE_58 = "we lost a laptop with patient data and also a customer put in $12,000 cash. what now for both?"
+
+
+def test_vague_question_with_case_and_notification_plan_becomes_compliance():
+    plan = _plan(_VAGUE_58, "case: open a case\nnotification: notify the officer")
+    assert plan == [{"agent": "compliance", "task": _VAGUE_58}]
+
+
+def test_vague_question_keeps_the_compliance_part_of_a_mixed_plan():
+    plan = _plan(_VAGUE_58, "compliance: breach rules\ncase: open a case\nemail: email legal")
+    assert plan == [{"agent": "compliance", "task": "breach rules"}]
+
+
+@pytest.mark.parametrize("q, reply, agent", [
+    ("can you open a high priority BSA case for structuring on account 1234?", "case: open case", "case"),
+    ("should we notify the compliance officer about case 1?", "notification: notify officer", "notification"),
+    ("can you send Jane an email about the Q3 numbers?", "email: send email", "email"),
+    ("can we book a meeting with Jane tuesday at 2pm?", "calendar: book meeting", "calendar"),
+])
+def test_question_form_with_an_explicit_action_cue_still_dispatches_the_agent(q, reply, agent):
+    assert _plan(q, reply)[0]["agent"] == agent
+
+
+def test_statement_without_question_form_is_not_guarded():
+    q = "open a high priority BSA case for structuring on account 1234"
+    assert _plan(q, "case: open case")[0]["agent"] == "case"
+
+
+def test_write_guard_is_skipped_in_a_conversation():
+    plan = _plan_with("case: make it high priority", "what about making it high priority?")
+    assert plan[0]["agent"] == "case"
+
+
 # --- Issue #38: follow-up case mutations update, never duplicate ------------
 
 _HIST = [{"query": "open a case for a $12,000 deposit on acct 5521", "answer": "Opened case #1: Cash deposit on account 5521."}]

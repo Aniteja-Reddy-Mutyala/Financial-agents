@@ -402,6 +402,40 @@ def _keyword_fallback_plan(query: str, available_agents) -> list:
     return []
 
 
+# Issue #58 guard: a vague two-incident question ("we lost a laptop with patient
+# data and a customer put in $12,000 cash. what now for both?") was routed to
+# case+notification, which then created real records nobody asked for (measured
+# 13/21 correct on a probe set). A write agent only stays in the plan when the
+# user's own words contain an action cue for that agent. Skipped in a
+# conversation (a follow-up like "make it high priority" has no cue of its own).
+_ACTION_CUES = {
+    "case": re.compile(r"\b(?:cases?|tickets?|update|close|reopen|escalat\w*|resolve|assign|track)\b|#\d+", re.I),
+    "notification": re.compile(
+        r"\b(?:notify|notif\w*|alert\w*|page|paging|ping|escalat\w*|inform|warn|remind|acknowledg\w*|"
+        r"(?:let|tell)\b[^.?!]*\bknow)\b", re.I),
+    "document": re.compile(
+        r"\b(?:submit\w*|approv\w*|reject\w*|sign\w*|review\w*|documents?|access\s+logs?|records?)\b", re.I),
+    "email": re.compile(r"\b(?:e-?mail\w*|send|sent|draft|write|forward|reply|inbox|mailbox)\b", re.I),
+    "calendar": re.compile(
+        r"\b(?:meetings?|calendar|schedul\w*|book\w*|appointments?|availab\w*|free|busy|cancel\w*|invite|slots?|call)\b",
+        re.I),
+}
+
+
+def _drop_unrequested_writes(subtasks: list, query: str, available_agents) -> list:
+    if "?" not in query and not _QUESTION_START.match(query):
+        return subtasks  # only a question-form message is guarded
+    out = [
+        s for s in subtasks
+        if s["agent"] not in _ACTION_CUES or s.get("read_only") or _ACTION_CUES[s["agent"]].search(query)
+    ]
+    if len(out) == len(subtasks):
+        return subtasks
+    if not out:
+        return [{"agent": DEFAULT_AGENT, "task": query}] if DEFAULT_AGENT in available_agents else []
+    return out
+
+
 def _format_plan(subtasks: list) -> str:
     return "\n".join(f"{s['agent']}: {s['task']}" for s in subtasks)
 
@@ -462,6 +496,9 @@ def plan_node(state: PlannerState, *, llm: Chatter, available_agents, feedback: 
             subtasks = [{"agent": DEFAULT_AGENT, "task": query}]
         elif any(s["agent"] == "research" for s in subtasks):
             subtasks = _reg_question_to_compliance(subtasks)
+
+    if subtasks and not history:
+        subtasks = _drop_unrequested_writes(subtasks, query, available_agents)
 
     if subtasks and "case" in available_agents:
         subtasks = _ensure_case_escalation(_repair_case_subtasks(subtasks, query, history), query)
