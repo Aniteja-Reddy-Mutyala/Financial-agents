@@ -69,6 +69,8 @@ from notification_agent import NotificationAgentGraph
 from orchestrator_prompts import COMPOSER_SYSTEM_PROMPT, MAX_HISTORY_TURNS, build_composer_message
 from planner_agent import NONE_AGENT, PLANNER_FALLBACK_NOTE, PlannerGraph, case_ids_in_history, default_planner_llm, roster_phrase
 from research_agent import ResearchAgentGraph
+from subtask_schema import resolve_subtask_task
+from subtask_schema import structured_plan_enabled as _structured_plan_enabled
 from verifier_agent import VerifierGraph
 
 Chatter = Union[BedrockSummarizer, GroqSummarizer, OpenAISummarizer, AnthropicSummarizer]
@@ -455,13 +457,24 @@ def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dic
     results = []
     trace = list(state.get("trace", []))
     earlier: list = []
-    ordered = order_subtasks(state["subtasks"])
-    if ordered != state["subtasks"]:
-        trace.append("[Orchestrator] moved an email subtask after the steps whose output it uses")
+    structured = _structured_plan_enabled()
+    if structured:
+        # A structured subtask's same_turn content_source names a fixed
+        # index into the Planner's own output array; reordering here would
+        # make that index ambiguous (it isn't recomputed on reorder). The
+        # Planner is asked to write dependent subtasks after what they
+        # depend on, so this reordering isn't needed under this path —
+        # see Phase 2 notes on whether order_subtasks is still needed on
+        # top of the schema for some other reason.
+        ordered = state["subtasks"]
+    else:
+        ordered = order_subtasks(state["subtasks"])
+        if ordered != state["subtasks"]:
+            trace.append("[Orchestrator] moved an email subtask after the steps whose output it uses")
     single = len(state["subtasks"]) == 1
     has_history = bool(state.get("history"))
     blocker = None  # first earlier subtask that failed/was rejected
-    for subtask in ordered:
+    for idx, subtask in enumerate(ordered):
         if blocker is not None and not _is_independent(subtask):
             reason = f"the earlier {blocker['agent']} step {blocker['status']}"
             results.append({
@@ -495,6 +508,12 @@ def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dic
             # to that (see edit-orchestrator-agent). The planner text is
             # still used for routing and shown to the composer/trace.
             task = state["query"]
+        elif structured:
+            # Phase 1: the Planner already stated where this subtask's
+            # content comes from (content_source) — resolve exactly that,
+            # instead of _with_context/_with_case_number/_with_history_answer
+            # guessing it from pronouns (see subtask_schema.py).
+            task = resolve_subtask_task(subtask, idx, results, state.get("history"))
         else:
             base = subtask["task"]
             # Issue #69: a vague pronoun ("book that... and email sam that it

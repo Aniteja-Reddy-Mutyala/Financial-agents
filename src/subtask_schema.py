@@ -1,10 +1,12 @@
-"""Prototype: a structured subtask schema for the top-level Planner, explored
-as an alternative to orchestrator_agent.py's free-text reference-resolution
-regexes (_is_vague/_refers_to_result/_with_context/_with_case_number/
-_with_history_answer/... — see edit-orchestrator-agent). This module is NOT
-wired into PlannerGraph/OrchestratorGraph; it is a standalone demonstration
-of the schema and its code-side resolution, exercised directly by
-tests/test_subtask_schema.py. See the exploration report for why.
+"""Phase 1 (see the branch's exploration notes): a structured subtask schema
+for the top-level Planner, explored as an alternative to
+orchestrator_agent.py's free-text reference-resolution regexes
+(_is_vague/_refers_to_result/_with_context/_with_case_number/
+_with_history_answer/... — see edit-orchestrator-agent). Wired into
+planner_agent.plan_node/orchestrator_agent.dispatch_node behind the
+structured_plan_enabled() flag below — OFF by default, so today's behavior
+is unchanged unless USE_STRUCTURED_PLAN is set. Also exercised directly by
+tests/test_subtask_schema.py.
 
 The core idea: instead of asking the Planner LLM for free-text subtasks and
 then having code GUESS where a vague task's content comes from (a pronoun
@@ -32,6 +34,7 @@ _repair_content_source, not dropped or raised — the subtask still dispatches
 ("self-contained but maybe missing context" is a less bad failure than a
 dispatch that errors)."""
 import json
+import os
 import re
 
 from agent_common import STATUS_OK
@@ -39,6 +42,14 @@ from agent_common import STATUS_OK
 VALID_KINDS = frozenset({"self", "same_turn", "history_turn", "entity"})
 _RESULT_CHARS = 1500
 _FENCE = re.compile(r"^```(?:json)?\s*|\s*```$", re.MULTILINE)
+
+
+def structured_plan_enabled() -> bool:
+    """USE_STRUCTURED_PLAN=1 (or true/yes/on) switches plan_node/dispatch_node
+    to this schema-based path. Default OFF: unset or any other value keeps
+    today's free-text PLANNER_SYSTEM_PROMPT + regex-resolution behavior
+    byte-for-byte unchanged (see edit-orchestrator-agent, edit-planner-agent)."""
+    return (os.environ.get("USE_STRUCTURED_PLAN") or "").strip().lower() in ("1", "true", "yes", "on")
 
 
 def _repair_content_source(raw) -> dict:

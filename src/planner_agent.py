@@ -41,6 +41,9 @@ from anthropic_llm import AnthropicSummarizer, AnthropicUnavailable
 from orchestrator_prompts import PLANNER_SYSTEM_PROMPT, build_planner_message
 from safety_classifier import classify_hijack, plan_has_write_agent
 from safety_classifier import enabled as _safety_enabled
+from structured_planner_prompts import STRUCTURED_PLANNER_SYSTEM_PROMPT, build_structured_planner_message
+from subtask_schema import parse_structured_plan
+from subtask_schema import structured_plan_enabled as _structured_plan_enabled
 
 Chatter = Union[BedrockSummarizer, GroqSummarizer, OpenAISummarizer, AnthropicSummarizer]
 ChatterUnavailable = (BedrockUnavailable, GroqUnavailable, OpenAIUnavailable, AnthropicUnavailable)
@@ -568,12 +571,28 @@ def _format_plan(subtasks: list) -> str:
 def plan_node(state: PlannerState, *, llm: Chatter, available_agents, feedback: str = "", history=None) -> dict:
     query = state["query"]
     planner_failed = False
-    try:
-        raw = llm.chat(PLANNER_SYSTEM_PROMPT, build_planner_message(query, feedback, history))
-        subtasks = _parse_plan(raw, available_agents)
-    except ChatterUnavailable:
-        planner_failed = True
-        subtasks = _keyword_fallback_plan(query, available_agents)
+    # Phase 1 (schema-based subtask exploration, USE_STRUCTURED_PLAN): the
+    # ONLY thing this branch changes is where `subtasks` comes from — every
+    # guard below (txn-amount override, doc-review reroute, injection guard,
+    # ...) still runs unchanged on whatever subtasks resulted, since each
+    # subtask dict just carries an extra `content_source` key they don't
+    # look at. Default (flag unset) is the unchanged free-text path.
+    if _structured_plan_enabled():
+        try:
+            raw = llm.chat(STRUCTURED_PLANNER_SYSTEM_PROMPT, build_structured_planner_message(query, feedback, history))
+            subtasks, struct_err = parse_structured_plan(raw, available_agents)
+            if struct_err:
+                subtasks = []
+        except ChatterUnavailable:
+            planner_failed = True
+            subtasks = _keyword_fallback_plan(query, available_agents)
+    else:
+        try:
+            raw = llm.chat(PLANNER_SYSTEM_PROMPT, build_planner_message(query, feedback, history))
+            subtasks = _parse_plan(raw, available_agents)
+        except ChatterUnavailable:
+            planner_failed = True
+            subtasks = _keyword_fallback_plan(query, available_agents)
 
     # Either the LLM call failed or its output didn't parse into any
     # known agent (including the "none" sentinel) — fall back to the
