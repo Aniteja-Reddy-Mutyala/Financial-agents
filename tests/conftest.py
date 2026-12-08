@@ -131,3 +131,13 @@ def _structuring_intent_off_by_default(monkeypatch):
     on-topic queries the regex guard misses. Tests run with it off unless they opt in explicitly
     (tests/test_structuring_intent.py); a developer's STRUCTURING_INTENT env var must not leak in."""
     monkeypatch.setenv("STRUCTURING_INTENT", "0")
+
+
+@pytest.fixture(autouse=True)
+def _structured_plan_off_by_default(monkeypatch):
+    """USE_STRUCTURED_PLAN switches plan_node/dispatch_node to a JSON plan and
+    skips the free-text regex helpers. Most tests script free-text planner
+    replies and test those helpers, so they run with the flag off whatever
+    the developer's shell has set; tests/test_structured_plan_integration.py
+    and test_subtask_schema.py turn it on explicitly."""
+    monkeypatch.setenv("USE_STRUCTURED_PLAN", "0")
