@@ -99,8 +99,14 @@ def check_issue70_shape(llm, rep):
         print("answer:", turn_d.answer)
         print("subtasks:", turn_d.subtasks)
 
+        # A Planner failure (e.g. a cascaded search outage) can make
+        # OrchestratorGraph.handle() return a degraded answer with no
+        # subtask_results at all - treat that as a FAIL, don't crash the
+        # whole script on an AttributeError (found by a live re-run after
+        # the ddgs->Tavily fallback was added).
+        subtask_results = getattr(turn_d, "subtask_results", None) or []
         case_dispatched = next((line for line in turn_d.trace if line.startswith("[Planner] dispatched to case")), "")
-        case_result = next((r for r in turn_d.subtask_results if r["agent"] == "case"), None)
+        case_result = next((r for r in subtask_results if r["agent"] == "case"), None)
         entity_ref = (case_result or {}).get("entity_ref")
         # The earlier (pre-entity_ref) version of this check only asked
         # "did the dispatched text carry real content" and reported a false
