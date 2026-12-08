@@ -214,6 +214,9 @@ def run_live(out_path=None):
                 if m:
                     models.setdefault(m.group(1), set()).add(m.group(2))
             retries = sum(1 for l in trace if "plan rejected" in l)
+            # Per agent: did the LLM synthesis ("generated via") or the static template answer? Covers
+            # composer, email, document, research and the rest.
+            fallbacks = [l for l in trace if "template fallback" in l or "LLM unavailable" in l]
             notes = []
             if err:
                 notes.append("EXCEPTION")
@@ -230,7 +233,7 @@ def run_live(out_path=None):
             if i == 10 and "structur" not in ans.lower():
                 notes.append("structuring answer does not mention structuring")
             rows.append({"n": i + 1, "query": query, "plan": plan, "models": {k: sorted(v) for k, v in models.items()},
-                         "store_effect": fx, "latency_s": round(lat, 2), "retries": retries, "exception": err,
+                         "fallbacks": fallbacks, "store_effect": fx, "latency_s": round(lat, 2), "retries": retries, "exception": err,
                          "ok": not notes, "notes": notes, "answer": ans[:260].replace("\n", " ")})
             print(f"{i + 1:2d} {'OK ' if not notes else 'MISMATCH'} {lat:5.1f}s plan={plan} fx={fx} {notes}")
     cost = spend()
@@ -246,6 +249,9 @@ def to_markdown(wrows, problems, rows, cost):
         for r in rows:
             models = "; ".join(f"{k}:{','.join(v)}" for k, v in r["models"].items()) or "-"
             out.append(f"| {r['n']} | {r['query']} | {','.join(r['plan']) or '-'} | {models} | {r['store_effect'] or '-'} | {r['latency_s']} | {r['retries']} | {'OK' if r['ok'] else 'MISMATCH: ' + '; '.join(r['notes'])} |")
+        out.append("\n## Template fallbacks (trace lines with 'template fallback' / 'LLM unavailable')\n")
+        fb = [r for r in rows if r.get("fallbacks")]
+        out += [f"- {r['n']}. {r['query']}: {' | '.join(r['fallbacks'])}" for r in fb] or ["- none"]
         out.append("\n## Answers (first 260 chars)\n")
         out += [f"{r['n']}. {r['answer']}" for r in rows]
         out.append(f"\nHaiku spend from API usage: ${cost:.4f} (Nova Micro and Titan embeddings are a few cents at most and not metered here).")

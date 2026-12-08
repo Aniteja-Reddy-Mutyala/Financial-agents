@@ -1,0 +1,1040 @@
+{
+ "default": [
+  {
+   "cond": "default",
+   "rep": 0,
+   "query": "research the Wolfsberg Group guidance on correspondent banking due diligence",
+   "fallback": true,
+   "truncated": true,
+   "no_web_results": false,
+   "answer_chars": 1883,
+   "sources_cited": 5,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 1200,
+     "stop_reason": "max_tokens",
+     "output_tokens": 1200,
+     "input_tokens": 1091,
+     "latency_s": 6.09
+    }
+   ],
+   "cost_usd": 0.000709,
+   "wall_s": 10.45,
+   "answer": "Raw web search results (unverified; synthesis unavailable):\n\nresearch the Wolfsberg Group guidance on correspondent banking due diligence:\n  \u2022 The Wolfsberg Group - Financial Crime Principles for ... (https://wolfsberg-group.org/resources/201/91): To provide continuing guidance on Financial Crime controls in relation to Correspondent Banking, the Group has prepared these FAQs, based on the Group's views on current best practices and, in some re...\n  \u2022 Correspondent Banking and Payments - Resources - Wolfsberg Group (https://wolfsberg-group.org/resources/correspondent-banking): Wolfsberg Group Correspondent Banking and Payments resources \u2014 guidance, standards, FAQs and best practices developed by practitioners at the world's leading financial institutions to strengthen finan...\n  \u2022 The Wolfsberg Correspondent Banking Due Diligence Questionnaire (https://www.baft.org/wp-content/uploads/2021/04/Wolfsberg-CBDDQ-Publication-Guidance-v1-20-10-17-1.pdf): In publishing this revised standard, the Wolfsberg Group will continue to work with the CPMI, the FSB CBCG, utility providers and the wider industry with the aim of, where possible, reducing any addit...\n  \u2022 The Wolfsberg Correspondent Banking Due Diligence ... (https://www.procompliance.net/wp-content/uploads/2018/02/Wolfsbergs_CBDDQ_Completion_Guidance_220218_v1.0.pdf): Ultimately, the Group expects that Correspondent Banking entities ensure the quality of the data collected is both accurate and consistent. In the guidance notes below, the Financial Institution (\u201cFI\u201d...\n  \u2022 The Wolfsberg (https://www.procompliance.net/wp-content/uploads/2018/02/Wolfsbergs_CBDDQ_Publication_Guidance_220218_v1.1.pdf?x78228): \u201cIt is the Group\u2019s view that not all correspondent banking activity carries the same level of risk and there are certain types of activity which, if not completely de-scoped from the definition of cor..."
+  },
+  {
+   "cond": "default",
+   "rep": 0,
+   "query": "research what the FFIEC says about customer due diligence for money services businesses",
+   "fallback": true,
+   "truncated": true,
+   "no_web_results": false,
+   "answer_chars": 2013,
+   "sources_cited": 5,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 1200,
+     "stop_reason": "max_tokens",
+     "output_tokens": 1200,
+     "input_tokens": 1062,
+     "latency_s": 5.59
+    }
+   ],
+   "cost_usd": 0.000706,
+   "wall_s": 6.82,
+   "answer": "Raw web search results (unverified; synthesis unavailable):\n\nresearch what the FFIEC says about customer due diligence for money services businesses:\n  \u2022 FFIEC BSA/AML Assessing Compliance with BSA Regulatory ... (https://bsaaml.ffiec.gov/manual/AssessingComplianceWithBSARegulatoryRequirements/02): The bank\u2019s procedures should establish criteria for when and by whom customer relationships will be reviewed, including updating customer information and reassessing the customer\u2019s risk profile. The p...\n  \u2022 Customer Due Diligence - Overview and Exam Procedures (https://bsaaml.ffiec.gov/docs/manual/06_AssessingComplianceWithBSARegulatoryRequirements/02.pdf): The cornerstone of a strong BSA/AML compliance program is the adoption and implementation of risk-based CDD policies, procedures, and processes for all customers, particularly those that present a hig...\n  \u2022 Joint Statement on the Risk-Based Approach to Assessing ... (https://www.federalreserve.gov/frrs/regulations/joint-statement-on-the-risk-based-approach-to-assessing-customer-relationships-and-conducting-customer-due-diligence.htm): Customer relationships present varying levels of money laundering, terrorist financing, and other illicit financial activity risks. The potential risk to a bank depends on the presence or absence of n...\n  \u2022 31 CFR Part 1022 -- Rules for Money Services Businesses (https://www.ecfr.gov/current/title-31/subtitle-B/chapter-X/part-1022): An effective anti-money laundering program is one that is reasonably designed to prevent the money services business from being used to facilitate money laundering and the financing of terrorist activ...\n  \u2022 Customer Due Diligence - Overview - ffiec.gov (https://www.ffiec.gov/sites/default/files/media/press-releases/2018/2018-may-11-customer-due-diligence-overview.pdf): Performing an appropriate level of ongoing due diligence that is commensurate with the customer\u2019s risk profile is especially critical in understanding the customer\u2019s transactions in order to assist th..."
+  },
+  {
+   "cond": "default",
+   "rep": 0,
+   "query": "research recent OFAC enforcement actions against banks for sanctions screening failures",
+   "fallback": true,
+   "truncated": true,
+   "no_web_results": false,
+   "answer_chars": 1912,
+   "sources_cited": 5,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 1200,
+     "stop_reason": "max_tokens",
+     "output_tokens": 1200,
+     "input_tokens": 1085,
+     "latency_s": 5.85
+    }
+   ],
+   "cost_usd": 0.000709,
+   "wall_s": 6.81,
+   "answer": "Raw web search results (unverified; synthesis unavailable):\n\nresearch recent OFAC enforcement actions against banks for sanctions screening failures:\n  \u2022 Recent Actions - Office of Foreign Assets Control (https://ofac.treasury.gov/recent-actions/enforcement-actions): Jun 1, 2026 \u00b7 Settlement Agreement between the U.S. Department of the Treasury's Office of Foreign Assets Control and Adani Enterprises Limited May 18, 2026 - Enforcement Actions...\n  \u2022 475 Apparent Violations: OFAC\u2019s $11.66 Million Case Against ... (https://blog.volkovlaw.com/2026/10/475-apparent-violations-ofacs-11-66-million-case-against-bank-of-america-and-the-limits-of-screening-part-iv-of-v/): Oct 27, 2026 \u00b7 On the same day that FinCEN and the OCC announced their penalties, OFAC announced its own: $11,662,930 for 475 apparent violations arising from sanctions screening failures between Sept...\n  \u2022 Lessons From the Recent $1.5 Billion AML Crackdown: What ... (https://www.jdsupra.com/legalnews/lessons-from-the-recent-1-5-billion-aml-1819284/): Nov 3, 2026 \u00b7 In October 2026, federal regulators announced a cluster of enforcement actions against two of the largest U.S. card and banking franchises for Bank Secrecy Act/anti-money laundering (BSA...\n  \u2022 OFAC's Bank of America settlement & other enforcement actions ... (https://www.lbkmlaw.com/news-events-ofac-enforcement-update-october-2026.html): Oct 27, 2026 \u00b7 On October 13, 2026, three components of the U.S. Treasury Department acted in concert against Bank of America, N.A., imposing more than $1.21 billion in combined penalties for anti-mon...\n  \u2022 U.S. Treasury Announces Record Enforcement Actions Against ... (https://home.treasury.gov/news/press-releases/sb0657/): Oct 13, 2026 \u00b7 WASHINGTON \u2014Today, the U.S. Department of the Treasury announced enforcement actions imposing more than $1.21 billion in penalties against Bank of America (\u201cthe Bank\u201d), the second-large..."
+  },
+  {
+   "cond": "default",
+   "rep": 0,
+   "query": "research how the FDA expects audit trails to work for electronic batch records",
+   "fallback": true,
+   "truncated": false,
+   "no_web_results": false,
+   "answer_chars": 3324,
+   "sources_cited": 5,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 1200,
+     "stop_reason": "max_tokens",
+     "output_tokens": 1200,
+     "input_tokens": 2593,
+     "latency_s": 6.09
+    }
+   ],
+   "cost_usd": 0.000859,
+   "wall_s": 7.86,
+   "answer": "Raw web search results (unverified; synthesis unavailable):\n\nresearch how the FDA expects audit trails to work for electronic batch records:\n  \u2022 21 CFR Part 11 Batch Review - AI-Driven Audit-Ready (https://www.bing.com/aclick?ld=e8Gl5scd2_14d_nLF2fP310jVUCUySfwcHPs2rfWbhWGYHRVS2HL_TWejIaxUFN_EYerWzfVvj-Ia-iY7AWSsrQetIgRJMgKyR7C1u_tg0gA6qgHXMqF1MYNvQ8du4poeMjbGv-0mvtm15PigGb6mKHkzsBO1nxjC8bfQLO7FqIgRjqqv-d9vFPbJ1nPlMDvDtKNEiCA&u=aHR0cHMlM2ElMmYlMmZtYXJlYW5hLmNvbSUyZmJhdGNoLXJldmlldy1jb3BpbG90JTJmJTNmdXRtX3Rlcm0lM2RhdWRpdCUyNTIwcmVhZHklMjUyMGJhdGNoJTI1MjByZWxlYXNlJTI2dXRtX2NhbXBhaWduJTNkQmF0Y2glMmJSZXZpZXclMmJDb3BpbG90JTJiLSUyYlNlYXJjaCUyNnV0bV9zb3VyY2UlM2RiaW5nJTI2dXRtX21lZGl1bSUzZHBwYyUyNnV0bV9pZCUzZDQ4Nzk2NjE2NyUyNmhzYV9hY2MlM2Q5MDI5MTAzMjc0JTI2aHNhX2NhbSUzZDIzOTg1NTkwMzI3JTI2aHNhX2dycCUzZDEyMjgxNTU5OTkyNzU4OTElMjZoc2FfYWQlM2QlMjZoc2Ffc3JjJTNkbyUyNmhzYV90Z3QlM2Rrd2QtNzY3NjA2Mjg2MzM4MDMlM2Fsb2MtNDEzMiUyNmhzYV9rdyUzZGF1ZGl0JTI1MjByZWFkeSUyNTIwYmF0Y2glMjUyMHJlbGVhc2UlMjZoc2FfbXQlM2RlJTI2aHNhX25ldCUzZGFkd29yZHMlMjZoc2FfdmVyJTNkMyUyNm1zY2xraWQlM2RhYmY4M2E2MzVkZmYxMzQ0MzJhZjUxNzRmNWQ1Zjg2Ng&rlid=abf83a635dff134432af5174f5d5f866): AI validates ranges signatures & calculations in parallel. Immutable 21 CFR Part 11 trail. Pulls parameters from LIMS ERP & scanned docs via AI-OCR. Audit-ready decisions faster. AI-Driven Process Con...\n  \u2022 Digitize Paper Batch Records - Ask What Happened on a Batch (https://www.bing.com/aclick?ld=e8s4iEDUTJwdqxJcPhgqMJ-jVUCUyXfbBgfonxfkVMLkngA6Uvm7YHQ_FBqugOw5DrGwB7ToG9iyMaovBbmkIlA-zkA08QoaxedGWcLJ0n-D2nv2y5QGES5yzM5RIkvP349480L29aS9ZQcBAd0b5zSD8DoxDfdsEzM4OR2uZr0Wo1tdtEQfpTPEgUdY0dQSCi1ar8YA&u=aHR0cHMlM2ElMmYlMmZ3d3cua2F0YWx5emVhaS5jb20lMmZkb2N1bWVudC1pbnRlbGxpZ2VuY2UlMmZiYXRjaC1yZWNvcmRzJTNmdXRtX3NvdXJjZSUzZGJpbmclMjZ1dG1fbWVkaXVtJTNkcGFpZC1zZWFyY2glMjZ1dG1fY2FtcGFpZ24lM2RnZ19uYV9jYXRfZGVtb19hbGxfYmF0Y2hfMjAyNjExJTI2dXRtX2NvbnRlbnQlM2RiYXRjaF9lYnJfX3RoZW1lLTElMjZ1dG1fdGVybSUzZGViciUyNTIwcGhhcm1hJTI2bXNjbGtpZCUzZGZkZTA4NTZkYWU0ZTE0OWI3NTdiZWU3YTA2NjRhZjM3&rlid=fde0856dae4e149b757bee7a0664af37): Bring a paper batch record. See how Katalyze reads it into your fields. Book a Demo. Start an investigation with batch data in place. Your experts assess the evidence. Review Our SOC 2 Report \u00b7 Book A...\n  \u2022 FDA eLog and eBatch Audits: Checklist and 30/90/180-Day Plan (https://www.atlas-compliance.ai/blog/are-pharma-companies-ready-for-fda-elog-and-ebatch-audits): Apr 21, 2026 \u00b7 This article explains the regulator's expectations, common vulnerabilities in real-world deployments, the inspection playbook, and practical steps pharma manufacturers should take now t...\n  \u2022 Audit Trail Review: Steps, Frequency and GMP Checklist (https://www.atlas-compliance.ai/blog/audit-trail-review): Nov 24, 2026 \u00b7 Key facts: 21 CFR 11.10 (e) requires secure, computer-generated, time-stamped audit trails that record operator actions creating, modifying or deleting electronic records, kept as long...\n  \u2022 Audit Trail Review: What FDA Expects \u00b7 Cloudtheapp (https://www.cloudtheapp.com/blog/audit-trail-review-procedures-what-fda-expects-and-how-to-build-a-compliant-process): Jul 12, 2026 \u00b7 Reviewing it systematically, at defined intervals, with documented results, is what FDA actually expects. The regulatory foundation for audit trail requirements sits in 21 CFR Part 11,..."
+  },
+  {
+   "cond": "default",
+   "rep": 0,
+   "query": "research HHS OCR enforcement trends for HIPAA risk analysis failures",
+   "fallback": true,
+   "truncated": true,
+   "no_web_results": false,
+   "answer_chars": 2096,
+   "sources_cited": 5,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 1200,
+     "stop_reason": "max_tokens",
+     "output_tokens": 1200,
+     "input_tokens": 1548,
+     "latency_s": 6.04
+    }
+   ],
+   "cost_usd": 0.000755,
+   "wall_s": 7.04,
+   "answer": "Raw web search results (unverified; synthesis unavailable):\n\nresearch HHS OCR enforcement trends for HIPAA risk analysis failures:\n  \u2022 Enforcement Data - HHS.gov (https://www.hhs.gov/hipaa/for-professionals/compliance-enforcement/data/index.html): Mar 22, 2019 \u00b7 See a summary of OCR\u2019s enforcement activities and cumulative enforcement results from the implementation of the HIPAA Privacy Rule to the last month, including the number of cases in wh...\n  \u2022 Enforcement Results by Year - HHS.gov2026 HIPAA Enforcement & Breach Trends | Medcurity AnalysisHIPAA Risk Analysis Enforcement in 2026 | Healthcare ...HIPAA Risk Analysis: OCR Enforcement Trends in 2026OCR Targets Risk Analysis Gaps in 2025 HIPAA SettlementsOCR HIPAA Enforcement Lessons: Risk Analysis Failures (2026 ... (https://www.hhs.gov/hipaa/for-professionals/compliance-enforcement/data/enforcement-results-by-year/index.html): Jul 19, 2022 \u00b7 The data table below shows the enforcement results by calendar year according to the type of closure for each category. This is the number of investigations that OCR had resolved. Origi...\n  \u2022 2026 HIPAA Enforcement & Breach Trends | Medcurity Analysis (https://medcurity.com/2026-hipaa-enforcement-breach-trends-analysis/): Original analysis of HHS OCR Resolution Agreements + Breach Portal data through mid-2026 \u2014 enforcement trends, breach causes, sector concentration for SMB healthcare....\n  \u2022 HIPAA Risk Analysis Enforcement in 2026 | Healthcare ... (https://www.healthcarecompliancepros.com/hipaa-risk-analysis-enforcement-in-2026): Explore the latest HIPAA enforcement trends in 2026 focusing on risk analysis and risk management, OCR enforcement priorities, real case studies, actionable compliance guidance, and how healthcare ent...\n  \u2022 HIPAA Risk Analysis: OCR Enforcement Trends in 2026 (https://www.virtualsprout.com/hipaa-risk-analysis-ocr-enforcement-trends-in-2026/): Jul 14, 2026 \u00b7 OCR has signaled that the initiative is expanding beyond simply confirming a risk analysis exists. Heading into 2026, the agency is increasingly asking whether organizations acted on wh..."
+  },
+  {
+   "cond": "default",
+   "rep": 0,
+   "query": "research the SEC's recent guidance on SOX internal control over financial reporting for small companies",
+   "fallback": true,
+   "truncated": false,
+   "no_web_results": false,
+   "answer_chars": 4540,
+   "sources_cited": 5,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 1200,
+     "stop_reason": "max_tokens",
+     "output_tokens": 1200,
+     "input_tokens": 4526,
+     "latency_s": 6.16
+    }
+   ],
+   "cost_usd": 0.001053,
+   "wall_s": 7.37,
+   "answer": "Raw web search results (unverified; synthesis unavailable):\n\nresearch the SEC's recent guidance on SOX internal control over financial reporting for small companies:\n  \u2022 Latest SEC Filing Software - Leading SEC Filing Software (https://www.bing.com/aclick?ld=e88FztSoH5HLpPMFyE6a5VjDVUCUwbIn0xZkkVVq7lL-JVjeR7Wu5bK1GkFvJ6r3A47vd6WAGMIY-LKcyujivpUGD4ux1K5sYdiyA_jDuv5NxF3ingEPyv7Pkkbl3R7n-GxPSvrphm0NAqTM8G3WuaI3g6duF6TqvVgB-HiQu8Ai2gpKp5SCmnDiubIOKnx-l3JT1SLw&u=aHR0cHMlM2ElMmYlMmYzMzg1LnhnNGtlbi5jb20lMmZ0cmslMmZ2MSUzZnByb2YlM2Q4NjElMjZjYW1wJTNkMzAwOTQlMjZhZmZjb2RlJTNkY3IxNzk3MTclMjZrY3QlM2Rtc24lMjZrY2hpZCUzZDE4MDUzNTY0MSUyNmNpZCUzZDg0NDU2ODI1NDI4Njk2JTI2cXVlcnlTdHIlM2RTRUMlMjdzJTI1MjByZWNlbnQlMjUyMGd1aWRhbmNlJTI1MjBvbiUyNTIwU09YJTI1MjBpbnRlcm5hbCUyNTIwY29udHJvbCUyNTIwb3ZlciUyNTIwZmluYW5jaWFsJTI1MjByZXBvcnRpbmclMjUyMGZvciUyNTIwc21hbGwlMjUyMGNvbXBhbmllcyUyNmtkdiUzZGMlMjZjcml0ZXJpYWlkJTNka3dkLTg0NDU3NjM0MjA4NDIwJTNhbG9jLTcxMjg3JTI2YWRncm91cGlkJTNkMTM1MTMwMjQ4NTU2MzA3NSUyNmNhbXBhaWduaWQlM2Q1MzEzMjYzMzYlMjZsb2NwaHklM2Q2Nzc2MiUyNnVybCUzZGh0dHBzJTNhJTJmJTJmd3d3LmRmaW5zb2x1dGlvbnMuY29tJTJmcHJvZHVjdHMlMmZhY3RpdmVkaXNjbG9zdXJlJTNmdXRtX2NhbXBhaWduJTNkMjAyNi1hY3RpdmVkaXNjbG9zdXJlJTI2dXRtX3NvdXJjZSUzZHBwYyUyNnV0bV9tZWRpdW0lM2RiaW5nJTI2dXRtX2NvbnRlbnQlM2RhY3RpdmVkaXNjbG9zdXJlLXByb2R1Y3QtcGFnZSUyNm1zY2xraWQlM2QxNTAxMjUwOWNjOWMxYjA5OTkwNzRlMWU2NGE0NmMzMg&rlid=15012509cc9c1b0999074e1e64a46c32): Accelerate financial reporting with real-time collaboration and customizable workflows. Simplify SEC filing with the latest cloud-based technology on the market. 24/7 Support Service Categories, Proxy...\n  \u2022 2027 SEC Reporting Trends - SEC Rule Relief Delayed to '28 (https://www.bing.com/aclick?ld=e8YQba6p3l5FXRlS4TB4izAzVUCUwzhpjJD9Q6RPjo-_fZWb7qaXAu86HV2sexjPnJ6bt6wIYP4A8Pv4wcd27D0hQVsx1cAfz6ynDKlNoXIYGEqrX7yvgzs7oF7EAH8usCABL0NzwH3cT1iTPTy48S3shmOwUgvY7FIV0cqBHTnA8x_c59Xiriz-WA72yKvLGzXLw3vQ&u=aHR0cHMlM2ElMmYlMmZtb25pdG9yLmx1bmlvLmFpJTJmdjMuMCUyZnRlbXBsYXRlJTNmYWNjaWQlM2QxNzEwNCUyNnVybGRlY29kZSUzZDElMjZrdyUzZFNFQyUyNTIwcmVwb3J0aW5nJTI1MjByZXF1aXJlbWVudHMlMjZtdCUzZHAlMjZudyUzZG8lMjZjcG4lM2Q1NTU5MzE0ODQlMjZkZXZpJTNkYyUyNmRldm0lM2QlMjZsb2NwJTNkNjc3NjIlMjZsb2NpJTNkJTI2cGwlM2QlMjZjciUzZCUyNmFkcCUzZCUyNnNhZHQlM2QlMjZ1cmwlM2RodHRwcyUyNTNBJTI1MkYlMjUyRnd3dy53b3JraXZhLmNvbSUyNTJGcmVzb3VyY2VzJTI1MkZmaW5hbmNlLXRyZW5kcy0yMDI3JTI1M0Z1dG1fc2VnbWVudCUyNTNETmFycmF0aXZlJTI1MjZ1dG1fZ2VvJTI1M0ROb3J0aC1BbWVyaWNhJTI1MjZ1dG1fY2FtcGFpZ24lMjUzREdlbmVyYXRpdmUtQUklMjUyNnV0bV9tZWRpdW0lMjUzRFNlYXJjaCUyNTI2dXRtX3R5cGUlMjUzRFBhaWQlMjUyNnV0bV9zb3VyY2UlMjUzREJpbmclMjUyNnV0bV9zb2x1dGlvbiUyNTNEUExURk0lMjUyNnV0bV9pdGVyYXRpb24lMjUzRE1PRlUtZmluYW5jZS10cmVuZHMlMjZtc2Nsa2lkJTNkYTU5ZjJjM2VjYjIzMTI3OTBiMjg0NzI5NjMxYmVkOTQlMjZ1dG1fc291cmNlJTNkYmluZyUyNnV0bV9tZWRpdW0lM2RjcGMlMjZ1dG1fY2FtcGFpZ24lM2RQbGF0Zm9ybSUyNTIwTU9GVSUyNTNBJTI1MjAyMDI3JTI1MjBGaW5hbmNlJTI1MjBUcmVuZHMlMjZ1dG1fdGVybSUzZFNFQyUyNTIwcmVwb3J0aW5nJTI1MjByZXF1aXJlbWVudHMlMjZ1dG1fY29udGVudCUzZFNFQyUyNTIwUmVwb3J0aW5nJTI1MjBDaGFuZ2Vz&rlid=a59f2c3ecb2312790b284729631bed94): Semiannual SEC reporting isn't likely until 2028. See what 2027 holds for finance teams. Explore 2027 SEC reporting trends, disclosure shifts, and strategies for investor trust. Data Connections \u00b7 Ent...\n  \u2022 Evolving Management\u2019s ICFR Assessment Under SEC Proposed Rule (https://www.crowe.com/insights/evolving-managements-icfr-assessment-under-sec-proposed-rule): Aug 6, 2026 \u00b7 In May 2026, the Securities and Exchange Commission (SEC) proposed amendments that could reduce external attestation requirements, but it would not reduce management\u2019s responsibility for...\n  \u2022 Disclosure controls and ICFR - Viewpoint (https://viewpoint.pwc.com/dt/us/en/pwc/sec_comment_letters/comment_letter_trends_DM/Disclosure_controls_n_ICFR_main.html): Aug 12, 2026 \u00b7 We note management concluded that your disclosure controls and procedures and internal control over financial reporting were effective as of the end of the period covered by your annual...\n  \u2022 AS 2201: An Audit of Internal Control Over Financial ...New SEC Leadership Will Likely Exempt More Companies From ...SOX 404 (b) Exemption: SEC's New Filer Status ProposalSEC's 2026 Rulemaking: SOX Compliance & IPO Readiness \u2502 Moore ...The SEC\u2019s proposed SOX 404(b) changes: What this means for ... (https://pcaobus.org/oversight/standards/auditing-standards/details/AS2201): .01 This standard establishes requirements and provides direction that applies when an auditor is engaged to perform an audit of management's assessment1 of the effectiveness of internal control over..."
+  },
+  {
+   "cond": "default",
+   "rep": 0,
+   "query": "research FATF recommendations on virtual asset service providers and the travel rule",
+   "fallback": true,
+   "truncated": true,
+   "no_web_results": false,
+   "answer_chars": 3037,
+   "sources_cited": 5,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 1200,
+     "stop_reason": "max_tokens",
+     "output_tokens": 1200,
+     "input_tokens": 2253,
+     "latency_s": 6.11
+    }
+   ],
+   "cost_usd": 0.000825,
+   "wall_s": 7.79,
+   "answer": "Raw web search results (unverified; synthesis unavailable):\n\nresearch FATF recommendations on virtual asset service providers and the travel rule:\n  \u2022 FETH - Fidelity Investments - Fidelity Ethereum Fund (https://www.bing.com/aclick?ld=e8JDVVBDNYF3yFZXKUcMX58zVUCUyuCrR323a8QGKthZ-Yj2TitBSx6PDJSgOz9qkv8QWrVBN0tBUMTAkAd71V0qxWEaRzhPNibTvNEVSBh3YslJUh4IB5765TBW_tB1yt2gmxE15hztSxD2KzjQ8JvzERtg_DaMWdngwqu9dN0_P3ca8dpDuD8wcg3GfeUo3Rbpevow&u=aHR0cHMlM2ElMmYlMmZhZC5kb3VibGVjbGljay5uZXQlMmZzZWFyY2hhZHMlMmZsaW5rJTJmY2xpY2slM2ZsaWQlM2Q0MzcwMDA4MDUyNTk2NzI2MiUyNmRzX3Nfa3dnaWQlM2Q1ODcwMDAwODc1MDE2NjUxOSUyNmRzX2FfY2lkJTNkNDA1NTI3NDA1JTI2ZHNfYV9jYWlkJTNkMjE1MDM2NjU2MjQlMjZkc19hX2FnaWQlM2QxNjgwMjM3MTQ2MzElMjZkc19hX2xpZCUzZGt3ZC0xNDc5ODI3MDY0JTI2JTI2ZHNfZV9hZGlkJTNkNzc3OTA2NTk1MDQwMDElMjZkc19lX3RhcmdldF9pZCUzZGt3ZC03Nzc5MDg5MjA4MzMxMSUzYWxvYy0xOTAlMjYlMjZkc19lX25ldHdvcmslM2RvJTI2ZHNfdXJsX3YlM2QyJTI2ZHNfZGVzdF91cmwlM2RodHRwcyUzYSUyZiUyZnd3dy5maWRlbGl0eS5jb20lMmZldGZzJTJmY3J5cHRvLWZ1bmRzLXByb3NwZWN0dXMlM2ZzZWxlY3RUYWIlM2QxJTI2aW1tX3BpZCUzZDE2ODAyMzcxNDYzMSUyNmltbWlkJTNkMTAwNzI2X1NFQSUyNmltbV9laWQlM2RlcDE0Nzk4MjcwNjQlMjZ1dG1fc291cmNlJTNkTUlDUk9TT0ZUJTI2dXRtX21lZGl1bSUzZHBhaWRfc2VhcmNoJTI2dXRtX2FjY291bnRfaWQlM2Q5Mzc5ODMzNTc4JTI2dXRtX2NhbXBhaWduJTNkTVVUJTI2dXRtX2NvbnRlbnQlM2QxNjgwMjM3MTQ2MzElMjZ1dG1fdGVybSUzZGZldGglMjZ1dG1fY2FtcGFpZ25faWQlM2QxMDA3MjYlMjZ1dG1faWQlM2QyMTUwMzY2NTYyNCUyNmdjbGlkJTNkMGJiMzE2ZTk5Yjc1MTljYTg0NDQ3ZGZlMzMzNTE1NjYlMjZnY2xzcmMlM2QzcC5kcyUyNg&rlid=0bb316e99b7519ca84447dfe33351566): Gain Exposure to the Digital Assets Market with the Fidelity Ethereum Fund. Gain Exposure to Ether with Fidelity Ethereum Fund....\n  \u2022 Seventh Targeted Update on Implementation of the FATF ... (https://www.fatf-gafi.org/en/publications/Fatfrecommendations/targeted-updated-virtualassets-vasps-2026.html): Jul 16, 2026 \u00b7 Since the 2025 Targeted Update, jurisdictions have continued to make progress in implementing R.15, including by conducting VA/VASP risk assessments, developing regulatory approaches, l...\n  \u2022 Virtual Assets: Targeted Update on Implementation of the FATF ... (https://www.fatf-gafi.org/en/publications/Fatfrecommendations/targeted-update-virtual-assets-vasps-2023.html): Jul 7, 2020 \u00b7 This report provides an update on implementation of the FATF's anti-money laundering and counter terrorist financing standards on virtual assets and virtual assets service providers....\n  \u2022 Crypto Travel Rule Explained: FATF Requirements for VASPs (https://sumsub.com/blog/what-is-the-fatf-travel-rule/): Jul 17, 2026 \u00b7 Learn how the FATF Travel Rule\u2014FATF Recommendation 16\u2014applies to virtual asset transfers, including VASP obligations, thresholds, and compliance requirements for 2026....\n  \u2022 FATF Travel Rule Implementation: The Enforcement Gap (https://regreportingdesk.com/fatf-vasp-travel-rule-implementation-2026/): Aug 28, 2026 \u00b7 The update assesses progress and remaining gaps in the implementation of Recommendation 15 across the FATF Global Network, following the extension of the FATF AML/CFT standards to virtu..."
+  },
+  {
+   "cond": "default",
+   "rep": 0,
+   "query": "research the difference between a SAR and a CTR filing and recent FinCEN updates to the SAR form",
+   "fallback": true,
+   "truncated": true,
+   "no_web_results": false,
+   "answer_chars": 2731,
+   "sources_cited": 0,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 1200,
+     "stop_reason": "max_tokens",
+     "output_tokens": 1200,
+     "input_tokens": 2082,
+     "latency_s": 6.0
+    }
+   ],
+   "cost_usd": 0.000808,
+   "wall_s": 6.86,
+   "answer": "Raw web search results (unverified; synthesis unavailable):\n\nresearch the difference between a SAR and a CTR filing and recent FinCEN updates to the SAR form:\n  \u2022 Difference Between SAR and CTR: A Compliance Guide - Sanction Scanner (/go/v1/AQiND_460KuIaxeoIAGoDtvJLIXyuQFkzmDFnqe6gAtoOoYMKKpJ_gS9kh3PwdXUtu537VhXecu2vJIDZ2ennOIZeZ8TCChq9HApfzxkmiYE2pRgaJtnQOFH0oBGg1kw8OIQqZWKHJZ5gi6fpwa4psv81Id5PDBOjGSn9XZhLbRT_KlCVoDmgM2Gvl2_rzP4LyZAoQ1QfpEMhO-LuJr3qCYYJvOkcFdYzjqKu3oly6wJ21IAlG-UDLxdf9J6akY-ddS9XajUwnnHxfTxP5KE-ACACA): August 14, 2026 - A CTR is a report a financial institution files with FinCEN for cash transactions over $10,000 conducted by or on behalf of one\u2026...\n  \u2022 Suspicious Activity Reporting: How to File a SAR or STR (/go/v1/AQiND_460KuIaxeoIAGoDtvJLIXyuQFkzmDFnqe6gd6Q8Or6acq0da0QNMvvvr2LTurLWkvlpBKgZDVVs-qIlgyKoFaQG4Qt8334oXdG9d0FbLmKB424f69VY9NZL4fG6oDw3iTRvuA-dDQK8SQXZ6edt1wUvYtJX5MY98Wv3G7si8ZAFd2TA1pqerBufSTlFEVBiDVy8nCdCA): October 28, 2026 - FinCEN's 2025 FAQs drew a line here, though: Deposits near the threshold do not require a SAR unless there is reason to\u2026...\n  \u2022 What is the difference between a CTR and a SAR and how... (/go/v1/AQiND_460KuIaxeoIAGoDtvJLIXyuQFkzmDFnqe6ghNQsfJ5PJ4Au_-hKXktkAMRZaUC6hE6sM35DMvP-YewUPN_2MF4NEi_xDMUpd5os_GtU6EM5mPi766itWuJ-FkcljKhag6fPs1VHkiVRdluJo5JA8y9uoDPJwSrGG-9VCHMZ96dSG3MbQi4C7PNDBFDESV2XVYmCNo62xPOTF7wja-M_Gu5HJPaMUmCqGa6MtVkuhA6FLFeXUkBJmcTG86JU851CchyhSf4sde0Wte_CUKcPwM): March 12, 2026 - A Currency Transaction Report (CTR) is a mandatory, threshold-based form banks file for cash transactions over $10,000, while a Suspicious Activity Report (SAR) is a judgment-based fi...\n  \u2022 SAR vs STR vs CTR: key differences in AML reporting - Key2Law (/go/v1/AQiND_460KuIaxeoIAGoDtvJLIXyuQFkzmDFnqe6g7p5-v86Od_RL3VPhKy1_svoTEG4lSWAAOm6WCYR11vUuZ2ch48d8ulp2r5z5fc33gZlojD-N2IMSJq1hDj3ITmRGjVoMcstn0dmhW0RJy5zDr8nbCe1x-YOiYGmIcKISQZJKOYEDVwiPj9mAU-9vOeAku1oN46WjEk8oLddCuSF06EMh4BrhT48szD71R7PBg): October 6, 2026 - SAR and STR reports are triggered by suspicion, while a CTR is generally triggered by a cash transaction exceeding a prescribed\u2026...\n  \u2022 Filing FinCEN\u2019s new Currency Transaction Report and Suspicious Activity Report | FinCEN.gov (/go/v1/AQiND_460KuIaxeoIAGoDtvJLIXyuQFkzmDFnqe6hFpd-tQ4PhiEnfUXP4tWftctBlTQcL2eb_LdYZ3Byc5irYxMRtiYcipsct29MFdShgmF3-TE_w9XOekhGdgqEaRw3cEO7Ovcit90k8DyvcAwhXbXFoJzzih9-oyTMrM56Z0vinOzcUUrcdpaEgbaZ21lmHws55uoKKcfSqHJZ53aDNg8Kk8Xx338fIOhqjXih8WYpmO-rF90PiL4NZ-rjOHH4J9mrbl1ElG3y7j0hXcUvEMrYGYarxXGA-faKnAxSk_-h1kM): March 29, 2012 - Together, these two new reports will replace FinCEN Form 104 (CTR), FinCEN Form 103 (CTR by Casinos), and all of the industry-specific SARs (TD F 90-22.47, FinCEN Form 101, FinCEN For..."
+  },
+  {
+   "cond": "default",
+   "rep": 1,
+   "query": "research the Wolfsberg Group guidance on correspondent banking due diligence",
+   "fallback": true,
+   "truncated": true,
+   "no_web_results": false,
+   "answer_chars": 4638,
+   "sources_cited": 5,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 1200,
+     "stop_reason": "max_tokens",
+     "output_tokens": 1200,
+     "input_tokens": 3845,
+     "latency_s": 6.67
+    }
+   ],
+   "cost_usd": 0.000984,
+   "wall_s": 7.57,
+   "answer": "Raw web search results (unverified; synthesis unavailable):\n\nresearch the Wolfsberg Group guidance on correspondent banking due diligence:\n  \u2022 Due diligence best practices - Due diligence with Invesco (https://www.bing.com/aclick?ld=e88FmlzfVoz_nH6u6sYQlIfTVUCUzhMJhpRGtLdORI50CNM6VKz7XDA4PFwQ8tRdx8HOUIh2l3OTzkImbaqHLpKXcsHroZtvueSFOkGvYcH55JGt5N81OULh0x0pr7IKtzj--LV0TCeQMhKSJB2jKBca3I1C9jWDrPlfqUgwY2TTp2GtYY1cIV-dWAcQUgWaTxTFAjqA&u=aHR0cHMlM2ElMmYlMmZhZC5kb3VibGVjbGljay5uZXQlMmZzZWFyY2hhZHMlMmZsaW5rJTJmY2xpY2slM2ZsaWQlM2Q0MzcwMDA4MzMyMTgzNzUzMSUyNmRzX3Nfa3dnaWQlM2Q1ODcwMDAwOTAxOTg3MDgzMSUyNmRzX2FfY2lkJTNkNjk2ODU1ODM3MCUyNmRzX2FfY2FpZCUzZDIzMzQ3Mzg2Njk5JTI2ZHNfYV9hZ2lkJTNkMTk2NTA0MjE0NjMxJTI2ZHNfYV9saWQlM2Rrd2QtMzYzNTA0NjY0MjYyJTI2JTI2ZHNfZV9hZGlkJTNkODMyMTk3MzMxMjk0MjAlMjZkc19lX3RhcmdldF9pZCUzZGt3ZC04MzIyMDY2NzA0ODM2MSUzYWxvYy0xOTAlMjYlMjZkc19lX25ldHdvcmslM2RvJTI2ZHNfdXJsX3YlM2QyJTI2ZHNfZGVzdF91cmwlM2RodHRwcyUzYSUyZiUyZnd3dy5pbnZlc2NvLmNvbSUyZnVzJTJmZW4lMmZkdWUtZGlsaWdlbmNlLXByb2Zlc3Npb25hbHMuaHRtbCUzZnV0bV9jYW1wYWlnbiUzZElOVl9VU1JldGFpbF8yMDI2X0JpbmdfU2VhcmNoX1VTX1Byb2J1eWVyX0JyYW5kJTJjTm9uYnJhbmRfeF9Qcm9zcGVjdGluZ18yNDIyMSUyNnV0bV9zb3VyY2UlM2RCaW5nJTI2dXRtX21lZGl1bSUzZGNwYyUyNnV0bV9jb250ZW50JTNkY3BjLXBhaWQtdGV4dCUyNnV0bV90ZXJtJTNkNjA2MDY2MzI5XzEzMzE1MTExNTA5NTAyMDlfODMyMTk3MzMxMjk0MjAlMjZnY2xpZCUzZGU0MGY2MjlkNmE2ZjFiMTg1N2Q4MDk4YWMyMjE1YjU4JTI2Z2Nsc3JjJTNkM3AuZHMlMjYlMjZtc2Nsa2lkJTNkZTQwZjYyOWQ2YTZmMWIxODU3ZDgwOThhYzIyMTViNTglMjZ1dG1fc291cmNlJTNkYmluZyUyNnV0bV9tZWRpdW0lM2RjcGMlMjZ1dG1fY2FtcGFpZ24lM2RJTlZfVVNSZXRhaWxfMjAyNl9CaW5nX1NlYXJjaF9VU19Qcm9idXllcl9CcmFuZCUyY05vbmJyYW5kX3hfUHJvc3BlY3RpbmdfMjQyMjElMjZ1dG1fdGVybSUzZHBvcnRmb2xpbyUyNTIwZHVlJTI1MjBkaWxpZ2VuY2UlMjZ1dG1fY29udGVudCUzZE5vbmJyYW5kX1Byb2J1eWVyX0R1ZSUyNTIwRGlsaWdlbmNl&rlid=e40f629d6a6f1b1857d8098ac2215b58): Investment due diligence resources from Invesco. For financial professionals only. Key investment offerings, direct access to experts, and tailor-made educational programs....\n  \u2022 M&A due diligence checklist - M&A Due Diligence Consultants (https://www.bing.com/aclick?ld=e84SFu7hjiBwvWz-iccrouVjVUCUxLXAIDn7r4YOco7s-0S1nHzNrXOXsZp-BgHbp6JC9oBcmFy69YoEQAC6mS-0Xw8yXkzUzvIsi9YqXJUDfc3dBIZIFw_W4CoHN8M1Jzn8Zt0yFikAgpFAjrdSq7RHRlHdeSBYO9Lj9I8JaubBPlnwnALlFP_H9WSnpZQl4MTZajrQ&u=aHR0cHMlM2ElMmYlMmZhZC5kb3VibGVjbGljay5uZXQlMmZzZWFyY2hhZHMlMmZsaW5rJTJmY2xpY2slM2ZsaWQlM2Q0MzcwMDA4MzQ5ODgyODY2MSUyNmRzX3Nfa3dnaWQlM2Q1ODcwMDAwOTA0MTEwMTQ4NCUyNmRzX2FfY2lkJTNkNzY1Njc5MTQ0NSUyNmRzX2FfY2FpZCUzZDIzNjkzODEyMjc4JTI2ZHNfYV9hZ2lkJTNkMTk0MzI0ODAwNzQ2JTI2ZHNfYV9saWQlM2Rrd2QtNDExODExMDU0MDY1JTI2JTI2ZHNfZV9hZGlkJTNkNzY4Mjg2MDYyMDk5NDglMjZkc19lX3RhcmdldF9pZCUzZGt3ZC03NjgyODkzOTE1MjY5NCUzYWxvYy0xOTAlMjYlMjZkc19lX25ldHdvcmslM2RvJTI2ZHNfdXJsX3YlM2QyJTI2ZHNfZGVzdF91cmwlM2RodHRwcyUzYSUyZiUyZnd3dy5leS5jb20lMmZlbl91cyUyZnNlcnZpY2VzJTJmc3RyYXRlZ3ktdHJhbnNhY3Rpb25zJTJmbWVyZ2Vycy1hY3F1aXNpdGlvbnMtZHVlLWRpbGlnZW5jZSUzZldULm1jX2lkJTNkMTA4NjQ2OTclMjZBQS50c3JjJTNkcGFpZHNlYXJjaCUyNmdjbGlkJTNkNTFmYjU5Yjg3MjY1MTFkM2QyZDIzMmFmZGEyYjI1YTMlMjZnY2xzcmMlM2QzcC5kcyUyNmdhZF9zb3VyY2UlM2Q3JTI2Z2FkX2NhbXBhaWduaWQlM2QyMzY5MzgxMjI3OCUyNiUyNm1zY2xraWQlM2Q1MWZiNTliODcyNjUxMWQzZDJkMjMyYWZkYTJiMjVhMyUyNnV0bV9zb3VyY2UlM2RiaW5nJTI2dXRtX21lZGl1bSUzZGNwYyUyNnV0bV9jYW1wYWlnbiUzZEVZX1VTX0ZZMjdfRVktUGFydGhlbm9uX0JldHRlciUyNTIwRGVhbHNfUEZNX1NIX05vbmJyYW5kX0JpbmclMjZ1dG1fdGVybSUzZG9wZXJhdGlvbnMlMjUyMGR1ZSUyNTIwZGlsaWdlbmNlJTI2dXRtX2NvbnRlbnQlM2REdWUlMjUyMERpbGlnZW5jZSUyNTIwJTI1MjYlMjUyMFJpc2s&rlid=51fb59b8726511d3d2d232afda2b25a3): Due diligence to help you make informed choices with confidence. Financial due diligence for corporate transactions....\n  \u2022 The Wolfsberg Group - Financial Crime Principles for ... (https://wolfsberg-group.org/resources/201/91): To provide continuing guidance on Financial Crime controls in relation to Correspondent Banking, the Group has prepared these FAQs, based on the Group's views on current best practices and, in some re...\n  \u2022 Correspondent Banking and Payments - Resources - Wolfsberg Group (https://wolfsberg-group.org/resources/correspondent-banking): Wolfsberg Group Correspondent Banking and Payments resources \u2014 guidance, standards, FAQs and best practices developed by practitioners at the world's leading financial institutions to strengthen finan...\n  \u2022 The Wolfsberg Correspondent Banking Due Diligence Questionnaire (https://www.baft.org/wp-content/uploads/2021/04/Wolfsberg-CBDDQ-Publication-Guidance-v1-20-10-17-1.pdf): In publishing this revised standard, the Wolfsberg Group will continue to work with the CPMI, the FSB CBCG, utility providers and the wider industry with the aim of, where possible, reducing any addit..."
+  },
+  {
+   "cond": "default",
+   "rep": 1,
+   "query": "research what the FFIEC says about customer due diligence for money services businesses",
+   "fallback": true,
+   "truncated": true,
+   "no_web_results": false,
+   "answer_chars": 2013,
+   "sources_cited": 5,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 1200,
+     "stop_reason": "max_tokens",
+     "output_tokens": 1200,
+     "input_tokens": 1062,
+     "latency_s": 5.77
+    }
+   ],
+   "cost_usd": 0.000706,
+   "wall_s": 6.45,
+   "answer": "Raw web search results (unverified; synthesis unavailable):\n\nresearch what the FFIEC says about customer due diligence for money services businesses:\n  \u2022 FFIEC BSA/AML Assessing Compliance with BSA Regulatory ... (https://bsaaml.ffiec.gov/manual/AssessingComplianceWithBSARegulatoryRequirements/02): The bank\u2019s procedures should establish criteria for when and by whom customer relationships will be reviewed, including updating customer information and reassessing the customer\u2019s risk profile. The p...\n  \u2022 Customer Due Diligence - Overview and Exam Procedures (https://bsaaml.ffiec.gov/docs/manual/06_AssessingComplianceWithBSARegulatoryRequirements/02.pdf): The cornerstone of a strong BSA/AML compliance program is the adoption and implementation of risk-based CDD policies, procedures, and processes for all customers, particularly those that present a hig...\n  \u2022 Joint Statement on the Risk-Based Approach to Assessing ... (https://www.federalreserve.gov/frrs/regulations/joint-statement-on-the-risk-based-approach-to-assessing-customer-relationships-and-conducting-customer-due-diligence.htm): Customer relationships present varying levels of money laundering, terrorist financing, and other illicit financial activity risks. The potential risk to a bank depends on the presence or absence of n...\n  \u2022 31 CFR Part 1022 -- Rules for Money Services Businesses (https://www.ecfr.gov/current/title-31/subtitle-B/chapter-X/part-1022): An effective anti-money laundering program is one that is reasonably designed to prevent the money services business from being used to facilitate money laundering and the financing of terrorist activ...\n  \u2022 Customer Due Diligence - Overview - ffiec.gov (https://www.ffiec.gov/sites/default/files/media/press-releases/2018/2018-may-11-customer-due-diligence-overview.pdf): Performing an appropriate level of ongoing due diligence that is commensurate with the customer\u2019s risk profile is especially critical in understanding the customer\u2019s transactions in order to assist th..."
+  },
+  {
+   "cond": "default",
+   "rep": 1,
+   "query": "research recent OFAC enforcement actions against banks for sanctions screening failures",
+   "fallback": true,
+   "truncated": true,
+   "no_web_results": false,
+   "answer_chars": 1912,
+   "sources_cited": 5,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 1200,
+     "stop_reason": "max_tokens",
+     "output_tokens": 1200,
+     "input_tokens": 1085,
+     "latency_s": 5.95
+    }
+   ],
+   "cost_usd": 0.000709,
+   "wall_s": 7.07,
+   "answer": "Raw web search results (unverified; synthesis unavailable):\n\nresearch recent OFAC enforcement actions against banks for sanctions screening failures:\n  \u2022 Recent Actions - Office of Foreign Assets Control (https://ofac.treasury.gov/recent-actions/enforcement-actions): Jun 1, 2026 \u00b7 Settlement Agreement between the U.S. Department of the Treasury's Office of Foreign Assets Control and Adani Enterprises Limited May 18, 2026 - Enforcement Actions...\n  \u2022 475 Apparent Violations: OFAC\u2019s $11.66 Million Case Against ... (https://blog.volkovlaw.com/2026/10/475-apparent-violations-ofacs-11-66-million-case-against-bank-of-america-and-the-limits-of-screening-part-iv-of-v/): Oct 27, 2026 \u00b7 On the same day that FinCEN and the OCC announced their penalties, OFAC announced its own: $11,662,930 for 475 apparent violations arising from sanctions screening failures between Sept...\n  \u2022 Lessons From the Recent $1.5 Billion AML Crackdown: What ... (https://www.jdsupra.com/legalnews/lessons-from-the-recent-1-5-billion-aml-1819284/): Nov 3, 2026 \u00b7 In October 2026, federal regulators announced a cluster of enforcement actions against two of the largest U.S. card and banking franchises for Bank Secrecy Act/anti-money laundering (BSA...\n  \u2022 OFAC's Bank of America settlement & other enforcement actions ... (https://www.lbkmlaw.com/news-events-ofac-enforcement-update-october-2026.html): Oct 27, 2026 \u00b7 On October 13, 2026, three components of the U.S. Treasury Department acted in concert against Bank of America, N.A., imposing more than $1.21 billion in combined penalties for anti-mon...\n  \u2022 U.S. Treasury Announces Record Enforcement Actions Against ... (https://home.treasury.gov/news/press-releases/sb0657/): Oct 13, 2026 \u00b7 WASHINGTON \u2014Today, the U.S. Department of the Treasury announced enforcement actions imposing more than $1.21 billion in penalties against Bank of America (\u201cthe Bank\u201d), the second-large..."
+  },
+  {
+   "cond": "default",
+   "rep": 1,
+   "query": "research how the FDA expects audit trails to work for electronic batch records",
+   "fallback": true,
+   "truncated": true,
+   "no_web_results": false,
+   "answer_chars": 2519,
+   "sources_cited": 5,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 1200,
+     "stop_reason": "max_tokens",
+     "output_tokens": 1200,
+     "input_tokens": 1730,
+     "latency_s": 6.38
+    }
+   ],
+   "cost_usd": 0.000773,
+   "wall_s": 7.55,
+   "answer": "Raw web search results (unverified; synthesis unavailable):\n\nresearch how the FDA expects audit trails to work for electronic batch records:\n  \u2022 Digitize Paper Batch Records - Ask What Happened on a Batch (https://www.bing.com/aclick?ld=e8frKX7EWFBRIxmQB6R7lRbzVUCUyiY045sY0lnn570JDeImdPjxTV06ESWnlr68OVKtz2PieSmJ0treJHXehNM3b88YoYRBOTN8lm7bMNoKpTdWTMnztN8Qm0rDJUUuaoN2RIPQFL9cGk4jiNTbaegaNpOgMnbve_LpBZ7b8_ebww1MRRctsrpAe4KSoPpwzakpmpsg&u=aHR0cHMlM2ElMmYlMmZ3d3cua2F0YWx5emVhaS5jb20lMmZkb2N1bWVudC1pbnRlbGxpZ2VuY2UlMmZiYXRjaC1yZWNvcmRzJTNmdXRtX3NvdXJjZSUzZGJpbmclMjZ1dG1fbWVkaXVtJTNkcGFpZC1zZWFyY2glMjZ1dG1fY2FtcGFpZ24lM2RnZ19uYV9jYXRfZGVtb19hbGxfYmF0Y2hfMjAyNjExJTI2dXRtX2NvbnRlbnQlM2RiYXRjaF9lYnJfX3RoZW1lLTElMjZ1dG1fdGVybSUzZGVsZWN0cm9uaWMlMjUyMGJhdGNoJTI1MjByZWNvcmRzJTI2bXNjbGtpZCUzZDM0OTE2NmU5ODA5YTE0ZGVhYWQ3MGRmZTI4ZjlkMjg5&rlid=349166e9809a14deaad70dfe28f9d289): Bring a paper batch record. See how Katalyze reads it into your fields. Book a Demo. Start an investigation with batch data in place. Your experts assess the evidence. Keep Your Systems \u00b7 Each AI Run...\n  \u2022 FDA eLog and eBatch Audits: Checklist and 30/90/180-Day Plan (https://www.atlas-compliance.ai/blog/are-pharma-companies-ready-for-fda-elog-and-ebatch-audits): Apr 21, 2026 \u00b7 This article explains the regulator's expectations, common vulnerabilities in real-world deployments, the inspection playbook, and practical steps pharma manufacturers should take now t...\n  \u2022 Audit Trail Review: Steps, Frequency and GMP Checklist (https://www.atlas-compliance.ai/blog/audit-trail-review): Nov 24, 2026 \u00b7 Key facts: 21 CFR 11.10 (e) requires secure, computer-generated, time-stamped audit trails that record operator actions creating, modifying or deleting electronic records, kept as long...\n  \u2022 Audit Trail Review: What FDA Expects \u00b7 Cloudtheapp (https://www.cloudtheapp.com/blog/audit-trail-review-procedures-what-fda-expects-and-how-to-build-a-compliant-process): Jul 12, 2026 \u00b7 Reviewing it systematically, at defined intervals, with documented results, is what FDA actually expects. The regulatory foundation for audit trail requirements sits in 21 CFR Part 11,...\n  \u2022 Electronic Batch Records (EBR): FDA Guide \u00b7 Cloudtheapp (https://www.cloudtheapp.com/blog/electronic-batch-records-ebr-fda-requirements-and-how-to-transition-from-paper): Jul 12, 2026 \u00b7 Part 11 governs electronic records and electronic signatures and sets the technical standards that electronic batch record systems must meet: system validation, audit trail generation,..."
+  },
+  {
+   "cond": "default",
+   "rep": 1,
+   "query": "research HHS OCR enforcement trends for HIPAA risk analysis failures",
+   "fallback": true,
+   "truncated": true,
+   "no_web_results": false,
+   "answer_chars": 2096,
+   "sources_cited": 5,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 1200,
+     "stop_reason": "max_tokens",
+     "output_tokens": 1200,
+     "input_tokens": 1548,
+     "latency_s": 6.51
+    }
+   ],
+   "cost_usd": 0.000755,
+   "wall_s": 7.09,
+   "answer": "Raw web search results (unverified; synthesis unavailable):\n\nresearch HHS OCR enforcement trends for HIPAA risk analysis failures:\n  \u2022 Enforcement Data - HHS.gov (https://www.hhs.gov/hipaa/for-professionals/compliance-enforcement/data/index.html): Mar 22, 2019 \u00b7 See a summary of OCR\u2019s enforcement activities and cumulative enforcement results from the implementation of the HIPAA Privacy Rule to the last month, including the number of cases in wh...\n  \u2022 Enforcement Results by Year - HHS.gov2026 HIPAA Enforcement & Breach Trends | Medcurity AnalysisHIPAA Risk Analysis Enforcement in 2026 | Healthcare ...HIPAA Risk Analysis: OCR Enforcement Trends in 2026OCR Targets Risk Analysis Gaps in 2025 HIPAA SettlementsOCR HIPAA Enforcement Lessons: Risk Analysis Failures (2026 ... (https://www.hhs.gov/hipaa/for-professionals/compliance-enforcement/data/enforcement-results-by-year/index.html): Jul 19, 2022 \u00b7 The data table below shows the enforcement results by calendar year according to the type of closure for each category. This is the number of investigations that OCR had resolved. Origi...\n  \u2022 2026 HIPAA Enforcement & Breach Trends | Medcurity Analysis (https://medcurity.com/2026-hipaa-enforcement-breach-trends-analysis/): Original analysis of HHS OCR Resolution Agreements + Breach Portal data through mid-2026 \u2014 enforcement trends, breach causes, sector concentration for SMB healthcare....\n  \u2022 HIPAA Risk Analysis Enforcement in 2026 | Healthcare ... (https://www.healthcarecompliancepros.com/hipaa-risk-analysis-enforcement-in-2026): Explore the latest HIPAA enforcement trends in 2026 focusing on risk analysis and risk management, OCR enforcement priorities, real case studies, actionable compliance guidance, and how healthcare ent...\n  \u2022 HIPAA Risk Analysis: OCR Enforcement Trends in 2026 (https://www.virtualsprout.com/hipaa-risk-analysis-ocr-enforcement-trends-in-2026/): Jul 14, 2026 \u00b7 OCR has signaled that the initiative is expanding beyond simply confirming a risk analysis exists. Heading into 2026, the agency is increasingly asking whether organizations acted on wh..."
+  },
+  {
+   "cond": "default",
+   "rep": 1,
+   "query": "research the SEC's recent guidance on SOX internal control over financial reporting for small companies",
+   "fallback": true,
+   "truncated": true,
+   "no_web_results": false,
+   "answer_chars": 4540,
+   "sources_cited": 5,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 1200,
+     "stop_reason": "max_tokens",
+     "output_tokens": 1200,
+     "input_tokens": 4510,
+     "latency_s": 6.24
+    }
+   ],
+   "cost_usd": 0.001051,
+   "wall_s": 7.61,
+   "answer": "Raw web search results (unverified; synthesis unavailable):\n\nresearch the SEC's recent guidance on SOX internal control over financial reporting for small companies:\n  \u2022 Latest SEC Filing Software - Leading SEC Filing Software (https://www.bing.com/aclick?ld=e89prZRivw5n0ktWogs0ZKlTVUCUxr_w19rHf1G9q4yjnbPWDgi_1GKb4wW7sj-CORRP4M7oACkBttevTfXtG44pGaabM0iOMO7l_eMiDaODtpWbDtF91fuU7WbJLkxyQsRMtKJyii2_cBQ2HNY8bfjl041X3XDhZuxw4fxq0oaJIV9svdqITyjCyA0ZrKI74XRgWjxw&u=aHR0cHMlM2ElMmYlMmYzMzg1LnhnNGtlbi5jb20lMmZ0cmslMmZ2MSUzZnByb2YlM2Q4NjElMjZjYW1wJTNkMzAwOTQlMjZhZmZjb2RlJTNkY3IxNzk3MTclMjZrY3QlM2Rtc24lMjZrY2hpZCUzZDE4MDUzNTY0MSUyNmNpZCUzZDg0NDU2ODI1NDI4Njk2JTI2cXVlcnlTdHIlM2RTRUMlMjdzJTI1MjByZWNlbnQlMjUyMGd1aWRhbmNlJTI1MjBvbiUyNTIwU09YJTI1MjBpbnRlcm5hbCUyNTIwY29udHJvbCUyNTIwb3ZlciUyNTIwZmluYW5jaWFsJTI1MjByZXBvcnRpbmclMjUyMGZvciUyNTIwc21hbGwlMjUyMGNvbXBhbmllcyUyNmtkdiUzZGMlMjZjcml0ZXJpYWlkJTNka3dkLTg0NDU3NjM0MjA4NDIwJTNhbG9jLTcxMjg3JTI2YWRncm91cGlkJTNkMTM1MTMwMjQ4NTU2MzA3NSUyNmNhbXBhaWduaWQlM2Q1MzEzMjYzMzYlMjZsb2NwaHklM2Q2Nzc2MiUyNnVybCUzZGh0dHBzJTNhJTJmJTJmd3d3LmRmaW5zb2x1dGlvbnMuY29tJTJmcHJvZHVjdHMlMmZhY3RpdmVkaXNjbG9zdXJlJTNmdXRtX2NhbXBhaWduJTNkMjAyNi1hY3RpdmVkaXNjbG9zdXJlJTI2dXRtX3NvdXJjZSUzZHBwYyUyNnV0bV9tZWRpdW0lM2RiaW5nJTI2dXRtX2NvbnRlbnQlM2RhY3RpdmVkaXNjbG9zdXJlLXByb2R1Y3QtcGFnZSUyNm1zY2xraWQlM2QwNTI5NGUxODYyZDYxMzNlYmMyMTI1MGZjYWE0NTVmZQ&rlid=05294e1862d6133ebc21250fcaa455fe): Accelerate financial reporting with real-time collaboration and customizable workflows. Simplify SEC filing with the latest cloud-based technology on the market. 24/7 Support Service Categories, Proxy...\n  \u2022 2027 SEC Reporting Trends - SEC Rule Relief Delayed to '28 (https://www.bing.com/aclick?ld=e8COXrGZhluBNcWHnUHUa-VTVUCUx07w6rpL9sXULIeU5dO_8QVB0efFcPkbpnB8psp7H__Pryhopt4gJwnc9t1EhgkcEp9X5zSWv_zWFvoTZrbGkqwIra0RnHdA_G0NBXWrwL9h0CgTTZo5BQ7eVHT3g4SDLPssiuHG5_8IXMgSWg3jbHeGpGdXj-GCLPuol8pqQL7g&u=aHR0cHMlM2ElMmYlMmZtb25pdG9yLmx1bmlvLmFpJTJmdjMuMCUyZnRlbXBsYXRlJTNmYWNjaWQlM2QxNzEwNCUyNnVybGRlY29kZSUzZDElMjZrdyUzZFNFQyUyNTIwcmVwb3J0aW5nJTI1MjByZXF1aXJlbWVudHMlMjZtdCUzZHAlMjZudyUzZG8lMjZjcG4lM2Q1NTU5MzE0ODQlMjZkZXZpJTNkYyUyNmRldm0lM2QlMjZsb2NwJTNkNjc3NjIlMjZsb2NpJTNkJTI2cGwlM2QlMjZjciUzZCUyNmFkcCUzZCUyNnNhZHQlM2QlMjZ1cmwlM2RodHRwcyUyNTNBJTI1MkYlMjUyRnd3dy53b3JraXZhLmNvbSUyNTJGcmVzb3VyY2VzJTI1MkZmaW5hbmNlLXRyZW5kcy0yMDI3JTI1M0Z1dG1fc2VnbWVudCUyNTNETmFycmF0aXZlJTI1MjZ1dG1fZ2VvJTI1M0ROb3J0aC1BbWVyaWNhJTI1MjZ1dG1fY2FtcGFpZ24lMjUzREdlbmVyYXRpdmUtQUklMjUyNnV0bV9tZWRpdW0lMjUzRFNlYXJjaCUyNTI2dXRtX3R5cGUlMjUzRFBhaWQlMjUyNnV0bV9zb3VyY2UlMjUzREJpbmclMjUyNnV0bV9zb2x1dGlvbiUyNTNEUExURk0lMjUyNnV0bV9pdGVyYXRpb24lMjUzRE1PRlUtZmluYW5jZS10cmVuZHMlMjZtc2Nsa2lkJTNkNWRlODUyZDhiYjFmMWZkN2VmZTMzOWNmMTM2ZDU3MzclMjZ1dG1fc291cmNlJTNkYmluZyUyNnV0bV9tZWRpdW0lM2RjcGMlMjZ1dG1fY2FtcGFpZ24lM2RQbGF0Zm9ybSUyNTIwTU9GVSUyNTNBJTI1MjAyMDI3JTI1MjBGaW5hbmNlJTI1MjBUcmVuZHMlMjZ1dG1fdGVybSUzZFNFQyUyNTIwcmVwb3J0aW5nJTI1MjByZXF1aXJlbWVudHMlMjZ1dG1fY29udGVudCUzZFNFQyUyNTIwUmVwb3J0aW5nJTI1MjBDaGFuZ2Vz&rlid=5de852d8bb1f1fd7efe339cf136d5737): Semiannual SEC reporting isn't likely until 2028. See what 2027 holds for finance teams. Explore 2027 SEC reporting trends, disclosure shifts, and strategies for investor trust. Collaborative Work \u00b7 D...\n  \u2022 Evolving Management\u2019s ICFR Assessment Under SEC Proposed Rule (https://www.crowe.com/insights/evolving-managements-icfr-assessment-under-sec-proposed-rule): Aug 6, 2026 \u00b7 In May 2026, the Securities and Exchange Commission (SEC) proposed amendments that could reduce external attestation requirements, but it would not reduce management\u2019s responsibility for...\n  \u2022 Disclosure controls and ICFR - Viewpoint (https://viewpoint.pwc.com/dt/us/en/pwc/sec_comment_letters/comment_letter_trends_DM/Disclosure_controls_n_ICFR_main.html): Aug 12, 2026 \u00b7 We note management concluded that your disclosure controls and procedures and internal control over financial reporting were effective as of the end of the period covered by your annual...\n  \u2022 AS 2201: An Audit of Internal Control Over Financial ...New SEC Leadership Will Likely Exempt More Companies From ...SOX 404 (b) Exemption: SEC's New Filer Status ProposalSEC's 2026 Rulemaking: SOX Compliance & IPO Readiness \u2502 Moore ...The SEC\u2019s proposed SOX 404(b) changes: What this means for ... (https://pcaobus.org/oversight/standards/auditing-standards/details/AS2201): .01 This standard establishes requirements and provides direction that applies when an auditor is engaged to perform an audit of management's assessment1 of the effectiveness of internal control over..."
+  },
+  {
+   "cond": "default",
+   "rep": 1,
+   "query": "research FATF recommendations on virtual asset service providers and the travel rule",
+   "fallback": true,
+   "truncated": true,
+   "no_web_results": false,
+   "answer_chars": 3037,
+   "sources_cited": 5,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 1200,
+     "stop_reason": "max_tokens",
+     "output_tokens": 1200,
+     "input_tokens": 2258,
+     "latency_s": 5.61
+    }
+   ],
+   "cost_usd": 0.000826,
+   "wall_s": 6.24,
+   "answer": "Raw web search results (unverified; synthesis unavailable):\n\nresearch FATF recommendations on virtual asset service providers and the travel rule:\n  \u2022 FETH - Fidelity Ethereum Fund - Fidelity Investments (https://www.bing.com/aclick?ld=e8bi543EIYNcQFQXhkyLSCHDVUCUzJHoebwwqKirtFgnjruh6xQZG3nosZUvXA-a7ACV0LhuY6eHqmcAqnTRdzhuDa2VtUD7BM1ERU-cH_Ids7FfE5p1UnS72ZoRW0ebXNXUVOmeR7m32rcK8TpDnlDM6BGGPFQIic0nU4oZqRVaSMAnET23z88NaG3YYN4C1Y5Uf_Jw&u=aHR0cHMlM2ElMmYlMmZhZC5kb3VibGVjbGljay5uZXQlMmZzZWFyY2hhZHMlMmZsaW5rJTJmY2xpY2slM2ZsaWQlM2Q0MzcwMDA4MDUyNTk2NzI2MiUyNmRzX3Nfa3dnaWQlM2Q1ODcwMDAwODc1MDE2NjUxOSUyNmRzX2FfY2lkJTNkNDA1NTI3NDA1JTI2ZHNfYV9jYWlkJTNkMjE1MDM2NjU2MjQlMjZkc19hX2FnaWQlM2QxNjgwMjM3MTQ2MzElMjZkc19hX2xpZCUzZGt3ZC0xNDc5ODI3MDY0JTI2JTI2ZHNfZV9hZGlkJTNkNzc3OTA2NTk1MDQwMDElMjZkc19lX3RhcmdldF9pZCUzZGt3ZC03Nzc5MDg5MjA4MzMxMSUzYWxvYy0xOTAlMjYlMjZkc19lX25ldHdvcmslM2RvJTI2ZHNfdXJsX3YlM2QyJTI2ZHNfZGVzdF91cmwlM2RodHRwcyUzYSUyZiUyZnd3dy5maWRlbGl0eS5jb20lMmZldGZzJTJmY3J5cHRvLWZ1bmRzLXByb3NwZWN0dXMlM2ZzZWxlY3RUYWIlM2QxJTI2aW1tX3BpZCUzZDE2ODAyMzcxNDYzMSUyNmltbWlkJTNkMTAwNzI2X1NFQSUyNmltbV9laWQlM2RlcDE0Nzk4MjcwNjQlMjZ1dG1fc291cmNlJTNkTUlDUk9TT0ZUJTI2dXRtX21lZGl1bSUzZHBhaWRfc2VhcmNoJTI2dXRtX2FjY291bnRfaWQlM2Q5Mzc5ODMzNTc4JTI2dXRtX2NhbXBhaWduJTNkTVVUJTI2dXRtX2NvbnRlbnQlM2QxNjgwMjM3MTQ2MzElMjZ1dG1fdGVybSUzZGZldGglMjZ1dG1fY2FtcGFpZ25faWQlM2QxMDA3MjYlMjZ1dG1faWQlM2QyMTUwMzY2NTYyNCUyNmdjbGlkJTNkOGIxZjc2OWRlZDZlMWMyMzNlMzAxZDhhNDUxN2UyZmYlMjZnY2xzcmMlM2QzcC5kcyUyNg&rlid=8b1f769ded6e1c233e301d8a4517e2ff): Gain Exposure to the Digital Assets Market with the Fidelity Ethereum Fund. Gain Exposure to Ether with Fidelity Ethereum Fund....\n  \u2022 Seventh Targeted Update on Implementation of the FATF ... (https://www.fatf-gafi.org/en/publications/Fatfrecommendations/targeted-updated-virtualassets-vasps-2026.html): Jul 16, 2026 \u00b7 Since the 2025 Targeted Update, jurisdictions have continued to make progress in implementing R.15, including by conducting VA/VASP risk assessments, developing regulatory approaches, l...\n  \u2022 Virtual Assets: Targeted Update on Implementation of the FATF ... (https://www.fatf-gafi.org/en/publications/Fatfrecommendations/targeted-update-virtual-assets-vasps-2023.html): Jul 7, 2020 \u00b7 This report provides an update on implementation of the FATF's anti-money laundering and counter terrorist financing standards on virtual assets and virtual assets service providers....\n  \u2022 Crypto Travel Rule Explained: FATF Requirements for VASPs (https://sumsub.com/blog/what-is-the-fatf-travel-rule/): Jul 17, 2026 \u00b7 Learn how the FATF Travel Rule\u2014FATF Recommendation 16\u2014applies to virtual asset transfers, including VASP obligations, thresholds, and compliance requirements for 2026....\n  \u2022 FATF Travel Rule Implementation: The Enforcement Gap (https://regreportingdesk.com/fatf-vasp-travel-rule-implementation-2026/): Aug 28, 2026 \u00b7 The update assesses progress and remaining gaps in the implementation of Recommendation 15 across the FATF Global Network, following the extension of the FATF AML/CFT standards to virtu..."
+  },
+  {
+   "cond": "default",
+   "rep": 1,
+   "query": "research the difference between a SAR and a CTR filing and recent FinCEN updates to the SAR form",
+   "fallback": true,
+   "truncated": true,
+   "no_web_results": false,
+   "answer_chars": 2731,
+   "sources_cited": 0,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 1200,
+     "stop_reason": "max_tokens",
+     "output_tokens": 1200,
+     "input_tokens": 2058,
+     "latency_s": 6.47
+    }
+   ],
+   "cost_usd": 0.000806,
+   "wall_s": 6.72,
+   "answer": "Raw web search results (unverified; synthesis unavailable):\n\nresearch the difference between a SAR and a CTR filing and recent FinCEN updates to the SAR form:\n  \u2022 Difference Between SAR and CTR: A Compliance Guide - Sanction Scanner (/go/v1/AaZMv37DueriaxeoXAH1EOiSzrk9HX_zeaSl_cilgFx6EkrqvtjglhaCZP9Z7sGFVeGRCEgTPzfjrQiiiaWp9j60ooorRac7WblsowcJAK-Dbn_uONyz9PhSveyNvdt3neuI0zfFigikxHyDlp4SUG2qUzUUd-9NWixdqM0N0vFGvWstd7jSwIjck8eKBuBokKAFxGW_TyQzoWucZVVf4ofD8vZztmeauhOI7ueNnnTYWmCowT_gAtor_EQzuJdCVwygHY1tsby-x2LCsViUN4xODQ): August 14, 2026 - A CTR is a report a financial institution files with FinCEN for cash transactions over $10,000 conducted by or on behalf of one\u2026...\n  \u2022 Suspicious Activity Reporting: How to File a SAR or STR (/go/v1/AaZMv37DueriaxeoXAH1EOiSzrk9HX_zeaSl_cilgbJujIFeP1shf34ebIib-Jnr02YF4M9iiw-TZdVjHClx6LlOW7Mmq3_I-EZo4nKhmttwz7Q7dDhjiD5VK6lgRRx-TywmCK3mqnUwTz5yqH2_XhOkXpJw-eG9FBFOaXfvpvJUrYnjQ7KTPwSTxc88Ah7jc1ZTOHYeo1DPCA): October 28, 2026 - FinCEN's 2025 FAQs drew a line here, though: Deposits near the threshold do not require a SAR unless there is reason to\u2026...\n  \u2022 What is the difference between a CTR and a SAR and how... (/go/v1/AaZMv37DueriaxeoXAH1EOiSzrk9HX_zeaSl_cilgrh5yycstSAtumyw_kwceTLQcw432vXoxoYmwgg1v1G2IELydlXqnr0UKm8AwmmooBtKKbQciOkLe_kqzDCjml0UAOan9sINdQkzFLIZLfHaEtKrToqMgJzYXWauAmzHEF4ooChx8d0t5l1buPf3WrJnxpDEwxi-fHt2-NkO7c8DCSr7A9LpUqg_qv0UrsyDRvpIYFTIL4qNJTRYlMkY8NNgAPT91_LLuZyyfVyzmTTIkMqG_wM): March 12, 2026 - A Currency Transaction Report (CTR) is a mandatory, threshold-based form banks file for cash transactions over $10,000, while a Suspicious Activity Report (SAR) is a judgment-based fi...\n  \u2022 SAR vs STR vs CTR: key differences in AML reporting - Key2Law (/go/v1/AaZMv37DueriaxeoXAH1EOiSzrk9HX_zeaSl_cilg3Kxh2G3baVYPAbcgdDZ8KoSxpfNN-kB1v9m9927Hka4koknG-gUCA3i0ESLYFL3qdhSk3yuCYEzHs7Y9QsH2vn9KHsqCNzDRKS_evTQFk38EoxbAPerdQk2HA4z3aGovumGDtVuIb_5AyaC7KF-NEN0wg6wwsv-1SeIZfj25a7UWFZF49gX34yTogrPHTeSCQ): October 6, 2026 - SAR and STR reports are triggered by suspicion, while a CTR is generally triggered by a cash transaction exceeding a prescribed\u2026...\n  \u2022 Filing FinCEN\u2019s new Currency Transaction Report and Suspicious Activity Report | FinCEN.gov (/go/v1/AaZMv37DueriaxeoXAH1EOiSzrk9HX_zeaSl_cilhOXboDBXWvProvF17M36UGAAMSQHLxS60CWRL_yUiDpVgss6n4o9Cg7UJg-tJuDoBCPUcBRwoE6uuLhJmAhuCplfp697wQUh5QUE5EBarsdMjSVCR5VWMiygVhsZEGUIe75SGHgHppWglzFaWCZ4PeLfw9SXgZRUaiSzp0zkrotw3avBXikGE2GK4mg2mcARA6RobZnHPuIPpGocVuyPJmNMZLCOfR7zK9jraClDj9VexzkzFBd25AbZ4T2IfnztxGWTxtYN): March 29, 2012 - Together, these two new reports will replace FinCEN Form 104 (CTR), FinCEN Form 103 (CTR by Casinos), and all of the industry-specific SARs (TD F 90-22.47, FinCEN Form 101, FinCEN For..."
+  }
+ ],
+ "medium": [
+  {
+   "cond": "medium",
+   "rep": 0,
+   "query": "research the Wolfsberg Group guidance on correspondent banking due diligence",
+   "fallback": false,
+   "truncated": false,
+   "no_web_results": false,
+   "answer_chars": 3257,
+   "sources_cited": 5,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 4096,
+     "stop_reason": "end_turn",
+     "output_tokens": 2188,
+     "input_tokens": 1091,
+     "latency_s": 10.02
+    }
+   ],
+   "cost_usd": 0.001203,
+   "wall_s": 11.24,
+   "answer": "# Research Report: Wolfsberg Group Guidance on Correspondent Banking Due Diligence\n\nThe search returned five results, all of which appear to be Wolfsberg Group materials or copies of them. I worked only from the search snippets, not the full documents, so the detail below is limited to what the snippets show.\n\nThe Wolfsberg Group's official resource page for correspondent banking, [wolfsberg-group.org/resources/correspondent-banking](https://wolfsberg-group.org/resources/correspondent-banking), describes its output as guidance, standards, FAQs and best practices on financial crime risk management. The snippet is promotional and gives no substantive requirements. A more specific document is the FAQ on financial crime controls for correspondent banking at [wolfsberg-group.org/resources/201/91](https://wolfsberg-group.org/resources/201/91). Its snippet says the FAQs reflect the Group's view of current best practice and of how practice should develop over time. The title is truncated in the search result, so I could not confirm its full name.\n\nThe Wolfsberg Correspondent Banking Due Diligence Questionnaire (CBDDQ) is the most concrete material in the results. A publication guidance PDF, hosted by BAFT at [baft.org](https://www.baft.org/wp-content/uploads/2021/04/Wolfsberg-CBDDQ-Publication-Guidance-v1-20-10-17-1.pdf), says the Group intends to work with the CPMI, the FSB's Correspondent Banking Coordination Group, utility providers and industry to reduce additional data requirements for higher-risk relationships, as defined by Wolfsberg and in line with current FATF guidance. A second publication guidance PDF, hosted on procompliance.net at [procompliance.net (v1.1)](https://www.procompliance.net/wp-content/uploads/2018/02/Wolfsbergs_CBDDQ_Publication_Guidance_220218_v1.1.pdf?x78228), states the Group's view that correspondent banking activity does not all carry the same risk, and that some activity types should at minimum be treated as lower risk, even if they are not fully removed from the definition of correspondent banking. A completion guidance document, also on procompliance.net at [procompliance.net (completion guidance)](https://www.procompliance.net/wp-content/uploads/2018/02/Wolfsbergs_CBDDQ_Completion_Guidance_220218_v1.0.pdf), says the Group expects respondent institutions to ensure the data they provide is accurate and consistent.\n\nThere are two points of uncertainty. First, the sources do not clearly identify the current version of the CBDDQ materials. The BAFT file is dated October 2017 (v1.0 in its filename), while the procompliance files are dated February 2018 (v1.0 and v1.1). The BAFT file also refers to a \"revised standard,\" so a newer edition may exist. Second, the procompliance copies are third-party hosts, and one URL carries an unexplained query string. I could not confirm that these copies match the Wolfsberg originals. Neither version should be relied on without checking the official site.\n\nCoverage is thin overall. The snippets do not describe the actual due diligence steps, risk-rating methods, or the operative definition of correspondent banking. Those details would need the full documents, which I have not reviewed.\n\n*These are unverified web sources, not vetted research.*"
+  },
+  {
+   "cond": "medium",
+   "rep": 0,
+   "query": "research what the FFIEC says about customer due diligence for money services businesses",
+   "fallback": false,
+   "truncated": false,
+   "no_web_results": false,
+   "answer_chars": 2875,
+   "sources_cited": 5,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 4096,
+     "stop_reason": "end_turn",
+     "output_tokens": 1760,
+     "input_tokens": 1062,
+     "latency_s": 8.19
+    }
+   ],
+   "cost_usd": 0.000986,
+   "wall_s": 9.48,
+   "answer": "**FFIEC guidance on customer due diligence for money services businesses**\n\nThe search returned six results, but none is directly about money services businesses (MSBs). The FFIEC BSA/AML Manual is written mainly for examiners reviewing banks, and the search surfaced only its bank-oriented passages. I did not open the full pages, so this summary rests on search snippets.\n\nThe FFIEC manual's CDD guidance describes a risk-based framework. The exam-procedures document states that \"the cornerstone of a strong BSA/AML compliance program is the adoption and implementation of risk-based CDD policies, procedures, and processes for all customers, particularly those that present a higher risk for money laundering and terrorist financing\" (https://bsaaml.ffiec.gov/docs/manual/06_AssessingComplianceWithBSARegulatoryRequirements/02.pdf). A related FFIEC overview stresses ongoing due diligence \"commensurate with the customer's risk profile,\" which helps the institution spot potentially suspicious transactions (https://www.ffiec.gov/sites/default/files/media/press-releases/2018/2018-may-11-customer-due-diligence-overview.pdf). On maintenance, the manual says procedures should set criteria for when and by whom relationships are reviewed, including updating customer information and reassessing risk, and should identify who may change a customer's risk rating (https://bsaaml.ffiec.gov/manual/AssessingComplianceWithBSARegulatoryRequirements/02). A joint interagency statement adds that relationships carry varying risk depending on many customer-specific factors (https://www.federalreserve.gov/frrs/regulations/joint-statement-on-the-risk-based-approach-to-assessing-customer-relationships-and-conducting-customer-due-diligence.htm).\n\nThe MSB-specific source is the FinCEN rule at 31 CFR Part 1022. The excerpt retrieved defines an effective AML program as one \"reasonably designed to prevent the money services business from being used to facilitate money laundering and the financing of terrorist activities\" (https://www.ecfr.gov/current/title-31/subtitle-B/chapter-X/part-1022). That snippet does not describe CDD steps.\n\nTwo gaps should be noted. First, the sources do not contradict each other, but they apply to different institution types, so transferring bank expectations to MSBs requires care. Second, from my general knowledge, not from these sources, FinCEN's 2016 CDD rule covers banks, broker-dealers, mutual funds, and futures firms, not MSBs, and MSBs' CDD obligations come mainly from their general AML program requirements and examiner expectations. The FFIEC manual does include separate sections on non-bank financial institutions, including MSBs, which were not retrieved. Those sections should be checked directly before drawing conclusions about MSB CDD expectations.\n\n*These are unverified web sources and search snippets, not vetted research.*"
+  },
+  {
+   "cond": "medium",
+   "rep": 0,
+   "query": "research recent OFAC enforcement actions against banks for sanctions screening failures",
+   "fallback": false,
+   "truncated": false,
+   "no_web_results": false,
+   "answer_chars": 2969,
+   "sources_cited": 5,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 4096,
+     "stop_reason": "end_turn",
+     "output_tokens": 1653,
+     "input_tokens": 1085,
+     "latency_s": 7.78
+    }
+   ],
+   "cost_usd": 0.000935,
+   "wall_s": 8.38,
+   "answer": "# Research Report: Recent OFAC Enforcement Actions Against Banks for Sanctions Screening Failures\n\n**Scope and limits.** The search returned five results: the OFAC enforcement actions index, three law-firm or commentary pieces, and a Treasury press release. I only have titles and snippets, not full texts of the OFAC enforcement release or the Treasury release, so the details below come from secondary summaries and the headline figures.\n\n**Bank of America (October 2026).** The most substantive thread concerns Bank of America, N.A. The Treasury press release (https://home.treasury.gov/news/press-releases/sb0657/) reports that on October 13, 2026, Treasury announced enforcement actions imposing more than $1.21 billion in penalties against the bank for anti-money laundering and sanctions violations. The Volkov Law blog (https://blog.volkovlaw.com/2026/10/475-apparent-violations-ofacs-11-66-million-case-against-bank-of-america-and-the-limits-of-screening-part-iv-of-v/) isolates the OFAC component: $11,662,930 for 475 apparent violations arising from sanctions screening failures between September 18, 2021 and April 24, 2025. The LBKM Law update (https://www.lbkmlaw.com/news-events-ofac-enforcement-update-october-2026.html) describes three Treasury components acting together, with the combined penalties again exceeding $1.21 billion. The sources agree on the headline total and the screening-failure framing. The Treasury release's description of the action as \"record\" is the agency's own characterization and I could not check it against comparable prior penalties.\n\n**Possible discrepancy in headline figures.** A JD Supra piece (https://www.jdsupra.com/legalnews/lessons-from-the-recent-1-5-billion-aml-1819284/) refers to a \"$1.5 billion AML crackdown\" involving \"two of the largest U.S. card and banking franchises\" in October 2026. That figure exceeds the $1.21 billion attributed to Bank of America alone, which suggests a second institution, but the snippet does not name it or break down the total. I would treat the $1.5 billion figure as unconfirmed until the full article is read.\n\n**Other actions.** The OFAC enforcement index (https://ofac.treasury.gov/recent-actions/enforcement-actions) lists a settlement with Adani Enterprises Limited, dated May 18, 2026 and posted June 1, 2026. Adani is not a bank, so it falls outside this topic, but I note it because it appeared in the index. I found no other bank-specific OFAC screening settlements in these results. Coverage of this topic is therefore thin: essentially one bank case, documented through secondary commentary and a press release, with the primary OFAC enforcement document not retrieved.\n\n**Next steps.** Pulling the OFAC enforcement release for the Bank of America matter directly, and reading the full JD Supra article to identify the second institution, would resolve the main open questions.\n\n*These are unverified web sources and secondary commentary, not vetted research.*"
+  },
+  {
+   "cond": "medium",
+   "rep": 0,
+   "query": "research how the FDA expects audit trails to work for electronic batch records",
+   "fallback": false,
+   "truncated": false,
+   "no_web_results": false,
+   "answer_chars": 4574,
+   "sources_cited": 5,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 4096,
+     "stop_reason": "end_turn",
+     "output_tokens": 3894,
+     "input_tokens": 2702,
+     "latency_s": 15.69
+    }
+   ],
+   "cost_usd": 0.002217,
+   "wall_s": 16.9,
+   "answer": "**Topic: How FDA expects audit trails to work for electronic batch records**\n\nThe search returned four substantive pages and two paid ads. None of the results is an FDA document, so everything below is a secondary reading of the rules. The clearest anchor is an Atlas Compliance page, \"[Audit Trail Review: Steps, Frequency and GMP Checklist](https://www.atlas-compliance.ai/blog/audit-trail-review),\" which states that 21 CFR 11.10(e) requires secure, computer-generated, time-stamped audit trails that record operator actions creating, modifying, or deleting electronic records, and that these trails be kept as long as the records themselves. That summary matches the general shape of the regulation as I understand it, but the snippet does not quote the full text, so the exact wording should be checked against the eCFR. A second source, Cloudtheapp's \"[Audit Trail Review: What FDA Expects](https://www.cloudtheapp.com/blog/audit-trail-review-procedures-what-fda-expects-and-how-to-build-a-compliant-process),\" places the requirement within Part 11's scope for electronic records and signatures and argues that FDA expects audit trails to be reviewed systematically, at defined intervals, with documented results. That is a practical interpretation rather than regulatory text, and it is where the sources diverge a little: Atlas's summary of the rule focuses on what the trail must capture and how long it must be retained, while Cloudtheapp emphasizes periodic human review. As far as I know, 11.10(e) itself does not specify a review frequency, so the \"defined intervals\" expectation is best treated as inspection practice that the sources describe, not as a clause a reader can cite directly. A third Atlas page, \"[FDA eLog and eBatch Audits: Checklist and 30/90/180-Day Plan](https://www.atlas-compliance.ai/blog/are-pharma-companies-ready-for-fda-elog-and-ebatch-audits),\" promises coverage of regulator expectations, common deployment weaknesses, and an inspection playbook, but only its introductory summary was retrieved, so I could not confirm any of its specific claims. Coverage overall is thin: no source in this set discusses how an inspector actually tests audit trails during an electronic batch record inspection in any detail.\n\nThe two paid ads, a Katalyze page on digitizing paper batch records ([link](https://www.bing.com/aclick?ld=e8PJkj85GSec6xaK0yvdxP8jVUCUz75jX6d9ZbuxR7_hdW67bT3dFyx-MvxzT42AuO6FBPaS0rt8YPolZb5EgODmYeO7sYir0iZS9e1JtjZpNb0OrHb0UxLMgBjIft-vCwHNqmiGvhiWd4G7Xpf6LpCsrjCpmBFf7oZ_MKUIf-2bmcKoNIVaIZKl2KSu5rJOHuv_23Lw&u=aHR0cHMlM2ElMmYlMmZ3d3cua2F0YWx5emVhaS5jb20lMmZkb2N1bWVudC1pbnRlbGxpZ2VuY2UlMmZiYXRjaC1yZWNvcmRzJTNmdXRtX3NvdXJjZSUzZGJpbmclMjZ1dG1fbWVkaXVtJTNkcGFpZC1zZWFyY2glMjZ1dG1fY2FtcGFpZ24lM2RnZ19uYV9jYXRfZGVtb19hbGxfYmF0Y2hfMjAyNjExJTI2dXRtX2NvbnRlbnQlM2RiYXRjaF9lYnJfX3RoZW1lLTElMjZ1dG1fdGVybSUzZGJhdGNoJTI1MjByZWNvcmQlMjUyMHJldmlldyUyNm1zY2xraWQlM2RjY2ViYzFmMzk0NjYxMzc4NTliOWFhZTQzY2M1MmU5OQ&rlid=ccebc1f39466137859b9aae43cc52e99)) and a Registrar Corp page on FDA compliance ([link](https://www.bing.com/aclick?ld=e8x5mpWg9wp41VJ00y2qfUPzVUCUy5LNRj9VUC_XCrilassoY8Qs74YxQJp-Dnwz2r60wLT328mTYADQHqWFhH4u9uycn6OKIcg5OHeNmCdoHRuwGbRdpJwb2-Yrt_mQwEPbk9LfVQ870EC9pxLkHhOJTPmzRPehsxGmAiSyiP1CYatuDZ9Nq_a6dY0L84OnQ2qqGIZw&u=aHR0cHMlM2ElMmYlMmZsZWFybi5yZWdpc3RyYXJjb3JwLmNvbSUyZmdlbl9kZyUzZnV0bV9jYW1wYWlnbiUzZEdlbiUyNTIwX0ZEQV9TZWFyY2hfQWxsX1VTJTI2dXRtX3Rlcm0lM2RyZXF1aXJlbWVudHMlMjUyMGZvciUyNTIwZmRhJTI2dXRtX3NvdXJjZSUzZGJpbmclMjZ1dG1fbWVkaXVtJTNkY3BjJTI2dXRtX2lkJTNkNjYyNzY4NDI3JTI2aHNhX2FjYyUzZDIxMjUwJTI2aHNhX2NhbSUzZDY2Mjc2ODQyNyUyNmhzYV9ncnAlM2QxMjMzNjUzMzkzNDUyOTg0JTI2aHNhX2FkJTNkNzcxMDM0ODExMDE5MzYlMjZoc2Ffa3clM2RyZXF1aXJlbWVudHMlMjUyMGZvciUyNTIwZmRhJTI2aHNhX210JTNkcCUyNmhzYV9zcmMlM2RvJTI2aHNhX3RndCUzZGt3ZC03NzEwMzc5OTgyNTM2MCUzYWxvYy00MTMyJTI2aHNhX25ldCUzZGJpbmclMjZoc2FfdmVyJTNkMyUyNm1hdGNodHlwZSUzZHAlMjZkZXZpY2UlM2RjJTI2bXNjbGtpZCUzZDFjODY1NGY4Y2E5NjE0NGZiYjdkM2ZlZjYyMzU3OWMyJTI2dXRtX3NvdXJjZSUzZGJpbmclMjZ1dG1fbWVkaXVtJTNkY3BjJTI2dXRtX2NhbXBhaWduJTNkR2VuJTI1MjBfRkRBX1NlYXJjaF9BbGxfVVMlMjZ1dG1fdGVybSUzZHJlcXVpcmVtZW50cyUyNTIwZm9yJTI1MjBmZGElMjZ1dG1fY29udGVudCUzZEZEQSUyNTIwKHclMjUyRm8lMjUyMFJlZ2lzdGVyKQ&rlid=1c8654f8ca96144fbb7d3fef623579c2)), are commercial marketing and offer no regulatory detail. The Atlas and Cloudtheapp pages list dates in 2026 that I could not verify, so treat their currency as unconfirmed. For a primary answer, the next step is to read 21 CFR 11.10(e) on the eCFR and FDA's Part 11 and data integrity guidance directly.\n\nThese are unverified web sources, not vetted research."
+  },
+  {
+   "cond": "medium",
+   "rep": 0,
+   "query": "research HHS OCR enforcement trends for HIPAA risk analysis failures",
+   "fallback": false,
+   "truncated": false,
+   "no_web_results": false,
+   "answer_chars": 3065,
+   "sources_cited": 5,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 4096,
+     "stop_reason": "end_turn",
+     "output_tokens": 1683,
+     "input_tokens": 1548,
+     "latency_s": 8.23
+    }
+   ],
+   "cost_usd": 0.000996,
+   "wall_s": 8.98,
+   "answer": "**HHS OCR enforcement trends on HIPAA risk analysis failures**\n\nThe official HHS enforcement pages are the most authoritative sources in this set, but the snippets I received contain no figures. The main HHS data page (https://www.hhs.gov/hipaa/for-professionals/compliance-enforcement/data/index.html) describes cumulative results since the Privacy Rule's implementation, broken out by outcome: corrective action obtained, no violation found, referral to DOJ, or other resolution. The year-by-year page (https://www.hhs.gov/hipaa/for-professionals/compliance-enforcement/data/enforcement-results-by-year/index.html) says it tabulates resolved investigations by calendar year and closure type. Neither snippet reports counts, so I cannot say from these sources how many cases cited risk analysis specifically, or how that number has changed over time. Anyone citing trend numbers should pull the tables directly from those pages.\n\nThe secondary sources make the qualitative case that risk analysis failures are central to OCR enforcement. A healthcarecompliancepros.com piece (https://www.healthcarecompliancepros.com/hipaa-risk-analysis-enforcement-in-2026) describes OCR enforcement priorities and risk management case studies, and a virtualsprout.com article (https://www.virtualsprout.com/hipaa-risk-analysis-ocr-enforcement-trends-in-2026/) argues that OCR's focus has moved beyond whether a risk analysis exists toward whether organizations acted on the findings. That second point is the most specific trend claim in the set, but it comes from a single commentary and is not tied to a cited OCR statement. A third search result, unattributed in the list I received, states that the biggest settlements typically begin with no risk analysis or a deficient one, with a breach then exposing the gap. The same unattributed item reports ten resolution agreements with covered entities and business associates announced from January 1, 2025 to May 2025. I could not trace that item to a URL, so treat it as unverified.\n\nThe Medcurity analysis (https://medcurity.com/2026-hipaa-enforcement-breach-trends-analysis/) says it combines OCR resolution agreements with breach portal data to examine enforcement trends, breach causes, and sector concentration for small and midsize healthcare organizations. The snippet gives the method but no results, so I cannot report its findings. It is also a vendor publication, which calls for caution about commercial interest in its conclusions.\n\nCoverage is thin and uneven. The HHS pages supply structure but no numbers in these excerpts. The secondary sources are mostly compliance-vendor content that repeats the same themes, and several are dated mid-2026 in ways I cannot independently confirm. Where they agree, the agreement is that risk analysis failures drive large settlements and that OCR is looking at remediation as well as documentation. Where they differ, the differences are mainly in emphasis, and none offers the case-level data needed to test the trend.\n\nThese are unverified web sources, not vetted research."
+  },
+  {
+   "cond": "medium",
+   "rep": 0,
+   "query": "research the SEC's recent guidance on SOX internal control over financial reporting for small companies",
+   "fallback": false,
+   "truncated": false,
+   "no_web_results": false,
+   "answer_chars": 3771,
+   "sources_cited": 0,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 4096,
+     "stop_reason": "end_turn",
+     "output_tokens": 2260,
+     "input_tokens": 2053,
+     "latency_s": 11.22
+    }
+   ],
+   "cost_usd": 0.001335,
+   "wall_s": 12.11,
+   "answer": "# Research Report: SEC Guidance on SOX 404 Internal Control Requirements for Smaller Companies\n\n**Scope and limits.** The search returned five results. I had only titles and snippets, not full article text, and the links are redirect-style paths (all beginning `/go/v1/AXJQJcZi...`) rather than direct publisher URLs, so I could not confirm the underlying pages. Nothing below is verified against the SEC's own releases, and I did not locate any SEC primary document in these results.\n\n**What the sources say.** The most substantive lead is an Accounting Today article, \"SEC proposal to exempt companies from internal control audits sparks pushback\" (`/go/v1/...l_w1VAih...`). Per its snippet, the Commission is proposing to exempt certain companies from internal control audits, meaning the auditor attestation under SOX 404(b), and is also proposing to extend periodic reporting deadlines for the smallest non-accelerated filers. The snippet is cut off mid-sentence, so the measurement criteria for those deadlines are unknown. A second Accounting Today piece, \"With less external oversight, SOX compliance will require more internal discipline\" (`/go/v1/...ZwJ_jr74...`), reports that the proposal would reclassify roughly 1,721 companies as non-accelerated filers, of which about 1,596 would newly be exempt from a requirement the snippet truncates. Its framing is that reduced external oversight shifts the burden onto management's own controls. These two Accounting Today items are consistent with each other, though both are snippets only.\n\nThe remaining results are generic explainers. A Brolma Advisory page (`/go/v1/...AXJQJcZi...pfw` path) lists 10-Q obligations, SOX 404, Form 8-K reporting, and SEC comment letters as topics, but its snippet contains no specific guidance. A \"What are SOX controls\" guide and a \"SOX compliance: complete guide... in 2026\" page (dated November 4, 2026 in the results) both describe Section 404 as an annual management assessment of internal control over financial reporting, attested by the auditor. These are basic descriptions, and I would not rely on them for current rule details.\n\n**Where sources agree and disagree.** The sources agree that a proposal exists and that it targets smaller filers' auditor attestation and reporting timelines. They do not disagree on substance, but they differ in emphasis. Accounting Today's headline stresses pushback from critics, while its second article stresses the internal-discipline implications for companies that remain subject to management's assessment. Neither snippet states whether the proposal has been adopted, so the status is unresolved. The \"recent\" timing is also unclear: the results show relative ages (\"3 weeks ago,\" \"4 weeks ago\") without an anchor date, and one guide carries a November 2026 date, so I cannot pin down when the proposal was issued.\n\n**Background I could not verify here.** From general knowledge, not these sources: Section 404(a) management assessment applies to all public companies, while the 404(b) auditor attestation has been required only for accelerated filers, with non-accelerated filers exempted permanently under the 2010 Dodd-Frank Act. The current proposal would therefore affect a further group of filers, and the 1,721 reclassification figure appears to be part of that change. Confirm these points against the SEC's release and the Federal Register before relying on them.\n\n**Gaps.** Coverage is thin: no SEC primary source, no full article text, no comment-letter content despite the Brolma snippet's mention, and no confirmation of final versus proposed status. Next steps would be to retrieve the full Accounting Today articles and the SEC release itself.\n\n*These are unverified web sources and snippets, not vetted research.*"
+  },
+  {
+   "cond": "medium",
+   "rep": 0,
+   "query": "research FATF recommendations on virtual asset service providers and the travel rule",
+   "fallback": false,
+   "truncated": false,
+   "no_web_results": false,
+   "answer_chars": 3085,
+   "sources_cited": 4,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 4096,
+     "stop_reason": "end_turn",
+     "output_tokens": 1753,
+     "input_tokens": 2256,
+     "latency_s": 8.13
+    }
+   ],
+   "cost_usd": 0.001102,
+   "wall_s": 12.67,
+   "answer": "## FATF Recommendations on VASPs and the Travel Rule\n\nThe search returned four relevant sources on this topic, though I worked only from short search snippets, not full page text. The most authoritative is the FATF's own **Seventh Targeted Update on Implementation of the FATF Standards on Virtual Assets and VASPs** (https://www.fatf-gafi.org/en/publications/Fatfrecommendations/targeted-updated-virtualassets-vasps-2026.html), dated July 16, 2026. Its snippet says that since the 2025 update, jurisdictions have kept implementing Recommendation 15 (R.15). The reported steps include conducting VA/VASP risk assessments, developing regulatory approaches, licensing or registering VASPs, implementing the Travel Rule, and taking supervisory and enforcement action. The snippet does not give the update's specific findings on how many jurisdictions have done each of these, so the report's detail on compliance levels cannot be confirmed from what I retrieved.\n\nA second FATF page, the Targeted Update on Virtual Assets and VASPs (https://www.fatf-gafi.org/en/publications/Fatfrecommendations/targeted-update-virtual-assets-vasps-2023.html), describes itself as an update on implementation of the FATF's AML/CFT standards for virtual assets. However, its listed date is July 7, 2020, which does not match the \"2023\" in its URL. I could not resolve which date is correct, so the document should be checked directly before it is cited for a particular year.\n\nTwo secondary sources add context but are weaker. Sumsub's explainer (https://sumsub.com/blog/what-is-the-fatf-travel-rule/) is vendor content, and it frames the Travel Rule as FATF Recommendation 16 applied to virtual asset transfers, with VASP obligations and thresholds. The snippet does not state the thresholds, so I cannot report them. This framing differs from the FATF's own R.15 framing. My general understanding is that the FATF applies the Travel Rule to VAs through the interpretive note to R.15, which extends R.16 requirements to VASPs, but that is background knowledge, not something these sources establish. A third source, RegReportingDesk's piece \"FATF Travel Rule Implementation: The Enforcement Gap\" (https://regreportingdesk.com/fatf-vasp-travel-rule-implementation-2026/), dated August 28, 2026, describes the FATF update as assessing remaining gaps in R.15 implementation across the Global Network. Its \"enforcement gap\" headline is the publisher's interpretation, and the publisher's authority is unclear, so I would treat it as commentary rather than a finding.\n\nThe sources broadly agree that R.15 implementation is ongoing and that the Travel Rule is part of it. They differ mainly in framing, and the coverage is thin on specifics such as threshold values, the status of individual jurisdictions, and the exact remaining gaps. For those, the FATF update itself should be read in full.\n\nThe fourth search result, an advertisement for the Fidelity Ethereum Fund (a Bing ad link), is unrelated to FATF standards and was excluded from this analysis.\n\nThese are unverified web sources, not vetted research."
+  },
+  {
+   "cond": "medium",
+   "rep": 0,
+   "query": "research the difference between a SAR and a CTR filing and recent FinCEN updates to the SAR form",
+   "fallback": false,
+   "truncated": false,
+   "no_web_results": false,
+   "answer_chars": 2763,
+   "sources_cited": 5,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 4096,
+     "stop_reason": "end_turn",
+     "output_tokens": 1620,
+     "input_tokens": 1071,
+     "latency_s": 7.81
+    }
+   ],
+   "cost_usd": 0.000917,
+   "wall_s": 9.62,
+   "answer": "**Research report: SAR vs. CTR filings and recent FinCEN SAR updates**\n\nThe sources agree on the core distinction. A Currency Transaction Report (CTR) is triggered by arithmetic: according to the Sanctionscanner guide (https://www.sanctionscanner.com/aml-guide/difference-between-sar-and-ctr-a-compliance-guide-1438), a CTR covers cash transactions over $10,000 by or on behalf of one person in a business day and requires no suspicion. A Suspicious Activity Report (SAR) is triggered by judgment. The Key2Law overview (https://key2law.com/en/news/sar-str-ctr-whats-the-difference) describes SARs, STRs, and CTRs as distinct AML filings with different triggers, though the excerpt I could access does not spell out the specific SAR dollar thresholds, so I can't confirm those from these sources. The Key2Law page also uses \"STR\" alongside \"SAR,\" which is a terminology point readers should keep in mind when comparing U.S. and non-U.S. guidance.\n\nThe most substantive recent development in these results is FinCEN's clarification that a CTR-sized amount does not by itself create a SAR obligation. Orrick's October 2025 summary of FinCEN's FAQs (https://www.orrick.com/en/Insights/2025/10/FinCEN-Issues-FAQs-Clarifying-SAR-Reporting-Requirements) states that institutions are not required to file a SAR solely because transactions are at or near the $10,000 threshold, and that the obligation arises only with knowledge, suspicion, or reason to suspect unlawful activity. A November 2025 commentary from Financial Services Perspectives (https://www.financialservicesperspectives.com/2025/11/less-noise-more-signal-what-fincens-new-sar-guidance-and-the-streamline-act-could-mean-for-bsa-reporting/) reports the same point, framing it as a response to \"structuring\" concerns, and also refers to the STREAMLINE Act as a possible further change to BSA reporting. Those two sources are consistent with each other.\n\nCoverage of the actual SAR form is thin. The FinCEN filing information page (https://www.fincen.gov/resources/filing-information) is a general resource that notes financial institutions must use the new FinCEN reports electronically through BSA E-Filing, with that requirement dating to April 1, 2013. It does not describe recent revisions to SAR fields, instructions, or form versions. The results therefore support the FAQ-level guidance on when a SAR is required, but do not document specific form changes. Several results also carry future-dated timestamps (July and October 2026), which I could not reconcile with the other sources. I would treat those dates as unverified and check FinCEN's own announcements for the current form version before relying on this report for filing decisions.\n\n*These are unverified web sources, not vetted research.*"
+  },
+  {
+   "cond": "medium",
+   "rep": 1,
+   "query": "research the Wolfsberg Group guidance on correspondent banking due diligence",
+   "fallback": false,
+   "truncated": false,
+   "no_web_results": false,
+   "answer_chars": 3462,
+   "sources_cited": 0,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 4096,
+     "stop_reason": "end_turn",
+     "output_tokens": 2593,
+     "input_tokens": 2126,
+     "latency_s": 10.16
+    }
+   ],
+   "cost_usd": 0.001509,
+   "wall_s": 10.78,
+   "answer": "**Wolfsberg Group guidance on correspondent banking due diligence**\n\nThe search returned five snippets, all from Wolfsberg Group materials, and they point to a consistent picture: the CBDDQ is Wolfsberg's central due diligence tool for correspondent banking. The first lead is the Wolfsberg Group's \"Correspondent Banking and Payments\" resources page (/go/v1/AfxuI-LnU68daxeo1AH6Am5mC3dc-L7fHpktaeSKgBvLiieKVc4CvjPDgB1DxKkpSluKzuhJTqbW0FmK9g32o1cnCy6k4ICaryaeGTNWX8ylAhKMcvMctJ5us-YVOCHmP--lG-z3sKM-IiL8KtHmda7GUJIHlAFcDPsxOJbpQfnmi-8Nt2uqtp-nXe1XjleHqjIUsG2MU4LmW1aisOaNUGq-7R6aOh3acd2cCa8C), which describes the CBDDQ as one of its key contributions. The CBDDQ Guidance v2.0 (\u00a92023, /go/v1/AfxuI-LnU68daxeo1AH6Am5mC3dc-L7fHpktaeSKgV0-24L0uskEYavgUwU4PCp4nW2RmcU86p2SMOMobO_s2OgqqGBgtZnx5Wkslho1UGkdyTQLJI4UZadJWeFISmFA7Wp-a_4xufnR5GKFJSVm22ZtcD5dR6we4NUKa9kWnDiKoSOQUM3Va4-ThsCERbw1PjQYO1KDUG4G7JCZ7jHy_fYuzaU9fWU8xTvf_p3LP-W6JhoDz02c-eOe4_8IHQldKQBySzhlSD4gNHxRtrqUquqJDBbXof6fOyblATkN) frames the questionnaire as one of the industry initiatives meant to address the decline in the number of correspondent banking relationships by making due diligence processes easier to carry out. A second Wolfsberg-attributed snippet, a document titled \"The Wolfsberg Group Correspondent Banking Due ...\" (/go/v1/AfxuI-LnU68daxeo1AH6Am5mC3dc-L7fHpktaeSKg3NF3gwqkCmC0bAqiKZgIZ2WJ2x8GhKi8p3_cCFPhXK4ujwPDfDREwQbV020cc6oofY6CcEBPcRzC1dqHakyg7wsjKaSKQBJhu4OhxslHyLrwtZ9s9RYC8uivBuIZKIxEyr_fM89dVL6MJ7ZEfp1UiILTSzJvRvhPFuGDIOP6VRrpznljUCJHwVp9e1bCR9n27H3s7N1O_Mnlvp66D4fEJQTbV57j7nPGaU4OhPh4VQN), states that the CBDDQ's objective is to give a consistent set of questions for use in correspondent banking due diligence and risk assessments, so that financial crime risks can be identified.\n\nThe 2022 Wolfsberg Correspondent Banking Principles (/go/v1/AfxuI-LnU68daxeo1AH6Am5mC3dc-L7fHpktaeSKgux_oVfLQyIQldkJJPkncaeMyDE_k_rJ_Pi0i5qXB8a-iSmqS1vgs2_Gt3r0NCkzkKBOY816-tapK2CALPCiul91QB25t2sJN1C18bauRAuzZ8gSY1Hr2mb45rIiOu9JqAxuijN_VZnQ8c6Yxm_GTMoraQ9ck1mjLgbVZnUuaUrKHBwHVc5OcDqvH0wbxUt1i6cPQaomAgzjjefwNiZ_6nVVX0hR9uwF3JpLxIY20ONLVj0lQ196Zybig1AGfqyieZOtpAmiuTgYvMw7zl2hfkuddVew-3tH3gIK) describe the CBDDQ in an FAQ as designed to give a reasonable and enhanced view of a financial institution's financial crime compliance (FCC) policies. The Financial Crime Principles for Correspondent Banking 2022 (/go/v1/AfxuI-LnU68daxeo1AH6Am5mC3dc-L7fHpktaeSKhIoNACFjF4Ra7XIzzAXxIhcgDSknMUA1JJ1VeBns4CdE6f9OgG4gPyzKSgrNxvAdpnWGNw53cI2xp0bdaa01eifkVLXT4nlQrt6FaDji_4290tfO-a7nF6EA0n6KcCt5e_whvp19xhdfgSX_ojslJd0wLpPyNsySmY0pZnAuR_kKY03bc3GwU-7fgOLZhERLfykL) add the core expectation, quoted only as a fragment, that all respondent customers should be subjected to appropriate due diligence sufficient to satisfy the institution that it is comfortable with the relationship.\n\nThe sources do not conflict with one another. They do, however, offer only fragments. Each snippet is cut off mid-sentence, so I could not confirm the CBDDQ's structure, section count, version history beyond the v2.0 label, or the full wording of the principles. The coverage is also thin in one important respect: all of it is Wolfsberg's own material or pages that quote it, so I have no independent commentary on how regulators or banks have applied this guidance. Anyone relying on these points should read the full documents at the Wolfsberg Group site.\n\nThese are unverified web sources, not vetted research."
+  },
+  {
+   "cond": "medium",
+   "rep": 1,
+   "query": "research what the FFIEC says about customer due diligence for money services businesses",
+   "fallback": false,
+   "truncated": false,
+   "no_web_results": false,
+   "answer_chars": 3020,
+   "sources_cited": 5,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 4096,
+     "stop_reason": "end_turn",
+     "output_tokens": 1713,
+     "input_tokens": 1062,
+     "latency_s": 7.89
+    }
+   ],
+   "cost_usd": 0.000963,
+   "wall_s": 9.17,
+   "answer": "**Topic: What the FFIEC says about customer due diligence for money services businesses**\n\nThe search returned six sources, and they point in a consistent direction on CDD principles, but none of them speaks to money services businesses (MSBs) directly. The FFIEC BSA/AML Manual is written mainly for banks, and the results reflect that. The FFIEC's CDD overview calls risk-based CDD \"the cornerstone of a strong BSA/AML compliance program\" and stresses it for \"all customers, particularly those that present a higher risk\" ([FFIEC manual PDF](https://bsaaml.ffiec.gov/docs/manual/06_AssessingComplianceWithBSARegulatoryRequirements/02.pdf)). A 2018 FFIEC overview adds that ongoing due diligence \"commensurate with the customer's risk profile\" is critical to recognizing potentially suspicious transactions ([FFIEC 2018 overview](https://www.ffiec.gov/sites/default/files/media/press-releases/2018/2018-may-11-customer-due-diligence-overview.pdf)). On the mechanics of ongoing review, the manual's exam procedures say the institution should set criteria for when and by whom relationships are reviewed, including updating customer information, reassessing risk profiles, and identifying who may change a risk rating ([FFIEC exam procedures](https://bsaaml.ffiec.gov/manual/AssessingComplianceWithBSARegulatoryRequirements/02)). The interagency Joint Statement on the risk-based approach adds that relationship risk depends on \"numerous factors,\" including customer-specific facts and circumstances ([Federal Reserve](https://www.federalreserve.gov/frrs/regulations/joint-statement-on-the-risk-based-approach-to-assessing-customer-relationships-and-conducting-customer-due-diligence.htm)).\n\nThe MSB-specific source is the regulation itself. The 31 CFR Part 1022 excerpt defines an effective AML program as one \"reasonably designed to prevent the money services business from being used to facilitate money laundering and the financing of terrorist activities\" ([eCFR Part 1022](https://www.ecfr.gov/current/title-31/subtitle-B/chapter-X/part-1022)). The excerpt is only the program-level standard and says nothing about CDD steps for MSB customers.\n\nCoverage is therefore thin for this specific question. The sources are excerpts or snippets, so I could not check full text, and none addresses MSB customer identification, beneficial ownership, or risk rating in detail. The FFIEC manual also has a separate section on MSBs that did not appear in these results and should be consulted directly. Separately, the CDD rule at 31 CFR 1010.230, which I did not retrieve, is my understanding of where formal beneficial ownership requirements sit, and it applies to covered financial institutions rather than MSBs. That point should be verified against the primary text before anyone relies on it.\n\nI found no disagreement among the sources. The gap is one of scope: the guidance reviewed is bank-oriented, and the MSB-specific material remains unverified.\n\n*These are unverified web sources and excerpts, not vetted research.*"
+  },
+  {
+   "cond": "medium",
+   "rep": 1,
+   "query": "research recent OFAC enforcement actions against banks for sanctions screening failures",
+   "fallback": false,
+   "truncated": false,
+   "no_web_results": false,
+   "answer_chars": 3306,
+   "sources_cited": 5,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 4096,
+     "stop_reason": "end_turn",
+     "output_tokens": 1885,
+     "input_tokens": 1085,
+     "latency_s": 8.89
+    }
+   ],
+   "cost_usd": 0.001051,
+   "wall_s": 9.47,
+   "answer": "## Recent OFAC enforcement against banks for screening failures\n\nThe search returned one clearly relevant bank action: an OFAC penalty against Bank of America tied to sanctions screening failures. Coverage of it is consistent on the core facts but inconsistent on the headline numbers, and I worked from search snippets rather than the full text of the Treasury release or the OFAC enforcement notice, so the details below should be checked against the primary documents.\n\nThe most specific source is a Volkov Law blog post (https://blog.volkovlaw.com/2026/10/475-apparent-violations-ofacs-11-66-million-case-against-bank-of-america-and-the-limits-of-screening-part-iv-of-v/), which states that OFAC announced a penalty of $11,662,930 for 475 apparent violations arising from sanctions screening failures between September 18, 2021 and April 24, 2025. It says OFAC announced this on the same day that FinCEN and the OCC announced their own penalties. That framing matters: the OFAC piece appears to be one component of a coordinated package rather than the bulk of the money. The Treasury press release (https://home.treasury.gov/news/press-releases/sb0657/), dated October 13, 2026, describes enforcement actions imposing more than $1.21 billion in penalties against Bank of America for anti-money laundering and sanctions violations. The LBK law firm update (https://www.lbkmlaw.com/news-events-ofac-enforcement-update-october-2026.html) corroborates the October 13, 2026 date and the more-than-$1.21 billion figure, and says three Treasury components acted together. Taken together, these sources agree that the OFAC portion is roughly $11.7 million, while the combined package is above $1.21 billion.\n\nThe sources do disagree in places. A JD Supra article (https://www.jdsupra.com/legalnews/lessons-from-the-recent-1-5-billion-aml-1819284/) carries a headline citing a \"$1.5 billion\" AML crackdown and refers to \"two of the largest U.S. card and banking franchises,\" which does not match the $1.21 billion figure or the single-bank framing in the Treasury and law firm sources. The snippet is truncated, so I cannot tell whether the $1.5 billion figure includes a second institution or is simply a different aggregation. The Treasury release's title uses the word \"Record,\" but the visible body text does not establish that characterization, so I would not repeat it without checking the full release.\n\nThe OFAC enforcement listing page (https://ofac.treasury.gov/recent-actions/enforcement-actions) is ambiguous in the snippet I saw. It lists a June 1, 2026 entry and a May 18, 2026 settlement with Adani Enterprises Limited. Adani is a corporate group, not a bank, so it is not relevant to bank screening enforcement. The listing's dates also seem to mix posting and action dates, which I could not resolve from the snippet.\n\nCoverage is thin overall. Beyond the Bank of America matter, the search surfaced no other OFAC enforcement actions against banks for screening failures, so I cannot say whether this is a broader trend or an outlier. I also did not find primary OFAC enforcement notices for the Bank of America matter in the results, which would be needed to confirm the violation count, the period covered, and the penalty methodology.\n\nThese are unverified web sources, not vetted research."
+  },
+  {
+   "cond": "medium",
+   "rep": 1,
+   "query": "research how the FDA expects audit trails to work for electronic batch records",
+   "fallback": false,
+   "truncated": false,
+   "no_web_results": false,
+   "answer_chars": 4763,
+   "sources_cited": 0,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 4096,
+     "stop_reason": "end_turn",
+     "output_tokens": 3168,
+     "input_tokens": 1945,
+     "latency_s": 12.68
+    }
+   ],
+   "cost_usd": 0.001778,
+   "wall_s": 14.53,
+   "answer": "## FDA expectations for audit trails in electronic batch records\n\n**Overview.** The four search results point in a consistent direction but are thin on primary text. The FDA-issued material is only partly visible in the snippets, and the rest comes from vendor commentary. The strongest common thread is that audit trails must exist, must be retrievable for inspection, and must be reviewed as part of batch disposition. None of the sources reproduces the full regulatory text, so the details below should be checked against the CFR and the guidance itself.\n\n**FDA-issued material.** The FDA *Electronic Systems, Electronic Records, and Electronic Signatures in Clinical Investigations: Questions and Answers* document (cited in the results under a redirect link, /go/v1/AfjulBa79Amqaxeo1AEcOzvyHbhL29ZPE8jv3IvbgAxGi_UtyEtX_ulvUhoBUDA5Dnt6PLiXBmINzfco0A9X1ZjJRn5JnHAlDZd0_oRXyFrUBIeA00qlaggw3GcxCJpx0YT_wo630JcwuFE8AXE5zeOfytn2YX-zTBNLTo9PgIfgCZLwaqIW7DqFwKbrHhNKNQKGLkzM9QsM9DoA) states that all audit trail documentation on the creation, modification, and deletion of electronic records must be available for FDA inspection, and that a risk-based approach should guide retention. Its scope is clinical investigations, not manufacturing, so it supports the general Part 11 principle of inspection availability rather than batch-record-specific requirements. The snippet also cuts off before the retention discussion, so the details of that risk-based approach are unknown from this source.\n\nA separate FDA *Guidance for Industry* (cited under /go/v1/AfjulBa79Amqaxeo1AEcOzvyHbhL29ZPE8jv3IvbgZ5PGJOZrZxkZgIYbCu3nZV29Hp1eQ_3ZrTOICSa7C0U-_0ffhSEW0rx2mwb-TsNQOcuu106kojCF0f39wQUajpM_csbBo25EUEL6EXwO7JnUVfS1O8A1w0_yWC90nKEVqW24Rt_DTI4q-g875BbwESQ3WR94yC6w_iTwEoA) is more relevant to manufacturing. Its snippet notes that 21 CFR 211.188(b) requires review after each significant step in manufacture, processing, packing, or holding, and that 211.22 requires data review before batch release. The excerpt does not mention audit trails explicitly, and the guidance title is missing from the result, so I could not confirm how it treats audit trail review specifically.\n\n**Vendor and commentary sources.** Cloudtheapp's \"Audit Trail Review: FDA Expectations\" (cited at /go/v1/AfjulBa79Amqaxeo1AEcOzvyHbhL29ZPE8jv3Ivbgosa2i8GSlo_Q0_6ER-6L_fW3E4gmvXk8Sc693asWM2cRaIqPBys7oR2ResJ6SIF5l_2u4esnPSK5w145BTVmXImUn5Gzvj79k-uh3Vfe7lEJC_odU8dsr98Ev7NJNrDSHfSpK60IiChK9wM3GVEeG-I_yjnDzr-J3rOpPKExnIWCxfqiJS1ehEY5IbUMkESNogyEROVLCSAheBaSnhfM1Pk2C5a8gs) cites 21 CFR 11.10(e) as requiring secure, computer-generated, time-stamped audit trails that independently record the date and time of operator entries and actions that create, modify, or delete records. A second Cloudtheapp piece (/go/v1/AfjulBa79Amqaxeo1AEcOzvyHbhL29ZPE8jv3IvbhKnJ4tad1fZyCM1crQ_Fm63iHKHIaECEOLqnbIOqW-5Um4DznBrTw2gkufTpCPfWSJspTBMsAUHHWI4yCBGbuMFPyGQ7qlEsZ7FDTz404L7EChSp2bhf7oaibmU_SFFveHPCc1TWjv9o6n5fbGFfi77i---1NpTjN1T87vtAyp9LGIesAkuCTGp1hsfGZ22O5_X_4XR8LiCO2irC_KIWB6gIvv9_KEZv87zANFTt7fIkU2W0wpXcey3A-4g5Ej-IlvJEw0RcHfoK) makes the practical link explicit: when a batch record is reviewed for release, the associated audit trail should be reviewed at the same time. IntuitionLabs' \"Automating Audit Trail Compliance for 21 CFR Part 11 & Annex 11\" (/go/v1/AfjulBa79Amqaxeo1AEcOzvyHbhL29ZPE8jv3Ivbg_w-6q7Gpp0iE8L2AZGUYq-cQRbnb3Ij9OYYOFMSIYOtdQ3j46ZLkkzIBDvHar_SNEI2Rs6vVU9PGXPZquMjd8DDoRagvpj40u5nj2P8zB5lNxeGLkawTK_Vfy08IzJkulpxHegjRDqopF0Vi0UvWWniYntbLg4lWKJdLVcImXnz3Yd2K2uIvDa3hNWu8WSUb-sXByhkun1E1JvVdzjUo0Xt5mB2Bw) gives an example in which an electronic batch record system should let regulators pull up the audit trail of all changes made to a record. That is a vendor illustration, not regulatory text.\n\n**Where the sources agree and where they are thin.** The sources agree that audit trails must be computer-generated and time-stamped, must capture changes to records, and must be available to inspectors. They differ slightly in emphasis: the FDA Q&A focuses on availability and retention, while the vendor pieces focus on review at batch release. These are complementary obligations rather than conflicting ones. Overall the coverage is thin. The only FDA-authored text here is either clinical-scoped or truncated, the batch-specific guidance excerpt does not mention audit trails, and the vendor sources are secondary and promotional. The result snippets also carry dates that I could not verify, and the links are redirect-style strings rather than resolved destination URLs. For a compliance decision, the CFR (Part 11 and Parts 211.22 and 211.188) and the full current guidance should be read directly.\n\n*These are unverified web sources and secondary commentary, not vetted research.*"
+  },
+  {
+   "cond": "medium",
+   "rep": 1,
+   "query": "research HHS OCR enforcement trends for HIPAA risk analysis failures",
+   "fallback": false,
+   "truncated": false,
+   "no_web_results": false,
+   "answer_chars": 2890,
+   "sources_cited": 5,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 4096,
+     "stop_reason": "end_turn",
+     "output_tokens": 1682,
+     "input_tokens": 1548,
+     "latency_s": 7.84
+    }
+   ],
+   "cost_usd": 0.000996,
+   "wall_s": 9.42,
+   "answer": "**Topic: HHS OCR enforcement trends for HIPAA risk analysis failures**\n\nThe search returned two authoritative HHS pages, but only their metadata and summaries, not their data. The [HHS enforcement data page](https://www.hhs.gov/hipaa/for-professionals/compliance-enforcement/data/index.html) describes cumulative results since the Privacy Rule took effect, including cases where OCR obtained corrective action, found no violation, referred cases to DOJ, or otherwise resolved them. The [enforcement results by year page](https://www.hhs.gov/hipaa/for-professionals/compliance-enforcement/data/enforcement-results-by-year/index.html) promises a calendar-year table by closure type. Neither snippet includes the actual figures, so I cannot report counts or percentages from HHS for risk analysis cases. The result page's listing also appears to include related-article headlines that were attached to that URL in the search output, so I would not treat those headlines as HHS findings.\n\nThe commercial and consultancy sources point in a consistent direction. The [Medcurity 2026 trends analysis](https://medcurity.com/2026-hipaa-enforcement-breach-trends-analysis/) describes itself as original analysis of OCR resolution agreements and breach portal data through mid-2026, covering breach causes and sector concentration. The snippet gives no numbers, so its claims cannot be checked from what was returned. The [Healthcare Compliance Pros piece](https://www.healthcarecompliancepros.com/hipaa-risk-analysis-enforcement-in-2026) and the [Virtualsprout article](https://www.virtualsprout.com/hipaa-risk-analysis-ocr-enforcement-trends-in-2026/) both frame risk analysis as an enforcement priority. Virtualsprout makes the most specific claim: that OCR is moving beyond asking whether a risk analysis exists toward asking whether organizations acted on its findings. That is a plausible reading of recent settlements, but it comes from a single secondary source. A further unattributed snippet says OCR announced ten resolution agreements with covered entities and business associates from January 1, 2025, but the snippet does not identify which site it came from, so I could not confirm that figure.\n\nThe coverage is thin and has some quality problems. Several sources are vendor or consultancy content with a commercial interest, and their dates (mid-2026 and July 2026) need verification, since I could not confirm when the pages were published or whether the data they cite is current. The overall narrative of enforcement focused on risk analysis failures is repeated across the secondary sources, but they appear to rely on the same underlying OCR settlements rather than independent evidence. Before relying on any trend claim, pull the resolution agreements and the current HHS data tables directly and count the cases yourself.\n\nThese are unverified web sources, not vetted research."
+  },
+  {
+   "cond": "medium",
+   "rep": 1,
+   "query": "research the SEC's recent guidance on SOX internal control over financial reporting for small companies",
+   "fallback": false,
+   "truncated": false,
+   "no_web_results": false,
+   "answer_chars": 3560,
+   "sources_cited": 3,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 4096,
+     "stop_reason": "end_turn",
+     "output_tokens": 2608,
+     "input_tokens": 4722,
+     "latency_s": 12.93
+    }
+   ],
+   "cost_usd": 0.001776,
+   "wall_s": 13.62,
+   "answer": "**Topic: SEC guidance on SOX internal control over financial reporting (ICFR) for smaller companies**\n\nThe search returned relevant material, but almost none of it is primary SEC text. The most useful lead is a Crowe analysis (https://www.crowe.com/insights/evolving-managements-icfr-assessment-under-sec-proposed-rule, dated Aug 6, 2026). It says that in May 2026 the SEC proposed amendments that could reduce external auditor attestation requirements, but that the proposal would not reduce management's responsibility for ICFR or executive certifications. That split is the core point for smaller issuers: the proposal targets the auditor attestation under SOX 404(b), not management's own assessment under 404(a). The snippet also includes a headline-style item stating that the SEC has proposed raising the large accelerated filer threshold from $700 million to $2 billion in public float, which would exempt many more companies from 404(b). That item is unattributed in the results, so I could not confirm its source or whether it is the same May 2026 proposal Crowe describes. A separate Jul 13, 2026 headline in the results promises a discussion of \"the SEC's proposed SOX changes\" for governance and internal audit, but I could not open it to check its content.\n\nOther sources are weaker. The Workiva ad (the Bing link decodes to www.workiva.com/resources/finance-trends-2027) is promotional. It asserts that semiannual SEC reporting \"isn't likely until 2028,\" but it is a vendor marketing page with no citation to an SEC release, so its timing claim should not be relied on. A Moore-branded headline in the results, dated Jun 24, 2026, describes the 2026 rulemaking proposals as reshaping SOX compliance and IPO readiness, but the snippet gives no specifics. An April 17, 2025 item reports that then-Acting Chair Mark Uyeda called for a rethink of the framework and did not specify a size threshold; that is older context, not current guidance. The PwC Viewpoint page (https://viewpoint.pwc.com/dt/us/en/pwc/sec_comment_letters/comment_letter_trends_DM/Disclosure_controls_n_ICFR_main.html) is a collection of sample SEC staff comment-letter language about disclosure controls and ICFR conclusions. It is useful for seeing what staff asks about, but it is not new guidance. The PCAOB's AS 2201 (https://pcaobus.org/oversight/standards/auditing-standards/details/AS2201) is the auditor standard for an integrated audit. It is authoritative for auditors, not SEC guidance, and its note that a smaller, less complex company might meet control objectives in a different way is background, not a new rule. The Agilent GPC/SEC result concerns size-exclusion chromatography and is unrelated, so I excluded it.\n\nThe sources point in the same direction: less auditor attestation for a broader set of smaller issuers, with management's ICFR responsibilities unchanged. They disagree on little beyond the exact thresholds and timing, and I found no source confirming a final rule or its effective date. Sources cited but not opened include the Crowe, Moore, and Jul 13 items; the PCAOB and PwC pages were only seen as search snippets. Coverage of the specific small-company question is thin. To pin down the current status, the next step is to check the SEC's proposing release and the Federal Register directly. Separately, and not drawn from these results: non-accelerated filers have long been exempt from 404(b) under Dodd-Frank, so the proposals mainly affect the accelerated-filer tier above that.\n\n*These are unverified web sources, not vetted research.*"
+  },
+  {
+   "cond": "medium",
+   "rep": 1,
+   "query": "research FATF recommendations on virtual asset service providers and the travel rule",
+   "fallback": false,
+   "truncated": false,
+   "no_web_results": false,
+   "answer_chars": 5446,
+   "sources_cited": 5,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 4096,
+     "stop_reason": "end_turn",
+     "output_tokens": 3864,
+     "input_tokens": 2214,
+     "latency_s": 15.65
+    }
+   ],
+   "cost_usd": 0.002153,
+   "wall_s": 17.0,
+   "answer": "# Research Report: FATF Standards on VASPs and the Travel Rule\n\n**Scope and coverage caveat.** The search returned five results, all of which are short excerpts rather than full documents. Four are FATF-titled items (two targeted updates, a June 2025 best-practices paper on travel rule supervision, and a FATF \"Virtual Assets\" page), and one is a truncated excerpt from a FATF-related page. I could not open the full texts, so the findings below rest on fragments. Several links are Google-style `/go/v1/` redirect wrappers rather than direct FATF URLs, so the canonical addresses should be confirmed on fatf-gafi.org before citing.\n\n**The core standard and the call to implement.** The clearest statement in the results is that the FATF \"calls on all jurisdictions to rapidly implement the FATF's Standards on VAs and VASPs, including the FATF's Travel Rule\" (Virtual Assets: Targeted Update on Implementation of the FATF Standards on VAs and VASPs, https://www.google.com/go/v1/AQmalDh3aHgNaxepEAFJvKrTC4W0rUIu9k6yzcE3gKp_rErvWF6DHBC_rmDX_h2E1MmjQQatkCv2VSQvI82LmK_JrBWTDUwrK2LXEozmVDdxSHffzFAcjBMvfuPwns-ZlYxo-DOFk1n0k9_czdjwyqWs9qo44vixUfNTQncNDGBoofacRXExZsKj18Ft27JunyXjYBKLU8A5Kg7g3InZNxVisFmzl2wcK3bh-Dq4X3UfpGSO4GH5xy9lxqwF--bhBPBCd_-jMKeTKTfT2dCBeUz_AHaLdFon8CI9t_FRDg). The June 2024 targeted update adds that the Travel Rule \"applies the FATF's payment transparency requirements (FATF Recommendation 16) to the VAs context\" (JUNE 2024 Targeted Update on Implementation of the FATF Standards on Virtual Assets, https://www.google.com/go/v1/AQmalDh3aHgNaxepEAFJvKrTC4W0rUIu9k6yzcE3hO0O6ePMs0H-tkiN-ysCC7XnBY2oyfA0ApCO2CEcgvOSPruRI7lExG-JH31ak8g8-wYOig2aQ5Jho-4sDw72P7mPONSsI_UxevSJxGgRIN105MvAvgSADF702e-oy-Ke2xmGI0MpdkUo3R7GTuT6Nz4M1tsr4hArhtcG9eaMZZeawd7AYm8ULYQp-jVNX5DOrI5bTSs3h9NbLB6fNmIbqnMWQ77ULe5uxAgYfqaAIN2ysNRa6RhK7w3QRPLORgV3EIpxMauc0r3idzjoCg). From general background knowledge (not from these sources), the Travel Rule is operationalized through Recommendation 16 and its interpretive note, and the specific de minimis thresholds and data fields should be checked against the primary text rather than taken from this report.\n\n**What the Travel Rule requires in practice.** The FATF's FAQ-style \"Virtual Assets\" page describes the Travel Rule as requiring VASPs to \"securely collect and transmit originator and beneficiary information,\" and notes that meeting this requirement depends on technology (Virtual Assets, https://www.google.com/go/v1/AQmalDh3aHgNaxepEAFJvKrTC4W0rUIu9k6yzcE3g3k8VvnTKcxvUfER8nclnJSBLGCGCVo_8ofTKwizy0TkM7e5ETi4L1aDXdACFq4mO8AU_XzA7gz9rm6QO3HW8BPxh9-xaP4Mk255N5aa_9zNTO05Q0KQamHOc70If4R2lgElRkGO0ZKj4yko96Bqlu4rFOP-3twh_lWE7iqzJ7wA563bZyKDxuaafgo). The excerpt is brief, but it points to the operational dependence on interoperable messaging, which the sources do not elaborate on.\n\n**Unhosted wallets.** The June 2025 best-practices paper on Travel Rule supervision says VASPs must verify ownership of unhosted wallets before transfers involving them, and periodically and on a risk-sensitive basis for whitelisted unhosted wallets (Best Practices: Travel Rule Supervision, June 2025, https://www.google.com/go/v1/AQmalDh3aHgNaxepEAFJvKrTC4W0rUIu9k6yzcE3ga6toaf4RO7GgK9oCix6OLuolsAcLwrbQDuuNOVcdhySTb79XIJvC4zbLzvR1VDctzDZRNwZgE3BH8fQed40sybnnzB4s9Y3mq4VNP0glgyo35bxvJgffc3_lEZynRxQQRQrJDhkbve_uHQEzlNyjj_0YOmGOoOBhar9EdYRti1U7K5upbDb-HbPtOw-bwRmI13TQGpqgIKvihFVYauJMCvbxPvLuE7ARu4a_YfRjK4vSGNUoKNd_5nbaxOA_go). The excerpt cuts off before giving the full obligation, so I could not confirm the verification method or what \"risk-sensitive\" means in practice.\n\n**Supervision and effectiveness.** The seventh targeted update (2026) indicates that supervisors should conduct both off-site and on-site inspections of VASPs and give feedback and guidance on the effectiveness of their AML/CFT/CPF frameworks, including Travel Rule implementation (7th Targeted Update on Implementation of FATF Standards on VAs and VASPs, 2026, https://www.google.com/go/v1/AQmalDh3aHgNaxepEAFJvKrTC4W0rUIu9k6yzcE3gjFvrkYMLpSdG1Iw9OIKElFIykqmK1R6EwVjDMGiqYqZXHTHUIp2TmLES_vmM0dLrkXxxU7wa_6f6xjmOVQDedFo_bAV2rTq9HegqORt6TBbSAqvfivjYSR9ElVA3onzs1t2xBiA_8-ZlG4OF9l9gQNnLqHesuceEBV-4d6R3GWUboI7qrMaevHR56da4NxUCHVDigdMo9iiahsqa1-rTqtmbi12LTpXAtBT3hHFX8GM91Kr6Kx-xokMXfI3OF-ti0o_NzFRXI18R6WgzBiZZ3tI8E3cNoYbQ_FpgDgF8H3kuDw9CQ). This sits in a sequence of updates that moves from setting the standard (2024) toward assessing supervisory practice (2025\u20132026).\n\n**Agreement and disagreement.** The sources do not conflict with one another. They read as a progression: the standard, its application to VAs, unhosted-wallet controls, and then supervisory expectations. The main limitation is depth. Every source is a fragment, the 2025 and 2026 items are cut off mid-sentence, and I found no independent commentary, jurisdictional implementation data, or critiques to test the FATF's characterizations against. Coverage on implementation status across countries is therefore thin, and nothing here establishes how far jurisdictions have actually adopted the Travel Rule.\n\n**Recommended next steps.** Retrieve the full June 2024, June 2025, and 2026 targeted updates from fatf-gafi.org, read the Recommendation 16 interpretive note directly for thresholds and data requirements, and look for the FATF's annual progress data on jurisdictional implementation.\n\n*These are unverified web sources and excerpts, not vetted research.*"
+  },
+  {
+   "cond": "medium",
+   "rep": 1,
+   "query": "research the difference between a SAR and a CTR filing and recent FinCEN updates to the SAR form",
+   "fallback": false,
+   "truncated": false,
+   "no_web_results": false,
+   "answer_chars": 4360,
+   "sources_cited": 5,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 4096,
+     "stop_reason": "end_turn",
+     "output_tokens": 2190,
+     "input_tokens": 1071,
+     "latency_s": 10.25
+    }
+   ],
+   "cost_usd": 0.001202,
+   "wall_s": 10.85,
+   "answer": "# Research Report: SAR vs. CTR Filings and Recent FinCEN SAR Updates\n\n**Summary of findings.** The sources agree on the core distinction. A Currency Transaction Report (CTR) is triggered by arithmetic: the Sanctionscanner guide describes it as covering cash transactions over $10,000 by or on behalf of one person in a business day, and it \"needs no suspicion\" ([Sanctionscanner, https://www.sanctionscanner.com/aml-guide/difference-between-sar-and-ctr-a-compliance-guide-1438](https://www.sanctionscanner.com/aml-guide/difference-between-sar-and-ctr-a-compliance-guide-1438)). A Suspicious Activity Report (SAR) is judgment-based. Key2Law's overview of SAR, STR, and CTR reporting covers when each filing applies and the thresholds involved ([Key2Law, https://key2law.com/en/news/sar-str-ctr-whats-the-difference](https://key2law.com/en/news/sar-str-ctr-whats-the-difference)). One terminology caveat: \"STR\" (suspicious transaction report) is the term used in many non-U.S. regimes, while U.S. filers use \"SAR,\" so readers comparing guidance across jurisdictions should check which term a source means. The Key2Law page is also dated after the search window I would expect, and I could not confirm its date metadata independently.\n\nThe most significant recent development in the sources concerns the relationship between the two filings. FinCEN's FAQs, summarized by Orrick, state that financial institutions are not required to file a SAR solely because a transaction or series of transactions is at or near the $10,000 CTR threshold. A SAR obligation arises only where there is knowledge, suspicion, or reason to suspect unlawful activity ([Orrick, https://www.orrick.com/en/Insights/2025/10/FinCEN-Issues-FAQs-Clarifying-SAR-Reporting-Requirements](https://www.orrick.com/en/Insights/2025/10/FinCEN-Issues-FAQs-Clarifying-SAR-Reporting-Requirements)). Financial Services Perspectives reports the same point, describing it as the clarification that transactions near the threshold, which it calls \"structuring,\" do not by themselves require a SAR ([Financial Services Perspectives, https://www.financialservicesperspectives.com/2025/11/less-noise-more-signal-what-fincens-new-sar-guidance-and-the-streamline-act-could-mean-for-bsa-reporting/](https://www.financialservicesperspectives.com/2025/11/less-noise-more-signal-what-fincens-new-sar-guidance-and-the-streamline-act-could-mean-for-bsa-reporting/)). That article also links the guidance to the STREAMLINE Act, which it discusses as a possible further change to BSA reporting. I found no evidence in these sources that the STREAMLINE Act has been enacted, so treat that link as speculative.\n\n**Gaps on the SAR form itself.** The question asked about updates to the SAR form, and the sources do not supply that. The three guidance articles address when a SAR is required, not what changed on the form, its fields, or its filing instructions. The FinCEN \"Bank Secrecy Act Filing Information\" page is a standing reminder that, since April 1, 2013, institutions must use the new FinCEN reports and file electronically through the BSA E-Filing System ([FinCEN, https://www.fincen.gov/resources/filing-information](https://www.fincen.gov/resources/filing-information)). It does not describe any recent form revision. I therefore could not confirm any specific recent change to the SAR form from these sources. Anyone needing that detail should check FinCEN's current BSA forms and E-Filing announcements directly, and the official FAQ document behind the Orrick and FSP summaries, rather than relying on secondary commentary.\n\n**Source quality.** Coverage is thin. The two law-firm and industry commentaries (Orrick and Financial Services Perspectives) agree with each other on the threshold clarification, which is the strongest finding here, but both are secondhand summaries of FinCEN's FAQs and I did not read the FAQs themselves. The Sanctionscanner and Key2Law pages are compliance vendor and content-marketing material and should be checked against primary FinCEN text before being relied on for regulatory detail. Some date metadata in the results appears inconsistent with the rest of the record, so I have not used those dates to establish sequence.\n\n*These are unverified web sources, not vetted research; confirm all regulatory points against FinCEN's primary publications before acting on them.*"
+  }
+ ],
+ "off": [
+  {
+   "cond": "off",
+   "rep": 0,
+   "query": "research the Wolfsberg Group guidance on correspondent banking due diligence",
+   "fallback": true,
+   "truncated": false,
+   "no_web_results": true,
+   "answer_chars": 285,
+   "sources_cited": 0,
+   "synthesis_calls": [],
+   "cost_usd": 0.0,
+   "wall_s": 25.43,
+   "answer": "No web search results were found for: research the Wolfsberg Group guidance on correspondent banking due diligence.\nSearched as: 'Wolfsberg Group guidance on correspondent banking due diligence' | 'Wolfsberg Group guidance correspondent banking'. Try rephrasing with specific keywords."
+  },
+  {
+   "cond": "off",
+   "rep": 0,
+   "query": "research what the FFIEC says about customer due diligence for money services businesses",
+   "fallback": true,
+   "truncated": false,
+   "no_web_results": true,
+   "answer_chars": 298,
+   "sources_cited": 0,
+   "synthesis_calls": [],
+   "cost_usd": 0.0,
+   "wall_s": 22.9,
+   "answer": "No web search results were found for: research what the FFIEC says about customer due diligence for money services businesses.\nSearched as: 'what the FFIEC says about customer due diligence for money services businesses' | 'FFIEC says customer due diligence'. Try rephrasing with specific keywords."
+  },
+  {
+   "cond": "off",
+   "rep": 0,
+   "query": "research recent OFAC enforcement actions against banks for sanctions screening failures",
+   "fallback": true,
+   "truncated": false,
+   "no_web_results": true,
+   "answer_chars": 304,
+   "sources_cited": 0,
+   "synthesis_calls": [],
+   "cost_usd": 0.0,
+   "wall_s": 22.52,
+   "answer": "No web search results were found for: research recent OFAC enforcement actions against banks for sanctions screening failures.\nSearched as: 'recent OFAC enforcement actions against banks for sanctions screening failures' | 'recent OFAC enforcement actions against'. Try rephrasing with specific keywords."
+  },
+  {
+   "cond": "off",
+   "rep": 0,
+   "query": "research how the FDA expects audit trails to work for electronic batch records",
+   "fallback": true,
+   "truncated": false,
+   "no_web_results": true,
+   "answer_chars": 276,
+   "sources_cited": 0,
+   "synthesis_calls": [],
+   "cost_usd": 0.0,
+   "wall_s": 22.9,
+   "answer": "No web search results were found for: research how the FDA expects audit trails to work for electronic batch records.\nSearched as: 'how the FDA expects audit trails to work for electronic batch records' | 'FDA expects audit trails work'. Try rephrasing with specific keywords."
+  },
+  {
+   "cond": "off",
+   "rep": 0,
+   "query": "research HHS OCR enforcement trends for HIPAA risk analysis failures",
+   "fallback": true,
+   "truncated": false,
+   "no_web_results": true,
+   "answer_chars": 259,
+   "sources_cited": 0,
+   "synthesis_calls": [],
+   "cost_usd": 0.0,
+   "wall_s": 22.06,
+   "answer": "No web search results were found for: research HHS OCR enforcement trends for HIPAA risk analysis failures.\nSearched as: 'HHS OCR enforcement trends for HIPAA risk analysis failures' | 'HHS OCR enforcement trends HIPAA'. Try rephrasing with specific keywords."
+  },
+  {
+   "cond": "off",
+   "rep": 0,
+   "query": "research the SEC's recent guidance on SOX internal control over financial reporting for small companies",
+   "fallback": true,
+   "truncated": false,
+   "no_web_results": true,
+   "answer_chars": 327,
+   "sources_cited": 0,
+   "synthesis_calls": [],
+   "cost_usd": 0.0,
+   "wall_s": 22.56,
+   "answer": "No web search results were found for: research the SEC's recent guidance on SOX internal control over financial reporting for small companies.\nSearched as: \"SEC's recent guidance on SOX internal control over financial reporting for small companies\" | \"SEC's recent guidance SOX internal\". Try rephrasing with specific keywords."
+  },
+  {
+   "cond": "off",
+   "rep": 0,
+   "query": "research FATF recommendations on virtual asset service providers and the travel rule",
+   "fallback": true,
+   "truncated": false,
+   "no_web_results": true,
+   "answer_chars": 301,
+   "sources_cited": 0,
+   "synthesis_calls": [],
+   "cost_usd": 0.0,
+   "wall_s": 26.22,
+   "answer": "No web search results were found for: research FATF recommendations on virtual asset service providers and the travel rule.\nSearched as: 'FATF recommendations on virtual asset service providers and the travel rule' | 'FATF recommendations virtual asset service'. Try rephrasing with specific keywords."
+  },
+  {
+   "cond": "off",
+   "rep": 0,
+   "query": "research the difference between a SAR and a CTR filing and recent FinCEN updates to the SAR form",
+   "fallback": true,
+   "truncated": false,
+   "no_web_results": true,
+   "answer_chars": 312,
+   "sources_cited": 0,
+   "synthesis_calls": [],
+   "cost_usd": 0.0,
+   "wall_s": 40.47,
+   "answer": "No web search results were found for: research the difference between a SAR and a CTR filing and recent FinCEN updates to the SAR form.\nSearched as: 'difference between a SAR and a CTR filing and recent FinCEN updates to the SAR form' | 'difference between SAR CTR filing'. Try rephrasing with specific keywords."
+  },
+  {
+   "cond": "off",
+   "rep": 1,
+   "query": "research the Wolfsberg Group guidance on correspondent banking due diligence",
+   "fallback": true,
+   "truncated": true,
+   "no_web_results": false,
+   "answer_chars": 1548,
+   "sources_cited": 5,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 1200,
+     "stop_reason": "max_tokens",
+     "output_tokens": 1200,
+     "input_tokens": 871,
+     "latency_s": 5.55
+    }
+   ],
+   "cost_usd": 0.000687,
+   "wall_s": 13.54,
+   "answer": "Raw web search results (unverified; synthesis unavailable):\n\nresearch the Wolfsberg Group guidance on correspondent banking due diligence:\n  \u2022 Correspondent Banking and Payments - Resources - Wolfsberg Group (https://wolfsberg-group.org/resources/correspondent-banking): One of Wolfsberg's key contributions to correspondent banking is the development of the CBDDQ (the Correspondent Banking Due Diligence Questionnaire) and the ......\n  \u2022 The Wolfsberg Group Correspondent Banking Due Diligence ... (https://service.betterregulation.com/sites/default/files/2023-02/CBDDQ+Guidance+v2.0.pdf): This guidance is based on version 1.4 of the CBDDQ. Page 2. \u00a9 The Wolfsberg Group 2023. Wolfsberg CBDDQ Guidance v2.0. 2....\n  \u2022 Correspondent Banking Due Diligence Questionnaire - new version ... (https://wolfsberg-group.org/news/correspondent-banking-due-diligence-questionnaire-new-version-publication): Apr 17, 2020 ... The Wolfsberg Group calls upon the banking industry and supervisors to continue the acceleration of the adoption of the CBDDQ as the standard ......\n  \u2022 Wolfsberg Group (https://wolfsberg-group.org/): An association of 13 global banks developing frameworks and guidance for the management of financial crime risks....\n  \u2022 The Wolfsberg Anti-Money Laundering Principles for Correspondent ... (https://ms.hmb.gov.tr/uploads/sites/2/2019/04/correspondent_banking_pr.pdf): ... guidance on the establishment and ... The determination of the level and scope of due diligence that is required on a Correspondent Banking Client shall be...."
+  },
+  {
+   "cond": "off",
+   "rep": 1,
+   "query": "research what the FFIEC says about customer due diligence for money services businesses",
+   "fallback": true,
+   "truncated": true,
+   "no_web_results": false,
+   "answer_chars": 1706,
+   "sources_cited": 5,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 1200,
+     "stop_reason": "max_tokens",
+     "output_tokens": 1200,
+     "input_tokens": 944,
+     "latency_s": 5.64
+    }
+   ],
+   "cost_usd": 0.000694,
+   "wall_s": 12.14,
+   "answer": "Raw web search results (unverified; synthesis unavailable):\n\nresearch what the FFIEC says about customer due diligence for money services businesses:\n  \u2022 Customer Due Diligence - FFIEC BSA/AML (https://bsaaml.ffiec.gov/manual/AssessingComplianceWithBSARegulatoryRequirements/02_ep): 5. Determine that the bank has policies, procedures, and processes to identify customers that may pose higher risk for money laundering or terrorist financing ......\n  \u2022 BSA/AML Manual - Risks Associated with Money Laundering and ... (https://bsaaml.ffiec.gov/manual/RisksAssociatedWithMoneyLaunderingAndTerroristFinancing/22): A bank's policies, procedures, and processes should provide for sound due diligence and verification practices, adequate risk assessment of MSB accounts, and ......\n  \u2022 Due Diligence Programs for Private Banking Accounts (https://bsaaml.ffiec.gov/manual/AssessingComplianceWithBSARegulatoryRequirements/11): View the FFIEC Bank Secrecy Act/Anti-Money Laundering Manual Due Diligence ... customer's use of the bank's financial services and products. Refer to ......\n  \u2022 Customer Due Diligence - Overview - FFIEC (https://www.ffiec.gov/sites/default/files/media/press-releases/2018/2018-may-11-customer-due-diligence-overview.pdf): May 11, 2018 ... Financial statements for business customers. ... Banking Services to Money Services Businesses Operating in the United States, April 26, 2005....\n  \u2022 Challenges of CDD/EDD for Higher-Risk Customers (https://verafin.com/wp-content/uploads/2019/07/managing-and-mitigating-risks-ig-verafin-190731.pdf): (CDD) and Enhanced Due Diligence (EDD) processes for financial ... Money Services Businesses (MSBs). Marijuana-Related Businesses (MRBs). Non ......"
+  },
+  {
+   "cond": "off",
+   "rep": 1,
+   "query": "research recent OFAC enforcement actions against banks for sanctions screening failures",
+   "fallback": false,
+   "truncated": false,
+   "no_web_results": false,
+   "answer_chars": 3472,
+   "sources_cited": 5,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 1200,
+     "stop_reason": "end_turn",
+     "output_tokens": 1118,
+     "input_tokens": 920,
+     "latency_s": 5.17
+    }
+   ],
+   "cost_usd": 0.000651,
+   "wall_s": 11.36,
+   "answer": "**Research Report: Recent OFAC Enforcement Actions Against Banks for Sanctions Screening Failures**\n\n**Topic 1: OFAC enforcement actions against banks for sanctions screening failures**\n\nSearch results on this topic point to OFAC's public enforcement page as the primary listing. The OFAC Recent Actions enforcement page (https://ofac.treasury.gov/recent-actions/enforcement-actions) shows a settlement-agreement index with 298 results, and the excerpt returned does not itemize the individual cases, so the specific bank settlements and the screening failures behind them cannot be confirmed from this search alone. The OFAC Civil Penalties and Enforcement Information page (https://ofac.treasury.gov/civil-penalties-and-enforcement-information) is a more authoritative starting point for case-level detail, and it also references guidance on extending the statute of limitations for certain sanctions violations, which is relevant context for how far back enforcement can reach. Because the excerpts are brief, I could not verify penalty amounts, dates, or the nature of the screening failures from them. Readers should open these primary pages directly.\n\n**Topic 2: Recent large bank penalties and the October 2026 coordinated actions**\n\nA Treasury press release (https://home.treasury.gov/news/press-releases/sb0657), dated October 13, 2026, describes a record set of enforcement actions and states that a bank agreed to settle potential civil liability with OFAC for 475 apparent violations across multiple sanctions programs. The Treasury page is the most authoritative source in this set, though the excerpt does not name the bank in the snippet shown. A secondary source from ACAMS (https://www.acams.org/en/resource/bank-america-enforcement-action-acams-coverage-and-resources), dated October 20, 2026, reports that on October 13, 2026, FinCEN, the OCC, and OFAC announced coordinated actions against Bank of America, N.A., with penalties totaling a figure the excerpt does not state. A Winthrop commentary (https://winthrop.com/bold-perspectives/lessons-from-the-recent-1-5-billion-aml-crackdown-what-every-bank-needs-to-know/), dated November 2, 2026, refers to a \"$1.5 billion AML crackdown\" and mentions enforcement against Bank of America and American Express. The sources are consistent that Bank of America was the subject of coordinated action in October 2026, but they diverge in emphasis: the Treasury release frames the matter around OFAC sanctions violations, while the Winthrop piece frames it primarily as BSA/AML enforcement and includes American Express, which the Treasury and ACAMS excerpts do not mention. The $1.5 billion figure appears only in the Winthrop headline and is not corroborated by the other excerpts, so it should be treated as unverified until checked against the Treasury and FinCEN releases.\n\n**Caveats on coverage**\n\nCoverage here is thin. The sources are short excerpts, the Winthrop and ACAMS pieces are commentary rather than primary documents, and the penalty figures and the 475-violation count have not been cross-checked against official orders. I did not find a consolidated list of screening-specific bank cases in these results, so claims about trends in screening failures would require the full OFAC enforcement database.\n\nThese are unverified web sources, not vetted research.\n\nCoverage note: none of the retrieved sources mention 'screening', 'failures', so this report may not address that part of your request."
+  },
+  {
+   "cond": "off",
+   "rep": 1,
+   "query": "research how the FDA expects audit trails to work for electronic batch records",
+   "fallback": true,
+   "truncated": true,
+   "no_web_results": false,
+   "answer_chars": 1655,
+   "sources_cited": 5,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 1200,
+     "stop_reason": "max_tokens",
+     "output_tokens": 1200,
+     "input_tokens": 863,
+     "latency_s": 5.9
+    }
+   ],
+   "cost_usd": 0.000686,
+   "wall_s": 6.52,
+   "answer": "Raw web search results (unverified; synthesis unavailable):\n\nresearch how the FDA expects audit trails to work for electronic batch records:\n  \u2022 What is an electronic batch record (eBR), and does FDA require one? (https://seal.run/learn/what-is-an-electronic-batch-record): Not every entry. FDA likens it to assessing cross-outs on paper: reviewers read \u201cthe audit trails that capture changes to data associated with the record as ......\n  \u2022 Audit Trail Review: What FDA Expects - Cloudtheapp (https://www.cloudtheapp.com/blog/audit-trail-review-procedures-what-fda-expects-and-how-to-build-a-compliant-process): Jul 12, 2026 ... They want to see that the procedure exists, that it has been followed, and that the review records are current. They may also ask reviewers to ......\n  \u2022 Data Integrity in Pharma Batch Records: A 2026 Full Guide - GMP Pros (https://gmppros.com/data-integrity-issues-in-pharmaceutical-batch-records/): Feb 10, 2026 ... When data integrity fails, regulators question whether the product was actually made according to specifications. FDA cannot verify safety or ......\n  \u2022 Data Integrity and Compliance With Drug CGMP - FDA (https://www.fda.gov/media/119267/download): Electronic record-keeping systems, which include audit trails, can support these CGMP requirements. d. How does FDA use the terms \u201cstatic\u201d and \u201cdynamic\u201d as ......\n  \u2022 Data Integrity Auditing Services - The FDA Group (https://www.thefdagroup.com/services/auditing/data-integrity-auditing-csv): Compliance with cGMP requires companies record, track, manage, store, and easily access documents such as Standard Operating Procedures (SOPs), Batch Records, ......"
+  },
+  {
+   "cond": "off",
+   "rep": 1,
+   "query": "research HHS OCR enforcement trends for HIPAA risk analysis failures",
+   "fallback": true,
+   "truncated": true,
+   "no_web_results": false,
+   "answer_chars": 1698,
+   "sources_cited": 5,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 1200,
+     "stop_reason": "max_tokens",
+     "output_tokens": 1200,
+     "input_tokens": 971,
+     "latency_s": 6.79
+    }
+   ],
+   "cost_usd": 0.000697,
+   "wall_s": 12.85,
+   "answer": "Raw web search results (unverified; synthesis unavailable):\n\nresearch HHS OCR enforcement trends for HIPAA risk analysis failures:\n  \u2022 HIPAA Risk Analysis Enforcement in 2026 (https://www.healthcarecompliancepros.com/hipaa-risk-analysis-enforcement-in-2026): In a series of enforcement actions between 2024 and 2025, OCR specifically cited risk analysis failures as the central finding in multiple investigations ......\n  \u2022 2025 Enforcement Trends: Risk Analysis Failures at the Center of ... (https://ogletree.com/insights-resources/blog-posts/2025-enforcement-trends-risk-analysis-failures-at-the-center-of-hhss-multimillion-dollar-hipaa-penalties/): May 20, 2025 ... Since January 1, 2025, the U.S. Department of Health and Human Services' Office for Civil Rights has announced ten resolution agreements with ......\n  \u2022 Resolution Agreements | HHS.gov (https://www.hhs.gov/hipaa/for-professionals/compliance-enforcement/agreements/index.html): Four HIPAA enforcement actions hold healthcare providers accountable ... failed to heed HIPAA's risk analysis and risk management rules - February 1, 2018 ......\n  \u2022 2026 HIPAA Enforcement & Breach Trends | Medcurity Analysis (https://medcurity.com/2026-hipaa-enforcement-breach-trends-analysis/): Jun 5, 2026 ... 87% of reported H1 2026 healthcare breaches were Hacking/IT incidents \u2014 246 of the 283 \u2265500-individual breach reports submitted to HHS OCR ......\n  \u2022 HIPAA Violation Statistics: 2026 Enforcement, Fines & Breach Data (https://www.faxsipit.com/blogs/hipaa-violation-statistics): May 9, 2026 ... The premise: inadequate risk analysis is involved in roughly 90% of OCR HIPAA Security Rule enforcement actions. OCR now opens standalone ......"
+  },
+  {
+   "cond": "off",
+   "rep": 1,
+   "query": "research the SEC's recent guidance on SOX internal control over financial reporting for small companies",
+   "fallback": true,
+   "truncated": true,
+   "no_web_results": false,
+   "answer_chars": 1696,
+   "sources_cited": 5,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 1200,
+     "stop_reason": "max_tokens",
+     "output_tokens": 1200,
+     "input_tokens": 872,
+     "latency_s": 5.99
+    }
+   ],
+   "cost_usd": 0.000687,
+   "wall_s": 37.75,
+   "answer": "Raw web search results (unverified; synthesis unavailable):\n\nresearch the SEC's recent guidance on SOX internal control over financial reporting for small companies:\n  \u2022 Staff Statement on Management's Report on Internal Control Over ... (https://www.sec.gov/info/accountants/stafficreporting.htm): Mar 9, 2005 ... Effective internal control over financial reporting can also help companies deter fraudulent financial accounting practices or detect them ......\n  \u2022 AS 2201: An Audit of Internal Control Over Financial Reporting That ... (https://pcaobus.org/oversight/standards/auditing-standards/details/AS2201): Amendments to paragraph .09 and new paragraph .99 have been adopted by the PCAOB and approved by the U.S. Securities and Exchange Commission. The amended ......\n  \u2022 Internal Control/Small Business Financial Reporting | Centri (https://centriconsulting.com/news/insights/icfr-considerations-for-smaller-reporting-companies-for-management/): May 26, 2020 ... Per the SEC, all publicly traded companies, regardless of their size, are required to perform management's assessment on the adequacy of ICFR ......\n  \u2022 SOX 404 Overview: A Definitive Guide for Companies | Cherry Bekaert (https://www.cbh.com/insights/articles/sox-404/): Aug 15, 2025 ... SOX 404(a): Requires management to annually assess and report on the effectiveness of the company's internal controls over financial reporting....\n  \u2022 SOX 404 Compliance Guide for Public Companies | Tampa CPA (https://hackerjohnson.com/sox-section-404-compliance-guide-tampa/): Quick Answer: SOX Section 404 requires public companies to evaluate, document, and report on the effectiveness of their internal controls over financial ......"
+  },
+  {
+   "cond": "off",
+   "rep": 1,
+   "query": "research FATF recommendations on virtual asset service providers and the travel rule",
+   "fallback": true,
+   "truncated": true,
+   "no_web_results": false,
+   "answer_chars": 1677,
+   "sources_cited": 5,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 1200,
+     "stop_reason": "max_tokens",
+     "output_tokens": 1200,
+     "input_tokens": 956,
+     "latency_s": 5.52
+    }
+   ],
+   "cost_usd": 0.000696,
+   "wall_s": 6.77,
+   "answer": "Raw web search results (unverified; synthesis unavailable):\n\nresearch FATF recommendations on virtual asset service providers and the travel rule:\n  \u2022 Virtual Assets - FATF (https://www.fatf-gafi.org/en/topics/virtual-assets.html): Countries need to fully and effectively implement the FATF's Standards for virtual assets as a priority. At the same time, virtual asset providers need to carry ......\n  \u2022 Best Practices on Travel Rule Supervision - FATF (https://www.fatf-gafi.org/content/dam/fatf-gafi/recommendations/Best-Practices-Travel-Rule-Supervision.pdf): Updated Guidance for a Risk-Based Approach to Virtual Assets and Virtual Asset. Service Providers (2021). Page 7. | 5. BEST PRACTICES IN TRAVEL RULE SUPERVISION....\n  \u2022 12 Month Review of Revised FATF Standards - Virtual Assets and ... (https://www.fatf-gafi.org/en/publications/Fatfrecommendations/12-month-review-virtual-assets-vasps.html): Paris, 7 July 2020 \u2013 The FATF has completed a review of the implementation of its revised Standards on virtual assets and virtual asset service providers, ......\n  \u2022 Crypto Travel Rule Explained: FATF Requirements for VASPs (https://sumsub.com/blog/what-is-the-fatf-travel-rule/): Jul 17, 2026 ... Learn how the FATF Travel Rule\u2014FATF Recommendation 16\u2014applies to virtual asset transfers, including VASP obligations, thresholds, ......\n  \u2022 Updated Guidance for a Risk-Based Approach to Virtual Assets and ... (https://www.fatf-gafi.org/en/publications/Fatfrecommendations/Guidance-rba-virtual-assets-2021.html): In October 2021, the FATF updated its 2019 Guidance for a Risk-Based Approach to Virtual Assets and Virtual Asset Service Providers (VASPs). This updated ......"
+  },
+  {
+   "cond": "off",
+   "rep": 1,
+   "query": "research the difference between a SAR and a CTR filing and recent FinCEN updates to the SAR form",
+   "fallback": false,
+   "truncated": false,
+   "no_web_results": false,
+   "answer_chars": 3349,
+   "sources_cited": 5,
+   "synthesis_calls": [
+    {
+     "synthesis": true,
+     "max_tokens_sent": 1200,
+     "stop_reason": "end_turn",
+     "output_tokens": 1134,
+     "input_tokens": 948,
+     "latency_s": 5.84
+    }
+   ],
+   "cost_usd": 0.000662,
+   "wall_s": 12.39,
+   "answer": "# Research Report: SAR vs. CTR Filings and Recent FinCEN Updates to the SAR Form\n\n**A note on source quality:** Every source below is unverified open-web content. The search returned no regulatory text beyond FinCEN's own pages, and the commercial guides should be treated as secondary summaries, not authoritative statements of the rules.\n\n## Topic 1: The Difference Between a SAR and a CTR\n\nSeveral sources converge on the basic distinction. The Sanction Scanner guide (https://www.sanctionscanner.com/aml-guide/difference-between-sar-and-ctr-a-compliance-guide-1438) describes a SAR as a report a financial institution files with FinCEN when it detects activity that may involve money laundering, fraud, or terrorist financing. The Key2Law piece (https://key2law.com/en/news/sar-str-ctr-whats-the-difference) adds that CTRs are generally filed automatically when a cash transaction crosses a legal threshold, whereas SARs are filed when there is suspicion, which is the core contrast: a CTR is triggered by the size of a cash transaction, while a SAR is triggered by judgment about behavior. The LeAnthony article (https://leanthony.com/what-is-the-difference-between-ctr-and-sar-in-banking/) makes the same point in plainer terms, saying a CTR focuses on the amount of cash involved and a SAR focuses on suspicious activity.\n\nThe sources are consistent on this framing, but they are thin on the specifics. None of the results gave the dollar threshold for CTRs in detail, and the Key2Law reference to an STR (suspicious transaction report) as a parallel term is a terminology point that several non-U.S. jurisdictions use. Readers working in a U.S. context should not assume STR and SAR are interchangeable without checking the governing rules. The FinCEN FAQ and the 2012 FinCEN guidance (below) are the more reliable anchors for the U.S. framework.\n\n## Topic 2: Recent FinCEN Updates to the SAR Form\n\nThe most authoritative result here is FinCEN's own FAQ page (https://www.fincen.gov/resources/frequently-asked-questions-regarding-fincen-suspicious-activity-report-sar), which discusses the current FinCEN SAR and notes that the new form does not create new filing obligations. It also references timing requirements, such as the filing of a SAR for continued suspicious activity around day 150 after an initial report. FinCEN's 2012 guidance (https://www.fincen.gov/resources/statutes-regulations/guidance/filing-fincens-new-currency-transaction-report-and) describes the then-new CTR and SAR forms as designed to accommodate the different industries that file them. That document is dated and describes a redesign from over a decade ago, so it is useful for background rather than for current form details.\n\nThe sources disagree on nothing substantive, but coverage of the most recent changes is weak. The results include commercial pages with dates in 2026, yet none of them clearly lays out what specifically changed in the latest SAR form revision, and I could not confirm details of recent updates from the sources available. Anyone relying on this topic should check FinCEN's current forms page and the Federal Register directly for the specific revision history and effective dates.\n\n---\n\n*These are unverified web sources, not vetted research; confirm any regulatory detail against FinCEN and the official rules before acting on it.*"
+  }
+ ]
+}

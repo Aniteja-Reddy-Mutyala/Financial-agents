@@ -26,6 +26,7 @@ time). Also shares the Summarizer classes themselves
 so this agent is model-agnostic between Bedrock and Groq exactly like
 the compliance agent, via the same LLM_PROVIDER env var.
 """
+import os
 import re
 from types import SimpleNamespace
 from typing import List, TypedDict, Union
@@ -333,6 +334,39 @@ _SCOPE_IGNORE = frozenset(
 )
 
 
+SYNTHESIS_MEDIUM_MODELS = ("claude-haiku-5-5",)
+
+
+def synthesis_reasoning_effort(model_id=None):
+    """off|low|medium|high for the Research SYNTHESIS call, from
+    RESEARCH_REASONING_EFFORT. "default" or unrecognised = leave the llm alone
+    (None). Unset: "medium" for Haiku 5.5 only. Why: with no thinking parameter
+    the request keeps max_tokens=1200, thinking tokens count against it, and
+    the long synthesis hit the cap and fell back to the raw template in the
+    Orchestrator end-to-end check. An explicit effort makes AnthropicSummarizer
+    raise max_tokens to REASONING_MAX_TOKENS (4096), so medium thinking plus
+    the report fits."""
+    raw = os.environ.get("RESEARCH_REASONING_EFFORT", "").strip().lower()
+    if raw in ("off", "low", "medium", "high"):
+        return raw
+    if raw:
+        return None
+    return "medium" if model_id in SYNTHESIS_MEDIUM_MODELS else None
+
+
+def _synthesis_llm(llm):
+    """The llm the synthesize node uses: for an AnthropicSummarizer needing a
+    different level, a private copy (the shared one is never mutated, so topic
+    extraction keeps its request) sharing the original's usage_totals. Anything
+    else is returned unchanged."""
+    effort = synthesis_reasoning_effort(getattr(llm, "model_id", None))
+    if effort and isinstance(llm, AnthropicSummarizer) and llm.reasoning_effort != effort:
+        copy = AnthropicSummarizer(model_id=llm.model_id, api_key=llm.api_key, reasoning_effort=effort)
+        copy.usage_totals = llm.usage_totals
+        return copy
+    return llm
+
+
 def synthesize_node(state: ResearchState, *, llm: Chatter, fallback=None) -> dict:
     topics = state.get("topics", [])
     search_results = state.get("search_results", {})
@@ -359,6 +393,7 @@ def synthesize_node(state: ResearchState, *, llm: Chatter, fallback=None) -> dic
 class ResearchAgentGraph:
     def __init__(self, llm: Chatter = None, web_searcher: WebSearcher = None, document_parser=None, fallback=None):
         self.llm = llm or _default_llm()
+        self.synthesis_llm = _synthesis_llm(self.llm)
         self.web_searcher = web_searcher or WebSearcher()
         self.document_parser = document_parser or parse_document
         # Optional `fallback(query) -> str | None`, used only when web search
@@ -373,7 +408,7 @@ class ResearchAgentGraph:
         graph.add_node("parse_document", lambda s: parse_document_node(s, document_parser=self.document_parser))
         graph.add_node("extract_topics", lambda s: extract_topics_node(s, llm=self.llm))
         graph.add_node("web_research", lambda s: web_research_node(s, web_searcher=self.web_searcher))
-        graph.add_node("synthesize", lambda s: synthesize_node(s, llm=self.llm, fallback=self.fallback))
+        graph.add_node("synthesize", lambda s: synthesize_node(s, llm=self.synthesis_llm, fallback=self.fallback))
 
         graph.set_entry_point("intake")
         graph.add_conditional_edges(

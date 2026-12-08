@@ -688,6 +688,25 @@ def planner_reasoning_effort(model_id):
     return "off" if model_id in PLANNER_THINKING_OFF_MODELS else None
 
 
+def _planner_copy(llm):
+    """With LLM_PROVIDER=anthropic the Planner used to be the shared Haiku
+    client, so thinking was never off. Return a private AnthropicSummarizer
+    copy at the Planner's reasoning level instead (the shared object is never
+    mutated; usage_totals is shared so cost accounting stays whole). Anything
+    that is not an AnthropicSummarizer, or needs no change, is returned as is.
+    Used only on the auto path, never for an explicit llm= or PLANNER_PROVIDER."""
+    from anthropic_llm import AnthropicSummarizer
+
+    if not isinstance(llm, AnthropicSummarizer):
+        return llm
+    effort = planner_reasoning_effort(getattr(llm, "model_id", None))
+    if not effort or llm.reasoning_effort == effort:
+        return llm
+    copy = AnthropicSummarizer(model_id=llm.model_id, api_key=llm.api_key, reasoning_effort=effort)
+    copy.usage_totals = llm.usage_totals
+    return copy
+
+
 def default_planner_llm(fallback):
     """The LLM the Planner routes with when none is passed explicitly.
 
@@ -712,7 +731,7 @@ def default_planner_llm(fallback):
             or not os.environ.get("ANTHROPIC_API_KEY")
             or importlib.util.find_spec("anthropic") is None
         ):
-            return fallback
+            return _planner_copy(fallback)
         choice = "anthropic"
     model = (os.environ.get("PLANNER_MODEL_ID") or "").strip() or PLANNER_DEFAULT_MODELS.get(choice)
     kwargs = {"model_id": model} if model else {}

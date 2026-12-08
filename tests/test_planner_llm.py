@@ -211,6 +211,58 @@ def test_planner_default_does_not_touch_the_shared_llm(monkeypatch):
     assert planner.reasoning_effort == "off"
 
 
+# --- LLM_PROVIDER set: the shared Haiku client gets a private thinking-off copy ---
+
+
+def _shared_anthropic(model_id="claude-haiku-5-5"):
+    from anthropic_llm import AnthropicSummarizer
+
+    return AnthropicSummarizer(model_id=model_id, api_key="fake-key-not-used")
+
+
+def test_llm_provider_set_gives_haiku_planner_a_private_thinking_off_copy(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "anthropic")
+    shared = _shared_anthropic()
+    llm = default_planner_llm(shared)
+    assert llm is not shared and llm.reasoning_effort == "off"
+    assert shared.reasoning_effort is None  # shared client never mutated
+    assert llm.usage_totals is shared.usage_totals  # cost accounting stays whole
+    assert llm.model_id == shared.model_id and llm.api_key == shared.api_key
+    assert _request(llm)["thinking"] == {"type": "disabled"}
+    assert "thinking" not in _request(shared)
+
+
+@pytest.mark.parametrize("level", ["low", "high"])
+def test_planner_reasoning_env_override_applies_to_shared_copy(monkeypatch, level):
+    monkeypatch.setenv("LLM_PROVIDER", "anthropic")
+    monkeypatch.setenv("PLANNER_REASONING_EFFORT", level)
+    assert _request(default_planner_llm(_shared_anthropic()))["output_config"] == {"effort": level}
+
+
+def test_planner_reasoning_default_restores_old_request_on_shared_llm(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "anthropic")
+    monkeypatch.setenv("PLANNER_REASONING_EFFORT", "default")
+    shared = _shared_anthropic()
+    assert default_planner_llm(shared) is shared
+
+
+def test_non_haiku_and_other_providers_unchanged_with_llm_provider(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "anthropic")
+    sonnet = _shared_anthropic("claude-sonnet-5-5")
+    assert default_planner_llm(sonnet) is sonnet
+    other = _Shared()
+    other.model_id = "claude-haiku-5-5"
+    assert default_planner_llm(other) is other
+
+
+def test_planner_provider_same_and_explicit_llm_untouched_with_llm_provider(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "anthropic")
+    monkeypatch.setenv("PLANNER_PROVIDER", "same")
+    shared = _shared_anthropic()
+    assert default_planner_llm(shared) is shared
+    assert PlannerGraph(llm=shared).llm is shared
+
+
 # --- Verifier per-agent reasoning (opt-in; default leaves the llm alone) ---
 
 
