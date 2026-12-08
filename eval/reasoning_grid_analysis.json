@@ -44,10 +44,11 @@
    ],
    "latency_p50": 1.117,
    "latency_p90": 1.491,
-   "retries": 8,
-   "retries_missing": 0,
-   "cost": 0.01289,
-   "cost_per_correct": 0.0001182
+   "retries": 10,
+   "queries_retried": 8,
+   "gave_up_or_clarified": 10,
+   "cost": 0.01367,
+   "cost_per_correct": 0.0001254
   },
   "off/low": {
    "n": 120,
@@ -84,19 +85,20 @@
     ]
    ],
    "final_correct": [
-    109,
+    110,
     120,
     [
-     0.8433,
-     0.948
+     0.8534,
+     0.9541
     ]
    ],
    "latency_p50": 1.111,
    "latency_p90": 1.679,
-   "retries": 9,
-   "retries_missing": 0,
-   "cost": 0.01351,
-   "cost_per_correct": 0.0001239
+   "retries": 13,
+   "queries_retried": 9,
+   "gave_up_or_clarified": 11,
+   "cost": 0.01487,
+   "cost_per_correct": 0.0001352
   },
   "off/medium": {
    "n": 120,
@@ -142,10 +144,11 @@
    ],
    "latency_p50": 1.101,
    "latency_p90": 2.289,
-   "retries": 9,
-   "retries_missing": 0,
-   "cost": 0.0155,
-   "cost_per_correct": 0.0001435
+   "retries": 12,
+   "queries_retried": 9,
+   "gave_up_or_clarified": 9,
+   "cost": 0.01831,
+   "cost_per_correct": 0.0001695
   },
   "low/off": {
    "n": 120,
@@ -191,10 +194,11 @@
    ],
    "latency_p50": 1.129,
    "latency_p90": 1.621,
-   "retries": 4,
-   "retries_missing": 0,
-   "cost": 0.01391,
-   "cost_per_correct": 0.0001242
+   "retries": 5,
+   "queries_retried": 4,
+   "gave_up_or_clarified": 12,
+   "cost": 0.01428,
+   "cost_per_correct": 0.0001275
   },
   "low/low": {
    "n": 120,
@@ -240,10 +244,11 @@
    ],
    "latency_p50": 1.143,
    "latency_p90": 1.842,
-   "retries": 7,
-   "retries_missing": 0,
-   "cost": 0.01519,
-   "cost_per_correct": 0.0001356
+   "retries": 10,
+   "queries_retried": 7,
+   "gave_up_or_clarified": 13,
+   "cost": 0.01726,
+   "cost_per_correct": 0.0001541
   },
   "low/medium": {
    "n": 120,
@@ -289,10 +294,11 @@
    ],
    "latency_p50": 1.169,
    "latency_p90": 2.662,
-   "retries": 4,
-   "retries_missing": 0,
-   "cost": 0.01694,
-   "cost_per_correct": 0.000154
+   "retries": 5,
+   "queries_retried": 4,
+   "gave_up_or_clarified": 11,
+   "cost": 0.01788,
+   "cost_per_correct": 0.0001625
   },
   "medium/off": {
    "n": 120,
@@ -329,19 +335,20 @@
     ]
    ],
    "final_correct": [
-    111,
+    110,
     120,
     [
-     0.8636,
-     0.96
+     0.8534,
+     0.9541
     ]
    ],
    "latency_p50": 1.198,
    "latency_p90": 2.563,
-   "retries": 6,
-   "retries_missing": 0,
-   "cost": 0.01775,
-   "cost_per_correct": 0.0001599
+   "retries": 10,
+   "queries_retried": 6,
+   "gave_up_or_clarified": 11,
+   "cost": 0.01918,
+   "cost_per_correct": 0.0001743
   },
   "medium/low": {
    "n": 120,
@@ -386,11 +393,12 @@
     ]
    ],
    "latency_p50": 1.222,
-   "latency_p90": 3.179,
-   "retries": 9,
-   "retries_missing": 0,
-   "cost": 0.01899,
-   "cost_per_correct": 0.0001727
+   "latency_p90": 3.18,
+   "retries": 12,
+   "queries_retried": 9,
+   "gave_up_or_clarified": 12,
+   "cost": 0.02044,
+   "cost_per_correct": 0.0001858
   },
   "medium/medium": {
    "n": 120,
@@ -436,10 +444,11 @@
    ],
    "latency_p50": 1.263,
    "latency_p90": 3.132,
-   "retries": 5,
-   "retries_missing": 0,
-   "cost": 0.02018,
-   "cost_per_correct": 0.0001868
+   "retries": 7,
+   "queries_retried": 5,
+   "gave_up_or_clarified": 10,
+   "cost": 0.02135,
+   "cost_per_correct": 0.0001977
   }
  },
  "paired_vs_off_medium": {
@@ -449,9 +458,9 @@
    "sign_test_p": 1.0
   },
   "off/low": {
-   "better": 1,
+   "better": 2,
    "worse": 0,
-   "sign_test_p": 1.0
+   "sign_test_p": 0.5
   },
   "off/medium": {
    "better": 0,
@@ -474,9 +483,9 @@
    "sign_test_p": 0.5
   },
   "medium/off": {
-   "better": 4,
+   "better": 3,
    "worse": 1,
-   "sign_test_p": 0.375
+   "sign_test_p": 0.625
   },
   "medium/low": {
    "better": 3,
@@ -489,5 +498,5 @@
    "sign_test_p": 1.0
   }
  },
- "total_cache_spend_usd": 0.08232
+ "total_cache_spend_usd": 0.09988
 }

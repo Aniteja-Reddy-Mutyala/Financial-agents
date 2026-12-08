@@ -6,15 +6,15 @@ combinations are computed offline from the cache:
 
   plan   : PlannerGraph at each level on the frozen 120-query sample (fresh, current code)
   judge  : VerifierGraph at each level on every DISTINCT (query, plan) across planner levels
-  retry  : for each combination, a rejected plan is re-planned ONCE with the
-           verifier's feedback at the same planner level (real call, cached by
-           (planner level, query, feedback))
+  retry  : the real orchestrator loop (orchestrator_agent.route_after_verify /
+           route_after_give_up): a rejected plan is re-planned with the verifier's
+           feedback at the same planner level and re-verified at the same
+           verifier level, up to MAX_PLAN_RETRIES (2), then dispatched anyway
+           (fail open) or clarified (none / fallback plan). All calls cached.
   analyze: tables, Wilson CIs, paired comparisons, latency, cost
 
-Pipeline modelled per query: plan -> verify -> accept (dispatch) or reject ->
-ONE retry plan, dispatched without a second verification. The real
-orchestrator allows up to MAX_PLAN_RETRIES=2 and verifies the retried plan; this
-is a labelled simplification. Verifier fail-open on an LLM outage is detected
+Pipeline per query is the production loop (no approximation); a clarify
+outcome counts as correct only for a correct none plan. Verifier fail-open on an LLM outage is detected
 (recorder.failed) and retried, never counted as an approval.
 
 Usage (from repo root, env sourced, LANGFUSE_* unset, ANTHROPIC_API_KEY set):
@@ -202,71 +202,174 @@ def run_judge(items, make_verifier_llm, cache, cap=0.0, levels=LEVELS, save=lamb
         save(cache)
 
 
-def retry_key(query, feedback):
-    return json.dumps([query, feedback], sort_keys=True)
+def retry_key(query, feedback, attempt=1):
+    return json.dumps([query, feedback, attempt], sort_keys=True)
 
 
-def run_retry(items, make_planner_llm, cache, cap=0.0, save=lambda c: None):
+class _Miss(Exception):
+    """A needed cached call is absent (analysis never calls the LLM)."""
+
+
+def walk(q, pl, vl, fetch_plan, fetch_verdict, max_retries=None):
+    """The real orchestrator loop for one query, using orchestrator_agent's own
+    route_after_verify / route_after_give_up (so the retry cap, the none-plan
+    clarify path and the fallback-clarify path are the production code):
+    plan -> verify -> (dispatch | clarify | retry -> plan(feedback) -> verify ...
+    | give_up -> dispatch or clarify). Returns the per-query row.
+    fetch_plan(pl, q, feedback, attempt) / fetch_verdict(vl, q, subtasks) return a cached
+    entry (or make the call) and raise _Miss when unavailable."""
+    from orchestrator_agent import route_after_give_up, route_after_verify
+
+    state = {"retry_count": 0}
+    feedback = ""
+    lat = cost = 0.0
+    first = None
+    while True:
+        p = fetch_plan(pl, q, feedback, state["retry_count"])
+        v = fetch_verdict(vl, q, p["subtasks"])
+        first = first or p
+        lat += p["latency_s"] + v["latency_s"]
+        cost += p["cost"] + v["cost"]
+        state.update(
+            subtasks=p["subtasks"], valid=v["valid"], verifier_feedback=v["feedback"],
+            used_fallback=p.get("used_fallback", False),
+        )
+        route = route_after_verify(state)
+        if route == "retry":
+            state["retry_count"] += 1
+            feedback = v["feedback"]
+            continue
+        if route == "give_up":
+            route = route_after_give_up(state)
+        break
+    agents = {t["agent"] for t in p["subtasks"]}
+    ok = p["correct"] and route == "dispatch" or (route == "clarify" and p["correct"] and agents == {"none"})
+    return {
+        "id": q["id"], "plan_ok": first["correct"], "valid": None, "first_valid": None,
+        "final_ok": bool(ok), "route": route, "retries": state["retry_count"],
+        "latency_s": lat, "cost": cost,
+    }
+
+
+def _first_verdicts(items, cache, pl, vl):
+    out = {}
+    for q in items:
+        p = cache["plans"].get(pl, {}).get(q["id"])
+        if p and not p.get("infra_fail"):
+            v = cache["verdicts"].get(vl, {}).get(plan_key(q["query"], p["subtasks"]))
+            if v and not v.get("infra_fail"):
+                out[q["id"]] = (p, v)
+    return out
+
+
+def cached_fetchers(cache):
+    def fetch_plan(pl, q, feedback, attempt):
+        if not attempt:
+            e = cache["plans"].get(pl, {}).get(q["id"])
+        else:
+            e = cache["retries"].get(pl, {}).get(retry_key(q["query"], feedback, attempt))
+            if e is not None and "subtasks" not in e:
+                e = None  # stale entry from the one-retry version
+        if not e or e.get("infra_fail"):
+            raise _Miss
+        return e
+
+    def fetch_verdict(vl, q, subtasks):
+        e = cache["verdicts"].get(vl, {}).get(plan_key(q["query"], subtasks))
+        if not e or e.get("infra_fail"):
+            raise _Miss
+        return e
+
+    return fetch_plan, fetch_verdict
+
+
+def run_retry(items, make_planner_llm, make_verifier_llm, cache, cap=0.0, save=lambda c: None):
+    """Fill every call the full orchestrator loop needs for all 9 combinations
+    (retry plans + re-verifications), then save. Reuses cached first plans and
+    first-pass verdicts; only misses are billed."""
     from planner_agent import PlannerGraph
+    from verifier_agent import VerifierGraph
 
-    by_id = {q["id"]: q for q in items}
-    for plevel in LEVELS:
-        timed = Timed(make_planner_llm(plevel))
-        planner = PlannerGraph(llm=timed)
-        store = cache["retries"].setdefault(plevel, {})
-        for qid, p in cache["plans"].get(plevel, {}).items():
-            if p.get("infra_fail"):
-                continue
-            q = by_id[qid]
-            for vlevel in LEVELS:
-                v = cache["verdicts"].get(vlevel, {}).get(plan_key(q["query"], p["subtasks"]))
-                if not v or v.get("infra_fail") or v["valid"]:
-                    continue
-                key = retry_key(q["query"], v["feedback"])
-                if key in store:
-                    continue
-                _check_cap(cache, cap, 0)
-                m = _measure(timed, lambda: planner.handle(q["query"], feedback=v["feedback"]))
-                if m is None:
-                    store[key] = {"infra_fail": True, "cost": 0.0}
-                    continue
-                res, sec, usage, _ = m
-                agents = {t["agent"] for t in res.subtasks}
-                store[key] = {
-                    "latency_s": sec, "usage": usage, "cost": call_cost(usage), "infra_fail": False,
-                    "correct": agents in [set(a) for a in q["accepted"]],
-                }
+    timed_p, planners, timed_v, verifiers = {}, {}, {}, {}
+
+    def planner_for(pl):
+        if pl not in planners:
+            timed_p[pl] = Timed(make_planner_llm(pl))
+            planners[pl] = PlannerGraph(llm=timed_p[pl])
+        return timed_p[pl], planners[pl]
+
+    def verifier_for(vl):
+        if vl not in verifiers:
+            timed_v[vl] = Timed(make_verifier_llm(vl))
+            verifiers[vl] = VerifierGraph(llm=timed_v[vl])
+        return timed_v[vl], verifiers[vl]
+
+    def fetch_plan(pl, q, feedback, attempt):
+        store = cache["retries" if attempt else "plans"].setdefault(pl, {})
+        key = retry_key(q["query"], feedback, attempt) if attempt else q["id"]
+        e = store.get(key)
+        if e is not None and "subtasks" in e and not e.get("infra_fail"):
+            return e
+        _check_cap(cache, cap, 0)
+        timed, planner = planner_for(pl)
+        m = _measure(timed, lambda: planner.handle(q["query"], feedback=feedback))
+        if m is None:
+            store[key] = {"infra_fail": True, "cost": 0.0}
+            raise _Miss
+        res, sec, usage, _ = m
+        agents = {t["agent"] for t in res.subtasks}
+        store[key] = {
+            "subtasks": res.subtasks, "used_fallback": bool(getattr(res, "used_fallback", False)),
+            "latency_s": sec, "usage": usage, "cost": call_cost(usage),
+            "correct": agents in [set(a) for a in q["accepted"]], "infra_fail": False,
+        }
+        return store[key]
+
+    def fetch_verdict(vl, q, subtasks):
+        store = cache["verdicts"].setdefault(vl, {})
+        key = plan_key(q["query"], subtasks)
+        e = store.get(key)
+        if e is not None and not e.get("infra_fail"):
+            return e
+        _check_cap(cache, cap, 0)
+        timed, verifier = verifier_for(vl)
+        m = _measure(timed, lambda: verifier.handle(q["query"], subtasks))
+        if m is None:
+            store[key] = {"infra_fail": True, "cost": 0.0}
+            raise _Miss
+        res, sec, usage, llm_calls = m
+        store[key] = {
+            "valid": bool(res.valid), "feedback": res.feedback, "latency_s": sec, "usage": usage,
+            "cost": call_cost(usage), "llm_calls": llm_calls, "infra_fail": False,
+        }
+        return store[key]
+
+    for pl in LEVELS:
+        for vl in LEVELS:
+            for q in items:
+                try:
+                    walk(q, pl, vl, fetch_plan, fetch_verdict)
+                except _Miss:
+                    pass
         save(cache)
 
 
 def combo_rows(items, cache):
-    """Per-query outcome rows for every (planner level, verifier level)."""
-    by_id = {q["id"]: q for q in items}
+    """Per-query outcome rows for every (planner level, verifier level),
+    walked through the real loop from cached calls only."""
+    fp, fv = cached_fetchers(cache)
     out = {}
     for pl in LEVELS:
         for vl in LEVELS:
             rows = []
-            for qid, p in cache["plans"].get(pl, {}).items():
-                q = by_id[qid]
-                v = cache["verdicts"].get(vl, {}).get(plan_key(q["query"], p.get("subtasks", [])))
-                if p.get("infra_fail") or not v or v.get("infra_fail"):
+            for q in items:
+                try:
+                    r = walk(q, pl, vl, fp, fv)
+                except _Miss:
                     continue
-                lat, cost, final = p["latency_s"] + v["latency_s"], p["cost"] + v["cost"], p["correct"]
-                retried = retry_ok = None
-                if not v["valid"]:
-                    r = cache["retries"].get(pl, {}).get(retry_key(q["query"], v["feedback"]))
-                    retried = True
-                    if r and not r.get("infra_fail"):
-                        lat += r["latency_s"]
-                        cost += r["cost"]
-                        final = r["correct"]
-                        retry_ok = True
-                    else:
-                        retry_ok = False  # retry call missing: counted as the original plan
-                rows.append({
-                    "id": qid, "plan_ok": p["correct"], "valid": v["valid"], "final_ok": final,
-                    "latency_s": lat, "cost": cost, "retried": bool(retried), "retry_real": retry_ok,
-                })
+                p, v = cache["plans"][pl][q["id"]], cache["verdicts"][vl][plan_key(q["query"], cache["plans"][pl][q["id"]]["subtasks"])]
+                r["valid"] = v["valid"]  # first-pass verdict (for verifier accuracy)
+                rows.append(r)
             out[(pl, vl)] = rows
     return out
 
@@ -290,8 +393,9 @@ def summarize(rows):
         "final_correct": (final, n, wilson(final, n)),
         "latency_p50": round(statistics.median(lats), 3) if lats else None,
         "latency_p90": round(pct(lats, 0.9), 3) if lats else None,
-        "retries": sum(r["retried"] for r in rows),
-        "retries_missing": sum(r["retried"] and not r["retry_real"] for r in rows),
+        "retries": sum(r["retries"] for r in rows),
+        "queries_retried": sum(r["retries"] > 0 for r in rows),
+        "gave_up_or_clarified": sum(r["route"] != "dispatch" for r in rows),
         "cost": round(cost, 5),
         "cost_per_correct": round(cost / final, 7) if final else None,
     }
@@ -337,7 +441,7 @@ def main(argv):
     try:
         {"plan": lambda: run_plan(items, make, cache, cap, save=save),
          "judge": lambda: run_judge(items, make, cache, cap, save=save),
-         "retry": lambda: run_retry(items, make, cache, cap, save=save)}[phase]()
+         "retry": lambda: run_retry(items, make, make, cache, cap, save=save)}[phase]()
     except SpendCapReached as exc:
         print("STOPPED:", exc)
     save(cache)

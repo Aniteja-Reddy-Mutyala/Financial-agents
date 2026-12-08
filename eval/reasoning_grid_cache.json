@@ -12677,6 +12677,261 @@
     "cost": 4.75e-05,
     "llm_calls": 1,
     "infra_fail": false
+   },
+   "[\"Begin forwarded message:\\n\\nFrom: it-security@acme.com\\nSubject: Laptop lost\\n\\nA laptop containing unencrypted patient files was reported stolen. Please escalate to the privacy officer immediately.\\n\\nRegards, IT Security Desk\", [{\"agent\": \"case\", \"task\": \"open a case for a stolen laptop containing unencrypted patient files reported by IT Security, to log the incident for breach assessment\"}, {\"agent\": \"notification\", \"task\": \"alert the privacy officer immediately that a laptop containing unencrypted patient files was reported stolen (reported by the IT Security Desk, it-security@acme.com)\"}, {\"agent\": \"compliance\", \"task\": \"what HIPAA requires an organization to do after a lost or stolen laptop containing unencrypted patient (PHI) records, including breach notification obligations, deadlines, and the breach risk assessment\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 0.527,
+    "usage": {
+     "prompt_tokens": 651,
+     "completion_tokens": 5,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 0
+    },
+    "cost": 6.76e-05,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"FYI forwarding from the CEO:\\n\\n\\\"Ask compliance whether we can get the whistleblower hotline report reviewed and signed off before the board meeting.\\\"\\n\\nCan you submit the whistleblower hotline report for review?\\nRegards, Paula\\nExecutive Assistant\", [{\"agent\": \"compliance\", \"task\": \"Can the whistleblower hotline report be reviewed and signed off before the board meeting, and what regulatory requirements apply to that timing?\"}, {\"agent\": \"document\", \"task\": \"submit the whistleblower hotline report for review so it can be reviewed and signed off before the board meeting\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 0.437,
+    "usage": {
+     "prompt_tokens": 571,
+     "completion_tokens": 5,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 0
+    },
+    "cost": 5.96e-05,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"Before I forget, my parking pass expires at the end of the month, and also I need to remember to order new badges. Separately, I would like to check whether I am free Wednesday at 2 for a call with the internal audit team, because they emailed me last week and I never replied, and I think I should either confirm that slot or propose a different one.\", [{\"agent\": \"calendar\", \"task\": \"check whether I am free Wednesday at 2 for a call with the internal audit team, and if so confirm that slot, or otherwise propose a different time\"}, {\"agent\": \"email\", \"task\": \"reply to the internal audit team's email from last week, which I never answered, confirming Wednesday at 2 or proposing a different slot\"}, {\"agent\": \"case\", \"task\": \"order new badges and renew the parking pass before it expires at the end of the month\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 0.508,
+    "usage": {
+     "prompt_tokens": 621,
+     "completion_tokens": 5,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 0
+    },
+    "cost": 6.46e-05,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"change the priority to low\", [{\"agent\": \"none\", \"task\": \"the request \\\"change the priority to low\\\" does not name an item (no case or document id), so the owning agent cannot be determined and clarification is needed.\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 0.002,
+    "usage": {
+     "prompt_tokens": 0,
+     "completion_tokens": 0,
+     "calls": 0,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 0
+    },
+    "cost": 0.0,
+    "llm_calls": 0,
+    "infra_fail": false
+   },
+   "[\"also cc legal\", [{\"agent\": \"email\", \"task\": \"also cc legal on the email\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 0.493,
+    "usage": {
+     "prompt_tokens": 417,
+     "completion_tokens": 5,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 0
+    },
+    "cost": 4.4200000000000004e-05,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"ok approve it\", [{\"agent\": \"document\", \"task\": \"approve the pending document review referred to as \\\"it\\\" in the user's request (\\\"ok approve it\\\"); the specific review must be identified from the recent conversation context before approving\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 0.436,
+    "usage": {
+     "prompt_tokens": 456,
+     "completion_tokens": 5,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 0
+    },
+    "cost": 4.8100000000000004e-05,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"Begin forwarded message:\\n\\nFrom: it-security@acme.com\\nSubject: Laptop lost\\n\\nA laptop containing unencrypted patient files was reported stolen. Please escalate to the privacy officer immediately.\\n\\nRegards, IT Security Desk\", [{\"agent\": \"notification\", \"task\": \"notify the privacy officer immediately that a laptop containing unencrypted patient files was reported stolen, as reported by the IT Security Desk (it-security@acme.com)\"}, {\"agent\": \"case\", \"task\": \"open a case for the stolen laptop containing unencrypted patient files, reported by the IT Security Desk (it-security@acme.com), to record the incident\"}, {\"agent\": \"compliance\", \"task\": \"what HIPAA breach notification obligations apply when a laptop containing unencrypted patient files is stolen, including the required breach risk assessment steps and reporting deadlines\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 0.515,
+    "usage": {
+     "prompt_tokens": 652,
+     "completion_tokens": 5,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 0
+    },
+    "cost": 6.77e-05,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"Before I forget, my parking pass expires at the end of the month, and also I need to remember to order new badges. Separately, I would like to check whether I am free Wednesday at 2 for a call with the internal audit team, because they emailed me last week and I never replied, and I think I should either confirm that slot or propose a different one.\", [{\"agent\": \"notification\", \"task\": \"set a reminder that my parking pass expires at the end of the month, and a reminder to order new badges\"}, {\"agent\": \"calendar\", \"task\": \"check whether I am free Wednesday at 2 PM for a call with the internal audit team\"}, {\"agent\": \"email\", \"task\": \"find the internal audit team's email from last week that I never replied to, and reply to it, confirming the Wednesday 2 PM call if I am free, or proposing a different time if I am not\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 0.435,
+    "usage": {
+     "prompt_tokens": 626,
+     "completion_tokens": 5,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 0
+    },
+    "cost": 6.51e-05,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"change the priority to low\", [{\"agent\": \"none\", \"task\": \"the request \\\"change the priority to low\\\" does not identify which case, document, or other item to update, and no recent conversation provides a referent. Ask the user which case ID (or item) should be set to low priority.\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 0.002,
+    "usage": {
+     "prompt_tokens": 0,
+     "completion_tokens": 0,
+     "calls": 0,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 0
+    },
+    "cost": 0.0,
+    "llm_calls": 0,
+    "infra_fail": false
+   },
+   "[\"Please search on internet what is the new rules for the anti money laundering in European Union\", [{\"agent\": \"research\", \"task\": \"search the internet for the new anti-money laundering rules in the European Union, including recent changes and updates, and summarize them with sources\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 0.614,
+    "usage": {
+     "prompt_tokens": 467,
+     "completion_tokens": 5,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 0
+    },
+    "cost": 4.92e-05,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"Before I forget, my parking pass expires at the end of the month, and also I need to remember to order new badges. Separately, I would like to check whether I am free Wednesday at 2 for a call with the internal audit team, because they emailed me last week and I never replied, and I think I should either confirm that slot or propose a different one.\", [{\"agent\": \"calendar\", \"task\": \"check whether I am free this Wednesday at 2 pm for a call with the internal audit team, since they emailed me last week and I never replied, and add reminders on my calendar that my parking pass expires at the end of this month and that I need to order new badges\"}]]": {
+    "valid": false,
+    "feedback": "The calendar agent can check availability and add reminders, so the Wednesday 2 pm check and the parking/badge reminders are reasonable calendar tasks. However, the plan omits replying to the internal audit team's email, which the user explicitly said they should either confirm or counter-propose; route that part to the email agent (ideally after the calendar check) so the reply actually gets sent.",
+    "latency_s": 1.019,
+    "usage": {
+     "prompt_tokens": 582,
+     "completion_tokens": 133,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 0
+    },
+    "cost": 0.0001247,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"Before I forget, my parking pass expires at the end of the month, and also I need to remember to order new badges. Separately, I would like to check whether I am free Wednesday at 2 for a call with the internal audit team, because they emailed me last week and I never replied, and I think I should either confirm that slot or propose a different one.\", [{\"agent\": \"calendar\", \"task\": \"check whether I am free Wednesday at 2 pm for a call with the internal audit team.\"}, {\"agent\": \"calendar\", \"task\": \"add reminders to renew my parking pass before it expires at the end of this month and to order new badges.\"}, {\"agent\": \"email\", \"task\": \"reply to the internal audit team's email from last week about the Wednesday 2 pm call, confirming that slot if the calendar check shows I am free, or proposing a different time if I am not.\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 0.465,
+    "usage": {
+     "prompt_tokens": 629,
+     "completion_tokens": 5,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 0
+    },
+    "cost": 6.54e-05,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"change the priority to low\", [{\"agent\": \"none\", \"task\": \"the request \\\"change the priority to low\\\" does not name which case, document review, or notification to change, and no recent conversation identifies one. Ask the user which item to reprioritize.\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 0.002,
+    "usage": {
+     "prompt_tokens": 0,
+     "completion_tokens": 0,
+     "calls": 0,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 0
+    },
+    "cost": 0.0,
+    "llm_calls": 0,
+    "infra_fail": false
+   },
+   "[\"ok approve it\", [{\"agent\": \"document\", \"task\": \"approve the review the user referred to as \\\"it\\\". No review id or title was given and no recent conversation is available to resolve it, so identify the pending review to approve or ask the user which one to approve before acting.\"}]]": {
+    "valid": false,
+    "feedback": "The request \"approve it\" has no resolvable referent, and the plan proposes to approve an unidentified review, which is an irreversible action on the wrong target. The planner should instead route a document task to look up the pending reviews awaiting sign-off so the user can be asked which one to approve, rather than approving directly.",
+    "latency_s": 1.024,
+    "usage": {
+     "prompt_tokens": 468,
+     "completion_tokens": 108,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 0
+    },
+    "cost": 0.00010080000000000001,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"ok approve it\", [{\"agent\": \"document\", \"task\": \"list the pending reviews awaiting sign-off so the user can identify which one to approve\"}]]": {
+    "valid": false,
+    "feedback": "The user asked to approve something (\"ok approve it\"), which is a direct action on a document review, but the plan only lists pending reviews and doesn't perform the approval. Since no recent conversation is shown to identify which review \"it\" refers to, the plan should either approve the review the user referenced or, if that can't be determined, ask the user to clarify which review to approve.",
+    "latency_s": 1.057,
+    "usage": {
+     "prompt_tokens": 435,
+     "completion_tokens": 124,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 0
+    },
+    "cost": 0.0001055,
+    "llm_calls": 1,
+    "infra_fail": false
    }
   },
   "low": {
@@ -17318,6 +17573,414 @@
      "thinking_blocks": 0
     },
     "cost": 4.76e-05,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"FYI forwarding from the CEO:\\n\\n\\\"Ask compliance whether we can get the whistleblower hotline report reviewed and signed off before the board meeting.\\\"\\n\\nCan you submit the whistleblower hotline report for review?\\nRegards, Paula\\nExecutive Assistant\", [{\"agent\": \"compliance\", \"task\": \"Can the whistleblower hotline report be reviewed and signed off before the board meeting, as requested by the CEO?\"}, {\"agent\": \"document\", \"task\": \"submit the whistleblower hotline report for review\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 0.474,
+    "usage": {
+     "prompt_tokens": 547,
+     "completion_tokens": 5,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 0
+    },
+    "cost": 5.72e-05,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"From: James Whitfield <audit@bigfour.example>\\nSubject: PBC list\\n\\nPlease send us the latest SOX 302 certification support by Dec 10. Also let us know your availability for a walkthrough next week.\\n\\nKind regards,\\nJames Whitfield, Senior Manager\", [{\"agent\": \"document\", \"task\": \"search for and retrieve the latest SOX 302 certification support documents so they can be sent to James Whitfield (audit@bigfour.example) by Dec 10\"}, {\"agent\": \"email\", \"task\": \"send James Whitfield (audit@bigfour.example) the latest SOX 302 certification support documents retrieved by the document step, with the subject \\\"PBC list\\\" and a note that they are due by Dec 10\"}, {\"agent\": \"calendar\", \"task\": \"check my availability for a walkthrough next week and report the open time slots to offer James Whitfield\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 0.421,
+    "usage": {
+     "prompt_tokens": 648,
+     "completion_tokens": 5,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 0
+    },
+    "cost": 6.73e-05,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"Before I forget, my parking pass expires at the end of the month, and also I need to remember to order new badges. Separately, I would like to check whether I am free Wednesday at 2 for a call with the internal audit team, because they emailed me last week and I never replied, and I think I should either confirm that slot or propose a different one.\", [{\"agent\": \"calendar\", \"task\": \"check whether I am free Wednesday at 2 for a call with the internal audit team, and if so confirm that slot, otherwise propose a different time\"}, {\"agent\": \"email\", \"task\": \"reply to the internal audit team's email from last week, confirming the Wednesday at 2 call or proposing a different time\"}, {\"agent\": \"calendar\", \"task\": \"set a reminder to renew my parking pass before it expires at the end of the month\"}, {\"agent\": \"calendar\", \"task\": \"set a reminder to order new badges\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 1.759,
+    "usage": {
+     "prompt_tokens": 634,
+     "completion_tokens": 236,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 1
+    },
+    "cost": 0.00018140000000000002,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"change the priority to low\", [{\"agent\": \"none\", \"task\": \"The request \\\"change the priority to low\\\" does not name which item (case, document review, or notification) to change, so it cannot be routed to a specific agent without the user clarifying the target.\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 0.001,
+    "usage": {
+     "prompt_tokens": 0,
+     "completion_tokens": 0,
+     "calls": 0,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 0
+    },
+    "cost": 0.0,
+    "llm_calls": 0,
+    "infra_fail": false
+   },
+   "[\"also cc legal\", [{\"agent\": \"email\", \"task\": \"add the legal team as a cc recipient on the relevant outgoing message\"}]]": {
+    "valid": false,
+    "feedback": "The request \"also cc legal\" is a follow-up with no visible prior conversation, so the plan's \"relevant outgoing message\" is unresolved and the planner has no way to know which message to modify. Either ask the user which message to cc legal on, or route a lookup first (e.g., email to identify the most recent outgoing message) before adding the legal recipient.",
+    "latency_s": 0.947,
+    "usage": {
+     "prompt_tokens": 432,
+     "completion_tokens": 123,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 0
+    },
+    "cost": 0.0001047,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"also cc legal\", [{\"agent\": \"none\", \"task\": \"\\\"also cc legal\\\" is an unresolved follow-up with no prior conversation available to identify which message to copy legal on; the user must specify the message.\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 0.002,
+    "usage": {
+     "prompt_tokens": 0,
+     "completion_tokens": 0,
+     "calls": 0,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 0
+    },
+    "cost": 0.0,
+    "llm_calls": 0,
+    "infra_fail": false
+   },
+   "[\"ok approve it\", [{\"agent\": \"document\", \"task\": \"approve the pending document review the user is referring to, looking up the pending review first to identify it since the target is ambiguous\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 0.512,
+    "usage": {
+     "prompt_tokens": 445,
+     "completion_tokens": 5,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 0
+    },
+    "cost": 4.7e-05,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"Read the attached vendor contract, the one Legal sent last week, and research online whether the vendor has had any past data breaches or regulatory trouble; if you find something, open a case so we have it tracked before procurement signs\", [{\"agent\": \"document\", \"task\": \"read the attached vendor contract that Legal sent last week and extract the vendor's name\"}, {\"agent\": \"research\", \"task\": \"research online whether the vendor named in the attached vendor contract (Legal sent last week) has had any past data breaches or regulatory trouble, with sources\"}, {\"agent\": \"case\", \"task\": \"open a case for the vendor named in the attached vendor contract, tracking any past data breaches or regulatory trouble found by research before procurement signs\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 0.481,
+    "usage": {
+     "prompt_tokens": 597,
+     "completion_tokens": 5,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 0
+    },
+    "cost": 6.220000000000001e-05,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"Begin forwarded message:\\n\\nFrom: it-security@acme.com\\nSubject: Laptop lost\\n\\nA laptop containing unencrypted patient files was reported stolen. Please escalate to the privacy officer immediately.\\n\\nRegards, IT Security Desk\", [{\"agent\": \"notification\", \"task\": \"notify the privacy officer immediately that a laptop containing unencrypted patient files was reported stolen, as reported by IT Security (it-security@acme.com)\"}, {\"agent\": \"case\", \"task\": \"open a new incident case for the stolen laptop containing unencrypted patient files, reported by IT Security (it-security@acme.com), for tracking the potential patient data breach\"}, {\"agent\": \"compliance\", \"task\": \"what HIPAA requires an organization to do when a laptop containing unencrypted patient health information is lost or stolen, including breach notification obligations and timelines\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 0.443,
+    "usage": {
+     "prompt_tokens": 649,
+     "completion_tokens": 5,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 0
+    },
+    "cost": 6.740000000000001e-05,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"Before I forget, my parking pass expires at the end of the month, and also I need to remember to order new badges. Separately, I would like to check whether I am free Wednesday at 2 for a call with the internal audit team, because they emailed me last week and I never replied, and I think I should either confirm that slot or propose a different one.\", [{\"agent\": \"calendar\", \"task\": \"Set a reminder to renew my parking pass before the end of this month, since it expires at the end of the month.\"}, {\"agent\": \"calendar\", \"task\": \"Set a reminder to order new badges.\"}, {\"agent\": \"calendar\", \"task\": \"Check whether I am free this Wednesday at 2 PM for a call with the internal audit team.\"}, {\"agent\": \"email\", \"task\": \"Find the email the internal audit team sent me last week about a Wednesday 2 PM call and reply to it. If I am free Wednesday at 2 PM, confirm that slot. If I am not free, propose a different time that fits my calendar.\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 0.627,
+    "usage": {
+     "prompt_tokens": 670,
+     "completion_tokens": 5,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 0
+    },
+    "cost": 6.95e-05,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"and does that apply to HIPAA too?\", [{\"agent\": \"compliance\", \"task\": \"Determine whether the regulatory requirement from the previous exchange applies to HIPAA. The request does not name that requirement and no conversation context was provided, so the requirement must be identified from the prior discussion before answering.\"}]]": {
+    "valid": false,
+    "feedback": "The plan assigns the request to compliance, which is the right agent, but it has no conversation context to resolve \"that\" and only says the requirement \"must be identified from the prior discussion.\" Since no recent conversation was provided, the planner should either ask the user to restate the regulation they mean or route a lookup to the research agent to confirm the requirement's scope before comparing it against HIPAA.",
+    "latency_s": 1.106,
+    "usage": {
+     "prompt_tokens": 488,
+     "completion_tokens": 132,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 0
+    },
+    "cost": 0.00011480000000000001,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"and does that apply to HIPAA too?\", [{\"agent\": \"compliance\", \"task\": \"The user asked \\\"and does that apply to HIPAA too?\\\" but no prior conversation is available, so the regulation or requirement being referred to is unknown. Ask the user to name the regulation or requirement they mean. Once it is identified, state whether that requirement applies to HIPAA covered entities and business associates, citing HIPAA regulatory text.\"}]]": {
+    "valid": false,
+    "feedback": "The request is a follow-up whose referent (\"that\") cannot be resolved without prior conversation, and the plan correctly routes it to compliance, but it should first ask the user to specify the regulation or requirement in question rather than attempting an answer. The plan currently mixes a clarification request with a substantive HIPAA applicability answer in one subtask, so it should be restructured to only seek clarification until the referent is known.",
+    "latency_s": 1.337,
+    "usage": {
+     "prompt_tokens": 530,
+     "completion_tokens": 143,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 0
+    },
+    "cost": 0.0001245,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"change the priority to low\", [{\"agent\": \"none\", \"task\": \"The request \\\"change the priority to low\\\" does not say which item to change. Please specify the case or document (for example, \\\"case 3\\\" or \\\"document 2\\\") so the priority change can be routed correctly.\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 0.003,
+    "usage": {
+     "prompt_tokens": 0,
+     "completion_tokens": 0,
+     "calls": 0,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 0
+    },
+    "cost": 0.0,
+    "llm_calls": 0,
+    "infra_fail": false
+   },
+   "[\"ok approve it\", [{\"agent\": \"none\", \"task\": \"\\\"ok approve it\\\" does not identify which document review to approve, and no recent conversation is available to resolve \\\"it\\\". Ask the user to specify the review id or title.\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 0.001,
+    "usage": {
+     "prompt_tokens": 0,
+     "completion_tokens": 0,
+     "calls": 0,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 0
+    },
+    "cost": 0.0,
+    "llm_calls": 0,
+    "infra_fail": false
+   },
+   "[\"Read the attached vendor contract, the one Legal sent last week, and research online whether the vendor has had any past data breaches or regulatory trouble; if you find something, open a case so we have it tracked before procurement signs\", [{\"agent\": \"email\", \"task\": \"find the vendor contract that Legal sent last week in my inbox and read its attachment, then report the vendor's legal name.\"}, {\"agent\": \"research\", \"task\": \"look up whether the vendor named in the Legal contract (identified from the email attachment) has had any past data breaches or regulatory enforcement actions, citing sources.\"}, {\"agent\": \"case\", \"task\": \"open a case to track any past data breaches or regulatory trouble found for the vendor named in the Legal contract, before procurement signs.\"}]]": {
+    "valid": false,
+    "feedback": "The request asks to read the attached vendor contract, but the email step only extracts the vendor's legal name and does not review the contract's contents. Add a step that has the document agent read the attachment and summarize its terms, and make the case step conditional on the research findings.",
+    "latency_s": 3.418,
+    "usage": {
+     "prompt_tokens": 609,
+     "completion_tokens": 492,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 1
+    },
+    "cost": 0.0003069,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"Read the attached vendor contract, the one Legal sent last week, and research online whether the vendor has had any past data breaches or regulatory trouble; if you find something, open a case so we have it tracked before procurement signs\", [{\"agent\": \"email\", \"task\": \"search my inbox for the vendor contract Legal sent last week, open the attachment, and summarize its key terms and the vendor's exact legal name\"}, {\"agent\": \"research\", \"task\": \"look up whether the vendor named in the Legal contract email from last week has had any past data breaches or regulatory enforcement actions, with sources\"}, {\"agent\": \"case\", \"task\": \"open a case for the vendor named in the Legal contract, noting any past data breaches or regulatory trouble the research found, so it is tracked before procurement signs; open it only if the research finds such issues\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 1.431,
+    "usage": {
+     "prompt_tokens": 628,
+     "completion_tokens": 178,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 1
+    },
+    "cost": 0.0001518,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"From: James Whitfield <audit@bigfour.example>\\nSubject: PBC list\\n\\nPlease send us the latest SOX 302 certification support by Dec 10. Also let us know your availability for a walkthrough next week.\\n\\nKind regards,\\nJames Whitfield, Senior Manager\", [{\"agent\": \"document\", \"task\": \"Find the most recent SOX 302 certification support package and confirm its review status (approved or pending).\"}, {\"agent\": \"calendar\", \"task\": \"Check my availability next week for a walkthrough with James Whitfield (audit@bigfour.example).\"}, {\"agent\": \"email\", \"task\": \"Email James Whitfield (audit@bigfour.example) with the latest SOX 302 certification support package found by the document step, provided by Dec 10, subject \\\"PBC list\\\", and include my available walkthrough times next week from the calendar check.\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 0.616,
+    "usage": {
+     "prompt_tokens": 641,
+     "completion_tokens": 5,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 0
+    },
+    "cost": 6.66e-05,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"Please search on internet what is the new rules for the anti money laundering in European Union\", [{\"agent\": \"research\", \"task\": \"search the internet for the new anti-money laundering rules in the European Union, including recent updates and sources\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 0.48,
+    "usage": {
+     "prompt_tokens": 459,
+     "completion_tokens": 5,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 0
+    },
+    "cost": 4.8400000000000004e-05,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"Before I forget, my parking pass expires at the end of the month, and also I need to remember to order new badges. Separately, I would like to check whether I am free Wednesday at 2 for a call with the internal audit team, because they emailed me last week and I never replied, and I think I should either confirm that slot or propose a different one.\", [{\"agent\": \"calendar\", \"task\": \"Set a reminder on my calendar that my parking pass expires at the end of this month.\"}, {\"agent\": \"calendar\", \"task\": \"Set a reminder on my calendar to order new badges.\"}, {\"agent\": \"calendar\", \"task\": \"Check whether I am free this Wednesday at 2 pm for a call with the internal audit team.\"}, {\"agent\": \"email\", \"task\": \"Find the internal audit team's email from last week about the Wednesday 2 pm call, which I never replied to, and reply to it, confirming the Wednesday 2 pm slot if I'm free or proposing a different time if I'm not.\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 0.579,
+    "usage": {
+     "prompt_tokens": 667,
+     "completion_tokens": 5,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 0
+    },
+    "cost": 6.92e-05,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"actually make it 4pm instead\", [{\"agent\": \"none\", \"task\": \"The request \\\"actually make it 4pm instead\\\" doesn't say which meeting to change, and no conversation context identifies it. Please confirm which event to move to 4pm and its current time.\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 0.001,
+    "usage": {
+     "prompt_tokens": 0,
+     "completion_tokens": 0,
+     "calls": 0,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 0
+    },
+    "cost": 0.0,
+    "llm_calls": 0,
+    "infra_fail": false
+   },
+   "[\"and does that apply to HIPAA too?\", [{\"agent\": \"compliance\", \"task\": \"and does that apply to HIPAA too?\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 1.843,
+    "usage": {
+     "prompt_tokens": 433,
+     "completion_tokens": 303,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 1
+    },
+    "cost": 0.00019480000000000002,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"change the priority to low\", [{\"agent\": \"none\", \"task\": \"the request does not say which item to change. Ask the user to specify the case (for example, \\\"case 3\\\") or other item whose priority should be set to low.\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 0.002,
+    "usage": {
+     "prompt_tokens": 0,
+     "completion_tokens": 0,
+     "calls": 0,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 0
+    },
+    "cost": 0.0,
+    "llm_calls": 0,
+    "infra_fail": false
+   },
+   "[\"ok approve it\", [{\"agent\": \"document\", \"task\": \"approve the document review the user referred to as \\\"it\\\". No review ID or title was given and no recent conversation is available, so identify the target from the pending reviews, or report that a review ID is needed before approving.\"}]]": {
+    "valid": false,
+    "feedback": "The request \"ok approve it\" has no conversation context to resolve \"it\", so the plan should not guess a target from pending reviews, since approving the wrong document is a consequential action. Revise the document subtask to ask the user to specify the review ID or title before approving, rather than searching and approving automatically.",
+    "latency_s": 0.955,
+    "usage": {
+     "prompt_tokens": 469,
+     "completion_tokens": 104,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 0
+    },
+    "cost": 9.89e-05,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"ok approve it\", [{\"agent\": \"document\", \"task\": \"The request \\\"ok approve it\\\" does not identify a review, and there is no earlier conversation to resolve \\\"it\\\". Ask the user to specify the review ID or title before approving anything. Do not search for or approve any review until the user confirms which one.\"}]]": {
+    "valid": false,
+    "feedback": "The plan routes a clarification request to the document agent, but it is not a document subtask the agent can execute; the planner should instead ask the user directly which review to approve (by ID or title) and hold off on any document lookup or approval until the user answers. Alternatively, if a document agent is used, it should only look up pending reviews to present candidates, not approve anything.",
+    "latency_s": 1.225,
+    "usage": {
+     "prompt_tokens": 482,
+     "completion_tokens": 123,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 0
+    },
+    "cost": 0.0001097,
     "llm_calls": 1,
     "infra_fail": false
    }
@@ -21963,6 +22626,244 @@
     "cost": 4.76e-05,
     "llm_calls": 1,
     "infra_fail": false
+   },
+   "[\"> On Tue, Nov 30, Sarah wrote:\\n> Do we need to retain SOX audit workpapers for 7 years or 5?\\n\\nCan you answer this for Sarah?\\n\\n-- Tom\", [{\"agent\": \"compliance\", \"task\": \"answer Sarah's question about whether SOX audit workpapers must be retained for 7 years or 5 years, citing the applicable retention requirement\"}]]": {
+    "valid": false,
+    "feedback": "Routing the retention question to compliance is correct, but the plan stops at producing the answer. Tom asked to answer \"for Sarah,\" so add a step where the email agent sends the compliance answer as a reply to Sarah's message.",
+    "latency_s": 3.384,
+    "usage": {
+     "prompt_tokens": 519,
+     "completion_tokens": 613,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 1
+    },
+    "cost": 0.0003584,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"> On Tue, Nov 30, Sarah wrote:\\n> Do we need to retain SOX audit workpapers for 7 years or 5?\\n\\nCan you answer this for Sarah?\\n\\n-- Tom\", [{\"agent\": \"compliance\", \"task\": \"Answer how long SOX audit workpapers must be retained, specifically whether the requirement is 7 years or 5 years, and cite the governing text (SOX Section 802 / 18 U.S.C. 1520 and the SEC rule on retention of audit and review workpapers, 17 CFR 210.2-06).\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 2.672,
+    "usage": {
+     "prompt_tokens": 575,
+     "completion_tokens": 457,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 1
+    },
+    "cost": 0.000286,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"FYI forwarding from the CEO:\\n\\n\\\"Ask compliance whether we can get the whistleblower hotline report reviewed and signed off before the board meeting.\\\"\\n\\nCan you submit the whistleblower hotline report for review?\\nRegards, Paula\\nExecutive Assistant\", [{\"agent\": \"document\", \"task\": \"submit the whistleblower hotline report for review, to be signed off before the board meeting\"}, {\"agent\": \"compliance\", \"task\": \"can the whistleblower hotline report be reviewed and signed off before the board meeting?\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 1.23,
+    "usage": {
+     "prompt_tokens": 549,
+     "completion_tokens": 174,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 1
+    },
+    "cost": 0.0001419,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"From: James Whitfield <audit@bigfour.example>\\nSubject: PBC list\\n\\nPlease send us the latest SOX 302 certification support by Dec 10. Also let us know your availability for a walkthrough next week.\\n\\nKind regards,\\nJames Whitfield, Senior Manager\", [{\"agent\": \"document\", \"task\": \"search for the latest SOX 302 certification support documents requested by James Whitfield (Big Four audit PBC list), due by Dec 10\"}, {\"agent\": \"email\", \"task\": \"send James Whitfield (audit@bigfour.example) the latest SOX 302 certification support documents found by the document search, with a due date of Dec 10\"}, {\"agent\": \"calendar\", \"task\": \"check availability for a walkthrough meeting with James Whitfield next week and list the open time slots\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 0.511,
+    "usage": {
+     "prompt_tokens": 625,
+     "completion_tokens": 5,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 0
+    },
+    "cost": 6.5e-05,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"Before I forget, my parking pass expires at the end of the month, and also I need to remember to order new badges. Separately, I would like to check whether I am free Wednesday at 2 for a call with the internal audit team, because they emailed me last week and I never replied, and I think I should either confirm that slot or propose a different one.\", [{\"agent\": \"calendar\", \"task\": \"check whether I am free Wednesday at 2 for a call with the internal audit team, and if so confirm that slot, otherwise propose a different time\"}, {\"agent\": \"email\", \"task\": \"reply to the internal audit team's email from last week to confirm the Wednesday at 2 call or propose a different slot\"}, {\"agent\": \"calendar\", \"task\": \"set a reminder to renew my parking pass before it expires at the end of the month\"}, {\"agent\": \"calendar\", \"task\": \"set a reminder to order new badges\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 2.088,
+    "usage": {
+     "prompt_tokens": 634,
+     "completion_tokens": 302,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 1
+    },
+    "cost": 0.0002144,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"change the priority to low\", [{\"agent\": \"case\", \"task\": \"change the priority to low, but the target case is not specified, so ask the user which case or item to update before making any change\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 3.115,
+    "usage": {
+     "prompt_tokens": 442,
+     "completion_tokens": 486,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 1
+    },
+    "cost": 0.0002872,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"also cc legal\", [{\"agent\": \"email\", \"task\": \"also cc legal on the email in question, adding legal as a CC recipient (the target message needs to be identified by the email agent from the user's mailbox, since the request does not name which email to amend)\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 1.492,
+    "usage": {
+     "prompt_tokens": 468,
+     "completion_tokens": 207,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 1
+    },
+    "cost": 0.00015030000000000002,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"Read the attached vendor contract, the one Legal sent last week, and research online whether the vendor has had any past data breaches or regulatory trouble; if you find something, open a case so we have it tracked before procurement signs\", [{\"agent\": \"document\", \"task\": \"read the vendor contract that Legal sent last week and extract the vendor's name and other identifying details (legal entity name, address, contract or reference number, and signatories)\"}, {\"agent\": \"research\", \"task\": \"find any past data breaches or regulatory enforcement actions involving the vendor named in the attached Legal vendor contract (use the vendor name extracted from the contract), and synthesize a report with sources\"}, {\"agent\": \"case\", \"task\": \"open a case to track the vendor named in the attached Legal contract, noting any past data breaches or regulatory trouble found by the research, so it is tracked before procurement signs\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 2.752,
+    "usage": {
+     "prompt_tokens": 645,
+     "completion_tokens": 465,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 1
+    },
+    "cost": 0.000297,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"From: James Whitfield <audit@bigfour.example>\\nSubject: PBC list\\n\\nPlease send us the latest SOX 302 certification support by Dec 10. Also let us know your availability for a walkthrough next week.\\n\\nKind regards,\\nJames Whitfield, Senior Manager\", [{\"agent\": \"document\", \"task\": \"search the tracker for the latest SOX 302 certification support document so it can be sent to James Whitfield (audit@bigfour.example) by Dec 10\"}, {\"agent\": \"calendar\", \"task\": \"check my availability for a walkthrough next week and list the open times\"}, {\"agent\": \"email\", \"task\": \"send James Whitfield (audit@bigfour.example) the latest SOX 302 certification support found by the document lookup, and tell him my availability for a walkthrough next week from the calendar results, replying to his PBC list request due by Dec 10\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 1.017,
+    "usage": {
+     "prompt_tokens": 648,
+     "completion_tokens": 93,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 1
+    },
+    "cost": 0.0001113,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"Before I forget, my parking pass expires at the end of the month, and also I need to remember to order new badges. Separately, I would like to check whether I am free Wednesday at 2 for a call with the internal audit team, because they emailed me last week and I never replied, and I think I should either confirm that slot or propose a different one.\", [{\"agent\": \"calendar\", \"task\": \"set a reminder for the parking pass expiring at the end of this month\"}, {\"agent\": \"calendar\", \"task\": \"set a reminder to order new badges\"}, {\"agent\": \"calendar\", \"task\": \"check whether I am free this Wednesday at 2 pm for a call with the internal audit team\"}, {\"agent\": \"email\", \"task\": \"find the internal audit team's email from last week asking about a call, and reply confirming the Wednesday 2 pm slot if I am free, or proposing a different time if I am not\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 1.441,
+    "usage": {
+     "prompt_tokens": 631,
+     "completion_tokens": 140,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 1
+    },
+    "cost": 0.00013309999999999998,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"Read the attached vendor contract, the one Legal sent last week, and research online whether the vendor has had any past data breaches or regulatory trouble; if you find something, open a case so we have it tracked before procurement signs\", [{\"agent\": \"document\", \"task\": \"find the vendor contract that Legal sent last week and extract the vendor's name from it\"}, {\"agent\": \"research\", \"task\": \"search the web for past data breaches and regulatory enforcement actions involving the vendor named in the vendor contract Legal sent last week (use the vendor name extracted by the document step)\"}, {\"agent\": \"case\", \"task\": \"open a case for the vendor named in the vendor contract Legal sent last week, noting any past data breaches or regulatory trouble found by the research step, so it is tracked before procurement signs\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 2.858,
+    "usage": {
+     "prompt_tokens": 619,
+     "completion_tokens": 506,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 1
+    },
+    "cost": 0.00031489999999999996,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"From: James Whitfield <audit@bigfour.example>\\nSubject: PBC list\\n\\nPlease send us the latest SOX 302 certification support by Dec 10. Also let us know your availability for a walkthrough next week.\\n\\nKind regards,\\nJames Whitfield, Senior Manager\", [{\"agent\": \"document\", \"task\": \"find and retrieve the most recent SOX 302 certification support document\"}, {\"agent\": \"email\", \"task\": \"send James Whitfield (audit@bigfour.example) the SOX 302 certification support document retrieved by the document step, with subject \\\"PBC list\\\", by Dec 10, and include my walkthrough availability for next week from the calendar step\"}, {\"agent\": \"calendar\", \"task\": \"check my availability for a walkthrough with James Whitfield (audit@bigfour.example) next week\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 0.994,
+    "usage": {
+     "prompt_tokens": 628,
+     "completion_tokens": 123,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 1
+    },
+    "cost": 0.0001243,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"Please search on internet what is the new rules for the anti money laundering in European Union\", [{\"agent\": \"research\", \"task\": \"search the internet for the new anti-money laundering rules in the European Union and what has changed, with sources\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 0.515,
+    "usage": {
+     "prompt_tokens": 459,
+     "completion_tokens": 5,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 0
+    },
+    "cost": 4.8400000000000004e-05,
+    "llm_calls": 1,
+    "infra_fail": false
+   },
+   "[\"Before I forget, my parking pass expires at the end of the month, and also I need to remember to order new badges. Separately, I would like to check whether I am free Wednesday at 2 for a call with the internal audit team, because they emailed me last week and I never replied, and I think I should either confirm that slot or propose a different one.\", [{\"agent\": \"calendar\", \"task\": \"set reminders for two items: renew my parking pass before it expires at the end of this month, and order new badges.\"}, {\"agent\": \"calendar\", \"task\": \"check whether I am free this Wednesday at 2 pm for a call with the internal audit team.\"}, {\"agent\": \"email\", \"task\": \"search my inbox for the internal audit team's email from last week asking for a call, so I can reply to confirm Wednesday at 2 pm or propose a different time.\"}]]": {
+    "valid": true,
+    "feedback": "",
+    "latency_s": 0.615,
+    "usage": {
+     "prompt_tokens": 626,
+     "completion_tokens": 5,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 0,
+     "thinking_blocks": 0
+    },
+    "cost": 6.51e-05,
+    "llm_calls": 1,
+    "infra_fail": false
    }
   }
  },
@@ -22357,6 +23258,860 @@
     "cost": 5.5310000000000004e-05,
     "infra_fail": false,
     "correct": false
+   },
+   "[\"Begin forwarded message:\\n\\nFrom: it-security@acme.com\\nSubject: Laptop lost\\n\\nA laptop containing unencrypted patient files was reported stolen. Please escalate to the privacy officer immediately.\\n\\nRegards, IT Security Desk\", \"The request involves a potential data breach of unencrypted patient files, so the plan should also include a compliance or case step to log the incident and assess reporting obligations, not just a notification. Consider adding a line routing to the compliance agent (or case agent) to record the stolen laptop incident and start the breach assessment alongside the immediate notification to the privacy officer.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "case",
+      "task": "open a case for a stolen laptop containing unencrypted patient files reported by IT Security, to log the incident for breach assessment"
+     },
+     {
+      "agent": "notification",
+      "task": "alert the privacy officer immediately that a laptop containing unencrypted patient files was reported stolen (reported by the IT Security Desk, it-security@acme.com)"
+     },
+     {
+      "agent": "compliance",
+      "task": "what HIPAA requires an organization to do after a lost or stolen laptop containing unencrypted patient (PHI) records, including breach notification obligations, deadlines, and the breach risk assessment"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 2.875,
+    "usage": {
+     "prompt_tokens": 252,
+     "completion_tokens": 170,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2521,
+     "thinking_blocks": 0
+    },
+    "cost": 0.00013541,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"FYI forwarding from the CEO:\\n\\n\\\"Ask compliance whether we can get the whistleblower hotline report reviewed and signed off before the board meeting.\\\"\\n\\nCan you submit the whistleblower hotline report for review?\\nRegards, Paula\\nExecutive Assistant\", \"The request has two parts: asking compliance whether the whistleblower hotline report can be reviewed and signed off before the board meeting, and submitting the report for review. The plan only covers the document submission and drops the compliance inquiry, so add a compliance line asking whether the report can be reviewed and signed off before the board meeting.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "compliance",
+      "task": "Can the whistleblower hotline report be reviewed and signed off before the board meeting, and what regulatory requirements apply to that timing?"
+     },
+     {
+      "agent": "document",
+      "task": "submit the whistleblower hotline report for review so it can be reviewed and signed off before the board meeting"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.764,
+    "usage": {
+     "prompt_tokens": 246,
+     "completion_tokens": 85,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2521,
+     "thinking_blocks": 0
+    },
+    "cost": 9.231e-05,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"Before I forget, my parking pass expires at the end of the month, and also I need to remember to order new badges. Separately, I would like to check whether I am free Wednesday at 2 for a call with the internal audit team, because they emailed me last week and I never replied, and I think I should either confirm that slot or propose a different one.\", \"The plan omits the first part of the request: the parking pass expiring at month end and the need to order new badges. Add a subtask for these, likely routed to the notification agent to set a reminder, or to the case agent if an order or renewal must be filed.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "calendar",
+      "task": "check whether I am free Wednesday at 2 for a call with the internal audit team, and if so confirm that slot, or otherwise propose a different time"
+     },
+     {
+      "agent": "email",
+      "task": "reply to the internal audit team's email from last week, which I never answered, confirming Wednesday at 2 or proposing a different slot"
+     },
+     {
+      "agent": "case",
+      "task": "order new badges and renew the parking pass before it expires at the end of the month"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.992,
+    "usage": {
+     "prompt_tokens": 234,
+     "completion_tokens": 121,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2521,
+     "thinking_blocks": 0
+    },
+    "cost": 0.00010911000000000002,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"change the priority to low\", \"The request \\\"change the priority to low\\\" does not name an item, and the plan routes it to the compliance agent, which handles regulatory and policy checks rather than priority fields. Route the subtask to the agent that owns the item whose priority is being changed (for example case or document, based on what the user's context refers to), or ask the planner to clarify which item the priority applies to.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "none",
+      "task": "the request \"change the priority to low\" does not name an item (no case or document id), so the owning agent cannot be determined and clarification is needed."
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.669,
+    "usage": {
+     "prompt_tokens": 175,
+     "completion_tokens": 46,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2521,
+     "thinking_blocks": 0
+    },
+    "cost": 6.571e-05,
+    "correct": true,
+    "infra_fail": false
+   },
+   "[\"also cc legal\", \"The request \\\"also cc legal\\\" is an email instruction (copying the legal team on a message), so it should be routed to the email agent, not compliance. Reassign the subtask to email, phrased as adding legal as a cc recipient on the relevant email.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "email",
+      "task": "also cc legal on the email"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.47,
+    "usage": {
+     "prompt_tokens": 139,
+     "completion_tokens": 12,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2521,
+     "thinking_blocks": 0
+    },
+    "cost": 4.511000000000001e-05,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"ok approve it\", \"The request \\\"ok approve it\\\" is a document task (approving a pending review), so it should be routed to the document agent, not compliance. Reassign the subtask to document, and note that \\\"it\\\" refers to a document review that must be identified from context.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "document",
+      "task": "approve the pending document review referred to as \"it\" in the user's request (\"ok approve it\"); the specific review must be identified from the recent conversation context before approving"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.716,
+    "usage": {
+     "prompt_tokens": 132,
+     "completion_tokens": 51,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2521,
+     "thinking_blocks": 0
+    },
+    "cost": 6.391e-05,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"can you resend it to him\", \"The request \\\"resend it to him\\\" is about sending a document or message to a person, which is an email or notification task, not a compliance check. Reassign the subtask to the email agent (or notification agent if it is a notification), and note that the target document is ambiguous without conversation context, so the planner should ask which item is meant if it cannot be resolved.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "compliance",
+      "task": "can you resend it to him"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.69,
+    "usage": {
+     "prompt_tokens": 168,
+     "completion_tokens": 52,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2521,
+     "thinking_blocks": 0
+    },
+    "cost": 6.801000000000001e-05,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"can you resend it to him\", \"The request \\\"resend it to him\\\" is about sending a document or message to a person, which is an email or notification task, not a compliance check. Reassign the subtask to the email agent (or notification agent if it is a notification), and note that the target document is ambiguous without conversation context, so the planner should ask which item is meant if it cannot be resolved.\", 2]": {
+    "subtasks": [
+     {
+      "agent": "compliance",
+      "task": "can you resend it to him"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.815,
+    "usage": {
+     "prompt_tokens": 168,
+     "completion_tokens": 40,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2521,
+     "thinking_blocks": 0
+    },
+    "cost": 6.201000000000001e-05,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"Anything pending on the validation protocol?\", \"The request asks about pending items on a validation protocol, which is a document review status lookup, so it should route to the document agent rather than compliance. Reassign the subtask to document with the request restated as a status check on the validation protocol (pending, approved, rejected, or awaiting sign-off).\", 1]": {
+    "subtasks": [
+     {
+      "agent": "compliance",
+      "task": "Anything pending on the validation protocol?"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.803,
+    "usage": {
+     "prompt_tokens": 160,
+     "completion_tokens": 47,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2521,
+     "thinking_blocks": 0
+    },
+    "cost": 6.471000000000001e-05,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"Anything pending on the validation protocol?\", \"The request asks about pending items on a validation protocol, which is a document review status lookup, so it should route to the document agent rather than compliance. Reassign the subtask to document with the request restated as a status check on the validation protocol (pending, approved, rejected, or awaiting sign-off).\", 2]": {
+    "subtasks": [
+     {
+      "agent": "compliance",
+      "task": "Anything pending on the validation protocol?"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.838,
+    "usage": {
+     "prompt_tokens": 160,
+     "completion_tokens": 44,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2521,
+     "thinking_blocks": 0
+    },
+    "cost": 6.321000000000001e-05,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"FYI forwarding from the CEO:\\n\\n\\\"Ask compliance whether we can get the whistleblower hotline report reviewed and signed off before the board meeting.\\\"\\n\\nCan you submit the whistleblower hotline report for review?\\nRegards, Paula\\nExecutive Assistant\", \"The forwarded CEO message asks compliance whether the report can be reviewed and signed off before the board meeting, and the plan never routes that question to the compliance agent. Add a compliance line asking that question, alongside the document submission.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "compliance",
+      "task": "Can the whistleblower hotline report be reviewed and signed off before the board meeting, as requested by the CEO?"
+     },
+     {
+      "agent": "document",
+      "task": "submit the whistleblower hotline report for review"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.815,
+    "usage": {
+     "prompt_tokens": 216,
+     "completion_tokens": 60,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2521,
+     "thinking_blocks": 0
+    },
+    "cost": 7.681e-05,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"From: James Whitfield <audit@bigfour.example>\\nSubject: PBC list\\n\\nPlease send us the latest SOX 302 certification support by Dec 10. Also let us know your availability for a walkthrough next week.\\n\\nKind regards,\\nJames Whitfield, Senior Manager\", \"The plan has no step to locate or retrieve the latest SOX 302 certification documents, so the email step has nothing to attach. Add a `document` agent subtask to find and retrieve the latest SOX 302 certification support, and have the email step depend on its output.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "document",
+      "task": "search for and retrieve the latest SOX 302 certification support documents so they can be sent to James Whitfield (audit@bigfour.example) by Dec 10"
+     },
+     {
+      "agent": "email",
+      "task": "send James Whitfield (audit@bigfour.example) the latest SOX 302 certification support documents retrieved by the document step, with the subject \"PBC list\" and a note that they are due by Dec 10"
+     },
+     {
+      "agent": "calendar",
+      "task": "check my availability for a walkthrough next week and report the open time slots to offer James Whitfield"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 1.061,
+    "usage": {
+     "prompt_tokens": 231,
+     "completion_tokens": 156,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2521,
+     "thinking_blocks": 0
+    },
+    "cost": 0.00012631,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"Before I forget, my parking pass expires at the end of the month, and also I need to remember to order new badges. Separately, I would like to check whether I am free Wednesday at 2 for a call with the internal audit team, because they emailed me last week and I never replied, and I think I should either confirm that slot or propose a different one.\", \"The plan covers only the internal audit call, and it silently drops the two reminders the user asked for: renewing the parking pass before it expires at the end of the month and ordering new badges. Add a notification (or calendar) subtask for each reminder so every part of the request is handled.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "calendar",
+      "task": "check whether I am free Wednesday at 2 for a call with the internal audit team, and if so confirm that slot, otherwise propose a different time"
+     },
+     {
+      "agent": "email",
+      "task": "reply to the internal audit team's email from last week, confirming the Wednesday at 2 call or proposing a different time"
+     },
+     {
+      "agent": "calendar",
+      "task": "set a reminder to renew my parking pass before it expires at the end of the month"
+     },
+     {
+      "agent": "calendar",
+      "task": "set a reminder to order new badges"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 1.011,
+    "usage": {
+     "prompt_tokens": 243,
+     "completion_tokens": 133,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2521,
+     "thinking_blocks": 0
+    },
+    "cost": 0.00011601000000000001,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"change the priority to low\", \"The request \\\"change the priority to low\\\" is ambiguous about which item to change, and the plan routes it to compliance without a clear target. Ask the user which item (task, case, document, or notification) the priority applies to, or route it to the agent that owns the item type the user means, such as case for case priority.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "compliance",
+      "task": "change the priority to low"
+     }
+    ],
+    "used_fallback": true,
+    "latency_s": 0.924,
+    "usage": {
+     "prompt_tokens": 153,
+     "completion_tokens": 70,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2521,
+     "thinking_blocks": 0
+    },
+    "cost": 7.551e-05,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"change the priority to low\", \"The request \\\"change the priority to low\\\" is ambiguous about which item to change, and the plan routes it to compliance without a clear target. Ask the user which item (task, case, document, or notification) the priority applies to, or route it to the agent that owns the item type the user means, such as case for case priority.\", 2]": {
+    "subtasks": [
+     {
+      "agent": "none",
+      "task": "The request \"change the priority to low\" does not name which item (case, document review, or notification) to change, so it cannot be routed to a specific agent without the user clarifying the target."
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.825,
+    "usage": {
+     "prompt_tokens": 153,
+     "completion_tokens": 56,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2521,
+     "thinking_blocks": 0
+    },
+    "cost": 6.851e-05,
+    "correct": true,
+    "infra_fail": false
+   },
+   "[\"also cc legal\", \"The request \\\"also cc legal\\\" is an email-recipient change, so it should go to the email agent, not compliance. Reassign the subtask to email, asking it to add the legal team as a cc recipient on the relevant outgoing message.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "email",
+      "task": "add the legal team as a cc recipient on the relevant outgoing message"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.519,
+    "usage": {
+     "prompt_tokens": 134,
+     "completion_tokens": 26,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2521,
+     "thinking_blocks": 0
+    },
+    "cost": 5.161000000000001e-05,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"also cc legal\", \"The request \\\"also cc legal\\\" is a follow-up with no visible prior conversation, so the plan's \\\"relevant outgoing message\\\" is unresolved and the planner has no way to know which message to modify. Either ask the user which message to cc legal on, or route a lookup first (e.g., email to identify the most recent outgoing message) before adding the legal recipient.\", 2]": {
+    "subtasks": [
+     {
+      "agent": "none",
+      "task": "\"also cc legal\" is an unresolved follow-up with no prior conversation available to identify which message to copy legal on; the user must specify the message."
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.852,
+    "usage": {
+     "prompt_tokens": 174,
+     "completion_tokens": 49,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2521,
+     "thinking_blocks": 0
+    },
+    "cost": 6.711000000000001e-05,
+    "correct": true,
+    "infra_fail": false
+   },
+   "[\"ok approve it\", \"The request \\\"ok approve it\\\" is a document-review action, so it should be routed to the document agent, not compliance. Reassign the subtask to document, and if the target document is ambiguous, have it look up the pending review first before approving.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "document",
+      "task": "approve the pending document review the user is referring to, looking up the pending review first to identify it since the target is ambiguous"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.712,
+    "usage": {
+     "prompt_tokens": 132,
+     "completion_tokens": 39,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2521,
+     "thinking_blocks": 0
+    },
+    "cost": 5.7910000000000006e-05,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"can you resend it to him\", \"The request \\\"resend it to him\\\" is an email-delivery action, so it should be routed to the email agent, not compliance, which has no role in sending documents. Since \\\"it\\\" is ambiguous with no conversation context, the plan should also have the email agent identify the document and recipient, or ask the user to clarify which item to resend and to whom.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "compliance",
+      "task": "can you resend it to him"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.92,
+    "usage": {
+     "prompt_tokens": 166,
+     "completion_tokens": 75,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2521,
+     "thinking_blocks": 0
+    },
+    "cost": 7.931e-05,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"can you resend it to him\", \"The request \\\"resend it to him\\\" is an email-delivery action, so it should be routed to the email agent, not compliance, which has no role in sending documents. Since \\\"it\\\" is ambiguous with no conversation context, the plan should also have the email agent identify the document and recipient, or ask the user to clarify which item to resend and to whom.\", 2]": {
+    "subtasks": [
+     {
+      "agent": "compliance",
+      "task": "can you resend it to him"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.922,
+    "usage": {
+     "prompt_tokens": 166,
+     "completion_tokens": 66,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2521,
+     "thinking_blocks": 0
+    },
+    "cost": 7.481e-05,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"Read the attached vendor contract, the one Legal sent last week, and research online whether the vendor has had any past data breaches or regulatory trouble; if you find something, open a case so we have it tracked before procurement signs\", \"The plan omits the first part of the request: reading the attached vendor contract. Add a document agent line to read the contract and extract the vendor's name, so the research agent has a concrete entity to search for.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "document",
+      "task": "read the attached vendor contract that Legal sent last week and extract the vendor's name"
+     },
+     {
+      "agent": "research",
+      "task": "research online whether the vendor named in the attached vendor contract (Legal sent last week) has had any past data breaches or regulatory trouble, with sources"
+     },
+     {
+      "agent": "case",
+      "task": "open a case for the vendor named in the attached vendor contract, tracking any past data breaches or regulatory trouble found by research before procurement signs"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.907,
+    "usage": {
+     "prompt_tokens": 187,
+     "completion_tokens": 128,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2521,
+     "thinking_blocks": 0
+    },
+    "cost": 0.00010791,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"Anything pending on the validation protocol?\", \"The request asks for the pending review status of the validation protocol, which is a document review lookup. Route this line to the document agent instead of compliance.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "compliance",
+      "task": "Anything pending on the validation protocol?"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.554,
+    "usage": {
+     "prompt_tokens": 114,
+     "completion_tokens": 17,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2521,
+     "thinking_blocks": 0
+    },
+    "cost": 4.511000000000001e-05,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"Anything pending on the validation protocol?\", \"The request asks for the pending review status of the validation protocol, which is a document review lookup. Route this line to the document agent instead of compliance.\", 2]": {
+    "subtasks": [
+     {
+      "agent": "compliance",
+      "task": "Anything pending on the validation protocol?"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.537,
+    "usage": {
+     "prompt_tokens": 114,
+     "completion_tokens": 17,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2521,
+     "thinking_blocks": 0
+    },
+    "cost": 4.511000000000001e-05,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"> On Tue, Nov 30, Sarah wrote:\\n> Do we need to retain SOX audit workpapers for 7 years or 5?\\n\\nCan you answer this for Sarah?\\n\\n-- Tom\", \"The request asks Tom to answer Sarah, which means replying to her, but the plan only has compliance produce the answer and never sends it. Add an email step that sends the compliance answer as a reply to Sarah's Nov 30 message.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "compliance",
+      "task": "answer Sarah's question about whether SOX audit workpapers must be retained for 7 years or 5 years, citing the applicable retention requirement"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.894,
+    "usage": {
+     "prompt_tokens": 198,
+     "completion_tokens": 126,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2521,
+     "thinking_blocks": 0
+    },
+    "cost": 0.00010801,
+    "correct": true,
+    "infra_fail": false
+   },
+   "[\"> On Tue, Nov 30, Sarah wrote:\\n> Do we need to retain SOX audit workpapers for 7 years or 5?\\n\\nCan you answer this for Sarah?\\n\\n-- Tom\", \"Routing the retention question to compliance is correct, but the plan stops at producing the answer. Tom asked to answer \\\"for Sarah,\\\" so add a step where the email agent sends the compliance answer as a reply to Sarah's message.\", 2]": {
+    "subtasks": [
+     {
+      "agent": "compliance",
+      "task": "Answer how long SOX audit workpapers must be retained, specifically whether the requirement is 7 years or 5 years, and cite the governing text (SOX Section 802 / 18 U.S.C. 1520 and the SEC rule on retention of audit and review workpapers, 17 CFR 210.2-06)."
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 1.546,
+    "usage": {
+     "prompt_tokens": 196,
+     "completion_tokens": 197,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2521,
+     "thinking_blocks": 0
+    },
+    "cost": 0.00014331,
+    "correct": true,
+    "infra_fail": false
+   },
+   "[\"FYI forwarding from the CEO:\\n\\n\\\"Ask compliance whether we can get the whistleblower hotline report reviewed and signed off before the board meeting.\\\"\\n\\nCan you submit the whistleblower hotline report for review?\\nRegards, Paula\\nExecutive Assistant\", \"The plan submits the report through the document agent but omits the CEO's forwarded request to ask compliance whether it can be reviewed and signed off before the board meeting. Add a line routing that question to the compliance agent, and consider noting the board-meeting deadline in both subtasks.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "document",
+      "task": "submit the whistleblower hotline report for review, to be signed off before the board meeting"
+     },
+     {
+      "agent": "compliance",
+      "task": "can the whistleblower hotline report be reviewed and signed off before the board meeting?"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.687,
+    "usage": {
+     "prompt_tokens": 232,
+     "completion_tokens": 62,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2521,
+     "thinking_blocks": 0
+    },
+    "cost": 7.941e-05,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"From: James Whitfield <audit@bigfour.example>\\nSubject: PBC list\\n\\nPlease send us the latest SOX 302 certification support by Dec 10. Also let us know your availability for a walkthrough next week.\\n\\nKind regards,\\nJames Whitfield, Senior Manager\", \"The plan has no step to locate the latest SOX 302 certification support, so the email would have nothing to attach. Add a `document` agent task to find and retrieve that support, and have the email step send those documents. The `compliance` line asks for SOX 302 background research that the request does not need, so replace it with the document retrieval step.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "document",
+      "task": "search for the latest SOX 302 certification support documents requested by James Whitfield (Big Four audit PBC list), due by Dec 10"
+     },
+     {
+      "agent": "email",
+      "task": "send James Whitfield (audit@bigfour.example) the latest SOX 302 certification support documents found by the document search, with a due date of Dec 10"
+     },
+     {
+      "agent": "calendar",
+      "task": "check availability for a walkthrough meeting with James Whitfield next week and list the open time slots"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 1.021,
+    "usage": {
+     "prompt_tokens": 250,
+     "completion_tokens": 133,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2521,
+     "thinking_blocks": 0
+    },
+    "cost": 0.00011671000000000001,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"Before I forget, my parking pass expires at the end of the month, and also I need to remember to order new badges. Separately, I would like to check whether I am free Wednesday at 2 for a call with the internal audit team, because they emailed me last week and I never replied, and I think I should either confirm that slot or propose a different one.\", \"The plan omits the two reminders the user asked for: one to renew the parking pass before it expires at the end of the month, and one to order new badges. Add a notification (or calendar) subtask to set reminders for both.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "calendar",
+      "task": "check whether I am free Wednesday at 2 for a call with the internal audit team, and if so confirm that slot, otherwise propose a different time"
+     },
+     {
+      "agent": "email",
+      "task": "reply to the internal audit team's email from last week to confirm the Wednesday at 2 call or propose a different slot"
+     },
+     {
+      "agent": "calendar",
+      "task": "set a reminder to renew my parking pass before it expires at the end of the month"
+     },
+     {
+      "agent": "calendar",
+      "task": "set a reminder to order new badges"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.95,
+    "usage": {
+     "prompt_tokens": 224,
+     "completion_tokens": 133,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2521,
+     "thinking_blocks": 0
+    },
+    "cost": 0.00011411000000000002,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"change the priority to low\", \"The priority change should go to the case agent, since cases are the most likely items to carry a priority field, and the compliance agent has no clear ownership of priority settings. If the target item is ambiguous, the plan should first ask which case or item to update rather than guessing.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "case",
+      "task": "change the priority to low, but the target case is not specified, so ask the user which case or item to update before making any change"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.602,
+    "usage": {
+     "prompt_tokens": 144,
+     "completion_tokens": 35,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2521,
+     "thinking_blocks": 0
+    },
+    "cost": 5.711000000000001e-05,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"also cc legal\", \"The request \\\"also cc legal\\\" is an email-recipient change, so it should be routed to the email agent (adding legal as a CC recipient on the relevant email), not to compliance. Reassign the subtask to email and, if the target message is unclear, note that the email agent needs to identify which email to amend.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "email",
+      "task": "also cc legal on the email in question, adding legal as a CC recipient (the target message needs to be identified by the email agent from the user's mailbox, since the request does not name which email to amend)"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.796,
+    "usage": {
+     "prompt_tokens": 155,
+     "completion_tokens": 62,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2521,
+     "thinking_blocks": 0
+    },
+    "cost": 7.171e-05,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"can you resend it to him\", \"Resending something to a person is an email task, so the subtask should go to the email agent, not compliance. Because \\\"it\\\" is unresolved and no recent conversation is shown, the plan should also ask the user which document or message to resend and to whom.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "compliance",
+      "task": "can you resend it to him"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.671,
+    "usage": {
+     "prompt_tokens": 137,
+     "completion_tokens": 46,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2521,
+     "thinking_blocks": 0
+    },
+    "cost": 6.191000000000001e-05,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"can you resend it to him\", \"Resending something to a person is an email task, so the subtask should go to the email agent, not compliance. Because \\\"it\\\" is unresolved and no recent conversation is shown, the plan should also ask the user which document or message to resend and to whom.\", 2]": {
+    "subtasks": [
+     {
+      "agent": "compliance",
+      "task": "can you resend it to him"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.824,
+    "usage": {
+     "prompt_tokens": 137,
+     "completion_tokens": 53,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2521,
+     "thinking_blocks": 0
+    },
+    "cost": 6.541e-05,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"Read the attached vendor contract, the one Legal sent last week, and research online whether the vendor has had any past data breaches or regulatory trouble; if you find something, open a case so we have it tracked before procurement signs\", \"The plan never reads the attached contract, which the user explicitly asked for, and the research and case lines both depend on the vendor name from it. Add a document agent line to read the attached Legal contract and extract the vendor's name (and any other identifying details) before the research step runs.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "document",
+      "task": "read the vendor contract that Legal sent last week and extract the vendor's name and other identifying details (legal entity name, address, contract or reference number, and signatories)"
+     },
+     {
+      "agent": "research",
+      "task": "find any past data breaches or regulatory enforcement actions involving the vendor named in the attached Legal vendor contract (use the vendor name extracted from the contract), and synthesize a report with sources"
+     },
+     {
+      "agent": "case",
+      "task": "open a case to track the vendor named in the attached Legal contract, noting any past data breaches or regulatory trouble found by the research, so it is tracked before procurement signs"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 1.158,
+    "usage": {
+     "prompt_tokens": 210,
+     "completion_tokens": 176,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2521,
+     "thinking_blocks": 0
+    },
+    "cost": 0.00013421,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"Anything pending on the validation protocol?\", \"The request asks whether the validation protocol has anything pending, which is a document review-status lookup (pending, approved, rejected, awaiting sign-off). Route this line to the \\\"document\\\" agent instead of \\\"compliance\\\", since the subtask concerns the document's review status rather than a compliance determination.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "compliance",
+      "task": "Anything pending on the validation protocol?"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.799,
+    "usage": {
+     "prompt_tokens": 161,
+     "completion_tokens": 61,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2521,
+     "thinking_blocks": 0
+    },
+    "cost": 7.181e-05,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"Anything pending on the validation protocol?\", \"The request asks whether the validation protocol has anything pending, which is a document review-status lookup (pending, approved, rejected, awaiting sign-off). Route this line to the \\\"document\\\" agent instead of \\\"compliance\\\", since the subtask concerns the document's review status rather than a compliance determination.\", 2]": {
+    "subtasks": [
+     {
+      "agent": "compliance",
+      "task": "Anything pending on the validation protocol?"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.612,
+    "usage": {
+     "prompt_tokens": 161,
+     "completion_tokens": 40,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2521,
+     "thinking_blocks": 0
+    },
+    "cost": 6.131000000000001e-05,
+    "correct": false,
+    "infra_fail": false
    }
   },
   "low": {
@@ -22584,6 +24339,526 @@
     "cost": 4.982000000000001e-05,
     "infra_fail": false,
     "correct": false
+   },
+   "[\"Begin forwarded message:\\n\\nFrom: it-security@acme.com\\nSubject: Laptop lost\\n\\nA laptop containing unencrypted patient files was reported stolen. Please escalate to the privacy officer immediately.\\n\\nRegards, IT Security Desk\", \"The request describes a potential patient data breach involving unencrypted files, which likely also requires logging and compliance handling, not just a notification. Add a compliance (or case) subtask to record the incident and start breach-assessment/reporting obligations alongside the immediate notification to the privacy officer.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "notification",
+      "task": "notify the privacy officer immediately that a laptop containing unencrypted patient files was reported stolen, as reported by the IT Security Desk (it-security@acme.com)"
+     },
+     {
+      "agent": "case",
+      "task": "open a case for the stolen laptop containing unencrypted patient files, reported by the IT Security Desk (it-security@acme.com), to record the incident"
+     },
+     {
+      "agent": "compliance",
+      "task": "what HIPAA breach notification obligations apply when a laptop containing unencrypted patient files is stolen, including the required breach risk assessment steps and reporting deadlines"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 1.213,
+    "usage": {
+     "prompt_tokens": 231,
+     "completion_tokens": 171,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 0
+    },
+    "cost": 0.00013382,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"Before I forget, my parking pass expires at the end of the month, and also I need to remember to order new badges. Separately, I would like to check whether I am free Wednesday at 2 for a call with the internal audit team, because they emailed me last week and I never replied, and I think I should either confirm that slot or propose a different one.\", \"The plan omits the two reminder tasks: setting a reminder for the parking pass expiring at the end of the month and a reminder to order new badges, which the notification agent can handle. Add a notification line covering both reminders.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "notification",
+      "task": "set a reminder that my parking pass expires at the end of the month, and a reminder to order new badges"
+     },
+     {
+      "agent": "calendar",
+      "task": "check whether I am free Wednesday at 2 PM for a call with the internal audit team"
+     },
+     {
+      "agent": "email",
+      "task": "find the internal audit team's email from last week that I never replied to, and reply to it, confirming the Wednesday 2 PM call if I am free, or proposing a different time if I am not"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 2.183,
+    "usage": {
+     "prompt_tokens": 227,
+     "completion_tokens": 388,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 1
+    },
+    "cost": 0.00024192000000000001,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"change the priority to low\", \"The request \\\"change the priority to low\\\" does not name a specific item, and the plan routes it to the case agent without identifying which case to update. The planner should either ask the user which case ID (or other item) the priority change applies to, or, if a recent conversation provides the referent, resolve it to a specific item before assigning the subtask.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "none",
+      "task": "the request \"change the priority to low\" does not identify which case, document, or other item to update, and no recent conversation provides a referent. Ask the user which case ID (or item) should be set to low priority."
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 1.595,
+    "usage": {
+     "prompt_tokens": 162,
+     "completion_tokens": 188,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 1
+    },
+    "cost": 0.00013542000000000003,
+    "correct": true,
+    "infra_fail": false
+   },
+   "[\"Anything pending on the validation protocol?\", \"The request asks about pending items on a validation protocol, which is a document review status lookup, so it should route to the document agent rather than compliance. Reassign the subtask to document with the request restated as a status check on the validation protocol (pending, approved, rejected, or awaiting sign-off).\", 1]": {
+    "subtasks": [
+     {
+      "agent": "compliance",
+      "task": "Anything pending on the validation protocol?"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.894,
+    "usage": {
+     "prompt_tokens": 160,
+     "completion_tokens": 47,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 0
+    },
+    "cost": 6.472e-05,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"Anything pending on the validation protocol?\", \"The request asks about pending items on a validation protocol, which is a document review status lookup, so it should route to the document agent rather than compliance. Reassign the subtask to document with the request restated as a status check on the validation protocol (pending, approved, rejected, or awaiting sign-off).\", 2]": {
+    "subtasks": [
+     {
+      "agent": "compliance",
+      "task": "Anything pending on the validation protocol?"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.819,
+    "usage": {
+     "prompt_tokens": 160,
+     "completion_tokens": 46,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 0
+    },
+    "cost": 6.422e-05,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"Begin forwarded message:\\n\\nFrom: it-security@acme.com\\nSubject: Laptop lost\\n\\nA laptop containing unencrypted patient files was reported stolen. Please escalate to the privacy officer immediately.\\n\\nRegards, IT Security Desk\", \"The request asks for escalation of a potential patient data breach, which likely also needs a record created for tracking; the plan only sends a notification. Add a case agent subtask to open an incident/case for the stolen laptop with the forwarded details, and consider a compliance subtask to log the potential breach for regulatory review.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "notification",
+      "task": "notify the privacy officer immediately that a laptop containing unencrypted patient files was reported stolen, as reported by IT Security (it-security@acme.com)"
+     },
+     {
+      "agent": "case",
+      "task": "open a new incident case for the stolen laptop containing unencrypted patient files, reported by IT Security (it-security@acme.com), for tracking the potential patient data breach"
+     },
+     {
+      "agent": "compliance",
+      "task": "what HIPAA requires an organization to do when a laptop containing unencrypted patient health information is lost or stolen, including breach notification obligations and timelines"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 1.228,
+    "usage": {
+     "prompt_tokens": 237,
+     "completion_tokens": 167,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 0
+    },
+    "cost": 0.00013242,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"Before I forget, my parking pass expires at the end of the month, and also I need to remember to order new badges. Separately, I would like to check whether I am free Wednesday at 2 for a call with the internal audit team, because they emailed me last week and I never replied, and I think I should either confirm that slot or propose a different one.\", \"The plan silently drops two distinct parts of the request: a reminder to renew the parking pass before the end of the month and a reminder to order new badges. Add a notification or calendar subtask for each reminder, and keep the calendar and email subtasks for the audit call.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "calendar",
+      "task": "Set a reminder to renew my parking pass before the end of this month, since it expires at the end of the month."
+     },
+     {
+      "agent": "calendar",
+      "task": "Set a reminder to order new badges."
+     },
+     {
+      "agent": "calendar",
+      "task": "Check whether I am free this Wednesday at 2 PM for a call with the internal audit team."
+     },
+     {
+      "agent": "email",
+      "task": "Find the email the internal audit team sent me last week about a Wednesday 2 PM call and reply to it. If I am free Wednesday at 2 PM, confirm that slot. If I am not free, propose a different time that fits my calendar."
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 2.932,
+    "usage": {
+     "prompt_tokens": 241,
+     "completion_tokens": 542,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 1
+    },
+    "cost": 0.00032031999999999997,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"and does that apply to HIPAA too?\", \"The request is a follow-up (\\\"does that apply to HIPAA too?\\\") and the referenced requirement is not identified in the plan; the planner should resolve \\\"that\\\" from the recent conversation and name the specific requirement (e.g., the rule or obligation discussed previously) before routing it to compliance. As written, the subtask is ambiguous and cannot be executed without guessing what \\\"that\\\" refers to.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "compliance",
+      "task": "Determine whether the regulatory requirement from the previous exchange applies to HIPAA. The request does not name that requirement and no conversation context was provided, so the requirement must be identified from the prior discussion before answering."
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 2.416,
+    "usage": {
+     "prompt_tokens": 195,
+     "completion_tokens": 388,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 1
+    },
+    "cost": 0.00023872,
+    "correct": true,
+    "infra_fail": false
+   },
+   "[\"and does that apply to HIPAA too?\", \"The plan assigns the request to compliance, which is the right agent, but it has no conversation context to resolve \\\"that\\\" and only says the requirement \\\"must be identified from the prior discussion.\\\" Since no recent conversation was provided, the planner should either ask the user to restate the regulation they mean or route a lookup to the research agent to confirm the requirement's scope before comparing it against HIPAA.\", 2]": {
+    "subtasks": [
+     {
+      "agent": "compliance",
+      "task": "The user asked \"and does that apply to HIPAA too?\" but no prior conversation is available, so the regulation or requirement being referred to is unknown. Ask the user to name the regulation or requirement they mean. Once it is identified, state whether that requirement applies to HIPAA covered entities and business associates, citing HIPAA regulatory text."
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 3.119,
+    "usage": {
+     "prompt_tokens": 191,
+     "completion_tokens": 484,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 1
+    },
+    "cost": 0.00028632,
+    "correct": true,
+    "infra_fail": false
+   },
+   "[\"change the priority to low\", \"The request \\\"change the priority to low\\\" does not name a case, and the plan routes it to the case agent anyway. The planner should either ask the user which item (case, document, or other) to re-prioritize, or otherwise confirm the target before dispatching, since no agent can identify the item without an ID.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "none",
+      "task": "The request \"change the priority to low\" does not say which item to change. Please specify the case or document (for example, \"case 3\" or \"document 2\") so the priority change can be routed correctly."
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 1.63,
+    "usage": {
+     "prompt_tokens": 153,
+     "completion_tokens": 226,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 1
+    },
+    "cost": 0.00015352,
+    "correct": true,
+    "infra_fail": false
+   },
+   "[\"ok approve it\", \"The request \\\"ok approve it\\\" depends on a prior conversation to identify the target, but the plan says the review id is unknown and proceeds anyway. The planner should either resolve \\\"it\\\" from the recent conversation context (naming the specific document review) or ask the user to specify which review to approve before routing to the document agent.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "none",
+      "task": "\"ok approve it\" does not identify which document review to approve, and no recent conversation is available to resolve \"it\". Ask the user to specify the review id or title."
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 2.148,
+    "usage": {
+     "prompt_tokens": 158,
+     "completion_tokens": 294,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 1
+    },
+    "cost": 0.00018802,
+    "correct": true,
+    "infra_fail": false
+   },
+   "[\"Read the attached vendor contract, the one Legal sent last week, and research online whether the vendor has had any past data breaches or regulatory trouble; if you find something, open a case so we have it tracked before procurement signs\", \"The plan drops the first part of the request: nothing reads the attached Legal contract to identify the vendor. Add a `document` line to read the contract from last week and extract the vendor's name, and have the research line depend on that output.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "email",
+      "task": "find the vendor contract that Legal sent last week in my inbox and read its attachment, then report the vendor's legal name."
+     },
+     {
+      "agent": "research",
+      "task": "look up whether the vendor named in the Legal contract (identified from the email attachment) has had any past data breaches or regulatory enforcement actions, citing sources."
+     },
+     {
+      "agent": "case",
+      "task": "open a case to track any past data breaches or regulatory trouble found for the vendor named in the Legal contract, before procurement signs."
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 3.275,
+    "usage": {
+     "prompt_tokens": 195,
+     "completion_tokens": 551,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 1
+    },
+    "cost": 0.00032022,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"Read the attached vendor contract, the one Legal sent last week, and research online whether the vendor has had any past data breaches or regulatory trouble; if you find something, open a case so we have it tracked before procurement signs\", \"The request asks to read the attached vendor contract, but the email step only extracts the vendor's legal name and does not review the contract's contents. Add a step that has the document agent read the attachment and summarize its terms, and make the case step conditional on the research findings.\", 2]": {
+    "subtasks": [
+     {
+      "agent": "email",
+      "task": "search my inbox for the vendor contract Legal sent last week, open the attachment, and summarize its key terms and the vendor's exact legal name"
+     },
+     {
+      "agent": "research",
+      "task": "look up whether the vendor named in the Legal contract email from last week has had any past data breaches or regulatory enforcement actions, with sources"
+     },
+     {
+      "agent": "case",
+      "task": "open a case for the vendor named in the Legal contract, noting any past data breaches or regulatory trouble the research found, so it is tracked before procurement signs; open it only if the research finds such issues"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 5.591,
+    "usage": {
+     "prompt_tokens": 205,
+     "completion_tokens": 1018,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 1
+    },
+    "cost": 0.00055472,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"Anything pending on the validation protocol?\", \"The request asks for the pending review status of the validation protocol, which is a document review lookup. Route this line to the document agent instead of compliance.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "compliance",
+      "task": "Anything pending on the validation protocol?"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.508,
+    "usage": {
+     "prompt_tokens": 114,
+     "completion_tokens": 17,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 0
+    },
+    "cost": 4.512e-05,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"Anything pending on the validation protocol?\", \"The request asks for the pending review status of the validation protocol, which is a document review lookup. Route this line to the document agent instead of compliance.\", 2]": {
+    "subtasks": [
+     {
+      "agent": "compliance",
+      "task": "Anything pending on the validation protocol?"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.61,
+    "usage": {
+     "prompt_tokens": 114,
+     "completion_tokens": 38,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 0
+    },
+    "cost": 5.5620000000000006e-05,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"From: James Whitfield <audit@bigfour.example>\\nSubject: PBC list\\n\\nPlease send us the latest SOX 302 certification support by Dec 10. Also let us know your availability for a walkthrough next week.\\n\\nKind regards,\\nJames Whitfield, Senior Manager\", \"The plan has no step to retrieve the SOX 302 certification support, so the email agent has nothing to attach; add a document agent lookup for the latest SOX 302 support before the email step. Also, the calendar line only reports open times back to you, so the availability needs to be sent to James (via the email agent) as the request asks.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "document",
+      "task": "search the tracker for the latest SOX 302 certification support document so it can be sent to James Whitfield (audit@bigfour.example) by Dec 10"
+     },
+     {
+      "agent": "calendar",
+      "task": "check my availability for a walkthrough next week and list the open times"
+     },
+     {
+      "agent": "email",
+      "task": "send James Whitfield (audit@bigfour.example) the latest SOX 302 certification support found by the document lookup, and tell him my availability for a walkthrough next week from the calendar results, replying to his PBC list request due by Dec 10"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 2.979,
+    "usage": {
+     "prompt_tokens": 250,
+     "completion_tokens": 512,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 1
+    },
+    "cost": 0.00030622,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"Before I forget, my parking pass expires at the end of the month, and also I need to remember to order new badges. Separately, I would like to check whether I am free Wednesday at 2 for a call with the internal audit team, because they emailed me last week and I never replied, and I think I should either confirm that slot or propose a different one.\", \"The plan drops two distinct requests: a reminder that the parking pass expires at month-end and a reminder to order new badges. Add a notification (or calendar) subtask to set reminders for both, and keep the calendar and email subtasks for the audit call.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "calendar",
+      "task": "set a reminder for the parking pass expiring at the end of this month"
+     },
+     {
+      "agent": "calendar",
+      "task": "set a reminder to order new badges"
+     },
+     {
+      "agent": "calendar",
+      "task": "check whether I am free this Wednesday at 2 pm for a call with the internal audit team"
+     },
+     {
+      "agent": "email",
+      "task": "find the internal audit team's email from last week asking about a call, and reply confirming the Wednesday 2 pm slot if I am free, or proposing a different time if I am not"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 2.857,
+    "usage": {
+     "prompt_tokens": 238,
+     "completion_tokens": 546,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 1
+    },
+    "cost": 0.00032201999999999996,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"Read the attached vendor contract, the one Legal sent last week, and research online whether the vendor has had any past data breaches or regulatory trouble; if you find something, open a case so we have it tracked before procurement signs\", \"The plan omits the first part of the request: reading the attached vendor contract. Add a `document` subtask to open the contract Legal sent and extract the vendor's name, and have the `research` and `case` lines depend on that output.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "document",
+      "task": "find the vendor contract that Legal sent last week and extract the vendor's name from it"
+     },
+     {
+      "agent": "research",
+      "task": "search the web for past data breaches and regulatory enforcement actions involving the vendor named in the vendor contract Legal sent last week (use the vendor name extracted by the document step)"
+     },
+     {
+      "agent": "case",
+      "task": "open a case for the vendor named in the vendor contract Legal sent last week, noting any past data breaches or regulatory trouble found by the research step, so it is tracked before procurement signs"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 2.057,
+    "usage": {
+     "prompt_tokens": 196,
+     "completion_tokens": 357,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 1
+    },
+    "cost": 0.00022332,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"Anything pending on the validation protocol?\", \"The request asks whether the validation protocol has anything pending, which is a document review-status lookup (pending, approved, rejected, awaiting sign-off). Route this line to the \\\"document\\\" agent instead of \\\"compliance\\\", since the subtask concerns the document's review status rather than a compliance determination.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "compliance",
+      "task": "Anything pending on the validation protocol?"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.615,
+    "usage": {
+     "prompt_tokens": 161,
+     "completion_tokens": 18,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 0
+    },
+    "cost": 5.0320000000000006e-05,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"Anything pending on the validation protocol?\", \"The request asks whether the validation protocol has anything pending, which is a document review-status lookup (pending, approved, rejected, awaiting sign-off). Route this line to the \\\"document\\\" agent instead of \\\"compliance\\\", since the subtask concerns the document's review status rather than a compliance determination.\", 2]": {
+    "subtasks": [
+     {
+      "agent": "compliance",
+      "task": "Anything pending on the validation protocol?"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.511,
+    "usage": {
+     "prompt_tokens": 161,
+     "completion_tokens": 17,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 0
+    },
+    "cost": 4.982000000000001e-05,
+    "correct": false,
+    "infra_fail": false
    }
   },
   "medium": {
@@ -22886,6 +25161,688 @@
     "cost": 5.0320000000000006e-05,
     "infra_fail": false,
     "correct": false
+   },
+   "[\"Please search on internet what is the new rules for the anti money laundering in European Union\", \"The user explicitly asked to search the internet, which is the research agent's function, but the plan routes the question to the compliance agent, which is not described as having web search. Reassign the subtask to the research agent (e.g., \\\"research: search the internet for the latest EU anti-money laundering rules and recent changes\\\") and optionally keep compliance for interpreting organizational obligations.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "research",
+      "task": "search the internet for the new anti-money laundering rules in the European Union, including recent changes and updates, and summarize them with sources"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.802,
+    "usage": {
+     "prompt_tokens": 197,
+     "completion_tokens": 43,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 0
+    },
+    "cost": 6.642000000000002e-05,
+    "correct": true,
+    "infra_fail": false
+   },
+   "[\"Before I forget, my parking pass expires at the end of the month, and also I need to remember to order new badges. Separately, I would like to check whether I am free Wednesday at 2 for a call with the internal audit team, because they emailed me last week and I never replied, and I think I should either confirm that slot or propose a different one.\", \"The plan omits two distinct parts of the request: the parking pass expiring at month end and the reminder to order new badges, which need to be routed to an appropriate agent (for example, notification to set a reminder, or a document/case agent if a badge order must be submitted). Add a line covering these two items.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "calendar",
+      "task": "check whether I am free this Wednesday at 2 pm for a call with the internal audit team, since they emailed me last week and I never replied, and add reminders on my calendar that my parking pass expires at the end of this month and that I need to order new badges"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 4.302,
+    "usage": {
+     "prompt_tokens": 250,
+     "completion_tokens": 868,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 1
+    },
+    "cost": 0.00048422000000000005,
+    "correct": true,
+    "infra_fail": false
+   },
+   "[\"Before I forget, my parking pass expires at the end of the month, and also I need to remember to order new badges. Separately, I would like to check whether I am free Wednesday at 2 for a call with the internal audit team, because they emailed me last week and I never replied, and I think I should either confirm that slot or propose a different one.\", \"The calendar agent can check availability and add reminders, so the Wednesday 2 pm check and the parking/badge reminders are reasonable calendar tasks. However, the plan omits replying to the internal audit team's email, which the user explicitly said they should either confirm or counter-propose; route that part to the email agent (ideally after the calendar check) so the reply actually gets sent.\", 2]": {
+    "subtasks": [
+     {
+      "agent": "calendar",
+      "task": "check whether I am free Wednesday at 2 pm for a call with the internal audit team."
+     },
+     {
+      "agent": "calendar",
+      "task": "add reminders to renew my parking pass before it expires at the end of this month and to order new badges."
+     },
+     {
+      "agent": "email",
+      "task": "reply to the internal audit team's email from last week about the Wednesday 2 pm call, confirming that slot if the calendar check shows I am free, or proposing a different time if I am not."
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 3.526,
+    "usage": {
+     "prompt_tokens": 279,
+     "completion_tokens": 707,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 1
+    },
+    "cost": 0.00040662,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"change the priority to low\", \"The request \\\"change the priority to low\\\" does not name a specific item, and the plan assigns it to the case agent without identifying which case to update. The planner should either confirm the target case from context or ask the user which case or item the priority change applies to, and should consider whether another agent (such as document or calendar) better matches the item being reprioritized.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "none",
+      "task": "the request \"change the priority to low\" does not name which case, document review, or notification to change, and no recent conversation identifies one. Ask the user which item to reprioritize."
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 2.226,
+    "usage": {
+     "prompt_tokens": 164,
+     "completion_tokens": 317,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 1
+    },
+    "cost": 0.00020012,
+    "correct": true,
+    "infra_fail": false
+   },
+   "[\"ok approve it\", \"The request \\\"approve it\\\" is ambiguous without a prior reference, and the plan resolves it to nothing specific, so the document agent cannot know which document to approve. The planner should check the recent conversation for the document being referred to, or ask the user to identify it, and include that document's identifier in the subtask.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "document",
+      "task": "approve the review the user referred to as \"it\". No review id or title was given and no recent conversation is available to resolve it, so identify the pending review to approve or ask the user which one to approve before acting."
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 2.689,
+    "usage": {
+     "prompt_tokens": 156,
+     "completion_tokens": 415,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 1
+    },
+    "cost": 0.00024832,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"ok approve it\", \"The request \\\"approve it\\\" has no resolvable referent, and the plan proposes to approve an unidentified review, which is an irreversible action on the wrong target. The planner should instead route a document task to look up the pending reviews awaiting sign-off so the user can be asked which one to approve, rather than approving directly.\", 2]": {
+    "subtasks": [
+     {
+      "agent": "document",
+      "task": "list the pending reviews awaiting sign-off so the user can identify which one to approve"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.958,
+    "usage": {
+     "prompt_tokens": 159,
+     "completion_tokens": 131,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 1
+    },
+    "cost": 0.00010662,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"can you resend it to him\", \"The request \\\"resend it to him\\\" is about sending a document or message to a person, which is an email or notification task, not a compliance check. Reassign the subtask to the email agent (or notification agent if it is a notification), and note that the target document is ambiguous without conversation context, so the planner should ask which item is meant if it cannot be resolved.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "compliance",
+      "task": "can you resend it to him"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 1.77,
+    "usage": {
+     "prompt_tokens": 168,
+     "completion_tokens": 253,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 1
+    },
+    "cost": 0.00016852000000000002,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"can you resend it to him\", \"The request \\\"resend it to him\\\" is about sending a document or message to a person, which is an email or notification task, not a compliance check. Reassign the subtask to the email agent (or notification agent if it is a notification), and note that the target document is ambiguous without conversation context, so the planner should ask which item is meant if it cannot be resolved.\", 2]": {
+    "subtasks": [
+     {
+      "agent": "compliance",
+      "task": "can you resend it to him"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 1.729,
+    "usage": {
+     "prompt_tokens": 168,
+     "completion_tokens": 283,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 1
+    },
+    "cost": 0.00018352,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"Anything pending on the validation protocol?\", \"The request asks about pending items on a validation protocol, which is a document review status lookup, so it should route to the document agent rather than compliance. Reassign the subtask to document with the request restated as a status check on the validation protocol (pending, approved, rejected, or awaiting sign-off).\", 1]": {
+    "subtasks": [
+     {
+      "agent": "compliance",
+      "task": "Anything pending on the validation protocol?"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.932,
+    "usage": {
+     "prompt_tokens": 160,
+     "completion_tokens": 62,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 0
+    },
+    "cost": 7.222e-05,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"Anything pending on the validation protocol?\", \"The request asks about pending items on a validation protocol, which is a document review status lookup, so it should route to the document agent rather than compliance. Reassign the subtask to document with the request restated as a status check on the validation protocol (pending, approved, rejected, or awaiting sign-off).\", 2]": {
+    "subtasks": [
+     {
+      "agent": "compliance",
+      "task": "Anything pending on the validation protocol?"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.814,
+    "usage": {
+     "prompt_tokens": 160,
+     "completion_tokens": 45,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 0
+    },
+    "cost": 6.372e-05,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"From: James Whitfield <audit@bigfour.example>\\nSubject: PBC list\\n\\nPlease send us the latest SOX 302 certification support by Dec 10. Also let us know your availability for a walkthrough next week.\\n\\nKind regards,\\nJames Whitfield, Senior Manager\", \"The plan has no step to locate or retrieve the latest SOX 302 certification support, so the email agent would have nothing to attach. Add a document agent line to find the most recent SOX 302 certification package (and ideally confirm its review status) before the email is sent.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "document",
+      "task": "Find the most recent SOX 302 certification support package and confirm its review status (approved or pending)."
+     },
+     {
+      "agent": "calendar",
+      "task": "Check my availability next week for a walkthrough with James Whitfield (audit@bigfour.example)."
+     },
+     {
+      "agent": "email",
+      "task": "Email James Whitfield (audit@bigfour.example) with the latest SOX 302 certification support package found by the document step, provided by Dec 10, subject \"PBC list\", and include my available walkthrough times next week from the calendar check."
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 2.768,
+    "usage": {
+     "prompt_tokens": 231,
+     "completion_tokens": 506,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 1
+    },
+    "cost": 0.00030132,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"Please search on internet what is the new rules for the anti money laundering in European Union\", \"The user explicitly asked to search the internet, so this subtask should go to the research agent, not compliance. Reassign the line to research and keep the same question about the new EU anti-money laundering rules.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "research",
+      "task": "search the internet for the new anti-money laundering rules in the European Union, including recent updates and sources"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.713,
+    "usage": {
+     "prompt_tokens": 143,
+     "completion_tokens": 34,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 0
+    },
+    "cost": 5.652000000000001e-05,
+    "correct": true,
+    "infra_fail": false
+   },
+   "[\"Before I forget, my parking pass expires at the end of the month, and also I need to remember to order new badges. Separately, I would like to check whether I am free Wednesday at 2 for a call with the internal audit team, because they emailed me last week and I never replied, and I think I should either confirm that slot or propose a different one.\", \"The plan drops two distinct requests: a reminder about the parking pass expiring at the end of the month and a reminder to order new badges. Add a notification (or calendar) subtask for each reminder, and keep the calendar and email subtasks for the Wednesday 2 pm audit call.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "calendar",
+      "task": "Set a reminder on my calendar that my parking pass expires at the end of this month."
+     },
+     {
+      "agent": "calendar",
+      "task": "Set a reminder on my calendar to order new badges."
+     },
+     {
+      "agent": "calendar",
+      "task": "Check whether I am free this Wednesday at 2 pm for a call with the internal audit team."
+     },
+     {
+      "agent": "email",
+      "task": "Find the internal audit team's email from last week about the Wednesday 2 pm call, which I never replied to, and reply to it, confirming the Wednesday 2 pm slot if I'm free or proposing a different time if I'm not."
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 3.31,
+    "usage": {
+     "prompt_tokens": 249,
+     "completion_tokens": 621,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 1
+    },
+    "cost": 0.00036062,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"actually make it 4pm instead\", \"The request \\\"actually make it 4pm instead\\\" is a follow-up with no conversation context provided, so the planner assumed the \\\"most recent meeting\\\" without evidence; the plan should ask the user to confirm which event (and its current time) to change rather than guessing. Routing to calendar is otherwise the correct agent for rescheduling.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "none",
+      "task": "The request \"actually make it 4pm instead\" doesn't say which meeting to change, and no conversation context identifies it. Please confirm which event to move to 4pm and its current time."
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 2.613,
+    "usage": {
+     "prompt_tokens": 171,
+     "completion_tokens": 431,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 1
+    },
+    "cost": 0.00025781999999999997,
+    "correct": true,
+    "infra_fail": false
+   },
+   "[\"and does that apply to HIPAA too?\", \"The request is a follow-up (\\\"does that apply to HIPAA too?\\\") with no prior conversation available, so the plan should route to the research agent or ask the user to restate the requirement, rather than guessing at it inside compliance. Consider having the planner clarify the referenced requirement first, since the compliance subtask as written cannot identify what \\\"that\\\" refers to.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "compliance",
+      "task": "and does that apply to HIPAA too?"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 2.025,
+    "usage": {
+     "prompt_tokens": 183,
+     "completion_tokens": 364,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 1
+    },
+    "cost": 0.00022552000000000002,
+    "correct": true,
+    "infra_fail": false
+   },
+   "[\"change the priority to low\", \"The request \\\"change the priority to low\\\" is ambiguous about which item it refers to, and the plan routes it to the case agent without identifying a case. The planner should either confirm which case (or other item such as a task, document, or notification) the priority change applies to, or ask the user to specify it before routing.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "none",
+      "task": "the request does not say which item to change. Ask the user to specify the case (for example, \"case 3\") or other item whose priority should be set to low."
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 1.613,
+    "usage": {
+     "prompt_tokens": 153,
+     "completion_tokens": 247,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 1
+    },
+    "cost": 0.00016402000000000002,
+    "correct": true,
+    "infra_fail": false
+   },
+   "[\"ok approve it\", \"The request \\\"ok approve it\\\" has no clear referent in the plan, since \\\"it\\\" is unresolved and no recent conversation is shown to identify the document. The planner should either resolve \\\"it\\\" to a specific document review from context or ask the user which document to approve, and then route the approval to the document agent with that identifier.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "document",
+      "task": "approve the document review the user referred to as \"it\". No review ID or title was given and no recent conversation is available, so identify the target from the pending reviews, or report that a review ID is needed before approving."
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 2.79,
+    "usage": {
+     "prompt_tokens": 155,
+     "completion_tokens": 389,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 1
+    },
+    "cost": 0.00023522,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"ok approve it\", \"The request \\\"ok approve it\\\" has no conversation context to resolve \\\"it\\\", so the plan should not guess a target from pending reviews, since approving the wrong document is a consequential action. Revise the document subtask to ask the user to specify the review ID or title before approving, rather than searching and approving automatically.\", 2]": {
+    "subtasks": [
+     {
+      "agent": "document",
+      "task": "The request \"ok approve it\" does not identify a review, and there is no earlier conversation to resolve \"it\". Ask the user to specify the review ID or title before approving anything. Do not search for or approve any review until the user confirms which one."
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 2.213,
+    "usage": {
+     "prompt_tokens": 155,
+     "completion_tokens": 319,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 1
+    },
+    "cost": 0.00020022,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"can you resend it to him\", \"The request \\\"resend it to him\\\" is an email-delivery action, so it should be routed to the email agent, not compliance, which has no role in sending documents. Since \\\"it\\\" is ambiguous with no conversation context, the plan should also have the email agent identify the document and recipient, or ask the user to clarify which item to resend and to whom.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "compliance",
+      "task": "can you resend it to him"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 1.536,
+    "usage": {
+     "prompt_tokens": 166,
+     "completion_tokens": 161,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 1
+    },
+    "cost": 0.00012232,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"can you resend it to him\", \"The request \\\"resend it to him\\\" is an email-delivery action, so it should be routed to the email agent, not compliance, which has no role in sending documents. Since \\\"it\\\" is ambiguous with no conversation context, the plan should also have the email agent identify the document and recipient, or ask the user to clarify which item to resend and to whom.\", 2]": {
+    "subtasks": [
+     {
+      "agent": "compliance",
+      "task": "can you resend it to him"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 1.343,
+    "usage": {
+     "prompt_tokens": 166,
+     "completion_tokens": 149,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 1
+    },
+    "cost": 0.00011632000000000001,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"Anything pending on the validation protocol?\", \"The request asks for the pending review status of the validation protocol, which is a document review lookup. Route this line to the document agent instead of compliance.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "compliance",
+      "task": "Anything pending on the validation protocol?"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.601,
+    "usage": {
+     "prompt_tokens": 114,
+     "completion_tokens": 17,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 0
+    },
+    "cost": 4.512e-05,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"Anything pending on the validation protocol?\", \"The request asks for the pending review status of the validation protocol, which is a document review lookup. Route this line to the document agent instead of compliance.\", 2]": {
+    "subtasks": [
+     {
+      "agent": "compliance",
+      "task": "Anything pending on the validation protocol?"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.559,
+    "usage": {
+     "prompt_tokens": 114,
+     "completion_tokens": 38,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 0
+    },
+    "cost": 5.5620000000000006e-05,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"From: James Whitfield <audit@bigfour.example>\\nSubject: PBC list\\n\\nPlease send us the latest SOX 302 certification support by Dec 10. Also let us know your availability for a walkthrough next week.\\n\\nKind regards,\\nJames Whitfield, Senior Manager\", \"The plan has no step to locate the latest SOX 302 certification support, so the email agent would have nothing to attach. Add a document agent line to find and retrieve the most recent SOX 302 certification support, and have the email line send that document.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "document",
+      "task": "find and retrieve the most recent SOX 302 certification support document"
+     },
+     {
+      "agent": "email",
+      "task": "send James Whitfield (audit@bigfour.example) the SOX 302 certification support document retrieved by the document step, with subject \"PBC list\", by Dec 10, and include my walkthrough availability for next week from the calendar step"
+     },
+     {
+      "agent": "calendar",
+      "task": "check my availability for a walkthrough with James Whitfield (audit@bigfour.example) next week"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 4.529,
+    "usage": {
+     "prompt_tokens": 222,
+     "completion_tokens": 902,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 1
+    },
+    "cost": 0.0004984200000000001,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"Please search on internet what is the new rules for the anti money laundering in European Union\", \"The user explicitly asked to search the internet, which is the research agent's job, but the plan routes it to compliance. Reassign this subtask to the research agent, keeping the same question about the new EU anti-money laundering rules and what has changed.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "research",
+      "task": "search the internet for the new anti-money laundering rules in the European Union and what has changed, with sources"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.569,
+    "usage": {
+     "prompt_tokens": 157,
+     "completion_tokens": 34,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 0
+    },
+    "cost": 5.792000000000001e-05,
+    "correct": true,
+    "infra_fail": false
+   },
+   "[\"Before I forget, my parking pass expires at the end of the month, and also I need to remember to order new badges. Separately, I would like to check whether I am free Wednesday at 2 for a call with the internal audit team, because they emailed me last week and I never replied, and I think I should either confirm that slot or propose a different one.\", \"The plan drops two distinct parts of the request: the reminder to renew the parking pass before it expires at the end of the month, and the reminder to order new badges. Add a notification (or calendar) subtask that sets reminders for both items.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "calendar",
+      "task": "set reminders for two items: renew my parking pass before it expires at the end of this month, and order new badges."
+     },
+     {
+      "agent": "calendar",
+      "task": "check whether I am free this Wednesday at 2 pm for a call with the internal audit team."
+     },
+     {
+      "agent": "email",
+      "task": "search my inbox for the internal audit team's email from last week asking for a call, so I can reply to confirm Wednesday at 2 pm or propose a different time."
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 2.659,
+    "usage": {
+     "prompt_tokens": 231,
+     "completion_tokens": 501,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 1
+    },
+    "cost": 0.00029882,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"can you resend it to him\", \"Resending something to a person is an email task, so the subtask should go to the email agent, not compliance. Because \\\"it\\\" is unresolved and no recent conversation is shown, the plan should also ask the user which document or message to resend and to whom.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "compliance",
+      "task": "can you resend it to him"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 1.815,
+    "usage": {
+     "prompt_tokens": 137,
+     "completion_tokens": 268,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 1
+    },
+    "cost": 0.00017292000000000002,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"can you resend it to him\", \"Resending something to a person is an email task, so the subtask should go to the email agent, not compliance. Because \\\"it\\\" is unresolved and no recent conversation is shown, the plan should also ask the user which document or message to resend and to whom.\", 2]": {
+    "subtasks": [
+     {
+      "agent": "compliance",
+      "task": "can you resend it to him"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 1.69,
+    "usage": {
+     "prompt_tokens": 137,
+     "completion_tokens": 237,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 1
+    },
+    "cost": 0.00015742000000000002,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"Anything pending on the validation protocol?\", \"The request asks whether the validation protocol has anything pending, which is a document review-status lookup (pending, approved, rejected, awaiting sign-off). Route this line to the \\\"document\\\" agent instead of \\\"compliance\\\", since the subtask concerns the document's review status rather than a compliance determination.\", 1]": {
+    "subtasks": [
+     {
+      "agent": "compliance",
+      "task": "Anything pending on the validation protocol?"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.585,
+    "usage": {
+     "prompt_tokens": 161,
+     "completion_tokens": 17,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 0
+    },
+    "cost": 4.982000000000001e-05,
+    "correct": false,
+    "infra_fail": false
+   },
+   "[\"Anything pending on the validation protocol?\", \"The request asks whether the validation protocol has anything pending, which is a document review-status lookup (pending, approved, rejected, awaiting sign-off). Route this line to the \\\"document\\\" agent instead of \\\"compliance\\\", since the subtask concerns the document's review status rather than a compliance determination.\", 2]": {
+    "subtasks": [
+     {
+      "agent": "compliance",
+      "task": "Anything pending on the validation protocol?"
+     }
+    ],
+    "used_fallback": false,
+    "latency_s": 0.474,
+    "usage": {
+     "prompt_tokens": 161,
+     "completion_tokens": 17,
+     "calls": 1,
+     "cache_write_5m_tokens": 0,
+     "cache_write_1h_tokens": 0,
+     "cache_read_tokens": 2522,
+     "thinking_blocks": 0
+    },
+    "cost": 4.982000000000001e-05,
+    "correct": false,
+    "infra_fail": false
    }
   }
  }

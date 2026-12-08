@@ -55,19 +55,24 @@ def test_grid_end_to_end_with_fakes(monkeypatch):
     def verifier(level):
         if level == "off":
             return _Fake("VALID")
-        return _Fake(lambda user: "INVALID: use calendar" if "meeting" in user else "VALID")
+        return _Fake(lambda user: "INVALID\nFeedback: use calendar" if "meeting" in user else "VALID")
 
     g.run_judge(ITEMS, verifier, cache)
     # identical plans across planner levels are judged once per verifier level
     assert all(len(v) == 2 for v in cache["verdicts"].values())
 
-    g.run_retry(ITEMS, lambda lv: _Fake("calendar: book it"), cache)
+    def planner2(level):
+        return _Fake(lambda user: "calendar: book it" if "rejected" in user.lower() or "feedback" in user.lower() or "use calendar" in user else "compliance: answer the question")
+
+    g.run_retry(ITEMS, planner2, verifier, cache)
     res = g.analyze(ITEMS, cache)
     off_off, off_med = res["table"]["off/off"], res["table"]["off/medium"]
     assert off_off["planner_acc"][0] == 1 and off_off["false_approve"][:2] == (1, 1)
     assert off_off["final_correct"][0] == 1 and off_off["retries"] == 0
     assert off_med["false_approve"][:2] == (0, 1) and off_med["false_reject"][:2] == (0, 1)
-    assert off_med["final_correct"][0] == 2 and off_med["retries"] == 1  # retried plan fixed it
+    # real loop: rejected, re-planned with feedback, rejected again (fake always
+    # rejects "meeting" queries), cap of 2 reached, last plan dispatched anyway
+    assert off_med["retries"] == 2 and off_med["final_correct"][0] == 2
     assert res["paired_vs_off_medium"]["off/off"]["worse"] == 1
     assert res["total_cache_spend_usd"] > 0
 
@@ -94,3 +99,12 @@ def test_infra_failure_is_excluded_not_counted(monkeypatch):
     # PlannerGraph never raises (it falls back), but the Timed wrapper saw the failure
     assert all(e["infra_fail"] for e in cache["plans"]["off"].values())
     assert g.analyze(ITEMS, cache)["table"]["off/off"]["n"] == 0
+
+
+def test_empty_feedback_still_makes_a_fresh_retry_call_per_attempt():
+    cache = {"plans": {}, "verdicts": {}, "retries": {}}
+    item = [ITEMS[0]]
+    g.run_plan(item, _planner, cache, levels=("off",))
+    g.run_judge(item, lambda lv: _Fake("INVALID"), cache, levels=("off",))
+    g.run_retry(item, _planner, lambda lv: _Fake("INVALID"), cache)
+    assert len(cache["retries"]["off"]) == 2  # attempts 1 and 2, not collapsed by the empty feedback
