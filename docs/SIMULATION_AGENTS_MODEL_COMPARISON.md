@@ -160,3 +160,5 @@ LIVE_SPEND_CAP_USD=0.30 python3 eval/run_simulation_agents_eval.py --set eval/si
 LIVE_SPEND_CAP_USD=0.30 python3 eval/run_simulation_agents_eval.py --set eval/simulation_agents_eval_set_v2.json --reps 2 --tag v2
 ```
 Offline label check: `python3 -m pytest tests/test_eval_simulation_agents.py`.
+
+Decision (2026-12-07): based on the v2 results, the Orchestrator now defaults only calendar, case and notification to Nova Micro when LLM_PROVIDER=anthropic; email and document stay on the shared llm (Haiku). `SUBAGENT_PROVIDER` applies to those three only; `SUBAGENT_PROVIDER=same` keeps all five on the shared llm.

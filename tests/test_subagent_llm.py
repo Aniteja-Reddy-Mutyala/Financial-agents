@@ -66,13 +66,19 @@ def _llm_of(agent):
     return agent.llm
 
 
+def test_nova_micro_agents_are_calendar_case_notification_only():
+    assert SIMULATION_AGENTS == ("calendar", "case", "notification")
+
+
 def test_orchestrator_wiring_only_moves_the_simulation_agents(monkeypatch):
     monkeypatch.setenv("LLM_PROVIDER", "anthropic")
     orch = OrchestratorGraph()
     for name in SIMULATION_AGENTS:
         assert isinstance(_llm_of(orch.agents[name]), BedrockSummarizer), name
-    assert isinstance(_llm_of(orch.agents["compliance"]), AnthropicSummarizer)
-    assert isinstance(_llm_of(orch.agents["research"]), AnthropicSummarizer)
+    # email/document measured clearly worse on Nova Micro; compliance/research
+    # rely on Haiku-measured guards.
+    for name in ("compliance", "research", "email", "document"):
+        assert isinstance(_llm_of(orch.agents[name]), AnthropicSummarizer), name
     assert isinstance(orch.llm, AnthropicSummarizer)
 
 

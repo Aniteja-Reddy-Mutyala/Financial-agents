@@ -626,12 +626,15 @@ def _compose(state: OrchestratorState, *, llm: Chatter) -> dict:
 
 
 
-# Agents that run short, structured local-simulation tasks. When the shared
-# provider is Anthropic (LLM_PROVIDER=anthropic) they default to Amazon Nova
-# Micro instead (cheaper); compliance and research stay on the shared llm
-# because the structuring guard/intent check and the answer-token fix were
-# measured on Claude Haiku 5.5 (see docs/REASONING_LEVELS_REPORT.md).
-SIMULATION_AGENTS = ("calendar", "email", "case", "notification", "document")
+# Agents that run short, structured local-simulation tasks and default to
+# Amazon Nova Micro when the shared provider is Anthropic (LLM_PROVIDER=
+# anthropic): calendar, case and notification. Email and document stay on the
+# shared llm (Haiku): on the 150-query v2 set Nova Micro scored 83% / 88%
+# there against 97% / 100% for Haiku (docs/SIMULATION_AGENTS_MODEL_COMPARISON.md).
+# Compliance and research also stay on the shared llm: the structuring guard,
+# intent check and answer fix were measured on Claude Haiku 5.5
+# (docs/REASONING_LEVELS_REPORT.md).
+SIMULATION_AGENTS = ("calendar", "case", "notification")
 
 
 def default_subagent_llm(shared, explicit=False):
@@ -697,14 +700,18 @@ class OrchestratorGraph:
         # defaults — an explicit `agents=` override (tests, a future
         # agent) is used exactly as given.
         sim_llm = default_subagent_llm(self.llm, explicit=llm is not None)
+
+        def _llm_for(name):
+            return sim_llm if name in SIMULATION_AGENTS else self.llm
+
         self.agents = agents if agents is not None else {
             "compliance": ComplianceAgentGraph(llm=self.llm),
             "research": ResearchAgentGraph(llm=self.llm),
-            "calendar": CalendarAgentGraph(llm=sim_llm),
-            "email": EmailAgentGraph(llm=sim_llm),
-            "case": CaseAgentGraph(llm=sim_llm),
-            "notification": NotificationAgentGraph(llm=sim_llm),
-            "document": DocumentAgentGraph(llm=sim_llm),
+            "calendar": CalendarAgentGraph(llm=_llm_for("calendar")),
+            "email": EmailAgentGraph(llm=_llm_for("email")),
+            "case": CaseAgentGraph(llm=_llm_for("case")),
+            "notification": NotificationAgentGraph(llm=_llm_for("notification")),
+            "document": DocumentAgentGraph(llm=_llm_for("document")),
         }
         # Same reasoning applies to the planner: build it with this
         # orchestrator's own llm (not PlannerGraph's own _default_llm())
