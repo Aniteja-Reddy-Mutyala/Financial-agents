@@ -26,7 +26,7 @@ from research_agent import ResearchAgentGraph  # noqa: E402
 # Locally, with no secrets.toml, st.secrets raises StreamlitSecretNotFoundError
 # on access (not just an empty mapping), so this is wrapped to stay a no-op.
 try:
-    for _key in ("GROQ_API_KEY", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_REGION"):
+    for _key in ("GROQ_API_KEY", "ANTHROPIC_API_KEY", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_REGION"):
         if _key in st.secrets:
             os.environ.setdefault(_key, st.secrets[_key])
 except st.errors.StreamlitSecretNotFoundError:

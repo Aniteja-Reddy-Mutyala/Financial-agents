@@ -33,7 +33,7 @@ from ui_text import escape_dollars  # noqa: E402
 # Same st.secrets -> os.environ bridge as every other page — see
 # app_ui.py and CLAUDE.md's "Future deployment".
 try:
-    for _key in ("GROQ_API_KEY", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_REGION"):
+    for _key in ("GROQ_API_KEY", "ANTHROPIC_API_KEY", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_REGION"):
         if _key in st.secrets:
             os.environ.setdefault(_key, st.secrets[_key])
 except st.errors.StreamlitSecretNotFoundError:

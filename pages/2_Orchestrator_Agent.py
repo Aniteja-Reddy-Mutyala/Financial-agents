@@ -24,7 +24,7 @@ from planner_agent import roster_phrase  # noqa: E402
 # — each Streamlit page script runs independently, so this needs to be
 # here too. See CLAUDE.md's "Future deployment".
 try:
-    for _key in ("GROQ_API_KEY", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_REGION"):
+    for _key in ("GROQ_API_KEY", "ANTHROPIC_API_KEY", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_REGION"):
         if _key in st.secrets:
             os.environ.setdefault(_key, st.secrets[_key])
 except st.errors.StreamlitSecretNotFoundError:
