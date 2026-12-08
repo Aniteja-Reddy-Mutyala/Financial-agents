@@ -346,8 +346,14 @@ _NO_ANSWER = re.compile(
 )
 
 
+_EMPTY_ANSWER_HEAD_CHARS = 200
+
+
 def _is_empty_answer(answer: str) -> bool:
-    return bool(_NO_ANSWER.search(answer or ""))
+    # A genuine "found nothing" answer says so up front; a long report that
+    # merely mentions a limitation deep inside ("they do not answer X") has
+    # content to forward (live: this skipped a case step after a full research report).
+    return bool(_NO_ANSWER.search((answer or "")[:_EMPTY_ANSWER_HEAD_CHARS]))
 
 
 def _nothing_to_send(task: str, earlier_results: list, agent: str = "") -> bool:
