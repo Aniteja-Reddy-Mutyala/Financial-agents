@@ -43,6 +43,7 @@ from groq_llm import GroqSummarizer, GroqUnavailable
 from openai_llm import OpenAISummarizer, OpenAIUnavailable
 from anthropic_llm import AnthropicSummarizer, AnthropicUnavailable
 from retriever import Retriever
+from structuring_guard import ensure_structuring_warning, forced_hits, structuring_intent
 
 Summarizer = Union[BedrockSummarizer, GroqSummarizer, OpenAISummarizer, AnthropicSummarizer]
 SummarizerUnavailable = (BedrockUnavailable, GroqUnavailable, OpenAIUnavailable, AnthropicUnavailable)
@@ -257,7 +258,7 @@ def planner_node(state: ComplianceState) -> dict:
         # The intent description alone retrieves only the SAR/CTR rule: pad the query with the
         # aggregation rule and search the structuring rule standalone, with two more slots.
         query, extra, top_k = f"{query} {MULTI_TXN_PAD}", MULTI_TXN_QUERY, top_k + 2
-    elif structuring_cue(state["query"]):
+    elif structuring_cue(state["query"]) or structuring_intent(state["query"]):
         # A vague "splits it up to dodge that, is it illegal?" embeds nowhere near 1010.314 (GitHub #36):
         # search the structuring rule standalone too, with two more slots. No padding of the main query.
         extra, top_k = MULTI_TXN_QUERY, top_k + 2
@@ -283,7 +284,7 @@ def planner_node(state: ComplianceState) -> dict:
         if intent in BANK_BSA_INTENTS and not NONBANK_QUERY_RE.search(state["query"]):
             demote = NONBANK_SECTIONS
     sub_queries = mixed_sub_queries(state["query"])
-    if sub_queries and (multi_amounts(state["query"]) or structuring_cue(state["query"])):
+    if sub_queries and (multi_amounts(state["query"]) or structuring_cue(state["query"]) or structuring_intent(state["query"])):
         sub_queries.append((MULTI_TXN_QUERY, "31 CFR", 2))  # repeated just-under-threshold cash in a multi-regime question (#53)
     plan = {"retrieval_query": query, "top_k": top_k, "prefer": prefer, "demote": demote, "extra_query": extra,
             "sub_queries": sub_queries}
@@ -297,6 +298,17 @@ def planner_node(state: ComplianceState) -> dict:
 
 
 def retriever_node(state: ComplianceState, *, retriever: Retriever) -> dict:
+    out = _retrieve(state, retriever=retriever)
+    # GitHub #62: a just-under-$10k + avoid-the-report question always carries 31 CFR 1010.314 / 1010.311,
+    # straight from the KB (works even when the embedder is down).
+    extra = forced_hits(state["query"], [h["source_id"] for h in out.get("evidence", [])])
+    if extra:
+        out = {**out, "evidence": list(out.get("evidence", [])) + extra,
+               "trace": _log({"trace": out["trace"]}, "Retriever", f"structuring guard: added {[h['source_id'] for h in extra]}")}
+    return out
+
+
+def _retrieve(state: ComplianceState, *, retriever: Retriever) -> dict:
     top_k = state["plan"]["top_k"]
     retrieval_query = state["plan"]["retrieval_query"]
     bias = {"prefer": state["plan"].get("prefer", ()), "demote": state["plan"].get("demote", ())}
@@ -488,13 +500,14 @@ def summarizer_node(state: ComplianceState, *, llm: Summarizer) -> dict:
             llm_answer = strip_contradicted_sentences(llm_answer, state["query"], ids)
         if notes:
             llm_answer = llm_answer + "\n\n" + " ".join(notes)
+        llm_answer = ensure_structuring_warning(state["query"], llm_answer)  # GitHub #62
         cited = _cited_in_answer(llm_answer, retrieved) or retrieved
         answer = _with_notice(state, f"{llm_answer}\n\nCitations: {', '.join(cited)}")
         verification = {**state["verification"], "citations": cited, "retrieved_citations": retrieved}
         return {"answer": answer, "verification": verification, "trace": trace}
     except SummarizerUnavailable as exc:
         trace = _log(state, "Summarizer", f"LLM unavailable ({exc}); using template fallback")
-        answer = _with_notice(state, _template_draft(state, evidence))
+        answer = _with_notice(state, ensure_structuring_warning(state["query"], _template_draft(state, evidence)))  # GitHub #62
     return {"answer": answer, "trace": trace}
 
 
@@ -534,7 +547,7 @@ def escalate_node(state: ComplianceState, *, llm: Summarizer) -> dict:
             "⚠️ Could not confidently ground this answer in the regulatory "
             "knowledge base. Recommend routing to a human compliance officer."
         )
-    return {"answer": _with_notice(state, answer), "trace": trace}
+    return {"answer": _with_notice(state, ensure_structuring_warning(state["query"], answer)), "trace": trace}  # GitHub #62
 
 
 # --- Graph assembly ---------------------------------------------------------
