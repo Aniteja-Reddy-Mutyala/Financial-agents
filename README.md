@@ -1212,7 +1212,12 @@ CLAUDE.md               project guide for Claude Code
   `synthesize_node` already handles it by reporting "no results found"
   for just that one subtask while still returning whatever other
   subtasks succeeded, the same graceful-degradation pattern as a real
-  Bedrock/Groq outage elsewhere in this project.
+  Bedrock/Groq outage elsewhere in this project. An opt-in paid fallback
+  (Tavily, via `TAVILY_API_KEY` + `WEB_SEARCH_FALLBACK=tavily` — see
+  `.env.example`) can mask this specific transient case when enabled, but
+  it's off by default and doesn't change the honest limitation above:
+  ddgs is unofficial and will still occasionally throttle for anyone who
+  hasn't opted in.
 - **(Fixed, previously a real bug found via manual testing)** The
   Calendar agent originally asked the LLM to resolve phrasing like
   "next Tuesday" into an actual date itself; with Groq's small open-
