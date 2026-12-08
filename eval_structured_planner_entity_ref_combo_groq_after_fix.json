@@ -1,0 +1,203 @@
+{
+  "target": "combo",
+  "provider": "groq",
+  "reps": 3,
+  "summary": {
+    "per_item": {
+      "combo1_case_and_research_same_history_turn": {
+        "hit_rate": "1/3",
+        "majority_hit": false
+      },
+      "combo2_case_and_research_plus_notify": {
+        "hit_rate": "0/3",
+        "majority_hit": false
+      },
+      "combo3_different_wording": {
+        "hit_rate": "0/3",
+        "majority_hit": false
+      },
+      "combo4_control_no_content_needed": {
+        "hit_rate": "0/3",
+        "majority_hit": false
+      }
+    },
+    "overall": 0.08333333333333333,
+    "majority_hit_rate": 0.0,
+    "n_calls": 12
+  },
+  "confusion": {
+    "exact": 1,
+    "llm_error:GroqUnavailable": 11
+  },
+  "results": [
+    {
+      "id": "combo1_case_and_research_same_history_turn",
+      "rep": 0,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 5
+      },
+      "raw": "[\n  {\n    \"agent\": \"case\",\n    \"task\": \"add a note to case 5 summarizing the research findings\",\n    \"reasoning\": \"The user wants to add a note to the previously opened case 5, using the research findings from the same turn.\",\n    \"entity_ref\": {\n      \"entity_type\": \"case\",\n      \"entity_id\": 5\n    },\n    \"content_source\": {\n      \"kind\": \"same_turn\",\n      \"subtask_index\": 0\n    }\n  }\n]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "add a note to case 5 summarizing the research findings",
+          "content_source": {
+            "kind": "same_turn",
+            "subtask_index": 0
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 5
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 1.11
+    },
+    {
+      "id": "combo1_case_and_research_same_history_turn",
+      "rep": 1,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 5
+      },
+      "raw": null,
+      "subtasks": [],
+      "hit": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.67
+    },
+    {
+      "id": "combo1_case_and_research_same_history_turn",
+      "rep": 2,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 5
+      },
+      "raw": null,
+      "subtasks": [],
+      "hit": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.64
+    },
+    {
+      "id": "combo2_case_and_research_plus_notify",
+      "rep": 0,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 9
+      },
+      "raw": null,
+      "subtasks": [],
+      "hit": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.79
+    },
+    {
+      "id": "combo2_case_and_research_plus_notify",
+      "rep": 1,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 9
+      },
+      "raw": null,
+      "subtasks": [],
+      "hit": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.52
+    },
+    {
+      "id": "combo2_case_and_research_plus_notify",
+      "rep": 2,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 9
+      },
+      "raw": null,
+      "subtasks": [],
+      "hit": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.51
+    },
+    {
+      "id": "combo3_different_wording",
+      "rep": 0,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 17
+      },
+      "raw": null,
+      "subtasks": [],
+      "hit": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.52
+    },
+    {
+      "id": "combo3_different_wording",
+      "rep": 1,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 17
+      },
+      "raw": null,
+      "subtasks": [],
+      "hit": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.33
+    },
+    {
+      "id": "combo3_different_wording",
+      "rep": 2,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 17
+      },
+      "raw": null,
+      "subtasks": [],
+      "hit": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.45
+    },
+    {
+      "id": "combo4_control_no_content_needed",
+      "rep": 0,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 11
+      },
+      "raw": null,
+      "subtasks": [],
+      "hit": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.42
+    },
+    {
+      "id": "combo4_control_no_content_needed",
+      "rep": 1,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 11
+      },
+      "raw": null,
+      "subtasks": [],
+      "hit": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.25
+    },
+    {
+      "id": "combo4_control_no_content_needed",
+      "rep": 2,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 11
+      },
+      "raw": null,
+      "subtasks": [],
+      "hit": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.65
+    }
+  ]
+}

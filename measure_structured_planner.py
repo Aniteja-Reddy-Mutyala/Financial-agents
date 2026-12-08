@@ -312,6 +312,53 @@ ENTITY_HELDOUT_SET = [
 ]
 
 
+# Targeted probe for the gap live_check_structured_plan.py's #70-shape
+# found: entity_ref AND content_source BOTH needing to resolve from the
+# SAME earlier history turn (a case opened + research done together in one
+# past turn, then a later task needing both "that case" and "the research
+# findings" from it) — distinct from ENTITY_DEV_SET's ent_dev8/ent_ho8,
+# which only tested entity_ref(history) + content_source(same_turn), a
+# different combination that measured fine. Live check got 0/5 on this.
+ENTITY_HISTORY_COMBO_SET = [
+    dict(
+        id="combo1_case_and_research_same_history_turn",
+        query="add a note to that case summarizing the research findings",
+        history=[h(
+            "open a BSA case for structuring and research recent FinCEN guidance on it",
+            "Case 5 opened for structuring activity. FinCEN guidance indicates monitoring thresholds for structuring at $10,000 increments across multiple transactions.",
+        )],
+        entity_ref_agent="case", expect_entity_ref=dict(entity_type="case", entity_id=5),
+    ),
+    dict(
+        id="combo2_case_and_research_plus_notify",
+        query="update that case with the research summary, and notify the officer that it's medium severity",
+        history=[h(
+            "open a case for crypto mixing exposure and look up FinCEN crypto guidance",
+            "Case 9 opened for crypto mixing exposure review. FinCEN crypto guidance says exchanges must file SARs for mixing-service-linked transactions.",
+        )],
+        entity_ref_agent="case", expect_entity_ref=dict(entity_type="case", entity_id=9),
+    ),
+    dict(
+        id="combo3_different_wording",
+        query="put the OFAC research into that case's notes",
+        history=[h(
+            "file a case for a flagged wire and pull the latest OFAC sanctions guidance",
+            "Case 17 filed for a flagged wire to a sanctioned jurisdiction. OFAC guidance requires blocking and reporting within 10 business days.",
+        )],
+        entity_ref_agent="case", expect_entity_ref=dict(entity_type="case", entity_id=17),
+    ),
+    dict(
+        id="combo4_control_no_content_needed",
+        query="add a note to that case saying the client was contacted",
+        history=[h(
+            "open a case for suspicious wires and escalate it to high priority",
+            "Case 11 opened for suspicious wires and escalated to high priority.",
+        )],
+        entity_ref_agent="case", expect_entity_ref=dict(entity_type="case", entity_id=11),
+    ),
+]
+
+
 def grade_entity_ref(subtasks, item):
     """Returns (hit: bool, detail: str) for whether entity_ref came out
     right on the subtask routed to item['entity_ref_agent'] — either
@@ -453,13 +500,37 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--set", choices=["dev", "heldout"], required=True)
     ap.add_argument("--provider", choices=["groq", "anthropic"], default="groq")
-    ap.add_argument("--target", choices=["content_source", "entity_ref"], default="content_source")
+    ap.add_argument("--target", choices=["content_source", "entity_ref", "combo"], default="content_source")
     ap.add_argument("--reps", type=int, default=None)
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
     default_reps = 3 if args.set == "dev" else 5
     reps = args.reps or default_reps
+
+    if args.target == "combo":
+        items = ENTITY_HISTORY_COMBO_SET
+        results, confusion = run_entity_set("combo", items, reps, args.provider)
+        summary = summarize_entity(results, items)
+
+        print("\n=== SUMMARY (entity_ref + history_turn combo probe) ===")
+        print(f"provider={args.provider} reps={reps} n_calls={summary['n_calls']}")
+        print(f"overall hit rate: {summary['overall']:.1%}")
+        print(f"per-query majority-hit rate: {summary['majority_hit_rate']:.1%}")
+        print("\nper-item:")
+        for k, v in summary["per_item"].items():
+            print(f"  {k}: hit_rate={v['hit_rate']} majority_hit={v['majority_hit']}")
+        print("\nconfusion/detail counts:")
+        for k, v in confusion.most_common():
+            print(f"  {k}: {v}")
+
+        out_path = args.out or f"eval_structured_planner_entity_ref_combo_{args.provider}.json"
+        with open(out_path, "w") as f:
+            json.dump(dict(target="combo", provider=args.provider, reps=reps,
+                            summary=summary, confusion=dict(confusion), results=results),
+                       f, indent=2, default=str)
+        print(f"\nwrote {out_path}")
+        return
 
     if args.target == "entity_ref":
         items = ENTITY_DEV_SET if args.set == "dev" else ENTITY_HELDOUT_SET
