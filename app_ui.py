@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 
 import streamlit as st  # noqa: E402
 
-from groq_llm import GroqSummarizer  # noqa: E402
+import ui_providers  # noqa: E402
 from ui_text import escape_dollars  # noqa: E402
 from orchestrator_agent import OrchestratorGraph  # noqa: E402
 from planner_agent import AGENT_DISPLAY_NAMES, DEFAULT_AVAILABLE_AGENTS  # noqa: E402
@@ -47,16 +47,13 @@ st.set_page_config(page_title="Multi-Agent Assistant", page_icon="🧭", layout=
 
 
 @st.cache_resource(show_spinner="Loading agents…")
-def _load_agent(use_bedrock: bool) -> OrchestratorGraph:
-    # Off = GroqSummarizer, not a fully offline/template-only stub — same
-    # interchangeable-provider design as LLM_PROVIDER elsewhere in this
-    # project (see bedrock-llm-integration skill). OrchestratorGraph
-    # passes this same llm down to the ComplianceAgentGraph/
-    # ResearchAgentGraph/PlannerGraph instances it builds internally
-    # (see edit-orchestrator-agent/edit-planner-agent) — the toggle here
-    # controls planning, composing, and both domain agents' answers.
-    llm = None if use_bedrock else GroqSummarizer()
-    return OrchestratorGraph(llm=llm)
+def _load_agent(mode: str) -> OrchestratorGraph:
+    # One provider mode per cached agent (groq | bedrock | anthropic). The
+    # Orchestrator passes its llm down to the domain agents, so the mode
+    # controls planning, composing and every domain agent's answers; the
+    # anthropic mode reuses the Orchestrator's own LLM_PROVIDER=anthropic
+    # mapping (see src/ui_providers.py).
+    return ui_providers.build_orchestrator(mode)
 
 
 def _answer_body(answer: str) -> str:
@@ -108,25 +105,36 @@ st.caption(
 
 with st.sidebar:
     st.header("Settings")
-    use_bedrock = st.toggle(
-        "Use live Bedrock for planning/composing/answers",
-        value=False,
+    mode = st.radio(
+        "LLM provider for planning/composing/answers",
+        options=list(ui_providers.MODE_LABELS),
+        format_func=ui_providers.MODE_LABELS.get,
+        index=0,
         help=(
-            "On = Amazon Nova Micro plans the request, composes the final "
-            "answer (if more than one agent runs), and is passed down as "
-            "every domain agent's own LLM too. Off = "
-            "Groq's open-weight model instead (needs GROQ_API_KEY — see "
-            ".env.example; nothing auto-loads it, source it before running "
-            "`streamlit run`). If that key is missing or the Groq call "
-            "fails, each step falls back to its own tested fallback "
-            "(templated draft for each domain agent, concatenated "
-            "per-agent answers for the composer) rather than crashing. The "
-            "Compliance agent's retrieval step is always a real, billed "
-            "Bedrock embedding call regardless of this toggle — there is "
-            "no free retrieval mode."
+            "Groq = open-weight model (needs GROQ_API_KEY; nothing auto-loads "
+            ".env, source it before `streamlit run`). Bedrock = Amazon Nova "
+            "Micro. Anthropic = Haiku via the billed Anthropic API (needs "
+            "ANTHROPIC_API_KEY), with calendar/case/notification on Nova Micro. "
+            "If a key is missing or a call fails, each step falls back to its "
+            "own templated answer rather than crashing. The Compliance "
+            "agent's retrieval is always a real, billed Bedrock embedding "
+            "call regardless of this choice."
         ),
     )
-    if use_bedrock:
+    if mode == ui_providers.MODE_ANTHROPIC and not ui_providers.anthropic_available():
+        st.warning(
+            "ANTHROPIC_API_KEY is not set (or the `anthropic` package is "
+            "missing) — using Groq instead."
+        )
+        mode = ui_providers.MODE_GROQ
+    if mode == ui_providers.MODE_ANTHROPIC:
+        st.caption(ui_providers.anthropic_mapping_caption())
+        st.caption(
+            "⚠️ Up to ~7 extra billed LLM calls (plan + verify, retried up to "
+            "twice each, + compose) on top of whichever agent(s) the plan "
+            "dispatches to."
+        )
+    elif mode == ui_providers.MODE_BEDROCK:
         st.caption(
             "⚠️ Up to ~7 extra real, billed AWS calls (plan + verify, "
             "retried up to twice each, + compose) on top of whichever "
@@ -160,7 +168,7 @@ with st.sidebar:
         st.session_state.history = []
         st.rerun()
 
-agent = _load_agent(use_bedrock)
+agent = _load_agent(mode)
 
 if "history" not in st.session_state:
     st.session_state.history = []

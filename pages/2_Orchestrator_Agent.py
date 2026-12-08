@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 import streamlit as st  # noqa: E402
 
-from groq_llm import GroqSummarizer  # noqa: E402
+import ui_providers  # noqa: E402
 from ui_text import escape_dollars  # noqa: E402
 from orchestrator_agent import OrchestratorGraph  # noqa: E402
 from planner_agent import roster_phrase  # noqa: E402
@@ -34,13 +34,10 @@ st.set_page_config(page_title="Orchestrator Agent", page_icon="🧭", layout="ce
 
 
 @st.cache_resource(show_spinner="Loading Orchestrator agent…")
-def _load_agent(use_bedrock: bool) -> OrchestratorGraph:
-    # Same interchangeable-provider design as the other two pages — off =
-    # GroqSummarizer, falls back to concatenating each agent's own answer
-    # (not a crash) if that call fails. Builds its own Compliance and
-    # Research agent instances, each with the same LLM provider choice.
-    llm = None if use_bedrock else GroqSummarizer()
-    return OrchestratorGraph(llm=llm)
+def _load_agent(mode: str) -> OrchestratorGraph:
+    # Same single provider selector as app_ui.py (groq | bedrock | anthropic);
+    # see src/ui_providers.py.
+    return ui_providers.build_orchestrator(mode)
 
 
 st.title("🧭 Orchestrator Agent")
@@ -53,19 +50,24 @@ st.caption(
 
 with st.sidebar:
     st.header("Settings")
-    use_bedrock = st.toggle(
-        "Use live Bedrock for the final answer",
-        value=False,
+    mode = st.radio(
+        "LLM provider for the final answer",
+        options=list(ui_providers.MODE_LABELS),
+        format_func=ui_providers.MODE_LABELS.get,
+        index=0,
         help=(
-            "On = Amazon Nova Micro plans and (if more than one agent "
-            "runs) composes the final answer. Off = Groq's open-weight "
-            "model instead (needs GROQ_API_KEY). Either provider choice "
-            "is also used by the domain agents this "
-            "page builds. The Compliance agent's retrieval step is "
-            "always a real, billed Bedrock embedding call regardless of "
-            "this toggle."
+            "Groq needs GROQ_API_KEY; Bedrock = Nova Micro; Anthropic = Haiku "
+            "(needs ANTHROPIC_API_KEY) with calendar/case/notification on Nova "
+            "Micro. The choice is also used by the domain agents this page "
+            "builds. Compliance retrieval is always a real, billed Bedrock "
+            "embedding call."
         ),
     )
+    if mode == ui_providers.MODE_ANTHROPIC and not ui_providers.anthropic_available():
+        st.warning("ANTHROPIC_API_KEY is not set (or the `anthropic` package is missing) — using Groq instead.")
+        mode = ui_providers.MODE_GROQ
+    if mode == ui_providers.MODE_ANTHROPIC:
+        st.caption(ui_providers.anthropic_mapping_caption())
     st.caption(
         "⚠️ Up to ~7 extra LLM calls (plan + verify, retried up to twice "
         "each, + compose) on top of whichever agent(s) the plan "
@@ -84,7 +86,7 @@ with st.sidebar:
         "\"Honest limitations\")."
     )
 
-agent = _load_agent(use_bedrock)
+agent = _load_agent(mode)
 
 query = st.text_area("Request")
 

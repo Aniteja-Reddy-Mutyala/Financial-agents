@@ -14,9 +14,17 @@ Repo for issues: `Aniteja-Reddy-Mutyala/Financial-agents`.
 
 ## Ground rules (read first — each comes from past regressions)
 
-- **Groq by default.** Leave the sidebar "Use live Bedrock" toggle OFF. Only
-  turn Bedrock on if the user asked for it in this invocation (ask once up
-  front if they hinted at a model comparison). Compliance retrieval is always
+- **Groq by default.** Leave the sidebar "LLM provider" selector on Groq. Only
+  switch to Bedrock or "Anthropic Haiku (calendar/case/notification on Nova
+  Micro)" if the user asked for it in this invocation (ask once up front if
+  they hinted at a model comparison). Anthropic mode needs `ANTHROPIC_API_KEY`
+  in the server's environment (else the UI warns and uses Groq) and is billed.
+  In that mode expect Haiku (`claude-haiku-5-5`) for planner, verifier,
+  composer, compliance, research, email and document, and Nova Micro (Bedrock)
+  for calendar, case and notification (`SUBAGENT_PROVIDER` can override).
+  Check each bug against this mapping and record which model served the
+  failing agent (trace expander); a calendar/case/notification miss under
+  Nova Micro is not evidence about Haiku. Compliance retrieval is always
   billed Bedrock embeddings; keep chats short (max ~6 turns each).
 - **The UI writes to real local stores** (`data/*.json`: calendar, email,
   case, notification, document). Run `git status --short data/` before and
@@ -41,7 +49,7 @@ Repo for issues: `Aniteja-Reddy-Mutyala/Financial-agents`.
    `preview_start {name: "compliance-ui"}` (see `run-ui`). If `GROQ_API_KEY`
    isn't loaded in the server's environment, Groq calls degrade to templates;
    ask the user whether to source `.env` for this session rather than wiring
-   it in. Confirm the page loads (`read_page`) and the toggle is OFF.
+   it in. Confirm the page loads (`read_page`) and the selector is on Groq.
 2. **Snapshot** `git status --short data/` and pull the current issue list
    (step 5 needs it; fetching now lets sub agents avoid re-testing known
    bugs — pass them only titles, as "already known, skip unless you see a new
@@ -73,8 +81,8 @@ Repo for issues: `Aniteja-Reddy-Mutyala/Financial-agents`.
    - Act like a person: no peeking at source code, no calling agents
      directly. Read results via `read_page`/`get_page_text`; screenshots only
      for visual bugs.
-   - Do not edit any file, do not run git or GitHub commands, do not use
-     Bedrock mode unless told.
+   - Do not edit any file, do not run git or GitHub commands, do not switch
+     the provider selector unless told.
    - A bug is: wrong/ungrounded/invented answer, wrong routing, lost context,
      crash or traceback, misleading error, silently dropped request part,
      wrong data written to a store, rendering problem, or a confusing message

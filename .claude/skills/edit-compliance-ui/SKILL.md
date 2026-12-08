@@ -1,6 +1,6 @@
 ---
 name: edit-compliance-ui
-description: Use before changing app_ui.py, the Streamlit web UI's main chat page — layout, the Bedrock/Groq toggle, chat history, or anything rendered in the browser. Covers the caching pattern, how the toggle picks the LLM provider, how the Orchestrator-backed main page differs from the per-agent pages under pages/, and how to manually test it since it has no automated test coverage.
+description: Use before changing app_ui.py, the Streamlit web UI's main chat page — layout, the provider selector (Groq/Bedrock/Anthropic), chat history, or anything rendered in the browser. Covers the caching pattern, how the toggle picks the LLM provider, how the Orchestrator-backed main page differs from the per-agent pages under pages/, and how to manually test it since it has no automated test coverage.
 ---
 
 ## It's the Orchestrator-backed main page — not the Compliance agent directly
@@ -49,8 +49,9 @@ piece it actually is, put it there, then just call it from the UI.
 
 ## Caching — don't rebuild the agent per interaction
 
-`_load_agent(use_bedrock)` is wrapped in `@st.cache_resource`, keyed on
-the `use_bedrock` toggle. This matters because `OrchestratorGraph()`
+`_load_agent(mode)` is wrapped in `@st.cache_resource`, keyed on the
+provider `mode` string (`groq`/`bedrock`/`anthropic`, built by
+`src/ui_providers.build_orchestrator`). This matters because `OrchestratorGraph()`
 builds a real `ComplianceAgentGraph` (which re-trains the intent
 classifier and reloads the embedding index from disk), a real
 `ResearchAgentGraph`, and a real `CalendarAgentGraph` internally —
@@ -62,7 +63,14 @@ just build a new agent inline in the response-handling code.
 
 ## The toggle picks an LLM provider throughout the whole flow — it is NOT an offline/free mode
 
-The "Use live Bedrock" sidebar toggle builds either `None` (→
+Since the Anthropic option landed, the sidebar is a single radio
+(`ui_providers.MODE_LABELS`): Groq (default), Bedrock, or "Anthropic Haiku
+(calendar/case/notification on Nova Micro)". The Anthropic mode builds the
+Orchestrator exactly like `LLM_PROVIDER=anthropic` (env set only during
+construction, so `default_subagent_llm`/`default_planner_llm` apply the
+mapping; don't duplicate it in the UI) and falls back to Groq with a warning
+when `ANTHROPIC_API_KEY` or the `anthropic` package is missing. The older
+text below describes the Bedrock/Groq pair: it builds either `None` (→
 `OrchestratorGraph`'s own `_default_llm()`, Bedrock) or a
 `GroqSummarizer()` and passes it as `OrchestratorGraph(llm=...)` — see
 `_load_agent` in `app_ui.py`. `OrchestratorGraph.__init__` passes that
