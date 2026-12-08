@@ -19,6 +19,7 @@ valid) rather than raising or blocking the pipeline, per CLAUDE.md's
 rule that every node calling an external dependency must degrade
 gracefully, never leave `.handle()` to raise.
 """
+import os
 from types import SimpleNamespace
 from typing import List, Optional, Sequence, TypedDict, Union
 
@@ -194,16 +195,47 @@ def verify_node(state: VerifierState, *, llm: Chatter, available_agents) -> dict
     return {"valid": valid, "feedback": feedback, "answer": answer, "trace": trace}
 
 
+def verifier_reasoning_effort(explicit=None):
+    """off|low|medium|high from the constructor arg or VERIFIER_REASONING_EFFORT;
+    None (unset, "default", unrecognised) = leave the llm as it is."""
+    raw = explicit if explicit is not None else os.environ.get("VERIFIER_REASONING_EFFORT", "")
+    raw = str(raw).strip().lower()
+    return raw if raw in ("off", "low", "medium", "high") else None
+
+
+def _with_reasoning(llm, effort):
+    """An AnthropicSummarizer re-built for `effort` (a NEW instance with the
+    same model/key; the passed, possibly shared, llm is never mutated).
+    Anything else, or no effort, is returned unchanged."""
+    if effort and isinstance(llm, AnthropicSummarizer) and llm.reasoning_effort != effort:
+        return AnthropicSummarizer(model_id=llm.model_id, api_key=llm.api_key, reasoning_effort=effort)
+    return llm
+
+
 class VerifierGraph:
     """Builds and runs the single-node Verifier graph (`verify -> END`).
     `available_agents` is the fixed set of domain-agent names the plan
     may legally route to — OrchestratorGraph passes its own
     `agents.keys()` so it stays in sync with the Planner's own roster;
     defaults to planner_agent.DEFAULT_AVAILABLE_AGENTS when run
-    standalone, same default as PlannerGraph."""
+    standalone, same default as PlannerGraph.
 
-    def __init__(self, llm: Optional[Chatter] = None, available_agents: Optional[Sequence[str]] = None):
-        self.llm = llm or _default_llm()
+    Reasoning level (Anthropic only, opt-in): `reasoning_effort=` or
+    VERIFIER_REASONING_EFFORT = off|low|medium|high swaps in a private copy of
+    the Anthropic client at that level. Unset/"default" changes nothing: the
+    Verifier then uses whatever llm it was given, normally the shared one,
+    which sends no thinking parameter = Haiku 5.5's adaptive medium (the
+    measured best for the Verifier). Because OrchestratorGraph passes its shared
+    llm here, the env var also takes effect on that path, and still never
+    changes the shared object other agents use."""
+
+    def __init__(
+        self,
+        llm: Optional[Chatter] = None,
+        available_agents: Optional[Sequence[str]] = None,
+        reasoning_effort: Optional[str] = None,
+    ):
+        self.llm = _with_reasoning(llm or _default_llm(), verifier_reasoning_effort(reasoning_effort))
         self.available_agents = (
             list(available_agents) if available_agents is not None else list(DEFAULT_AVAILABLE_AGENTS)
         )

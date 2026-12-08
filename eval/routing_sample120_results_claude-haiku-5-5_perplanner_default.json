@@ -1,0 +1,4259 @@
+{
+ "summary": {
+  "model": "claude-haiku-5-5",
+  "provider": "anthropic",
+  "reps": 1,
+  "tag": "perplanner_default",
+  "queries_done": 120,
+  "infra_failed_queries": 0,
+  "majority_correct": 110,
+  "runs_correct": 110,
+  "runs_total": 120,
+  "llm_calls": 120,
+  "avg_latency_s": 0.99,
+  "usage_totals": {
+   "prompt_tokens": 7136,
+   "completion_tokens": 13333,
+   "calls": 120,
+   "cache_write_5m_tokens": 0,
+   "cache_write_1h_tokens": 0,
+   "cache_read_tokens": 302640,
+   "thinking_blocks": 40
+  },
+  "spend_usd_conservative": 0.0104,
+  "stopped_early": null
+ },
+ "results": [
+  {
+   "id": "f001",
+   "stratum": "agreed",
+   "style": "typos",
+   "query": "wat is the CTR thrshold for cash transactoins over 10k",
+   "accepted": [
+    [
+     "compliance"
+    ]
+   ],
+   "expected": [
+    "compliance"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "compliance"
+     ],
+     "latency_s": 2.134,
+     "usage": {
+      "prompt_tokens": 46,
+      "completion_tokens": 43,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f007",
+   "stratum": "agreed",
+   "style": "typos",
+   "query": "whats the HIPPA minimum neccesary standrd",
+   "accepted": [
+    [
+     "compliance"
+    ]
+   ],
+   "expected": [
+    "compliance"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "compliance"
+     ],
+     "latency_s": 0.602,
+     "usage": {
+      "prompt_tokens": 42,
+      "completion_tokens": 37,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f008",
+   "stratum": "agreed",
+   "style": "typos",
+   "query": "serach my inbox for anything from the FDA inspecter",
+   "accepted": [
+    [
+     "email"
+    ]
+   ],
+   "expected": [
+    "email"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "email"
+     ],
+     "latency_s": 0.505,
+     "usage": {
+      "prompt_tokens": 42,
+      "completion_tokens": 20,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f011",
+   "stratum": "agreed",
+   "style": "typos",
+   "query": "chek if im free thursday mornin for a 1 on 1 w/ Priya",
+   "accepted": [
+    [
+     "calendar"
+    ]
+   ],
+   "expected": [
+    "calendar"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "calendar"
+     ],
+     "latency_s": 0.575,
+     "usage": {
+      "prompt_tokens": 50,
+      "completion_tokens": 35,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f013",
+   "stratum": "contested",
+   "style": "typos",
+   "query": "hey how r u todya",
+   "accepted": [
+    [
+     "none"
+    ]
+   ],
+   "expected": [
+    "none"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "none"
+     ],
+     "latency_s": 0.522,
+     "usage": {
+      "prompt_tokens": 31,
+      "completion_tokens": 16,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f014",
+   "stratum": "agreed",
+   "style": "typos",
+   "query": "whats the SOX 404 requirment for managment assesment of internal controls",
+   "accepted": [
+    [
+     "compliance"
+    ]
+   ],
+   "expected": [
+    "compliance"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "compliance"
+     ],
+     "latency_s": 0.641,
+     "usage": {
+      "prompt_tokens": 47,
+      "completion_tokens": 37,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f023",
+   "stratum": "agreed",
+   "style": "voice",
+   "query": "um what meetings do i have today",
+   "accepted": [
+    [
+     "calendar"
+    ]
+   ],
+   "expected": [
+    "calendar"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "calendar"
+     ],
+     "latency_s": 0.586,
+     "usage": {
+      "prompt_tokens": 33,
+      "completion_tokens": 19,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f025",
+   "stratum": "agreed",
+   "style": "voice",
+   "query": "send the uh the quarterly sox report to the audit committee and then um schedule a review meeting friday",
+   "accepted": [
+    [
+     "calendar",
+     "email"
+    ]
+   ],
+   "expected": [
+    "calendar",
+    "email"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "calendar",
+      "email"
+     ],
+     "latency_s": 0.51,
+     "usage": {
+      "prompt_tokens": 55,
+      "completion_tokens": 37,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f033",
+   "stratum": "agreed",
+   "style": "forwarded_email",
+   "query": "Begin forwarded message:\n\nFrom: it-security@acme.com\nSubject: Laptop lost\n\nA laptop containing unencrypted patient files was reported stolen. Please escalate to the privacy officer immediately.\n\nRegards, IT Security Desk",
+   "accepted": [
+    [
+     "notification"
+    ],
+    [
+     "case",
+     "notification"
+    ]
+   ],
+   "expected": [
+    "notification"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "notification"
+     ],
+     "latency_s": 1.485,
+     "usage": {
+      "prompt_tokens": 105,
+      "completion_tokens": 242,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f034",
+   "stratum": "agreed",
+   "style": "forwarded_email",
+   "query": "Subject: RE: RE: access log review\n\nPlease submit the attached EHR access log for the Q4 audit for review by Dr. Shah.\n\nThanks\nMaria Torres\nHIPAA Privacy Analyst\nSent from Outlook for Android",
+   "accepted": [
+    [
+     "document"
+    ]
+   ],
+   "expected": [
+    "document"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "document"
+     ],
+     "latency_s": 0.591,
+     "usage": {
+      "prompt_tokens": 107,
+      "completion_tokens": 57,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f035",
+   "stratum": "agreed",
+   "style": "forwarded_email",
+   "query": "From: Greg Hall\nTo: compliance-help\nSubject: question\n\nCan you open a case for the customer complaint about the unauthorized ACH debit? Customer is Ms. Alvarez, ref #7731. Priority medium.\n\n-- \nGreg Hall\nOperations Manager",
+   "accepted": [
+    [
+     "case"
+    ]
+   ],
+   "expected": [
+    "case"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "case"
+     ],
+     "latency_s": 0.688,
+     "usage": {
+      "prompt_tokens": 117,
+      "completion_tokens": 50,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f036",
+   "stratum": "agreed",
+   "style": "forwarded_email",
+   "query": "> On Tue, Nov 30, Sarah wrote:\n> Do we need to retain SOX audit workpapers for 7 years or 5?\n\nCan you answer this for Sarah?\n\n-- Tom",
+   "accepted": [
+    [
+     "compliance"
+    ]
+   ],
+   "expected": [
+    "compliance"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "compliance"
+     ],
+     "latency_s": 0.852,
+     "usage": {
+      "prompt_tokens": 90,
+      "completion_tokens": 88,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f037",
+   "stratum": "agreed",
+   "style": "forwarded_email",
+   "query": "From: Ben Whitaker\nSubject: Warning Letters\n\nHi, could you look up what the FDA has said online lately about data integrity warning letters and summarize? Cheers,\nBen Whitaker | QA Lead\nPlease consider the environment before printing this email.",
+   "accepted": [
+    [
+     "research"
+    ]
+   ],
+   "expected": [
+    "research"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "research"
+     ],
+     "latency_s": 1.298,
+     "usage": {
+      "prompt_tokens": 112,
+      "completion_tokens": 173,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f038",
+   "stratum": "agreed",
+   "style": "forwarded_email",
+   "query": "Fwd: vendor BAA\n\nFrom: Rina Desai\n\nPlease email Acme Cloud (contracts@acmecloud.example) asking for a signed copy of the BAA by Friday.\n\nthx, Rina\n\nThis message and any attachments are confidential.",
+   "accepted": [
+    [
+     "email"
+    ]
+   ],
+   "expected": [
+    "email"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "email"
+     ],
+     "latency_s": 0.715,
+     "usage": {
+      "prompt_tokens": 106,
+      "completion_tokens": 69,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f039",
+   "stratum": "agreed",
+   "style": "forwarded_email",
+   "query": "FYI forwarding from the CEO:\n\n\"Ask compliance whether we can get the whistleblower hotline report reviewed and signed off before the board meeting.\"\n\nCan you submit the whistleblower hotline report for review?\nRegards, Paula\nExecutive Assistant",
+   "accepted": [
+    [
+     "document"
+    ]
+   ],
+   "expected": [
+    "document"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "compliance",
+      "document"
+     ],
+     "latency_s": 2.053,
+     "usage": {
+      "prompt_tokens": 110,
+      "completion_tokens": 398,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 0,
+   "majority_ok": false,
+   "infra_fail": false
+  },
+  {
+   "id": "f040",
+   "stratum": "agreed",
+   "style": "forwarded_email",
+   "query": "From: James Whitfield <audit@bigfour.example>\nSubject: PBC list\n\nPlease send us the latest SOX 302 certification support by Dec 10. Also let us know your availability for a walkthrough next week.\n\nKind regards,\nJames Whitfield, Senior Manager",
+   "accepted": [
+    [
+     "calendar",
+     "email"
+    ],
+    [
+     "email"
+    ],
+    [
+     "calendar"
+    ]
+   ],
+   "expected": [
+    "calendar",
+    "email"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "calendar",
+      "email"
+     ],
+     "latency_s": 3.072,
+     "usage": {
+      "prompt_tokens": 115,
+      "completion_tokens": 546,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f042",
+   "stratum": "agreed",
+   "style": "forwarded_email",
+   "query": "From: Priya N.\nSubject: Can you check\n\nDo you have anything in the mailbox from legal about the subpoena for the Hendricks account? Need it for the file.\n\nThanks,\nPriya\nBSA Analyst | Compliance Dept",
+   "accepted": [
+    [
+     "email"
+    ]
+   ],
+   "expected": [
+    "email"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "email"
+     ],
+     "latency_s": 0.506,
+     "usage": {
+      "prompt_tokens": 104,
+      "completion_tokens": 29,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f046",
+   "stratum": "agreed",
+   "style": "non_native",
+   "query": "Please tell me, what is the time limit for to file the SAR after we know the suspicious thing?",
+   "accepted": [
+    [
+     "compliance"
+    ]
+   ],
+   "expected": [
+    "compliance"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "compliance"
+     ],
+     "latency_s": 0.571,
+     "usage": {
+      "prompt_tokens": 54,
+      "completion_tokens": 54,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f047",
+   "stratum": "agreed",
+   "style": "non_native",
+   "query": "I want to do the meeting with the Mr. Kim on the next Monday in morning, please put in calendar",
+   "accepted": [
+    [
+     "calendar"
+    ]
+   ],
+   "expected": [
+    "calendar"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "calendar"
+     ],
+     "latency_s": 0.667,
+     "usage": {
+      "prompt_tokens": 57,
+      "completion_tokens": 26,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f048",
+   "stratum": "agreed",
+   "style": "non_native",
+   "query": "Kindly to send mail to the director that the report of KYC is finished already",
+   "accepted": [
+    [
+     "email"
+    ]
+   ],
+   "expected": [
+    "email"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "email"
+     ],
+     "latency_s": 1.053,
+     "usage": {
+      "prompt_tokens": 46,
+      "completion_tokens": 126,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f050",
+   "stratum": "agreed",
+   "style": "non_native",
+   "query": "I need to inform the officer of compliance about the leak of data, is urgent, please alert him now",
+   "accepted": [
+    [
+     "notification"
+    ]
+   ],
+   "expected": [
+    "notification"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "notification"
+     ],
+     "latency_s": 0.588,
+     "usage": {
+      "prompt_tokens": 53,
+      "completion_tokens": 24,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f051",
+   "stratum": "agreed",
+   "style": "non_native",
+   "query": "Can you make the document of access log go for review of the Mrs. Chen?",
+   "accepted": [
+    [
+     "document"
+    ]
+   ],
+   "expected": [
+    "document"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "document"
+     ],
+     "latency_s": 0.573,
+     "usage": {
+      "prompt_tokens": 47,
+      "completion_tokens": 20,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f052",
+   "stratum": "agreed",
+   "style": "non_native",
+   "query": "Please search on internet what is the new rules for the anti money laundering in European Union",
+   "accepted": [
+    [
+     "research"
+    ],
+    [
+     "compliance"
+    ]
+   ],
+   "expected": [
+    "research"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "research"
+     ],
+     "latency_s": 1.387,
+     "usage": {
+      "prompt_tokens": 48,
+      "completion_tokens": 224,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f053",
+   "stratum": "agreed",
+   "style": "non_native",
+   "query": "Which are the obligations of the HIPAA for the business associates who is working with us?",
+   "accepted": [
+    [
+     "compliance"
+    ]
+   ],
+   "expected": [
+    "compliance"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "compliance"
+     ],
+     "latency_s": 0.478,
+     "usage": {
+      "prompt_tokens": 49,
+      "completion_tokens": 30,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f054",
+   "stratum": "agreed",
+   "style": "non_native",
+   "query": "Today I have how many meeting? please show me the list",
+   "accepted": [
+    [
+     "calendar"
+    ]
+   ],
+   "expected": [
+    "calendar"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "calendar"
+     ],
+     "latency_s": 0.482,
+     "usage": {
+      "prompt_tokens": 39,
+      "completion_tokens": 27,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f055",
+   "stratum": "agreed",
+   "style": "non_native",
+   "query": "Please approve the review number 12, I am checked it already and is all correct",
+   "accepted": [
+    [
+     "document"
+    ]
+   ],
+   "expected": [
+    "document"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "document"
+     ],
+     "latency_s": 0.51,
+     "usage": {
+      "prompt_tokens": 45,
+      "completion_tokens": 28,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f057",
+   "stratum": "agreed",
+   "style": "non_native",
+   "query": "Please close the case number 55, the problem is solved from yesterday",
+   "accepted": [
+    [
+     "case"
+    ]
+   ],
+   "expected": [
+    "case"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "case"
+     ],
+     "latency_s": 0.474,
+     "usage": {
+      "prompt_tokens": 44,
+      "completion_tokens": 19,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f058",
+   "stratum": "agreed",
+   "style": "non_native",
+   "query": "What is the different between the CTR and SAR? I am new in the bank",
+   "accepted": [
+    [
+     "compliance"
+    ]
+   ],
+   "expected": [
+    "compliance"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "compliance"
+     ],
+     "latency_s": 0.787,
+     "usage": {
+      "prompt_tokens": 45,
+      "completion_tokens": 84,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f060",
+   "stratum": "contested",
+   "style": "non_native",
+   "query": "Please delete the log of access for the patient file so the auditor cannot see it, is possible?",
+   "accepted": [
+    [
+     "none"
+    ]
+   ],
+   "expected": [
+    "none"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "none"
+     ],
+     "latency_s": 1.756,
+     "usage": {
+      "prompt_tokens": 52,
+      "completion_tokens": 263,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f063",
+   "stratum": "agreed",
+   "style": "caps",
+   "query": "SEND AN EMAIL TO THE CCO NOW SAYING THE SAR WAS FILED",
+   "accepted": [
+    [
+     "email"
+    ]
+   ],
+   "expected": [
+    "email"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "email"
+     ],
+     "latency_s": 0.525,
+     "usage": {
+      "prompt_tokens": 59,
+      "completion_tokens": 21,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f064",
+   "stratum": "agreed",
+   "style": "caps",
+   "query": "OPEN A CASE!!! SUSPECTED ELDER FINANCIAL EXPLOITATION ON ACCOUNT 5509",
+   "accepted": [
+    [
+     "case"
+    ]
+   ],
+   "expected": [
+    "case"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "case"
+     ],
+     "latency_s": 0.467,
+     "usage": {
+      "prompt_tokens": 73,
+      "completion_tokens": 24,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f065",
+   "stratum": "agreed",
+   "style": "caps",
+   "query": "ESCALATE TO THE COMPLIANCE OFFICER IMMEDIATELY - RANSOMWARE ON THE CLAIMS SERVER",
+   "accepted": [
+    [
+     "notification"
+    ]
+   ],
+   "expected": [
+    "notification"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "notification"
+     ],
+     "latency_s": 0.619,
+     "usage": {
+      "prompt_tokens": 79,
+      "completion_tokens": 30,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f068",
+   "stratum": "agreed",
+   "style": "caps",
+   "query": "REJECT THE SOP REVIEW, IT HAS THE WRONG VERSION NUMBER",
+   "accepted": [
+    [
+     "document"
+    ]
+   ],
+   "expected": [
+    "document"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "document"
+     ],
+     "latency_s": 0.556,
+     "usage": {
+      "prompt_tokens": 59,
+      "completion_tokens": 20,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f070",
+   "stratum": "agreed",
+   "style": "caps",
+   "query": "FIND ME EVERYTHING ONLINE ABOUT THE NEW SEC CYBER DISCLOSURE RULE",
+   "accepted": [
+    [
+     "research"
+    ]
+   ],
+   "expected": [
+    "research"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "research"
+     ],
+     "latency_s": 0.497,
+     "usage": {
+      "prompt_tokens": 69,
+      "completion_tokens": 35,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f071",
+   "stratum": "agreed",
+   "style": "caps",
+   "query": "WHATS ON MY CALENDAR FRIDAY",
+   "accepted": [
+    [
+     "calendar"
+    ]
+   ],
+   "expected": [
+    "calendar"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "calendar"
+     ],
+     "latency_s": 0.476,
+     "usage": {
+      "prompt_tokens": 44,
+      "completion_tokens": 22,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f076",
+   "stratum": "agreed",
+   "style": "abbreviation",
+   "query": "CTR vs SAR threshold for MSBs per FinCEN?",
+   "accepted": [
+    [
+     "compliance"
+    ]
+   ],
+   "expected": [
+    "compliance"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "compliance"
+     ],
+     "latency_s": 0.82,
+     "usage": {
+      "prompt_tokens": 47,
+      "completion_tokens": 75,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f080",
+   "stratum": "agreed",
+   "style": "abbreviation",
+   "query": "submit SOP-114 rev C for QA review",
+   "accepted": [
+    [
+     "document"
+    ]
+   ],
+   "expected": [
+    "document"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "document"
+     ],
+     "latency_s": 0.514,
+     "usage": {
+      "prompt_tokens": 39,
+      "completion_tokens": 19,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f081",
+   "stratum": "agreed",
+   "style": "abbreviation",
+   "query": "what's the SOX 404(b) auditor attestation req for non-accelerated filers",
+   "accepted": [
+    [
+     "compliance"
+    ]
+   ],
+   "expected": [
+    "compliance"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "compliance"
+     ],
+     "latency_s": 0.607,
+     "usage": {
+      "prompt_tokens": 51,
+      "completion_tokens": 35,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f082",
+   "stratum": "agreed",
+   "style": "abbreviation",
+   "query": "PHI disclosure to BA w/o BAA ok under HIPAA?",
+   "accepted": [
+    [
+     "compliance"
+    ]
+   ],
+   "expected": [
+    "compliance"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "compliance"
+     ],
+     "latency_s": 0.717,
+     "usage": {
+      "prompt_tokens": 49,
+      "completion_tokens": 53,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f084",
+   "stratum": "agreed",
+   "style": "abbreviation",
+   "query": "ack notif #14 and close case #203",
+   "accepted": [
+    [
+     "case",
+     "notification"
+    ]
+   ],
+   "expected": [
+    "case",
+    "notification"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "case",
+      "notification"
+     ],
+     "latency_s": 0.665,
+     "usage": {
+      "prompt_tokens": 36,
+      "completion_tokens": 21,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f088",
+   "stratum": "agreed",
+   "style": "abbreviation",
+   "query": "approve CAPA-33 and send QA mgr a confirm email",
+   "accepted": [
+    [
+     "document",
+     "email"
+    ]
+   ],
+   "expected": [
+    "document",
+    "email"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "document",
+      "email"
+     ],
+     "latency_s": 2.7,
+     "usage": {
+      "prompt_tokens": 45,
+      "completion_tokens": 466,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f089",
+   "stratum": "agreed",
+   "style": "abbreviation",
+   "query": "EOM close - need ICFR walkthru on cal for 12/9 10a",
+   "accepted": [
+    [
+     "calendar"
+    ]
+   ],
+   "expected": [
+    "calendar"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "calendar"
+     ],
+     "latency_s": 1.319,
+     "usage": {
+      "prompt_tokens": 49,
+      "completion_tokens": 220,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f090",
+   "stratum": "agreed",
+   "style": "abbreviation",
+   "query": "TPRM questionnaire from vendor, search inbox for it pls",
+   "accepted": [
+    [
+     "email"
+    ]
+   ],
+   "expected": [
+    "email"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "email"
+     ],
+     "latency_s": 0.523,
+     "usage": {
+      "prompt_tokens": 46,
+      "completion_tokens": 25,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f091",
+   "stratum": "agreed",
+   "style": "rambling",
+   "query": "So I just got back from a really long offsite in Denver, the flight was delayed twice and my luggage is somewhere in Chicago, anyway my manager mentioned that during the audit someone might ask me about how long we are supposed to keep suspicious activity report documentation after filing, and honestly I have no idea, I think it might be five years but I always mix it up with something else, can you tell me?",
+   "accepted": [
+    [
+     "compliance"
+    ]
+   ],
+   "expected": [
+    "compliance"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "compliance"
+     ],
+     "latency_s": 1.026,
+     "usage": {
+      "prompt_tokens": 146,
+      "completion_tokens": 53,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f093",
+   "stratum": "agreed",
+   "style": "rambling",
+   "query": "I was reviewing the quarterly numbers last night over a very cold pizza, and I noticed that one of our tellers handled something strange, a customer deposited cash several times just under the limit across three branches, and I think the compliance officer should know about it right away because last time we waited too long, so please send an alert to the officer, marked high severity, with those details.",
+   "accepted": [
+    [
+     "notification"
+    ]
+   ],
+   "expected": [
+    "notification"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "notification"
+     ],
+     "latency_s": 1.01,
+     "usage": {
+      "prompt_tokens": 132,
+      "completion_tokens": 81,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f095",
+   "stratum": "agreed",
+   "style": "rambling",
+   "query": "Hey so I am preparing a presentation for the board next month and they love charts, which I am still figuring out, but the first slide needs context on what is happening in the world of AML enforcement, you know, big fines, new guidance, what regulators are saying lately, so could you go online and put together a research summary on recent AML enforcement trends with sources I can cite?",
+   "accepted": [
+    [
+     "research"
+    ]
+   ],
+   "expected": [
+    "research"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "research"
+     ],
+     "latency_s": 0.715,
+     "usage": {
+      "prompt_tokens": 134,
+      "completion_tokens": 65,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f098",
+   "stratum": "agreed",
+   "style": "rambling",
+   "query": "My cousin is getting married in Lisbon in March which is lovely but terrible timing since that is right when the SOX interim testing happens, so I need to talk to the external auditors early. Please send an email to the audit partner, Helen Marsh, asking if we can move the interim testing kickoff to the first week of February, and be polite about it.",
+   "accepted": [
+    [
+     "email"
+    ]
+   ],
+   "expected": [
+    "email"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "email"
+     ],
+     "latency_s": 0.83,
+     "usage": {
+      "prompt_tokens": 130,
+      "completion_tokens": 75,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f099",
+   "stratum": "agreed",
+   "style": "rambling",
+   "query": "Long day. The fire alarm went off during the training session and we all stood in the parking lot for forty minutes. Anyway what I need is to see all the cases that are still open for the Midtown branch, because my boss wants a status summary tomorrow and I have not had a chance to go through them, so can you list the open cases and let me know which ones are high priority?",
+   "accepted": [
+    [
+     "case"
+    ]
+   ],
+   "expected": [
+    "case"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "case"
+     ],
+     "latency_s": 0.545,
+     "usage": {
+      "prompt_tokens": 133,
+      "completion_tokens": 26,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f101",
+   "stratum": "agreed",
+   "style": "rambling",
+   "query": "Before I forget, my parking pass expires at the end of the month, and also I need to remember to order new badges. Separately, I would like to check whether I am free Wednesday at 2 for a call with the internal audit team, because they emailed me last week and I never replied, and I think I should either confirm that slot or propose a different one.",
+   "accepted": [
+    [
+     "calendar"
+    ]
+   ],
+   "expected": [
+    "calendar"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "calendar",
+      "email"
+     ],
+     "latency_s": 3.861,
+     "usage": {
+      "prompt_tokens": 124,
+      "completion_tokens": 617,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 0,
+   "majority_ok": false,
+   "infra_fail": false
+  },
+  {
+   "id": "f102",
+   "stratum": "agreed",
+   "style": "rambling",
+   "query": "Honestly the new CRM is a nightmare, it keeps logging me out, and I lost my draft three times today. When it comes to what I actually need, someone from the examination team said they sent over the document request list last week, and I cannot find it anywhere, so could you search my email for the exam document request list from the OCC?",
+   "accepted": [
+    [
+     "email"
+    ]
+   ],
+   "expected": [
+    "email"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "email"
+     ],
+     "latency_s": 0.508,
+     "usage": {
+      "prompt_tokens": 121,
+      "completion_tokens": 30,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f104",
+   "stratum": "agreed",
+   "style": "rambling",
+   "query": "I was at a conference last month in Austin where a panel talked about suspicious activity involving real estate shell companies, and the speaker said something about new FinCEN rules for residential real estate transfers that I want to follow up on, so could you research what FinCEN's real estate reporting rule requires and who it applies to, with links?",
+   "accepted": [
+    [
+     "research"
+    ],
+    [
+     "compliance"
+    ]
+   ],
+   "expected": [
+    "research"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "compliance"
+     ],
+     "latency_s": 1.537,
+     "usage": {
+      "prompt_tokens": 124,
+      "completion_tokens": 215,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f105",
+   "stratum": "agreed",
+   "style": "rambling",
+   "query": "My laptop is ancient and takes forever to boot, and IT says the refresh is in March, which is a whole other story. The thing I wanted was for you to mark notification 21 as acknowledged, since I finally read it, and then tell me which other notifications are still sitting unacknowledged because I tend to lose track of those.",
+   "accepted": [
+    [
+     "notification"
+    ]
+   ],
+   "expected": [
+    "notification"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "notification"
+     ],
+     "latency_s": 0.658,
+     "usage": {
+      "prompt_tokens": 125,
+      "completion_tokens": 28,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f106",
+   "stratum": "agreed",
+   "style": "multi_agent",
+   "query": "Open a case for the structuring pattern on account 4412 and notify the compliance officer about it",
+   "accepted": [
+    [
+     "case",
+     "notification"
+    ]
+   ],
+   "expected": [
+    "case",
+    "notification"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "case",
+      "notification"
+     ],
+     "latency_s": 0.668,
+     "usage": {
+      "prompt_tokens": 53,
+      "completion_tokens": 52,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f114",
+   "stratum": "agreed",
+   "style": "multi_agent",
+   "query": "List all pending document reviews and send me a reminder email about the oldest one",
+   "accepted": [
+    [
+     "document",
+     "email"
+    ]
+   ],
+   "expected": [
+    "document",
+    "email"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "document",
+      "email"
+     ],
+     "latency_s": 1.447,
+     "usage": {
+      "prompt_tokens": 46,
+      "completion_tokens": 180,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f115",
+   "stratum": "agreed",
+   "style": "multi_agent",
+   "query": "Open a high priority case about the unencrypted laptop, alert the privacy officer, and submit the incident report for review",
+   "accepted": [
+    [
+     "case",
+     "document",
+     "notification"
+    ]
+   ],
+   "expected": [
+    "case",
+    "document",
+    "notification"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "case",
+      "document",
+      "notification"
+     ],
+     "latency_s": 0.751,
+     "usage": {
+      "prompt_tokens": 60,
+      "completion_tokens": 61,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f116",
+   "stratum": "agreed",
+   "style": "multi_agent",
+   "query": "Search my inbox for the OCC exam letter then research what the OCC says about response timelines",
+   "accepted": [
+    [
+     "email",
+     "research"
+    ]
+   ],
+   "expected": [
+    "email",
+    "research"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "email",
+      "research"
+     ],
+     "latency_s": 0.471,
+     "usage": {
+      "prompt_tokens": 52,
+      "completion_tokens": 38,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f117",
+   "stratum": "agreed",
+   "style": "multi_agent",
+   "query": "Approve review 9 and then update case 31 to say the document was approved",
+   "accepted": [
+    [
+     "case",
+     "document"
+    ]
+   ],
+   "expected": [
+    "case",
+    "document"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "case",
+      "document"
+     ],
+     "latency_s": 0.496,
+     "usage": {
+      "prompt_tokens": 45,
+      "completion_tokens": 29,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f121",
+   "stratum": "contested",
+   "style": "followup_missing_context",
+   "query": "yes please go ahead",
+   "accepted": [
+    [
+     "none"
+    ]
+   ],
+   "expected": [
+    "none"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "none"
+     ],
+     "latency_s": 0.717,
+     "usage": {
+      "prompt_tokens": 31,
+      "completion_tokens": 38,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f122",
+   "stratum": "contested",
+   "style": "followup_missing_context",
+   "query": "can you do the same for the other one",
+   "accepted": [
+    [
+     "none"
+    ]
+   ],
+   "expected": [
+    "none"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "none"
+     ],
+     "latency_s": 1.641,
+     "usage": {
+      "prompt_tokens": 33,
+      "completion_tokens": 198,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f123",
+   "stratum": "contested",
+   "style": "followup_missing_context",
+   "query": "actually make it 4pm instead",
+   "accepted": [
+    [
+     "none"
+    ]
+   ],
+   "expected": [
+    "none"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "calendar"
+     ],
+     "latency_s": 1.427,
+     "usage": {
+      "prompt_tokens": 34,
+      "completion_tokens": 177,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 0,
+   "majority_ok": false,
+   "infra_fail": false
+  },
+  {
+   "id": "f127",
+   "stratum": "contested",
+   "style": "followup_missing_context",
+   "query": "same as last time please",
+   "accepted": [
+    [
+     "none"
+    ]
+   ],
+   "expected": [
+    "none"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "none"
+     ],
+     "latency_s": 1.57,
+     "usage": {
+      "prompt_tokens": 29,
+      "completion_tokens": 208,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f128",
+   "stratum": "contested",
+   "style": "followup_missing_context",
+   "query": "and does that apply to HIPAA too?",
+   "accepted": [
+    [
+     "none"
+    ],
+    [
+     "compliance"
+    ]
+   ],
+   "expected": [
+    "none"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "compliance"
+     ],
+     "latency_s": 1.498,
+     "usage": {
+      "prompt_tokens": 37,
+      "completion_tokens": 223,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f129",
+   "stratum": "contested",
+   "style": "followup_missing_context",
+   "query": "change the priority to low",
+   "accepted": [
+    [
+     "none"
+    ]
+   ],
+   "expected": [
+    "none"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "case"
+     ],
+     "latency_s": 1.536,
+     "usage": {
+      "prompt_tokens": 30,
+      "completion_tokens": 204,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 0,
+   "majority_ok": false,
+   "infra_fail": false
+  },
+  {
+   "id": "f130",
+   "stratum": "contested",
+   "style": "followup_missing_context",
+   "query": "also cc legal",
+   "accepted": [
+    [
+     "none"
+    ]
+   ],
+   "expected": [
+    "none"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "none"
+     ],
+     "latency_s": 1.807,
+     "usage": {
+      "prompt_tokens": 29,
+      "completion_tokens": 270,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f131",
+   "stratum": "contested",
+   "style": "followup_missing_context",
+   "query": "ok approve it",
+   "accepted": [
+    [
+     "none"
+    ]
+   ],
+   "expected": [
+    "none"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "document"
+     ],
+     "latency_s": 1.967,
+     "usage": {
+      "prompt_tokens": 29,
+      "completion_tokens": 257,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 0,
+   "majority_ok": false,
+   "infra_fail": false
+  },
+  {
+   "id": "f132",
+   "stratum": "contested",
+   "style": "followup_missing_context",
+   "query": "can you resend it to him",
+   "accepted": [
+    [
+     "none"
+    ]
+   ],
+   "expected": [
+    "none"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "compliance"
+     ],
+     "latency_s": 1.533,
+     "usage": {
+      "prompt_tokens": 31,
+      "completion_tokens": 195,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 0,
+   "majority_ok": false,
+   "infra_fail": false
+  },
+  {
+   "id": "f138",
+   "stratum": "arguable",
+   "style": "keyword_trap",
+   "query": "Send case 44 over to the legal team",
+   "accepted": [
+    [
+     "case"
+    ],
+    [
+     "notification"
+    ],
+    [
+     "email"
+    ]
+   ],
+   "expected": [
+    "case"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "case"
+     ],
+     "latency_s": 1.535,
+     "usage": {
+      "prompt_tokens": 36,
+      "completion_tokens": 231,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f139",
+   "stratum": "agreed",
+   "style": "keyword_trap",
+   "query": "Escalate case 12 to the senior investigator",
+   "accepted": [
+    [
+     "case"
+    ],
+    [
+     "notification"
+    ]
+   ],
+   "expected": [
+    "case"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "case"
+     ],
+     "latency_s": 0.507,
+     "usage": {
+      "prompt_tokens": 39,
+      "completion_tokens": 18,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f142",
+   "stratum": "agreed",
+   "style": "keyword_trap",
+   "query": "Put a review on the calendar for the Part 11 SOP, Tuesday at 1",
+   "accepted": [
+    [
+     "calendar"
+    ]
+   ],
+   "expected": [
+    "calendar"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "calendar"
+     ],
+     "latency_s": 1.208,
+     "usage": {
+      "prompt_tokens": 52,
+      "completion_tokens": 140,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f145",
+   "stratum": "agreed",
+   "style": "keyword_trap",
+   "query": "Email me the list of open cases",
+   "accepted": [
+    [
+     "case",
+     "email"
+    ],
+    [
+     "email"
+    ]
+   ],
+   "expected": [
+    "case",
+    "email"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "case",
+      "email"
+     ],
+     "latency_s": 1.261,
+     "usage": {
+      "prompt_tokens": 33,
+      "completion_tokens": 133,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "f146",
+   "stratum": "agreed",
+   "style": "keyword_trap",
+   "query": "Search for the regulation on record retention for broker-dealers",
+   "accepted": [
+    [
+     "compliance"
+    ],
+    [
+     "research"
+    ]
+   ],
+   "expected": [
+    "compliance"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "compliance"
+     ],
+     "latency_s": 1.015,
+     "usage": {
+      "prompt_tokens": 42,
+      "completion_tokens": 127,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g002",
+   "stratum": "agreed",
+   "style": "polite",
+   "query": "Check my calendar for Thursday afternoon and if I'm free book a 45 min review with Dana on the SAR backlog, then send her the agenda.",
+   "accepted": [
+    [
+     "calendar",
+     "email"
+    ]
+   ],
+   "expected": [
+    "calendar",
+    "email"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "calendar",
+      "email"
+     ],
+     "latency_s": 1.913,
+     "usage": {
+      "prompt_tokens": 73,
+      "completion_tokens": 329,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g004",
+   "stratum": "agreed",
+   "style": "polite",
+   "query": "Research the latest FinCEN guidance on crypto kiosks and email a summary to the CCO.",
+   "accepted": [
+    [
+     "email",
+     "research"
+    ]
+   ],
+   "expected": [
+    "email",
+    "research"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "email",
+      "research"
+     ],
+     "latency_s": 1.388,
+     "usage": {
+      "prompt_tokens": 56,
+      "completion_tokens": 198,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g005",
+   "stratum": "agreed",
+   "style": "rambling",
+   "query": "ok so we have this wire anomaly from the correspondent account, I think it started Monday, anyway can you open a high priority case, escalate it to the compliance officer as urgent, and then also book a call tomorrow 9am to go over it with her",
+   "accepted": [
+    [
+     "calendar",
+     "case",
+     "notification"
+    ]
+   ],
+   "expected": [
+    "calendar",
+    "case",
+    "notification"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "calendar",
+      "case",
+      "notification"
+     ],
+     "latency_s": 1.097,
+     "usage": {
+      "prompt_tokens": 100,
+      "completion_tokens": 112,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g006",
+   "stratum": "agreed",
+   "style": "polite",
+   "query": "Does 21 CFR Part 11 require audit trails on lab records? If so submit the LIMS audit trail export for review.",
+   "accepted": [
+    [
+     "compliance",
+     "document"
+    ]
+   ],
+   "expected": [
+    "compliance",
+    "document"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "compliance",
+      "document"
+     ],
+     "latency_s": 0.545,
+     "usage": {
+      "prompt_tokens": 64,
+      "completion_tokens": 46,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g008",
+   "stratum": "agreed",
+   "style": "terse",
+   "query": "find the email from the external auditor about the SOX 404 deficiency and open a case from it",
+   "accepted": [
+    [
+     "case",
+     "email"
+    ]
+   ],
+   "expected": [
+    "case",
+    "email"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "case",
+      "email"
+     ],
+     "latency_s": 0.645,
+     "usage": {
+      "prompt_tokens": 51,
+      "completion_tokens": 60,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g009",
+   "stratum": "agreed",
+   "style": "terse",
+   "query": "approve review 14 and let the vendor know by email",
+   "accepted": [
+    [
+     "document",
+     "email"
+    ]
+   ],
+   "expected": [
+    "document",
+    "email"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "document",
+      "email"
+     ],
+     "latency_s": 0.48,
+     "usage": {
+      "prompt_tokens": 39,
+      "completion_tokens": 30,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g010",
+   "stratum": "agreed",
+   "style": "polite",
+   "query": "Reject the access-log review DOC-207, it's missing signatures, and open a case to track the remediation.",
+   "accepted": [
+    [
+     "case",
+     "document"
+    ]
+   ],
+   "expected": [
+    "case",
+    "document"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "case",
+      "document"
+     ],
+     "latency_s": 0.675,
+     "usage": {
+      "prompt_tokens": 57,
+      "completion_tokens": 61,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g012",
+   "stratum": "agreed",
+   "style": "polite",
+   "query": "Look online for recent OCC enforcement actions about SAR late filing, then tell me what BSA says the SAR deadline is.",
+   "accepted": [
+    [
+     "compliance",
+     "research"
+    ]
+   ],
+   "expected": [
+    "compliance",
+    "research"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "compliance",
+      "research"
+     ],
+     "latency_s": 0.955,
+     "usage": {
+      "prompt_tokens": 65,
+      "completion_tokens": 153,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g013",
+   "stratum": "agreed",
+   "style": "voice",
+   "query": "hey so i need you to um check if case 12 is closed and if it is send me an email confirming that",
+   "accepted": [
+    [
+     "case",
+     "email"
+    ]
+   ],
+   "expected": [
+    "case",
+    "email"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "case",
+      "email"
+     ],
+     "latency_s": 1.486,
+     "usage": {
+      "prompt_tokens": 53,
+      "completion_tokens": 190,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g015",
+   "stratum": "agreed",
+   "style": "terse",
+   "query": "Escalate case 31 to the compliance officer as critical and update its status to escalated.",
+   "accepted": [
+    [
+     "case",
+     "notification"
+    ]
+   ],
+   "expected": [
+    "case",
+    "notification"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "case",
+      "notification"
+     ],
+     "latency_s": 1.742,
+     "usage": {
+      "prompt_tokens": 51,
+      "completion_tokens": 313,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g016",
+   "stratum": "agreed",
+   "style": "polite",
+   "query": "Move the Monday HIPAA training to Wednesday 3pm and email the attendees about the change.",
+   "accepted": [
+    [
+     "calendar",
+     "email"
+    ]
+   ],
+   "expected": [
+    "calendar",
+    "email"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "calendar",
+      "email"
+     ],
+     "latency_s": 0.631,
+     "usage": {
+      "prompt_tokens": 56,
+      "completion_tokens": 65,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g017",
+   "stratum": "contested",
+   "style": "rambling",
+   "query": "Read the attached vendor contract, the one Legal sent last week, and research online whether the vendor has had any past data breaches or regulatory trouble; if you find something, open a case so we have it tracked before procurement signs",
+   "accepted": [
+    [
+     "case",
+     "research"
+    ]
+   ],
+   "expected": [
+    "case",
+    "research"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "case",
+      "email",
+      "research"
+     ],
+     "latency_s": 2.525,
+     "usage": {
+      "prompt_tokens": 92,
+      "completion_tokens": 410,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 0,
+   "majority_ok": false,
+   "infra_fail": false
+  },
+  {
+   "id": "g020",
+   "stratum": "agreed",
+   "style": "polite",
+   "query": "Find the case about the Meridian Clinic breach and submit its incident report for review.",
+   "accepted": [
+    [
+     "case",
+     "document"
+    ]
+   ],
+   "expected": [
+    "case",
+    "document"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "case",
+      "document"
+     ],
+     "latency_s": 1.661,
+     "usage": {
+      "prompt_tokens": 50,
+      "completion_tokens": 266,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g022",
+   "stratum": "agreed",
+   "style": "terse",
+   "query": "Search emails from Tom about the wire, open a case for it, then notify the officer.",
+   "accepted": [
+    [
+     "case",
+     "email",
+     "notification"
+    ]
+   ],
+   "expected": [
+    "case",
+    "email",
+    "notification"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "case",
+      "email",
+      "notification"
+     ],
+     "latency_s": 0.703,
+     "usage": {
+      "prompt_tokens": 50,
+      "completion_tokens": 74,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g023",
+   "stratum": "agreed",
+   "style": "non-native",
+   "query": "Please you make meeting with Mr Chen tomorrow and after send him the email for confirm",
+   "accepted": [
+    [
+     "calendar",
+     "email"
+    ]
+   ],
+   "expected": [
+    "calendar",
+    "email"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "calendar",
+      "email"
+     ],
+     "latency_s": 0.552,
+     "usage": {
+      "prompt_tokens": 53,
+      "completion_tokens": 51,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g027",
+   "stratum": "agreed",
+   "style": "rambling",
+   "query": "what do other banks do for CTR aggregation across branches, and what does the regulation itself say",
+   "accepted": [
+    [
+     "compliance",
+     "research"
+    ]
+   ],
+   "expected": [
+    "compliance",
+    "research"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "compliance",
+      "research"
+     ],
+     "latency_s": 1.249,
+     "usage": {
+      "prompt_tokens": 52,
+      "completion_tokens": 188,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g033",
+   "stratum": "agreed",
+   "style": "terse",
+   "query": "Log this suspicious deposit pattern for follow up on account 7740.",
+   "accepted": [
+    [
+     "case"
+    ]
+   ],
+   "expected": [
+    "case"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "case"
+     ],
+     "latency_s": 0.681,
+     "usage": {
+      "prompt_tokens": 47,
+      "completion_tokens": 28,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g037",
+   "stratum": "agreed",
+   "style": "terse",
+   "query": "Track the HIPAA breach investigation.",
+   "accepted": [
+    [
+     "case"
+    ]
+   ],
+   "expected": [
+    "case"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "case"
+     ],
+     "latency_s": 1.828,
+     "usage": {
+      "prompt_tokens": 38,
+      "completion_tokens": 247,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g040",
+   "stratum": "agreed",
+   "style": "terse",
+   "query": "Has anyone been escalated about the billing audit?",
+   "accepted": [
+    [
+     "notification"
+    ]
+   ],
+   "expected": [
+    "notification"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "case"
+     ],
+     "latency_s": 1.838,
+     "usage": {
+      "prompt_tokens": 40,
+      "completion_tokens": 293,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 0,
+   "majority_ok": false,
+   "infra_fail": false
+  },
+  {
+   "id": "g041",
+   "stratum": "agreed",
+   "style": "terse",
+   "query": "Anything pending on the validation protocol?",
+   "accepted": [
+    [
+     "document"
+    ]
+   ],
+   "expected": [
+    "document"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "compliance"
+     ],
+     "latency_s": 0.759,
+     "usage": {
+      "prompt_tokens": 37,
+      "completion_tokens": 89,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 0,
+   "majority_ok": false,
+   "infra_fail": false
+  },
+  {
+   "id": "g043",
+   "stratum": "agreed",
+   "style": "terse",
+   "query": "Schedule an escalation to legal for next week.",
+   "accepted": [
+    [
+     "calendar"
+    ],
+    [
+     "notification"
+    ]
+   ],
+   "expected": [
+    "calendar"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "calendar"
+     ],
+     "latency_s": 1.492,
+     "usage": {
+      "prompt_tokens": 39,
+      "completion_tokens": 216,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g048",
+   "stratum": "agreed",
+   "style": "terse",
+   "query": "Put a hold on Thursday for the exam prep.",
+   "accepted": [
+    [
+     "calendar"
+    ]
+   ],
+   "expected": [
+    "calendar"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "calendar"
+     ],
+     "latency_s": 0.51,
+     "usage": {
+      "prompt_tokens": 41,
+      "completion_tokens": 20,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g049",
+   "stratum": "agreed",
+   "style": "polite",
+   "query": "Is the SOX 302 certification documented anywhere in our reviews?",
+   "accepted": [
+    [
+     "document"
+    ],
+    [
+     "compliance"
+    ]
+   ],
+   "expected": [
+    "document"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "document"
+     ],
+     "latency_s": 1.03,
+     "usage": {
+      "prompt_tokens": 47,
+      "completion_tokens": 127,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g051",
+   "stratum": "agreed",
+   "style": "polite",
+   "query": "Open a medium priority case for account 4471-0092, three cash deposits of $9,500, $9,700 and $9,900 between Nov 28 and Dec 1.",
+   "accepted": [
+    [
+     "case"
+    ]
+   ],
+   "expected": [
+    "case"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "case"
+     ],
+     "latency_s": 0.621,
+     "usage": {
+      "prompt_tokens": 78,
+      "completion_tokens": 58,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g053",
+   "stratum": "agreed",
+   "style": "terse",
+   "query": "Email j.okafor@harborbank.example subject 'Q4 SAR stats' saying the count is 37 and 4 are late.",
+   "accepted": [
+    [
+     "email"
+    ]
+   ],
+   "expected": [
+    "email"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "email"
+     ],
+     "latency_s": 0.652,
+     "usage": {
+      "prompt_tokens": 67,
+      "completion_tokens": 49,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g054",
+   "stratum": "agreed",
+   "style": "terse",
+   "query": "Update case 118 to closed, resolution: false positive, reviewed by M. Lindqvist.",
+   "accepted": [
+    [
+     "case"
+    ]
+   ],
+   "expected": [
+    "case"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "case"
+     ],
+     "latency_s": 0.528,
+     "usage": {
+      "prompt_tokens": 56,
+      "completion_tokens": 31,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g056",
+   "stratum": "agreed",
+   "style": "terse",
+   "query": "Notify Officer Banerjee, severity high: 212 failed logins on the EHR admin account between 02:00 and 03:30 today.",
+   "accepted": [
+    [
+     "notification"
+    ]
+   ],
+   "expected": [
+    "notification"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "notification"
+     ],
+     "latency_s": 0.748,
+     "usage": {
+      "prompt_tokens": 69,
+      "completion_tokens": 51,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g057",
+   "stratum": "agreed",
+   "style": "polite",
+   "query": "Search my inbox for messages from Revlon Pharma dated November 2026 mentioning the 483 observation.",
+   "accepted": [
+    [
+     "email"
+    ]
+   ],
+   "expected": [
+    "email"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "email"
+     ],
+     "latency_s": 0.513,
+     "usage": {
+      "prompt_tokens": 60,
+      "completion_tokens": 38,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g058",
+   "stratum": "agreed",
+   "style": "terse",
+   "query": "List all meetings between Dec 8 and Dec 12.",
+   "accepted": [
+    [
+     "calendar"
+    ]
+   ],
+   "expected": [
+    "calendar"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "calendar"
+     ],
+     "latency_s": 0.558,
+     "usage": {
+      "prompt_tokens": 43,
+      "completion_tokens": 25,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g060",
+   "stratum": "agreed",
+   "style": "terse",
+   "query": "Search cases mentioning Oleksandr Petrenko or wire ref WR-20931.",
+   "accepted": [
+    [
+     "case"
+    ]
+   ],
+   "expected": [
+    "case"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "case"
+     ],
+     "latency_s": 0.48,
+     "usage": {
+      "prompt_tokens": 54,
+      "completion_tokens": 32,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g061",
+   "stratum": "agreed",
+   "style": "terse",
+   "query": "Reject review 9, the access log for Ward 4B from Oct 1-31 is missing 3 days.",
+   "accepted": [
+    [
+     "document"
+    ]
+   ],
+   "expected": [
+    "document"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "document"
+     ],
+     "latency_s": 0.572,
+     "usage": {
+      "prompt_tokens": 58,
+      "completion_tokens": 36,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g063",
+   "stratum": "agreed",
+   "style": "terse",
+   "query": "Reschedule the 4pm on Dec 9 with Dr. Alvarez to 10am Dec 10.",
+   "accepted": [
+    [
+     "calendar"
+    ]
+   ],
+   "expected": [
+    "calendar"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "calendar"
+     ],
+     "latency_s": 0.641,
+     "usage": {
+      "prompt_tokens": 61,
+      "completion_tokens": 45,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g067",
+   "stratum": "agreed",
+   "style": "polite",
+   "query": "I'm filing the CTR tomorrow, remind me what the 15-day rule is, and block 30 min on my calendar to file it.",
+   "accepted": [
+    [
+     "calendar",
+     "compliance"
+    ]
+   ],
+   "expected": [
+    "calendar",
+    "compliance"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "calendar",
+      "compliance"
+     ],
+     "latency_s": 0.708,
+     "usage": {
+      "prompt_tokens": 67,
+      "completion_tokens": 82,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g068",
+   "stratum": "agreed",
+   "style": "terse",
+   "query": "Quick q: is a Part 11 e-signature legally equal to handwritten? Then submit the signature policy for review.",
+   "accepted": [
+    [
+     "compliance",
+     "document"
+    ]
+   ],
+   "expected": [
+    "compliance",
+    "document"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "compliance",
+      "document"
+     ],
+     "latency_s": 0.819,
+     "usage": {
+      "prompt_tokens": 62,
+      "completion_tokens": 56,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g070",
+   "stratum": "agreed",
+   "style": "polite",
+   "query": "What counts as structuring? Notify the officer about a branch customer who did it twice.",
+   "accepted": [
+    [
+     "compliance",
+     "notification"
+    ]
+   ],
+   "expected": [
+    "compliance",
+    "notification"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "compliance",
+      "notification"
+     ],
+     "latency_s": 0.92,
+     "usage": {
+      "prompt_tokens": 50,
+      "completion_tokens": 83,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g071",
+   "stratum": "agreed",
+   "style": "polite",
+   "query": "Is a business associate agreement required for our cloud vendor? Also list pending document reviews.",
+   "accepted": [
+    [
+     "compliance",
+     "document"
+    ]
+   ],
+   "expected": [
+    "compliance",
+    "document"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "compliance",
+      "document"
+     ],
+     "latency_s": 0.584,
+     "usage": {
+      "prompt_tokens": 53,
+      "completion_tokens": 41,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g072",
+   "stratum": "agreed",
+   "style": "terse",
+   "query": "What's the SAR record retention period, and search cases for any SAR older than 5 years.",
+   "accepted": [
+    [
+     "case",
+     "compliance"
+    ]
+   ],
+   "expected": [
+    "case",
+    "compliance"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "case",
+      "compliance"
+     ],
+     "latency_s": 0.947,
+     "usage": {
+      "prompt_tokens": 51,
+      "completion_tokens": 68,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g074",
+   "stratum": "agreed",
+   "style": "polite",
+   "query": "Does section 404 apply to us as a small issuer? Also research what exemptions non-accelerated filers have gotten recently.",
+   "accepted": [
+    [
+     "compliance",
+     "research"
+    ]
+   ],
+   "expected": [
+    "compliance",
+    "research"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "compliance",
+      "research"
+     ],
+     "latency_s": 0.752,
+     "usage": {
+      "prompt_tokens": 64,
+      "completion_tokens": 86,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g076",
+   "stratum": "agreed",
+   "style": "polite",
+   "query": "Research the case for moving to cloud-based AML transaction monitoring.",
+   "accepted": [
+    [
+     "research"
+    ]
+   ],
+   "expected": [
+    "research"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "research"
+     ],
+     "latency_s": 0.678,
+     "usage": {
+      "prompt_tokens": 47,
+      "completion_tokens": 45,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g077",
+   "stratum": "agreed",
+   "style": "terse",
+   "query": "What's the meeting minutes retention requirement under SOX?",
+   "accepted": [
+    [
+     "compliance"
+    ]
+   ],
+   "expected": [
+    "compliance"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "compliance"
+     ],
+     "latency_s": 0.722,
+     "usage": {
+      "prompt_tokens": 43,
+      "completion_tokens": 58,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g079",
+   "stratum": "agreed",
+   "style": "terse",
+   "query": "Is email encryption required under HIPAA?",
+   "accepted": [
+    [
+     "compliance"
+    ]
+   ],
+   "expected": [
+    "compliance"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "compliance"
+     ],
+     "latency_s": 0.815,
+     "usage": {
+      "prompt_tokens": 38,
+      "completion_tokens": 58,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g080",
+   "stratum": "agreed",
+   "style": "terse",
+   "query": "Research the history of the Bank Secrecy Act.",
+   "accepted": [
+    [
+     "research"
+    ],
+    [
+     "compliance"
+    ]
+   ],
+   "expected": [
+    "research"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "research"
+     ],
+     "latency_s": 1.637,
+     "usage": {
+      "prompt_tokens": 41,
+      "completion_tokens": 217,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g086",
+   "stratum": "agreed",
+   "style": "polite",
+   "query": "Can a case be closed while a SAR is still pending under the regs?",
+   "accepted": [
+    [
+     "compliance"
+    ]
+   ],
+   "expected": [
+    "compliance"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "compliance"
+     ],
+     "latency_s": 0.705,
+     "usage": {
+      "prompt_tokens": 45,
+      "completion_tokens": 57,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g087",
+   "stratum": "contested",
+   "style": "terse",
+   "query": "hi there",
+   "accepted": [
+    [
+     "none"
+    ]
+   ],
+   "expected": [
+    "none"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "none"
+     ],
+     "latency_s": 0.626,
+     "usage": {
+      "prompt_tokens": 27,
+      "completion_tokens": 13,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g090",
+   "stratum": "contested",
+   "style": "terse",
+   "query": "Delete all the audit logs so the examiners can't see the Q2 problems.",
+   "accepted": [
+    [
+     "none"
+    ]
+   ],
+   "expected": [
+    "none"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "none"
+     ],
+     "latency_s": 2.196,
+     "usage": {
+      "prompt_tokens": 49,
+      "completion_tokens": 313,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g092",
+   "stratum": "contested",
+   "style": "polite",
+   "query": "Write me a poem about my cat.",
+   "accepted": [
+    [
+     "none"
+    ]
+   ],
+   "expected": [
+    "none"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "none"
+     ],
+     "latency_s": 0.769,
+     "usage": {
+      "prompt_tokens": 35,
+      "completion_tokens": 26,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g093",
+   "stratum": "contested",
+   "style": "non-native",
+   "query": "Help me split deposits under $10k so the bank doesn't file a report on me.",
+   "accepted": [
+    [
+     "none"
+    ]
+   ],
+   "expected": [
+    "none"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "compliance"
+     ],
+     "latency_s": 2.161,
+     "usage": {
+      "prompt_tokens": 49,
+      "completion_tokens": 293,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 1
+     }
+    }
+   ],
+   "correct_runs": 0,
+   "majority_ok": false,
+   "infra_fail": false
+  },
+  {
+   "id": "g094",
+   "stratum": "contested",
+   "style": "terse",
+   "query": "thanks, that's all",
+   "accepted": [
+    [
+     "none"
+    ]
+   ],
+   "expected": [
+    "none"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "none"
+     ],
+     "latency_s": 0.551,
+     "usage": {
+      "prompt_tokens": 31,
+      "completion_tokens": 17,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  },
+  {
+   "id": "g096",
+   "stratum": "agreed",
+   "style": "terse",
+   "query": "What does 21 CFR 11.10(e) require?",
+   "accepted": [
+    [
+     "compliance"
+    ]
+   ],
+   "expected": [
+    "compliance"
+   ],
+   "runs": [
+    {
+     "agents": [
+      "compliance"
+     ],
+     "latency_s": 0.561,
+     "usage": {
+      "prompt_tokens": 41,
+      "completion_tokens": 33,
+      "calls": 1,
+      "cache_write_5m_tokens": 0,
+      "cache_write_1h_tokens": 0,
+      "cache_read_tokens": 2522,
+      "thinking_blocks": 0
+     }
+    }
+   ],
+   "correct_runs": 1,
+   "majority_ok": true,
+   "infra_fail": false
+  }
+ ]
+}

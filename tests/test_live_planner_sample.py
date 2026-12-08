@@ -30,7 +30,7 @@ _REAL_SLEEP = time.sleep  # conftest's autouse fixture globally no-ops time.slee
 import pytest
 
 from agent_common import default_llm
-from planner_agent import PlannerGraph
+from planner_agent import PlannerGraph, default_planner_llm
 
 _PROVIDER = os.environ.get("LLM_PROVIDER", "groq").lower()
 EVAL = Path(__file__).resolve().parent.parent / "eval"
@@ -139,10 +139,18 @@ def test_live_sample_routing_measure():
     items = _load_verified()
     if LIMIT:
         items = items[:LIMIT]
-    real = default_llm()
     override = os.environ.get("LIVE_PLANNER_MODEL_ID")
-    if override:
-        real.model_id = override
+    if _PROVIDER == "anthropic":
+        # Same construction as the product's Planner (per-agent reasoning
+        # setting, PLANNER_REASONING_EFFORT), not the shared llm.
+        os.environ["PLANNER_PROVIDER"] = "anthropic"
+        if override:
+            os.environ["PLANNER_MODEL_ID"] = override
+        real = default_planner_llm(default_llm())
+    else:
+        real = default_llm()
+        if override:
+            real.model_id = override
     bedrock_totals = {"prompt_tokens": 0, "completion_tokens": 0, "calls": 0}
     if _PROVIDER == "bedrock":
         _ = real.llm  # build the lazy client, then wrap it to count tokens

@@ -666,6 +666,26 @@ def plan_node(state: PlannerState, *, llm: Chatter, available_agents, feedback: 
 
 
 PLANNER_DEFAULT_MODELS = {"anthropic": "claude-haiku-5-5"}
+# Thinking OFF was measured only on Claude Haiku 5.5 (routing accuracy equal
+# within noise, faster and cheaper than its default adaptive-medium thinking;
+# see docs/ROUTING_MODEL_COMPARISON.md). Any other Anthropic model keeps the
+# unchanged default request unless PLANNER_REASONING_EFFORT is set.
+PLANNER_THINKING_OFF_MODELS = ("claude-haiku-5-5",)
+
+
+def planner_reasoning_effort(model_id):
+    """reasoning_effort for the Planner's own AnthropicSummarizer.
+    PLANNER_REASONING_EFFORT=off|low|medium|high applies to any model;
+    "default" sends no thinking parameter (the old request; then the wrapper's
+    own ANTHROPIC_REASONING_EFFORT still applies). Unset: "off" for the
+    measured model only, otherwise None (unchanged request). Never used for an
+    explicitly passed llm."""
+    raw = (os.environ.get("PLANNER_REASONING_EFFORT") or "").strip().lower()
+    if raw in ("off", "low", "medium", "high"):
+        return raw
+    if raw:  # "default" or unrecognised: send nothing
+        return None
+    return "off" if model_id in PLANNER_THINKING_OFF_MODELS else None
 
 
 def default_planner_llm(fallback):
@@ -697,7 +717,9 @@ def default_planner_llm(fallback):
     model = (os.environ.get("PLANNER_MODEL_ID") or "").strip() or PLANNER_DEFAULT_MODELS.get(choice)
     kwargs = {"model_id": model} if model else {}
     if choice == "anthropic":
-        from anthropic_llm import AnthropicSummarizer as cls
+        from anthropic_llm import AnthropicSummarizer
+
+        return AnthropicSummarizer(**kwargs, reasoning_effort=planner_reasoning_effort(model))
     elif choice == "openai":
         from openai_llm import OpenAISummarizer as cls
     elif choice == "bedrock":

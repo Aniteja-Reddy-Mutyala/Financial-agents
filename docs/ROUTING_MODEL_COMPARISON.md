@@ -132,3 +132,5 @@ RUN_LIVE_PLANNER_TESTS=1 RUN_LIVE_ANTHROPIC_TESTS=1 LLM_PROVIDER=anthropic LIVE_
   SC_SET=injection_heldout SC_VARIANT=classifier python3 -m pytest tests/test_live_safety_classifier.py -s
 ```
 Provider gates: `RUN_LIVE_OPENAI_TESTS`, `RUN_LIVE_BEDROCK_TESTS`, `RUN_LIVE_ANTHROPIC_TESTS`. Print a cost estimate before any billed run. Results land in `eval/routing_*_results_*.json` and `eval/safety_classifier_results_*.json`; raw per-session tables are in the shared notes folder (`bedrock_models_results.md`, `noise_public_results.md`, `sonnet_noise_public_results.md`, `classifier_haiku_pro_results.md`).
+
+Note (2026-12-07): the Planner's own Claude Haiku 5.5 client now sends `thinking: disabled` by default (`PLANNER_REASONING_EFFORT=off|low|medium|high|default` overrides it; `default` restores the old request). Measured only on Haiku 5.5, so other Anthropic models for the Planner keep the unchanged request unless the variable is set. An explicitly passed llm is never changed. See the reasoning-level results for the numbers.
