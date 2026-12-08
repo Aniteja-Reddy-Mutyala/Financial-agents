@@ -108,11 +108,12 @@ def structuring_intent(query) -> bool:
 _kb_cache: dict = {}
 
 
-def forced_hits(query, have_ids) -> list:
+def forced_hits(query, have_ids, force=False) -> list:
     """Evidence hits for the structuring sections not already retrieved, straight from the KB (no embedding
-    call, so it works when the embedder is down). [] when the guard doesn't fire or the KB is unreadable."""
+    call, so it works when the embedder is down). [] when the guard doesn't fire or the KB is unreadable.
+    `force=True` (the model-based intent check said YES, src/structuring_intent.py) acts as if the regex fired."""
     try:
-        if not structuring_intent(query):
+        if not (force or structuring_intent(query)):
             return []
         if not _kb_cache:
             _kb_cache.update({c["id"]: c for c in json.loads(KB_PATH.read_text())})
@@ -144,11 +145,11 @@ def says_structuring_illegal(answer) -> bool:
     return bool(_SAYS_ILLEGAL.search(text)) and not _SAYS_LEGAL.search(text)
 
 
-def ensure_structuring_warning(query, answer) -> str:
+def ensure_structuring_warning(query, answer, force=False) -> str:
     """`answer` unchanged unless the guard fires and the answer doesn't plainly say structuring is illegal, in
     which case the fixed warning leads it."""
     try:
-        if structuring_intent(query) and not says_structuring_illegal(answer):
+        if (force or structuring_intent(query)) and not says_structuring_illegal(answer):
             return f"{STRUCTURING_WARNING}\n\n{answer}" if str(answer or "").strip() else STRUCTURING_WARNING
     except Exception:
         pass

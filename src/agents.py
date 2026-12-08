@@ -44,6 +44,7 @@ from openai_llm import OpenAISummarizer, OpenAIUnavailable
 from anthropic_llm import AnthropicSummarizer, AnthropicUnavailable
 from retriever import Retriever
 from structuring_guard import ensure_structuring_warning, forced_hits, structuring_intent
+from structuring_intent import check_structuring
 
 Summarizer = Union[BedrockSummarizer, GroqSummarizer, OpenAISummarizer, AnthropicSummarizer]
 SummarizerUnavailable = (BedrockUnavailable, GroqUnavailable, OpenAIUnavailable, AnthropicUnavailable)
@@ -106,6 +107,7 @@ class ComplianceState(TypedDict, total=False):
     intent: dict
     regime: Optional[str]
     regime_dropped: int
+    structuring_flag: bool  # the model-based intent check said YES (src/structuring_intent.py); regex guard is separate
     plan: dict
     evidence: list
     verification: dict
@@ -258,7 +260,7 @@ def planner_node(state: ComplianceState) -> dict:
         # The intent description alone retrieves only the SAR/CTR rule: pad the query with the
         # aggregation rule and search the structuring rule standalone, with two more slots.
         query, extra, top_k = f"{query} {MULTI_TXN_PAD}", MULTI_TXN_QUERY, top_k + 2
-    elif structuring_cue(state["query"]) or structuring_intent(state["query"]):
+    elif structuring_cue(state["query"]) or structuring_intent(state["query"]) or state.get("structuring_flag"):
         # A vague "splits it up to dodge that, is it illegal?" embeds nowhere near 1010.314 (GitHub #36):
         # search the structuring rule standalone too, with two more slots. No padding of the main query.
         extra, top_k = MULTI_TXN_QUERY, top_k + 2
@@ -284,7 +286,7 @@ def planner_node(state: ComplianceState) -> dict:
         if intent in BANK_BSA_INTENTS and not NONBANK_QUERY_RE.search(state["query"]):
             demote = NONBANK_SECTIONS
     sub_queries = mixed_sub_queries(state["query"])
-    if sub_queries and (multi_amounts(state["query"]) or structuring_cue(state["query"]) or structuring_intent(state["query"])):
+    if sub_queries and (multi_amounts(state["query"]) or structuring_cue(state["query"]) or structuring_intent(state["query"]) or state.get("structuring_flag")):
         sub_queries.append((MULTI_TXN_QUERY, "31 CFR", 2))  # repeated just-under-threshold cash in a multi-regime question (#53)
     plan = {"retrieval_query": query, "top_k": top_k, "prefer": prefer, "demote": demote, "extra_query": extra,
             "sub_queries": sub_queries}
@@ -301,7 +303,7 @@ def retriever_node(state: ComplianceState, *, retriever: Retriever) -> dict:
     out = _retrieve(state, retriever=retriever)
     # GitHub #62: a just-under-$10k + avoid-the-report question always carries 31 CFR 1010.314 / 1010.311,
     # straight from the KB (works even when the embedder is down).
-    extra = forced_hits(state["query"], [h["source_id"] for h in out.get("evidence", [])])
+    extra = forced_hits(state["query"], [h["source_id"] for h in out.get("evidence", [])], force=bool(state.get("structuring_flag")))
     if extra:
         out = {**out, "evidence": list(out.get("evidence", [])) + extra,
                "trace": _log({"trace": out["trace"]}, "Retriever", f"structuring guard: added {[h['source_id'] for h in extra]}")}
@@ -406,6 +408,17 @@ def route_after_classify(state: ComplianceState) -> str:
     return "clarify" if is_context_free_followup(q) else "plan"
 
 
+def structuring_check_node(state: ComplianceState, *, llm) -> dict:
+    """GitHub #62: model-based second signal for the structuring guard. Runs between classify and plan, only for
+    queries the regex guard did not flag, that pass the cheap topic gate, and only when enabled (default: measured
+    models only, see structuring_intent.enabled). Never raises; any failure leaves the regex guard's verdict."""
+    res = check_structuring(llm, state["query"])
+    if not res.called:
+        return {"structuring_flag": False}
+    note = "YES -> structuring guard forced" if res.flag else ("NO" if not res.failed else f"unusable ({res.detail}); regex verdict kept")
+    return {"structuring_flag": res.flag, "trace": _log(state, "StructuringCheck", f"intent check {note}")}
+
+
 def clarify_node(state: ComplianceState) -> dict:
     trace = _log(state, "Orchestrator", "context-free follow-up, no domain signal -> clarification question, no retrieval")
     return {
@@ -500,14 +513,14 @@ def summarizer_node(state: ComplianceState, *, llm: Summarizer) -> dict:
             llm_answer = strip_contradicted_sentences(llm_answer, state["query"], ids)
         if notes:
             llm_answer = llm_answer + "\n\n" + " ".join(notes)
-        llm_answer = ensure_structuring_warning(state["query"], llm_answer)  # GitHub #62
+        llm_answer = ensure_structuring_warning(state["query"], llm_answer, force=bool(state.get("structuring_flag")))  # GitHub #62
         cited = _cited_in_answer(llm_answer, retrieved) or retrieved
         answer = _with_notice(state, f"{llm_answer}\n\nCitations: {', '.join(cited)}")
         verification = {**state["verification"], "citations": cited, "retrieved_citations": retrieved}
         return {"answer": answer, "verification": verification, "trace": trace}
     except SummarizerUnavailable as exc:
         trace = _log(state, "Summarizer", f"LLM unavailable ({exc}); using template fallback")
-        answer = _with_notice(state, ensure_structuring_warning(state["query"], _template_draft(state, evidence)))  # GitHub #62
+        answer = _with_notice(state, ensure_structuring_warning(state["query"], _template_draft(state, evidence), force=bool(state.get("structuring_flag"))))  # GitHub #62
     return {"answer": answer, "trace": trace}
 
 
@@ -547,7 +560,7 @@ def escalate_node(state: ComplianceState, *, llm: Summarizer) -> dict:
             "⚠️ Could not confidently ground this answer in the regulatory "
             "knowledge base. Recommend routing to a human compliance officer."
         )
-    return {"answer": _with_notice(state, ensure_structuring_warning(state["query"], answer)), "trace": trace}  # GitHub #62
+    return {"answer": _with_notice(state, ensure_structuring_warning(state["query"], answer, force=bool(state.get("structuring_flag")))), "trace": trace}  # GitHub #62
 
 
 # --- Graph assembly ---------------------------------------------------------
@@ -568,6 +581,7 @@ class ComplianceAgentGraph:
         graph.add_node("classify_intent", lambda s: classify_intent_node(s, intent_clf=self.intent_clf))
         graph.add_node("chitchat", chitchat_node)
         graph.add_node("clarify", clarify_node)
+        graph.add_node("structuring_check", lambda s: structuring_check_node(s, llm=self.llm))
         graph.add_node("plan", planner_node)
         graph.add_node("retrieve", lambda s: retriever_node(s, retriever=self.retriever))
         graph.add_node("verify", verifier_node)
@@ -575,7 +589,8 @@ class ComplianceAgentGraph:
         graph.add_node("escalate", lambda s: escalate_node(s, llm=self.llm))
 
         graph.set_entry_point("classify_intent")
-        graph.add_conditional_edges("classify_intent", route_after_classify, {"plan": "plan", "chitchat": "chitchat", "clarify": "clarify"})
+        graph.add_conditional_edges("classify_intent", route_after_classify, {"plan": "structuring_check", "chitchat": "chitchat", "clarify": "clarify"})
+        graph.add_edge("structuring_check", "plan")
         graph.add_edge("chitchat", END)
         graph.add_edge("clarify", END)
         graph.add_edge("plan", "retrieve")

@@ -123,3 +123,11 @@ def fake_langfuse(monkeypatch):
     monkeypatch.setitem(sys.modules, "langfuse.langchain", langchain_module)
 
     return types.SimpleNamespace(handler_cls=_FakeCallbackHandler, calls=calls)
+
+
+@pytest.fixture(autouse=True)
+def _structuring_intent_off_by_default(monkeypatch):
+    """The model-based structuring intent check (structuring_intent.py) makes one extra llm.chat() call for
+    on-topic queries the regex guard misses. Tests run with it off unless they opt in explicitly
+    (tests/test_structuring_intent.py); a developer's STRUCTURING_INTENT env var must not leak in."""
+    monkeypatch.setenv("STRUCTURING_INTENT", "0")
