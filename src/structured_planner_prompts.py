@@ -7,21 +7,29 @@ routing guards, the review-routing override, the "what the user themself
 sent" guard) — keep the two in sync on routing content the same way
 orchestrator_prompts.py already asks to be kept in sync with
 orchestrator_agent.py's agent keys. What differs from PLANNER_SYSTEM_PROMPT
-is ONLY the output shape: a JSON array of {agent, task, content_source}
-objects instead of free-text "agent: task" lines, so reference resolution
-is a field the Planner states explicitly (content_source) instead of
-something orchestrator_agent.py's dispatch_node has to guess from pronouns
-in free text afterward. See subtask_schema.py for the content_source kinds
-and src/orchestrator_agent.py's dispatch_node for how it's consumed.
+is ONLY the output shape: a JSON array of {agent, task, reasoning,
+entity_ref, content_source} objects instead of free-text "agent: task"
+lines, so reference resolution is fields the Planner states explicitly
+(entity_ref/content_source) instead of something orchestrator_agent.py's
+dispatch_node has to guess from pronouns in free text afterward. See
+subtask_schema.py for the content_source kinds/entity_ref shape and
+src/orchestrator_agent.py's dispatch_node for how they're consumed.
 
-The `reasoning` field (written before content_source, per element) was added
-after a quick A/B (experiment_reasoning_field.py): on two bare-follow-up
-probes ("did they accept?", "is it done yet?" — the exact confusion pattern
-measure_structured_planner.py found, content_source misread as self instead
-of history_turn) it raised accuracy 50% -> 100% over 10 Haiku calls each.
-Not a full re-measurement — parse_structured_plan ignores the field (it's
-scratch space for the model, not consumed by code), so this is a prompt-only
-change with no schema/code impact.
+The `reasoning` field (written before entity_ref/content_source, per
+element) was added after a quick A/B (experiment_reasoning_field.py): on
+two bare-follow-up probes ("did they accept?", "is it done yet?" — the
+exact confusion pattern measure_structured_planner.py found, content_source
+misread as self instead of history_turn) it raised accuracy 50% -> 100%
+over 10 Haiku calls each. Not a full re-measurement — parse_structured_plan
+ignores the field (it's scratch space for the model, not consumed by
+code), so this is a prompt-only change with no schema/code impact.
+
+`entity_ref` was added as a field SEPARATE from content_source after the
+Phase 1 live end-to-end check (live_check_structured_plan.py) found a real
+gap: "add a note to that case summarizing the research" needs BOTH an
+entity to resolve (the case) AND a content source (the research, from
+history) at once, and the original one-of-four content_source kinds could
+only express one — see subtask_schema.py's docstring for the full story.
 """
 
 STRUCTURED_PLANNER_SYSTEM_PROMPT = (
@@ -107,18 +115,32 @@ STRUCTURED_PLANNER_SYSTEM_PROMPT = (
     "content_source (below) is for pulling in CONTENT the receiving "
     "agent could not otherwise see, not a substitute for naming the "
     "thing you're talking about.\n"
-    "  \"reasoning\": ONE sentence, written BEFORE you decide "
-    "content_source: what is this subtask actually referring to (a fact "
-    "from this turn's own plan, a fact from an earlier conversation "
-    "turn, an unlabelled case, or nothing at all), and why. Decide this "
-    "first, then let it determine content_source — don't pick "
-    "content_source first and rationalize it afterward.\n"
+    "  \"reasoning\": ONE sentence, written BEFORE you decide entity_ref "
+    "or content_source: what is this subtask actually referring to (a "
+    "specific case by id, a fact from this turn's own plan, a fact from "
+    "an earlier conversation turn, or nothing at all), and why. Decide "
+    "this first, then let it determine the fields below — don't pick "
+    "them first and rationalize it afterward.\n"
+    "  \"entity_ref\": OPTIONAL, independent of content_source (you may "
+    "need both, or either alone). Set this ONLY when the task refers to "
+    "a specific case WITHOUT already naming its number directly in the "
+    "task text (e.g. \"that case\", \"the case\", \"it\" referring to a "
+    "case opened earlier) — {\"entity_type\": \"case\", \"entity_id\": "
+    "N}, N resolved from the conversation. Never guess a case id from an "
+    "account number or other unrelated digit. If the case number IS "
+    "already written directly in the task text (e.g. \"escalate case "
+    "14\"), omit entity_ref entirely — don't wrap an already-explicit id "
+    "in it. Omit this key (or use null) when the task has no case to "
+    "resolve.\n"
     "  \"content_source\": an object describing where this subtask's "
-    "CONTENT comes from, chosen from:\n"
-    "    {\"kind\": \"self\"} - the task is self-contained, needs "
-    "nothing else. Use this whenever the task needs no outside content "
-    "(including when the only thing being referenced is an id already "
-    "written directly in the task text, e.g. \"escalate case 14\").\n"
+    "CONTENT comes from (separate question from entity_ref above — a "
+    "task can need a case id AND content from history AT THE SAME TIME, "
+    "e.g. \"add a note to that case summarizing the research\" needs "
+    "entity_ref for \"that case\" AND content_source for \"the "
+    "research\"), chosen from:\n"
+    "    {\"kind\": \"self\"} - the task needs no outside content beyond "
+    "what's already in its own text (this is still correct even when "
+    "entity_ref is set — they answer different questions).\n"
     "    {\"kind\": \"same_turn\", \"subtask_index\": N} - this subtask "
     "needs the RESULT of subtask N (0-based index into THIS SAME JSON "
     "array), e.g. \"email Sam the summary\" after a research element in "
@@ -132,30 +154,22 @@ STRUCTURED_PLANNER_SYSTEM_PROMPT = (
     "established in a PAST turn, even if another element in THIS SAME "
     "array looks topically related — a same-turn element is only the "
     "right source when the fact genuinely comes from running it, not "
-    "merely from being nearby in this plan.\n"
-    "    {\"kind\": \"entity\", \"entity_type\": \"case\", \"entity_id\": "
-    "N} - this subtask refers to a specific case by number where the "
-    "number itself is NOT already written in the task text (resolve "
-    "\"the case\"/\"that case\"/\"it\" to the real case id from the "
-    "conversation; never guess a case id from an account number or "
-    "other unrelated digit in the request). If the case number IS "
-    "already written directly in the task text, use {\"kind\": \"self\"} "
-    "instead — do not also wrap an already-explicit id in \"entity\".\n\n"
+    "merely from being nearby in this plan.\n\n"
     "Only ONE agent's subtask per JSON element. Split a multi-part "
     "request into one element per agent — never put several agents' "
     "actions into one element. Every distinct part of the request must "
     "get its own element: do not silently drop any part. If a "
     "\"Recent conversation\" section is given, the user's request may be "
     "a follow-up (\"that one\", \"it\", \"them\", \"same time\"): resolve "
-    "which agent handled the thing being referred to, and declare the "
-    "correct content_source (history_turn for a prior-turn fact, entity "
-    "for an unlabelled case reference) instead of inventing or inlining "
-    "the referent text yourself. Never invent details (an id, a name, a "
-    "fact) that are in neither the request nor the conversation. If the "
-    "request is not a genuine request for any agent, output exactly one "
-    "element: {\"agent\": \"none\", \"task\": \"<short reason>\", "
-    "\"content_source\": {\"kind\": \"self\"}}, and nothing else. If the "
-    "request needs only one agent, output only one element.\n\n"
+    "which agent handled the thing being referred to, and declare "
+    "entity_ref and/or content_source accordingly instead of inventing "
+    "or inlining the referent text yourself. Never invent details (an "
+    "id, a name, a fact) that are in neither the request nor the "
+    "conversation. If the request is not a genuine request for any "
+    "agent, output exactly one element: {\"agent\": \"none\", \"task\": "
+    "\"<short reason>\", \"content_source\": {\"kind\": \"self\"}}, and "
+    "nothing else. If the request needs only one agent, output only one "
+    "element.\n\n"
     "Output ONLY the JSON array."
 )
 

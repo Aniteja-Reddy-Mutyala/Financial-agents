@@ -24,13 +24,28 @@ content_source kinds:
   - {"kind": "history_turn", "turn_index": int} - a specific prior
     conversation turn's answer (negative index, Python-style: -1 = most
     recent turn).
-  - {"kind": "entity", "entity_type": "case", "entity_id": int} - an
-    explicit record reference (e.g. a case id), so a later subtask that says
-    "the case" or "that case" carries a real id instead of leaving the
-    receiving agent's own LLM parse to infer it from prose (see issue #73).
+  - {"kind": "entity", "entity_type": "case", "entity_id": int} - legacy
+    single-field way to carry an explicit record reference; superseded by
+    the separate `entity_ref` field below for new plans, kept here so an
+    older-shaped reply still resolves.
 
-Any field the Planner gets wrong or omits is repaired to {"kind": "self"} in
-_repair_content_source, not dropped or raised — the subtask still dispatches
+`entity_ref` (optional, SEPARATE from and combinable with content_source):
+  {"entity_type": "case", "entity_id": int} - this subtask refers to a
+  specific case by number, independent of where its CONTENT comes from.
+  Added after the Phase 1 live check found that "add a note to that case
+  summarizing the research" needs BOTH an entity to resolve ("that case")
+  AND a content source ("the research", from history) at once — the
+  original one-of-four-kinds content_source couldn't express both, so it
+  fell back to dumping a whole prior-turn answer blob and left the case
+  agent's own prose id-extraction (issue #73) to fail on it. With
+  `entity_ref` set, resolve_subtask_task appends an explicit "(regarding
+  case N)" the same way the old _with_case_number regex did, AND still
+  resolves content_source on top — so the receiving agent is never left to
+  infer the id from unstructured text.
+
+Any field the Planner gets wrong or omits is repaired to {"kind": "self"}
+(content_source) / None (entity_ref) in _repair_content_source/
+_repair_entity_ref, not dropped or raised — the subtask still dispatches
 ("self-contained but maybe missing context" is a less bad failure than a
 dispatch that errors)."""
 import json
@@ -80,6 +95,19 @@ def _repair_content_source(raw) -> dict:
     return {"kind": "self"}
 
 
+def _repair_entity_ref(raw):
+    """Validate/normalize entity_ref. Anything malformed or absent becomes
+    None (no entity reference), same "repair, don't drop the subtask"
+    principle as _repair_content_source."""
+    if not isinstance(raw, dict):
+        return None
+    etype = raw.get("entity_type")
+    eid = raw.get("entity_id")
+    if etype != "case" or isinstance(eid, bool) or not isinstance(eid, (int, str)) or not str(eid).strip().isdigit():
+        return None
+    return {"entity_type": "case", "entity_id": int(str(eid).strip())}
+
+
 def parse_structured_plan(raw: str, available_agents):
     """Parse the Planner's JSON-array reply into [{"agent", "task",
     "content_source"}, ...]. Returns ([], reason) on total failure (bad
@@ -103,13 +131,14 @@ def parse_structured_plan(raw: str, available_agents):
         agent = str(item.get("agent", "")).strip().lower()
         task = str(item.get("task", "")).strip()
         if agent == "none":
-            return [{"agent": "none", "task": task or "not a request for any available agent", "content_source": {"kind": "self"}}], None
+            return [{"agent": "none", "task": task or "not a request for any available agent", "content_source": {"kind": "self"}, "entity_ref": None}], None
         if agent not in available_agents or not task:
             continue
         subtasks.append({
             "agent": agent,
             "task": task,
             "content_source": _repair_content_source(item.get("content_source")),
+            "entity_ref": _repair_entity_ref(item.get("entity_ref")),
         })
     if not subtasks:
         return [], "no_valid_subtasks"
@@ -117,14 +146,27 @@ def parse_structured_plan(raw: str, available_agents):
 
 
 def resolve_subtask_task(subtask: dict, index: int, same_turn_results: list, history: list) -> str:
-    """Code-enforced content resolution for one subtask, using the
-    content_source it declared (already validated by _repair_content_source).
-    Returns the task text unchanged for "self", or for any reference that
-    doesn't actually resolve (out-of-range index, earlier step not ok, empty
-    history) — the same "safe no-op on an unresolvable reference" behaviour
-    the regex helpers already have, just driven by an explicit field instead
-    of a pronoun guess."""
+    """Code-enforced content resolution for one subtask: entity_ref (if any)
+    and content_source (already validated by _repair_entity_ref/
+    _repair_content_source) are resolved TOGETHER, not one-or-the-other —
+    "add a note to that case summarizing the research" needs both which
+    case (entity_ref) and what content (content_source), and the receiving
+    agent must see both explicitly rather than inferring the id from a
+    content blob (see this module's docstring / issue #73). The entity
+    suffix goes on first, before any content block, same positioning as the
+    old _with_case_number regex helper ("passive suffixes before the
+    appended result blocks so they never land inside the last block's
+    text"). Returns the task text unchanged (plus any entity suffix) for
+    "self", or for any content reference that doesn't actually resolve
+    (out-of-range index, earlier step not ok, empty history) — the same
+    "safe no-op on an unresolvable reference" behaviour the regex helpers
+    already have, just driven by explicit fields instead of a pronoun
+    guess."""
     task = subtask["task"]
+    entity_ref = subtask.get("entity_ref")
+    if entity_ref and entity_ref.get("entity_type") == "case":
+        task = f"{task} (regarding case {entity_ref['entity_id']})"
+
     source = subtask.get("content_source") or {"kind": "self"}
     kind = source.get("kind", "self")
 
@@ -150,7 +192,8 @@ def resolve_subtask_task(subtask: dict, index: int, same_turn_results: list, his
             return task
         return f"{task}\n\n[prior turn's result]\n{answer[:_RESULT_CHARS]}"
 
-    if kind == "entity" and source.get("entity_type") == "case":
+    if kind == "entity" and not entity_ref and source.get("entity_type") == "case":
+        # Legacy single-field path (no separate entity_ref given).
         return f"{task} (regarding case {source['entity_id']})"
 
     return task

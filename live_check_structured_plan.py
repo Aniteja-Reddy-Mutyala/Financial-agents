@@ -31,11 +31,18 @@ from research_agent import ResearchAgentGraph
 
 
 def fresh_orchestrator(tmpdir, llm):
+    # NotificationAgentGraph's own case_store=None means "the default Case
+    # store if its file already exists, else no check" (edit-case-agent) —
+    # that default is the real project's data/cases.json, NOT this tmpdir's
+    # isolated one. Pass the SAME CaseStore instance the case agent uses so
+    # notification's own best-effort case-id cross-check sees the same case,
+    # instead of silently checking (or missing) a different file.
+    case_store = CaseStore(os.path.join(tmpdir, "cases.json"))
     agents = {
-        "case": CaseAgentGraph(llm=llm, case_store=CaseStore(os.path.join(tmpdir, "cases.json"))),
+        "case": CaseAgentGraph(llm=llm, case_store=case_store),
         "calendar": CalendarAgentGraph(llm=llm, calendar_store=CalendarStore(os.path.join(tmpdir, "calendar.json"))),
         "email": EmailAgentGraph(llm=llm, email_store=EmailStore(os.path.join(tmpdir, "email.json"))),
-        "notification": NotificationAgentGraph(llm=llm, notification_store=NotificationStore(os.path.join(tmpdir, "notif.json"))),
+        "notification": NotificationAgentGraph(llm=llm, notification_store=NotificationStore(os.path.join(tmpdir, "notif.json")), case_store=case_store),
         "research": ResearchAgentGraph(llm=llm),
     }
     return OrchestratorGraph(llm=llm, agents=agents)
@@ -93,10 +100,20 @@ def check_issue70_shape(llm, rep):
         print("subtasks:", turn_d.subtasks)
 
         case_dispatched = next((line for line in turn_d.trace if line.startswith("[Planner] dispatched to case")), "")
-        # The dispatched case task should carry real FinCEN-guidance content
-        # from turn C's answer, not just the bare instruction text.
-        ok = any(tok in case_dispatched.lower() for tok in ("fincen", "cfr", "mixing", "due diligence"))
-        print(f"RESULT #70-shape rep {rep}: {'PASS' if ok else 'FAIL'} (case task carries real research content: {ok})")
+        case_result = next((r for r in turn_d.subtask_results if r["agent"] == "case"), None)
+        entity_ref = (case_result or {}).get("entity_ref")
+        # The earlier (pre-entity_ref) version of this check only asked
+        # "did the dispatched text carry real content" and reported a false
+        # PASS even though the real case agent failed to resolve the id
+        # (issue #73's failure mode). Check the actual outcome instead: did
+        # the case agent itself say it couldn't understand/resolve the case?
+        case_answer = (case_result or {}).get("answer", "")
+        case_understood = "couldn't understand" not in case_answer.lower() and "rephrase" not in case_answer.lower()
+        content_attached = "[prior turn's result]" in case_dispatched
+        ok = case_understood and content_attached
+        print(f"RESULT #70-shape rep {rep}: {'PASS' if ok else 'FAIL'} "
+              f"(case agent understood the request: {case_understood}; content attached: {content_attached}; entity_ref: {entity_ref})")
+        print(f"  case agent's own answer: {case_answer[:300]}")
         print(f"  dispatched text: {case_dispatched[:400]}")
         return ok
 

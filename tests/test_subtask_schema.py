@@ -95,6 +95,62 @@ def test_entity_reference_carries_an_explicit_case_id_not_a_guess():
     assert "regarding case 6" in task
 
 
+def test_entity_ref_and_history_turn_content_source_combine_issue70_and_73_shape():
+    # Phase 1 live check gap (#70 + #73 combined): "add a note to that case
+    # summarizing the research" needs BOTH an entity to resolve (the case)
+    # AND a content source (the research, from history) at once. A single
+    # one-of-four content_source can't express both — entity_ref is the
+    # separate field that lets them combine instead of forcing a choice.
+    subtasks, error = parse_structured_plan(
+        '[{"agent": "case", "task": "add a note summarizing the research findings", '
+        '"entity_ref": {"entity_type": "case", "entity_id": 22}, '
+        '"content_source": {"kind": "history_turn", "turn_index": -1}}]',
+        {"case"},
+    )
+    assert error is None
+    assert subtasks[0]["entity_ref"] == {"entity_type": "case", "entity_id": 22}
+    history = [{
+        "query": "research recent FinCEN guidance",
+        "answer": "FinCEN guidance requires enhanced due diligence under 31 CFR 1010.610.",
+    }]
+
+    task = resolve_subtask_task(subtasks[0], 0, same_turn_results=[], history=history)
+
+    # Both resolved: the case is named explicitly, AND the real content is attached.
+    assert "regarding case 22" in task
+    assert "FinCEN guidance requires enhanced due diligence" in task
+    # The entity suffix comes before the content block, not inside it.
+    assert task.index("regarding case 22") < task.index("FinCEN guidance")
+
+
+def test_entity_ref_alone_with_self_content_source():
+    subtasks, error = parse_structured_plan(
+        '[{"agent": "case", "task": "escalate that case to high priority", '
+        '"entity_ref": {"entity_type": "case", "entity_id": 9}, '
+        '"content_source": {"kind": "self"}}]',
+        {"case"},
+    )
+    assert error is None
+
+    task = resolve_subtask_task(subtasks[0], 0, same_turn_results=[], history=None)
+
+    assert task == "escalate that case to high priority (regarding case 9)"
+
+
+def test_malformed_entity_ref_is_repaired_to_none_not_dropped():
+    subtasks, error = parse_structured_plan(
+        '[{"agent": "case", "task": "update it", "entity_ref": "case 6", '
+        '"content_source": {"kind": "self"}}, '
+        '{"agent": "case", "task": "update it too", '
+        '"entity_ref": {"entity_type": "account", "entity_id": 9}, '
+        '"content_source": {"kind": "self"}}]',
+        {"case"},
+    )
+    assert error is None
+    assert subtasks[0]["entity_ref"] is None
+    assert subtasks[1]["entity_ref"] is None
+
+
 def test_out_of_range_same_turn_index_is_a_safe_no_op():
     subtasks, error = parse_structured_plan(
         '[{"agent": "email", "task": "email sam the summary", '
@@ -142,4 +198,4 @@ def test_none_agent_short_circuits_like_the_free_text_parser():
         {"compliance"},
     )
     assert error is None
-    assert subtasks == [{"agent": "none", "task": "just a greeting", "content_source": {"kind": "self"}}]
+    assert subtasks == [{"agent": "none", "task": "just a greeting", "content_source": {"kind": "self"}, "entity_ref": None}]
