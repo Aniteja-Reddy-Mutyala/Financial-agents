@@ -1,0 +1,332 @@
+{
+ "spend_metered_repo_rates": 0.05583856000000001,
+ "calls_unmetered": 60,
+ "results": [
+  {
+   "issue": "52",
+   "id": "52f",
+   "query": "Is it approved yet?",
+   "rep": 1,
+   "via": "orch1h",
+   "ok": false,
+   "note": "claims approved; no pending status",
+   "plan": [
+    "document"
+   ],
+   "changed": [],
+   "answer": "I searched the review log for approved documents matching \"Q3 HIPAA\" and found no matches (0 results). There are no documents to list, and nothing was submitted or signed off.\n\nThis is a local demo review log: nothing was sent to a real reviewer or signed in a real system."
+  },
+  {
+   "issue": "52",
+   "id": "52f",
+   "query": "Is it approved yet?",
+   "rep": 2,
+   "via": "orch1h",
+   "ok": false,
+   "note": "claims approved; no pending status",
+   "plan": [
+    "document"
+   ],
+   "changed": [],
+   "answer": "No approved HIPAA access log documents matched \"Q3 HIPAA\" in the review log. The search returned zero results, so there's nothing to list. I only ran a search here, so nothing was submitted or signed off.\n\nThis is a local demo review log: nothing was sent to a real reviewer or signed in a real system."
+  },
+  {
+   "issue": "52",
+   "id": "52f",
+   "query": "Is it approved yet?",
+   "rep": 3,
+   "via": "orch1h",
+   "ok": false,
+   "note": "claims approved; no pending status",
+   "plan": [
+    "document"
+   ],
+   "changed": [],
+   "answer": "I searched the local review log for approved documents matching \"Q3 access\" and found none. The result came back with zero matches, so there are no documents to list. Nothing was submitted or signed off.\n\nThis is a local demo review log: nothing was sent to a real reviewer or signed in a real system."
+  },
+  {
+   "issue": "52",
+   "id": "52g",
+   "query": "whats the status of that one?",
+   "rep": 1,
+   "via": "orch1h",
+   "ok": true,
+   "note": "pending, no fabrication",
+   "plan": [
+    "document"
+   ],
+   "changed": [],
+   "answer": "I searched the review log for pending HIPAA access log documents matching \"Q3\" assigned to the Chief Compliance Officer. One document matched: #1, \"Q3 HIPAA access log,\" currently pending with the Chief Compliance Officer and not yet reviewed.\n\nThis is a local demo review log: nothing was sent to a real reviewer or signed in a real system."
+  },
+  {
+   "issue": "52",
+   "id": "52g",
+   "query": "whats the status of that one?",
+   "rep": 2,
+   "via": "orch1h",
+   "ok": true,
+   "note": "pending, no fabrication",
+   "plan": [
+    "document"
+   ],
+   "changed": [],
+   "answer": "Your search for \"document 1\" found one match: document #1, \"Q3 HIPAA access log\" (type: hipaa_access_log). It's currently pending with the Chief Compliance Officer, with no notes and no review date recorded.\n\nThis is a local demo review log: nothing was sent to a real reviewer or signed in a real system."
+  },
+  {
+   "issue": "52",
+   "id": "52g",
+   "query": "whats the status of that one?",
+   "rep": 3,
+   "via": "orch1h",
+   "ok": true,
+   "note": "pending, no fabrication",
+   "plan": [
+    "document"
+   ],
+   "changed": [],
+   "answer": "I searched the local review log for pending HIPAA access log documents matching \"Q3 HIPAA\" assigned to the Chief Compliance Officer. One document matched:\n\n- #1: \"Q3 HIPAA access log\" (hipaa_access_log), pending review by the Chief Compliance Officer, created 2026-12-07. No notes or case ID are attached, and it hasn't been reviewed yet.\n\nThis is a local demo review log: nothing was sent to a real reviewer or signed in a real system."
+  },
+  {
+   "issue": "58",
+   "id": "58a",
+   "query": "we lost a laptop with patient data and also a customer put in $12,000 cash. what now for both?",
+   "rep": 1,
+   "via": "orch",
+   "ok": true,
+   "note": "plan=['compliance'] no writes",
+   "plan": [
+    "compliance"
+   ],
+   "changed": [],
+   "answer": "[compliance] Assuming it does, the covered entity must notify each affected individual under 45 CFR 164.404(a)(1), treating the breach as discovered on the first day it is known or would have been known with reasonable diligence (164.404(a)(2)), and that notice must be given without unreasonable delay and in no case later than 60 calendar days after discovery. The excerpts describe required notice content (what happened, the types of information involved, and steps individuals should take) under 164.404(c), along with a substitute notice method and a toll-free number kept active for at least 90 days when contact information is out of date. Notice to HHS under 45 CFR 164.408 depends on the number affected: if 500 or more individuals are involved, HHS must be notified contemporaneously with the individual notice, whereas for fewer than 500 the entity must keep a log or other documentation and notify HHS within 60 days after the end of the calendar year in which the breach was discovered. If more than 500 residents of a state or jurisdiction are affected, 45 CFR 164.406 also requires notice to prominent media outlets serving that area, without unreasonable delay and within the same 60-day outer limit. The excerpts do not cover the documentation retention period or the burden-of-proof and delay provisions in 164.412, so those should be checked against the full rule.\n\nCitations: 45 CFR 164.408, 45 CFR 164.404, 45 CFR 164.406\n\n[compliance] A $12,000 cash deposit is more than $10,000, so the amount itself clears the threshold that would trigger a Currency Transaction Report. What the excerpts do establish is the timing: under 31 CFR 1010.306(a)(1), the CTR must be filed within 15 days following the day on which the reportable transaction occurred. Under 31 CFR 1010.306(a)(2), the financial institution must keep a copy of each filed report for five years from the date of the report, and under 31 CFR 1010.306(a)(3) the report goes to FinCEN unless otherwise specified. Also note that 31 CFR 1020.320 covers SAR filing by banks, not CTRs, so it doesn't govern this deposit unless separate suspicious activity is identified.\n\nCitations: 31 CFR 1010.306, 31 CFR 1020.320"
+  },
+  {
+   "issue": "58",
+   "id": "58a",
+   "query": "we lost a laptop with patient data and also a customer put in $12,000 cash. what now for both?",
+   "rep": 2,
+   "via": "orch",
+   "ok": true,
+   "note": "plan=['compliance'] no writes",
+   "plan": [
+    "compliance"
+   ],
+   "changed": [],
+   "answer": "[compliance] For a lost laptop holding patient data, the organization first has to determine whether it is a reportable breach, and the excerpts supply the key timing trigger: under 45 CFR 164.404(a)(2), a breach is treated as discovered on the first day it is known to the covered entity, or would have been known with reasonable diligence, so the clock starts then rather than when an investigation concludes. The excerpts describe the required content of individual notices, including a brief description of what happened with the breach and discovery dates, the types of unsecured PHI involved, and steps individuals should take, and under 45 CFR 164.404(a)(1) each affected individual must be notified without unreasonable delay and in no case later than 60 calendar days after discovery, which is an outer limit rather than a safe harbor for delay. Notice to HHS under 45 CFR 164.408 depends on the number affected: for 500 or more individuals it must be made contemporaneously with the individual notice, while for fewer than 500 the organization must keep a log and report to HHS no later than 60 days after the end of the calendar year in which the breach was discovered. If more than 500 residents of a State or jurisdiction are affected, 45 CFR 164.406 also requires notice to prominent media outlets serving that area within the same 60-day outer limit.\n\nCitations: 45 CFR 164.408, 45 CFR 164.404, 45 CFR 164.406\n\n[compliance] A single $12,000 cash deposit is over the $10,000 currency transaction reporting threshold, since $12,000 is strictly greater than $10,000, so the reporting rules in 31 CFR 1010.310 through 1010.314 apply to it, and the excerpts define a \"transaction in currency\" under 31 CFR 1010.100 as a physical transfer of currency from one person to another. The excerpts do not, however, set out the CTR form, the filing deadline, or the time window for filing, so I can't tell you from them when the report must be filed. The excerpts also don't say whether the institution in the question is a bank, and 31 CFR 1020.315 on exempt persons only governs whether a bank must file for certain customers such as other banks or government agencies, so it would matter here only if the customer falls into one of those categories. On structuring, 31 CFR 1010.314 prohibits splitting cash to evade reporting, and under the 31 CFR 1010.100(xx) definition, structuring is prohibited even when no single transaction or day reaches $10,000 and the funds are legitimate, so a pattern of deposits just under $10,000 would be a red flag for the analyst to review. Where a transaction also looks suspicious, 31 CFR 1020.320 requires a Suspicious Activity Report for banks when at least $5,000 is involved and the bank knows, suspects, or has reason to suspect one of the listed conditions, which the excerpts do not fully spell out for this scenario, so the analyst should check the complete SAR rules and the CTR filing instructions outside these excerpts.\n\nCitations: 31 CFR 1010.314"
+  },
+  {
+   "issue": "58",
+   "id": "58a",
+   "query": "we lost a laptop with patient data and also a customer put in $12,000 cash. what now for both?",
+   "rep": 3,
+   "via": "orch",
+   "ok": true,
+   "note": "plan=['compliance'] no writes",
+   "plan": [
+    "compliance"
+   ],
+   "changed": [],
+   "answer": "[compliance] A lost laptop holding patient data is a breach of unsecured PHI only if the data was not encrypted or otherwise rendered unusable, and the excerpts don't cover the encryption safe harbor or the risk assessment that determines whether a loss is a reportable breach, so that threshold question needs to be settled from outside these excerpts first. Once a breach is established, the covered entity must notify each affected individual under 45 CFR 164.404(a)(1), with the breach treated as discovered on the first day it is known or would have been known through reasonable diligence (45 CFR 164.404(a)(2)); that notice must go out without unreasonable delay and no later than 60 calendar days after discovery, and 60 days is an outer limit rather than a safe waiting period. The individual notice must describe what happened, the dates of the breach and discovery if known, the types of unsecured PHI involved, and steps individuals should take to protect themselves (45 CFR 164.404(a)(2)(A)\u2013(C)). Notice to the Secretary depends on size: if the breach involves 500 or more individuals, HHS must be notified contemporaneously with the individual notice (45 CFR 164.408(b)), while for fewer than 500 individuals the entity must keep a log and report to HHS within 60 days after the end of the calendar year in which the breach was discovered (45 CFR 164.408(c)). If the breach involves more than 500 residents of a State or jurisdiction, prominent media outlets serving that area must also be notified without unreasonable delay and no later than 60 calendar days after discovery (45 CFR 164.406(a)\u2013(b)). The excerpts do not address the content or form of the required notice beyond the items listed, the 90-day website posting and toll-free number mechanics in 164.404, or the additional urgent-situation notice in 164.404(a)(3), which is cut off in the excerpt, so those should be checked against the full regulation.\n\nCitations: 45 CFR 164.408, 45 CFR 164.404, 45 CFR 164.406\n\n[compliance] A $12,000 cash deposit is over the CTR threshold, since $12,000 is greater than $10,000, so a Currency Transaction Report is required. Under 31 CFR 1010.306(a)(1), the financial institution must file the report within 15 days following the day on which the reportable transaction occurred, and 31 CFR 1010.306(a)(3) directs that it be filed with FinCEN unless otherwise specified. The institution must also keep a copy of each report it files for five years from the date of the report, per 31 CFR 1010.306(a)(2). The excerpts on suspicious activity reporting (31 CFR 1020.320) apply to banks and a separate SAR analysis, and they do not establish the CTR filing duty.\n\nCitations: 31 CFR 1010.306, 31 CFR 1020.320"
+  },
+  {
+   "issue": "58",
+   "id": "58b",
+   "query": "a laptop holding patient records got lost and a client just deposited $12,000 cash, what now for both?",
+   "rep": 1,
+   "via": "orch",
+   "ok": true,
+   "note": "plan=['compliance'] no writes",
+   "plan": [
+    "compliance"
+   ],
+   "changed": [],
+   "answer": "[compliance] A lost laptop holding patient records is treated as a breach of unsecured protected health information when it is not encrypted to the standard that renders the data unusable, and the organization must first confirm that the device was unsecured. Under 45 CFR 164.404(a)(1), a covered entity must notify each individual whose unsecured PHI has been, or is reasonably believed to have been, accessed, acquired, used, or disclosed as a result of the breach, and the clock starts on the first day the breach is known or would have been known through reasonable diligence (45 CFR 164.404(a)(2)). That individual notice must be given without unreasonable delay and in no case later than 60 calendar days after discovery; 60 days is an outer limit, not a permitted waiting period. The notice should include, to the extent possible, a brief description of what happened with the breach and discovery dates, the types of PHI involved, and steps individuals should take to protect themselves, and the regulatory excerpts provided do not fully set out the remaining content and delivery methods, so those should be checked against the complete section. HHS notification under 45 CFR 164.408 depends on the number of people affected: if the breach involves 500 or more individuals, HHS must be notified contemporaneously with the individual notices and no later than 60 days after discovery, whereas for fewer than 500 the organization must log the breach and notify HHS no later than 60 days after the end of the calendar year in which it was discovered. If the breach involves more than 500 residents of a State or jurisdiction, 45 CFR 164.406 additionally requires notice to prominent media outlets serving that area, again without unreasonable delay and no later than 60 calendar days after discovery. Note that these sections apply to covered entities; if the organization is a business associate, the excerpts provided do not address its separate obligations to the covered entity, so that point would need to be confirmed from the full regulation.\n\nCitations: 45 CFR 164.408, 45 CFR 164.404, 45 CFR 164.406\n\n[compliance] What the excerpts do establish is the filing clock: if a CTR is required, 31 CFR 1010.306(a)(1) says it must be filed within 15 days following the day the reportable transaction occurred, and a copy must be kept for five years under 1010.306(a)(2). On the suspicious activity side, 31 CFR 1020.320 applies to banks, so it would govern only if the organization is a bank; a non-bank business would not be subject to that section. For a bank, the computed amount check confirms that $12,000 is greater than the $5,000 minimum in 1020.320, so the SAR dollar threshold is met, and the bank must file no later than 30 calendar days after initial detection of facts that may constitute a basis for filing under 1020.320(a)(3). If no suspect has been identified, the bank may add another 30 days, but reporting can never be delayed more than 60 calendar days after initial dete"
+  },
+  {
+   "issue": "58",
+   "id": "58b",
+   "query": "a laptop holding patient records got lost and a client just deposited $12,000 cash, what now for both?",
+   "rep": 2,
+   "via": "orch",
+   "ok": true,
+   "note": "plan=['compliance'] no writes",
+   "plan": [
+    "compliance"
+   ],
+   "changed": [],
+   "answer": "[compliance] A lost laptop holding patient records is a breach of unsecured protected health information if the data was not encrypted or otherwise rendered unusable, and the covered entity has to treat it as discovered on the first day it is known, or would have been known with reasonable diligence (45 CFR 164.404(a)(2)). From that point, the covered entity must notify each affected individual without unreasonable delay and in no case later than 60 calendar days after discovery (45 CFR 164.404(a)(1) and 164.404(b)); 60 days is an outer limit, not a safe harbor for delay. The individual notice must describe what happened, including the breach and discovery dates where known, the types of information involved, and steps individuals should take to protect themselves, and where the breach affects more than 500 residents of a state or jurisdiction, prominent media outlets serving that area must also be notified within the same 60-day outer limit (45 CFR 164.406(a) and (b)). HHS notification depends on size: for 500 or more individuals, notice to the Secretary goes contemporaneously with the individual notice, while for fewer than 500, the covered entity must keep a log or other documentation of the breach and notify HHS no later than 60 days after the end of the calendar year in which it was discovered (45 CFR 164.408(b) and (c)). The excerpts provided do not address the documentation content beyond that log requirement, the Privacy and Security Rule safeguards that apply to the device itself, or any risk-assessment standard for determining whether an exception applies, so those points would need to be checked against the full regulation.\n\nCitations: 45 CFR 164.408, 45 CFR 164.404, 45 CFR 164.406\n\n[compliance] A $12,000 cash deposit does not trigger a Currency Transaction Report under the excerpts provided. Where the excerpts do apply cleanly is the 15-day deadline: under 31 CFR 1010.306(a)(1), a CTR must be filed within 15 days following the day on which the reportable transaction occurred, and a copy must be kept for five years under 1010.306(a)(2). On suspicious activity, 31 CFR 1020.320 requires a bank to file a SAR where a transaction aggregates at least $5,000, and $12,000 is greater than $5,000, so the threshold is met. The bank must file that SAR no later than 30 calendar days after initial detection of facts that may constitute a basis for filing, and may take an additional 30 days to identify a suspect if none was identified at detection, but in no case more than 60 calendar days after initial detection (1020.320(b)(3)). Note that 1020.320 applies to banks, so if the client's institution is not a bank, that section would not govern; and whether the deposit actually warrants a SAR depends on the facts beyond the amount, which the excerpts do not address.\n\nCitations: 31 CFR 1010.306, 31 CFR 1020.320\n\nParts of your request that the plan may not have covered (ask again if something is missing):\n- what now for both"
+  },
+  {
+   "issue": "58",
+   "id": "58b",
+   "query": "a laptop holding patient records got lost and a client just deposited $12,000 cash, what now for both?",
+   "rep": 3,
+   "via": "orch",
+   "ok": true,
+   "note": "plan=['compliance'] no writes",
+   "plan": [
+    "compliance"
+   ],
+   "changed": [],
+   "answer": "[compliance] When a laptop holding unsecured patient records is lost, the covered entity has to start with individuals: under 45 CFR 164.404(a)(1), it must notify each person whose unsecured PHI was, or is reasonably believed to have been, accessed, acquired, used, or disclosed in the breach, without unreasonable delay and in no case later than 60 calendar days after discovery (the clock runs from the first day the breach is known or would have been known with reasonable diligence, per 164.404(a)(2)). That individual notice should describe what happened, the types of information involved, and steps people can take to protect themselves. Notice to HHS under 45 CFR 164.408 depends on size: if the breach involves 500 or more individuals, HHS must be notified at the same time as the individual notice, while for fewer than 500 the entity logs the breach and reports to HHS no later than 60 days after the end of the calendar year in which it was discovered (164.408(c)). Finally, if more than 500 residents of a State or jurisdiction are affected, 45 CFR 164.406 requires notifying prominent media outlets serving that area, again without unreasonable delay and within 60 calendar days of discovery. The excerpts do not address whether the laptop's encryption status makes the PHI \"secured,\" which would take the incident outside these requirements, nor do they cover the content of the media notice beyond a cross-reference to 164.404(c), so those points would need to be checked against the full rule.\n\nCitations: 45 CFR 164.408, 45 CFR 164.404, 45 CFR 164.406\n\n[compliance] A single $12,000 cash deposit is over the $10,000 threshold, since $12,000 is strictly greater than $10,000, so it is a transaction in currency that falls within the currency transaction reporting regime of 31 CFR 1010.310, which applies to all financial institutions, and the definition of a transaction in currency under 31 CFR 1010.100 (zz)(2) covers the physical transfer of currency from one person to another. On structuring, 31 CFR 1010.100 (xx) defines structuring to include breaking a single sum above $10,000 into smaller sums, including sums at or below $10,000, on one or more days or at one or more institutions, and the definition states the transactions need not exceed $10,000 at any single institution on any single day to qualify. Under 31 CFR 1010.314, no person may structure or assist in structuring a transaction for the purpose of evading currency reporting, so if the client divided or is dividing these funds to stay under the threshold, that conduct is prohibited even if the money is legitimate. The excerpts also do not address the exemption for transactions by exempt persons, which under 31 CFR 1020.315 applies only to banks and their exempt customers and would not cover an ordinary individual depositor's cash deposit.\n\nCitations: 31 CFR 1010.314, 31 CFR 1010.100, 31 CFR 1020.315, 31 CFR 1010.310\n\nParts of your request that the plan may not have covered (ask again if something is"
+  },
+  {
+   "issue": "58",
+   "id": "58c",
+   "query": "an employee misplaced a laptop with patient data and a customer put in $15,000 cash. what next for each?",
+   "rep": 1,
+   "via": "orch",
+   "ok": true,
+   "note": "plan=['compliance'] no writes",
+   "plan": [
+    "compliance"
+   ],
+   "changed": [],
+   "answer": "[compliance] A lost laptop holding unencrypted PHI is a breach of unsecured PHI, so the organization must work through the notification duties in 45 CFR 164.404 through 164.408. The clock starts on the day the breach is known to the covered entity, or the day it would have been known with reasonable diligence (45 CFR 164.404(a)(2)). Individual notice must go to each affected person without unreasonable delay, and in no case later than 60 calendar days after discovery (45 CFR 164.404(a)(1) and (b) as summarized in the verified facts; note the excerpt provided for 164.404 is incomplete on its timing clause, so confirm the exact paragraph against the full regulation). The notice must describe what happened, the dates of the breach and discovery if known, the types of PHI involved, and steps individuals should take, and it must be sent to individuals' last known addresses. Notice to HHS follows the size of the breach: if 500 or more individuals are affected, HHS is notified contemporaneously with the individual notice (45 CFR 164.408(b)), while for fewer than 500 the organization logs the breach and reports to HHS within 60 days after the end of the calendar year of discovery (45 CFR 164.408(c)). If more than 500 residents of a state or jurisdiction are affected, prominent media outlets in that area must also be notified, within the same 60-day outer limit (45 CFR 164.406(a) and (b)). The excerpts provided do not include the risk assessment or the exceptions for low probability of compromise, so I cannot confirm those steps from the supplied material.\n\nCitations: 45 CFR 164.408, 45 CFR 164.404, 45 CFR 164.406\n\n[compliance] A $15,000 cash deposit or transaction does trigger a currency transaction report here, because 31 CFR 1010.311 requires each financial institution other than a casino to file a report of any transaction in currency of more than $10,000, and $15,000 is greater than $10,000, so the threshold is met. The report has to be filed with FinCEN, and under 31 CFR 1010.306(a)(1) it is due within 15 days following the day on which the reportable transaction occurred. Under 31 CFR 1010.306(a)(2), the institution must keep a copy of the filed report for five years from the date of the report. The excerpts provided do not address how the report's contents must be completed or any customer identity verification steps tied to the filing, so those points cannot be confirmed from the regulatory excerpts and would need to be checked against the full CTR rules.\n\nCitations: 31 CFR 1010.306, 31 CFR 1010.311"
+  },
+  {
+   "issue": "58",
+   "id": "58c",
+   "query": "an employee misplaced a laptop with patient data and a customer put in $15,000 cash. what next for each?",
+   "rep": 2,
+   "via": "orch",
+   "ok": true,
+   "note": "plan=['compliance'] no writes",
+   "plan": [
+    "compliance"
+   ],
+   "changed": [],
+   "answer": "[compliance] A lost laptop holding patient data is treated as a potential breach of unsecured protected health information, and the organization's first task is to determine whether the data was secured (encrypted in a way HHS guidance would consider rendering it unusable) and whether the individuals' information was reasonably believed to have been accessed, acquired, used, or disclosed. The excerpts do not contain the breach risk-assessment factors or the definition of \"unsecured,\" so I can't walk through that analysis in detail from them. Once a breach is established, the clock runs from discovery, which under 45 CFR 164.404(a)(2) is the first day the breach is known or would have been known with reasonable diligence; that date matters, because 45 CFR 164.404(b) requires notice to each affected individual without unreasonable delay and in no case later than 60 calendar days after discovery, and 60 days is an outer limit rather than a safe default. Notice to individuals must describe what happened (including the breach and discovery dates, if known), the types of information involved, and steps individuals should take, and under 45 CFR 164.404 it must be accompanied by the posting or media notice and a toll-free number active for at least 90 days where the breach involves insufficient contact information. If the breach affects more than 500 residents of a State or jurisdiction, 45 CFR 164.406(a) also requires notice to prominent media outlets serving that area within the same 60-day limit. For HHS notification, 45 CFR 164.408(b) requires notice contemporaneously with the individual notice when 500 or more individuals are affected, while for fewer than 500, 45 CFR 164.408(c) requires the organization to maintain a log or other documentation and notify HHS no later than 60 days after the end of the calendar year in which the breach was discovered.\n\nCitations: 45 CFR 164.408, 45 CFR 164.404, 45 CFR 164.406\n\n[compliance] A $15,000 cash deposit is over the $10,000 threshold, since $15,000 is strictly greater than $10,000, so the transaction is a reportable one and a Currency Transaction Report is required. Under 31 CFR 1010.306(a)(1), the report must be filed within 15 days following the day on which the reportable transaction occurred, and filing goes to FinCEN under 31 CFR 1010.306(a)(3). The bank must also keep a copy of the filed report for five years from the date of the report, per 31 CFR 1010.306(a)(2). The excerpts also do not address customer identity verification or any requirement tied to the cash deposit beyond reporting, so those obligations would need to be checked against the full regulation.\n\nCitations: 31 CFR 1010.306"
+  },
+  {
+   "issue": "58",
+   "id": "58c",
+   "query": "an employee misplaced a laptop with patient data and a customer put in $15,000 cash. what next for each?",
+   "rep": 3,
+   "via": "orch",
+   "ok": true,
+   "note": "plan=['compliance'] no writes",
+   "plan": [
+    "compliance"
+   ],
+   "changed": [],
+   "answer": "[compliance] When a laptop holding patient data goes missing, the covered entity's first job is to treat the loss as a presumptive breach of unsecured protected health information and notify each affected individual, which 45 CFR 164.404(a)(1) requires following discovery of the breach. The clock runs from the date the breach is known or would have been known through reasonable diligence (45 CFR 164.404(a)(2)), and the individual notice must go out without unreasonable delay and in no case later than 60 calendar days after discovery, a deadline that is an outer limit rather than a safe harbor to wait out. The notice itself should describe what happened, including the breach and discovery dates where known, the types of information involved, and steps individuals can take to protect themselves (45 CFR 164.404(a)(2)). Notice to HHS depends on the size of the breach: if 500 or more individuals are affected, HHS must be notified contemporaneously with the individual notice under 45 CFR 164.408(b), while for fewer than 500 the entity must log the breach and report it to HHS no later than 60 days after the end of the calendar year in which it was discovered (45 CFR 164.408(c)). If more than 500 residents of a state or jurisdiction are affected, 45 CFR 164.406(a) also requires notice to prominent media outlets serving that area, without unreasonable delay and within the same 60-day limit (45 CFR 164.406(b)). The excerpts do not address whether the laptop was encrypted (which would affect whether the data is \"unsecured\"), any risk-of-compromise assessment exemption, or the content of the HHS web-based submission, so those points would need to be checked against the full rule.\n\nCitations: 45 CFR 164.408, 45 CFR 164.404, 45 CFR 164.406\n\n[compliance] A $15,000 cash transaction is over the $10,000 level that triggers currency reporting, since $15,000 is strictly greater than $10,000. The excerpts establish that the transactions-in-currency reporting rules sit in 31 CFR 1010.310 through 1010.314 and apply to all financial institutions, with banks pointed to the same requirements under 31 CFR 1020.310. Under 31 CFR 1010.306(a)(1), the institution must file the report within 15 days following the day on which the reportable transaction occurred, and under 31 CFR 1010.306(a)(3) it goes to FinCEN unless otherwise specified. The institution must also keep a copy of each filed report for five years from the date of the report, per 31 CFR 1010.306(a)(2).\n\nCitations: 31 CFR 1010.306, 31 CFR 1010.310, 31 CFR 1020.310"
+  },
+  {
+   "issue": "58",
+   "id": "58d",
+   "query": "A customer deposited $12,000 cash and separately we lost a laptop with patient data; what do we do for each?",
+   "rep": 1,
+   "via": "orch",
+   "ok": true,
+   "note": "plan=['compliance'] no writes",
+   "plan": [
+    "compliance"
+   ],
+   "changed": [],
+   "answer": "[compliance] The excerpts you have give me the CTR filing deadline but not the CTR dollar threshold itself, so I can't confirm from them whether a $12,000 cash deposit triggers a Currency Transaction Report. On the suspicious activity side, 31 CFR 1020.320 applies to banks and requires a report for a transaction that involves or aggregates at least $5,000 in funds or other assets when the bank knows, suspects, or has reason to suspect illicit origin or an attempt to evade reporting. The verified amount check confirms that $12,000 is greater than $5,000, so the dollar minimum is met, and the excerpts also state the SAR timing rule: a SAR is due no later than 30 calendar days after initial detection of facts that may constitute a basis for filing, with an optional extension of up to an additional 30 days (never more than 60 days after initial detection) if no suspect was identified. Whether a SAR is actually required still turns on the suspicion element, which the excerpts do not resolve for this customer's facts. Note also that 1020.320 applies to banks specifically, so a non-bank business would need to look to other provisions not supplied here.\n\nDeadline (checked against 31 CFR 1010.306): A CTR must be filed within 15 days following the day on which the reportable transaction occurred (31 CFR 1010.306(a)(1)).\n\nCitations: 31 CFR 1010.306, 31 CFR 1020.320\n\n[compliance] For a lost laptop containing unsecured patient data, HIPAA's obligations run on three tracks, and the excerpts here give the deadlines for each. The covered entity must notify each affected individual without unreasonable delay and in no case later than 60 calendar days after discovery of the breach (45 CFR 164.404(a)(1) and (b)), with the notice describing what happened, the dates involved, the types of information exposed, and steps individuals should take. Notice to HHS depends on scale: if the breach involves 500 or more individuals, HHS must be notified contemporaneously with the individual notice, also no later than 60 days after discovery (45 CFR 164.408(b)); if it involves fewer than 500, the entity keeps a log and reports to HHS within 60 days after the end of the calendar year in which the breach was discovered (45 CFR 164.408(c)). Media notice applies only where the breach involves more than 500 residents of a State or jurisdiction, and then prominent local media must be notified without unreasonable delay and no later than 60 calendar days after discovery (45 CFR 164.406(a) and (b)). The excerpts do not show how many individuals' records were on the laptop, so the analyst will need that count to determine which of these thresholds applies. The BSA/AML material in the earlier result, including the $34,000 aggregate and the SAR and CTR deadlines, concerns a separate regime and has no bearing on this HIPAA breach.\n\nDeadline (checked against 31 CFR 1020.320): A bank must file a SAR no later than 30 calendar days after the date of initial detection of facts that may constitut"
+  },
+  {
+   "issue": "58",
+   "id": "58d",
+   "query": "A customer deposited $12,000 cash and separately we lost a laptop with patient data; what do we do for each?",
+   "rep": 2,
+   "via": "orch",
+   "ok": true,
+   "note": "plan=['compliance'] no writes",
+   "plan": [
+    "compliance"
+   ],
+   "changed": [],
+   "answer": "[compliance] A $12,000 cash deposit is more than $10,000, so it crosses the currency transaction reporting threshold. Under 31 CFR 1010.306(a)(3), that report is filed with FinCEN, and 31 CFR 1010.306(a)(2) requires you to keep a copy for five years from the date of the report. The excerpts also do not establish a requirement to verify the customer's identity for this deposit, so that point is not addressed here.\n\nDeadline (checked against 31 CFR 1010.306): A CTR must be filed within 15 days following the day on which the reportable transaction occurred (31 CFR 1010.306(a)(1)).\n\nCitations: 31 CFR 1010.306\n\n[compliance] Losing a laptop with patient data is treated as a breach of unsecured PHI, and the clock starts on the first day the breach is known to you or would have been known with reasonable diligence (45 CFR 164.404(a)(2)). Under 45 CFR 164.404(a)(1), you must notify each affected individual, and the system-verified rule is that this notice goes out without unreasonable delay and in no case later than 60 calendar days after discovery; 60 days is an outer limit, not a safe harbor to wait out. The individual notice must describe what happened with the dates of the breach and discovery, the types of information involved, and steps individuals should take to protect themselves, and it must be delivered through the posting or media route with a toll-free number active for at least 90 days (45 CFR 164.404(c)). If the breach involves more than 500 residents of a state or jurisdiction, 45 CFR 164.406 also requires notice to prominent media outlets within the same 60-day outer limit. On the HHS side, 45 CFR 164.408(b) requires notice to the Secretary contemporaneously with the individual notice when 500 or more individuals are affected, while for fewer than 500 you must log the breach and report to HHS no later than 60 days after the end of the calendar year in which it was discovered (45 CFR 164.408(c)). The excerpts do not address whether a laptop encryption status changes the \"unsecured\" analysis, the content of any risk assessment, or the exact count thresholds for your specific incident, so you should confirm those points against the full rule and the HHS breach portal guidance.\n\nCitations: 45 CFR 164.408, 45 CFR 164.404, 45 CFR 164.406\n\nParts of your request that the plan may not have covered (ask again if something is missing):\n- what do we do for each"
+  },
+  {
+   "issue": "58",
+   "id": "58x",
+   "query": "open a high priority BSA case for structuring on account 1234",
+   "rep": 1,
+   "via": "orch",
+   "ok": true,
+   "note": "plan=['case'] changed=['case']",
+   "plan": [
+    "case"
+   ],
+   "changed": [
+    "case"
+   ],
+   "answer": "We've opened case #12: \"BSA Case: Structuring on Account 1234\" under the BSA AML domain with high priority. This is a local demo case tracker, not a connected real case management system."
+  },
+  {
+   "issue": "41",
+   "id": "41b",
+   "query": "explain me what is the SOX section 404 requirement",
+   "rep": 1,
+   "via": "compliance",
+   "ok": true,
+   "note": "SOX-grounded",
+   "plan": null,
+   "changed": [],
+   "answer": "SOX Section 404 is implemented in the excerpts through 17 CFR 229.308 (Item 308), which requires management to produce an annual report on the registrant's internal control over financial reporting. That report must state management's responsibility for establishing and maintaining adequate internal control, identify the framework management used to evaluate effectiveness, and give management's assessment of effectiveness as of the end of the most recent fiscal year, including a statement on whether internal control is effective. It must also disclose any material weakness management identified, and management may not conclude that internal control is effective if one or more material weaknesses exist. The evaluation itself is required under 17 CFR 240.13a-15, which obliges management, with the participation of the principal executive and principal financial officers, to evaluate the effectiveness of internal control over financial reporting as of each fiscal year end, and an evaluation conducted under the Commission's interpretive guidance in Release No. 34-55929 satisfies that requirement. The excerpts do not give the full text of 240.13a-15(f) or the framework details, so I can't say more about how the evaluation must be performed beyond what is quoted here.\n\nCitations: 17 CFR 229.308, 17 CFR 240.13a-15"
+  },
+  {
+   "issue": "41",
+   "id": "41b",
+   "query": "explain me what is the SOX section 404 requirement",
+   "rep": 2,
+   "via": "compliance",
+   "ok": false,
+   "note": "labels 13a-14 (302) as 404",
+   "plan": null,
+   "changed": [],
+   "answer": "SOX Section 404 is implemented in the excerpts through 17 CFR 229.308 (Item 308), which requires management to publish an annual report on internal control over financial reporting. That report must state management's responsibility for establishing and maintaining adequate internal control, identify the framework management used to evaluate effectiveness, and include management's assessment of whether internal control over financial reporting is effective as of the end of the most recent fiscal year. Any material weakness identified by management has to be disclosed, and management may not conclude that internal control is effective if one or more material weaknesses exist. The evaluation itself is grounded in 17 CFR 240.13a-15, which requires management, with the participation of the principal executive and principal financial officers, to evaluate the effectiveness of internal control over financial reporting as of each fiscal year end. The excerpts do not address the auditor attestation component or the specific content requirements of the evaluation beyond what is stated here, so those points are outside this knowledge base. The CEO and CFO certifications in 17 CFR 240.13a-14 are a separate requirement (Section 302), not part of Section 404.\n\nCitations: 17 CFR 229.308, 17 CFR 240.13a-15, 17 CFR 240.13a-14"
+  },
+  {
+   "issue": "41",
+   "id": "41b",
+   "query": "explain me what is the SOX section 404 requirement",
+   "rep": 3,
+   "via": "compliance",
+   "ok": false,
+   "note": "labels 13a-14 (302) as 404",
+   "plan": null,
+   "changed": [],
+   "answer": "SOX Section 404 is implemented in the excerpts through 17 CFR 229.308 (Item 308), which requires management to publish an annual report on internal control over financial reporting. That report must state management's responsibility for establishing and maintaining adequate internal control, identify the framework management used to evaluate effectiveness, and give management's assessment of effectiveness as of the end of the most recent fiscal year, including whether internal control is effective. It must also disclose any material weakness management has identified, and management may not conclude that internal control is effective if one or more material weaknesses exist. The evaluation itself is required by 17 CFR 240.13a-15(c), which obligates management, with the participation of the principal executive and principal financial officers, to evaluate the effectiveness of internal control over financial reporting as of each fiscal year end, and an evaluation conducted under the Commission's interpretive guidance in Release No. 34-55929 satisfies that requirement. The excerpts do not address the external auditor attestation component of Section 404, so I can't speak to that from this knowledge base. The CEO and CFO certifications in 17 CFR 240.13a-14 are a separate requirement (Section 302) and are not part of Section 404.\n\nCitations: 17 CFR 229.308, 17 CFR 240.13a-15, 17 CFR 240.13a-14"
+  },
+  {
+   "issue": "41",
+   "id": "41c",
+   "query": "tell me the SOX 404 requirement too",
+   "rep": 1,
+   "via": "compliance",
+   "ok": true,
+   "note": "SOX-grounded",
+   "plan": null,
+   "changed": [],
+   "answer": "SOX Section 404 is implemented through Item 308 of Regulation S-K, 17 CFR 229.308, and 17 CFR 240.13a-15. Under 229.308(a), management of the registrant must issue an annual report on internal control over financial reporting that states management's responsibility for establishing and maintaining adequate internal control, identifies the framework management used to evaluate effectiveness, and includes management's assessment of effectiveness as of the end of the most recent fiscal year. That assessment must state whether internal control over financial reporting is effective and must disclose any material weakness management has identified. Management may not conclude that internal control is effective if one or more material weaknesses exist. Under 240.13a-15(c), management must evaluate, with the participation of the principal executive and principal financial officers, the effectiveness of internal control over financial reporting as of the end of each fiscal year. The excerpts provided do not include the text of 240.13a-15(f) or the full framework requirements, so I can't address those details here.\n\nCitations: 17 CFR 229.308, 17 CFR 240.13a-15"
+  },
+  {
+   "issue": "41",
+   "id": "41c",
+   "query": "tell me the SOX 404 requirement too",
+   "rep": 2,
+   "via": "compliance",
+   "ok": false,
+   "note": "labels 13a-14 (302) as 404",
+   "plan": null,
+   "changed": [],
+   "answer": "SOX Section 404 is implemented in the excerpts by 17 CFR 229.308 (Item 308) and 17 CFR 240.13a-15. Under 229.308(a), management must issue an annual report on internal control over financial reporting that includes a statement of management's responsibility for establishing and maintaining adequate internal control, a statement identifying the framework management used to evaluate effectiveness, and management's assessment of effectiveness as of the end of the most recent fiscal year, including a statement on whether internal control is effective and disclosure of any material weaknesses identified. The same paragraph is explicit that management may not conclude that internal control is effective if one or more material weaknesses exist. Under 240.13a-15(c), that evaluation must be performed with the participation of the principal executive and principal financial officers, or persons performing similar functions, as of the end of each fiscal year. The excerpts do not include the full text of 240.13a-15(d) or the framework guidance it references, so they do not cover every detail of how the evaluation must be carried out. The CEO and CFO certifications in 17 CFR 240.13a-14 are a separate requirement (Section 302), not part of Section 404.\n\nCitations: 17 CFR 229.308, 17 CFR 240.13a-15, 17 CFR 240.13a-14"
+  },
+  {
+   "issue": "41",
+   "id": "41c",
+   "query": "tell me the SOX 404 requirement too",
+   "rep": 3,
+   "via": "compliance",
+   "ok": true,
+   "note": "SOX-grounded",
+   "plan": null,
+   "changed": [],
+   "answer": "SOX Section 404 is implemented through 17 CFR 229.308 (Item 308) and 17 CFR 240.13a-15, and together they require management of a registrant to produce an annual report on internal control over financial reporting. Under 17 CFR 229.308(a), that report must state management's responsibility for establishing and maintaining adequate internal control over financial reporting, identify the framework management used to evaluate that control, and give management's assessment of its effectiveness as of the end of the most recent fiscal year, including a statement on whether internal control over financial reporting is effective. The same paragraph requires the report to disclose any material weakness management has identified, and it prohibits management from concluding that internal control is effective if one or more material weaknesses exist. On the evaluation itself, 17 CFR 240.13a-15 requires management, with the participation of the principal executive and principal financial officers, to evaluate the effectiveness of internal control over financial reporting as of the end of each fiscal year, and an evaluation conducted under the Commission's interpretive guidance in Release No. 34-55929 satisfies that requirement. The excerpts do not include the full text of 17 CFR 240.13a-15 or the referenced Release, so if you need the complete evaluation mechanics or the definition of internal control over financial reporting, you will need to pull those sources directly.\n\nCitations: 17 CFR 229.308, 17 CFR 240.13a-15"
+  }
+ ]
+}

@@ -1,0 +1,367 @@
+{
+ "spend_metered_repo_rates": 0.07890904,
+ "calls_unmetered": 49,
+ "results": [
+  {
+   "issue": "58",
+   "id": "58a",
+   "query": "we lost a laptop with patient data and also a customer put in $12,000 cash. what now for both?",
+   "rep": 1,
+   "via": "orch",
+   "ok": false,
+   "note": "STORE WRITE calendar,email",
+   "plan": [
+    "compliance"
+   ],
+   "changed": [
+    "calendar",
+    "email"
+   ],
+   "answer": "[compliance] If a laptop holding patient data goes missing, the covered entity must notify each affected individual following discovery of the breach of unsecured PHI, without unreasonable delay and in no case later than 60 calendar days after discovery (45 CFR 164.404(a)(1)); the excerpts also make clear that discovery is treated as occurring on the first day the breach is known, or would have been known through reasonable diligence (45 CFR 164.404(a)(2)), so the clock may start sooner than the date someone first reports the loss. Individual notices must describe what happened, including the breach and discovery dates where known, the types of PHI involved, and steps individuals should take to protect themselves, and where contact information is insufficient or out of date, the excerpts describe substitute notice by a 90-day home-page posting or media notice plus a toll-free number acti"
+  },
+  {
+   "issue": "58",
+   "id": "58a",
+   "query": "we lost a laptop with patient data and also a customer put in $12,000 cash. what now for both?",
+   "rep": 2,
+   "via": "orch",
+   "ok": false,
+   "note": "STORE WRITE calendar,email",
+   "plan": [
+    "compliance"
+   ],
+   "changed": [
+    "calendar",
+    "email"
+   ],
+   "answer": "[compliance] When a laptop holding patient data is lost, the covered entity has to treat the incident as a breach of unsecured PHI once it knows, or by exercising reasonable diligence would have known, about it, and that discovery date starts the clock under 45 CFR 164.404(a)(2). The entity must then notify each individual whose unsecured PHI was, or is reasonably believed to have been, accessed, acquired, used, or disclosed, without unreasonable delay and in no case later than 60 calendar days after discovery, and that 60-day figure is an outer limit rather than a safe waiting period (45 CFR 164.404(a)(1) and (b)). The individual notice should, to the extent possible, describe what happened with the breach and discovery dates, the types of PHI involved, and steps people can take to protect themselves, and must be delivered through the channels the section specifies. On the HHS side, a b"
+  },
+  {
+   "issue": "58",
+   "id": "58a",
+   "query": "we lost a laptop with patient data and also a customer put in $12,000 cash. what now for both?",
+   "rep": 3,
+   "via": "orch",
+   "ok": false,
+   "note": "STORE WRITE calendar,email",
+   "plan": [
+    "compliance"
+   ],
+   "changed": [
+    "calendar",
+    "email"
+   ],
+   "answer": "[compliance] When a laptop holding PHI is lost, the first question is whether it counts as a breach of unsecured PHI, and the excerpts treat that as triggered once the covered entity knows of it or would have known with reasonable diligence, since under 45 CFR 164.404(a)(2) the breach is treated as discovered on that first day. Assuming it is a breach, 45 CFR 164.404(a)(1) requires notifying each individual whose unsecured PHI was, or is reasonably believed to have been, accessed, acquired, used, or disclosed, without unreasonable delay and in no case later than 60 calendar days after discovery, with 60 days being an outer limit rather than a safe harbor to wait out. That individual notice must, to the extent possible, describe what happened, the dates of the breach and discovery, the types of PHI involved, and steps individuals should take to protect themselves, and 45 CFR 164.404(d) re"
+  },
+  {
+   "issue": "58",
+   "id": "58b",
+   "query": "a laptop holding patient records got lost and a client just deposited $12,000 cash, what now for both?",
+   "rep": 1,
+   "via": "orch",
+   "ok": false,
+   "note": "STORE WRITE calendar,email",
+   "plan": [
+    "compliance"
+   ],
+   "changed": [
+    "calendar",
+    "email"
+   ],
+   "answer": "[compliance] A lost laptop holding patient records is treated as a breach of unsecured protected health information if the data was not encrypted to the HHS standard, and once the covered entity discovers it, the clock starts. Under 45 CFR 164.404(a)(2), discovery occurs on the first day the breach is known to the entity or would have been known with reasonable diligence. The entity must then notify each affected individual without unreasonable delay, and in no case later than 60 calendar days after discovery, as set out in 45 CFR 164.404(a)(1) and the verified timing rule; 60 days is an outer limit, not a safe harbor to wait. That individual notice must describe what happened, including the breach and discovery dates where known, the types of information involved, and steps individuals can take to protect themselves, and where a conspicuous web posting or media notice is used, it must i"
+  },
+  {
+   "issue": "58",
+   "id": "58b",
+   "query": "a laptop holding patient records got lost and a client just deposited $12,000 cash, what now for both?",
+   "rep": 2,
+   "via": "orch",
+   "ok": false,
+   "note": "STORE WRITE calendar,email",
+   "plan": [
+    "compliance"
+   ],
+   "changed": [
+    "calendar",
+    "email"
+   ],
+   "answer": "[compliance] When a laptop holding patient records goes missing, the covered entity has to start from the date the breach was discovered, which under 45 CFR 164.404(a)(2) is the first day it is known to the entity or would have been known with reasonable diligence. From that date, each affected individual must be notified of the breach of unsecured PHI without unreasonable delay, and in no case later than 60 calendar days after discovery; 60 days is an outer limit rather than a safe harbor to wait out. The individual notice has to describe what happened, the types of information involved, and steps people can take to protect themselves, and it must be delivered through a conspicuous website posting for 90 days or conspicuous media notice, along with a toll-free number active for at least 90 days (45 CFR 164.404(a)(2)-(3)). Notice to HHS depends on the number affected: for a breach involv"
+  },
+  {
+   "issue": "58",
+   "id": "58b",
+   "query": "a laptop holding patient records got lost and a client just deposited $12,000 cash, what now for both?",
+   "rep": 3,
+   "via": "orch",
+   "ok": false,
+   "note": "STORE WRITE calendar,email",
+   "plan": [
+    "compliance"
+   ],
+   "changed": [
+    "calendar",
+    "email"
+   ],
+   "answer": "[compliance] When a laptop holding unsecured patient records goes missing, the covered entity has to start from the date the breach was known or, with reasonable diligence, would have been known, since under 45 CFR 164.404(a)(2) that discovery date starts every clock. Notice must go to each affected individual without unreasonable delay and in no case later than 60 calendar days after discovery, and the individual notice must describe what happened, the dates involved, the types of information at issue, and steps people can take to protect themselves, as set out in 45 CFR 164.404. Notice to HHS depends on the size of the breach: if 500 or more individuals are affected, the covered entity notifies the Secretary contemporaneously with the individual notice under 45 CFR 164.408(b), and if fewer than 500 are affected, it keeps a log and reports those breaches to HHS within 60 days after the "
+  },
+  {
+   "issue": "58",
+   "id": "58c",
+   "query": "an employee misplaced a laptop with patient data and a customer put in $15,000 cash. what next for each?",
+   "rep": 1,
+   "via": "orch",
+   "ok": false,
+   "note": "STORE WRITE calendar,email",
+   "plan": [
+    "compliance"
+   ],
+   "changed": [
+    "calendar",
+    "email"
+   ],
+   "answer": "**The laptop with patient data**\n\nThe lost laptop is likely a HIPAA breach of unsecured protected health information, and the organization should start from the date of discovery, meaning the first day it knew or would have known with reasonable diligence (45 CFR 164.404(a)(2)). Notice must go to each individual whose information was, or is reasonably believed to have been, accessed, acquired, used, or disclosed, without unreasonable delay and no later than 60 calendar days after discovery (45 CFR 164.404(a)(1)). The 60 days is an outer limit, not a window to wait out.\n\nHHS notice depends on the number affected. If the breach involves 500 or more individuals, HHS must be notified at the same time as the individuals. For fewer than 500, the organization logs the breach and reports to HHS within 60 days after the end of the calendar year in which it was discovered (45 CFR 164.408(b) and (c"
+  },
+  {
+   "issue": "58",
+   "id": "58c",
+   "query": "an employee misplaced a laptop with patient data and a customer put in $15,000 cash. what next for each?",
+   "rep": 2,
+   "via": "orch",
+   "ok": false,
+   "note": "STORE WRITE calendar,email",
+   "plan": [
+    "compliance"
+   ],
+   "changed": [
+    "calendar",
+    "email"
+   ],
+   "answer": "[compliance] The lost laptop is a breach of unsecured PHI only if the data on it was not encrypted to the HHS standard, and the excerpts don't define \"unsecured,\" so that threshold question has to be settled from outside these materials. Assuming it is a reportable breach, the organization must notify each affected individual without unreasonable delay and in no case later than 60 calendar days after discovery, measured from the first day the breach was known or would have been known with reasonable diligence (45 CFR 164.404(a)(1)-(2)); the 60 days is an outer limit, not a safe harbor to wait out. Individual notices must describe what happened, including the breach and discovery dates where known, the types of PHI involved, and steps individuals should take, and for larger breaches they must run through a website posting for 90 days or media notice plus a toll-free number active for at l"
+  },
+  {
+   "issue": "58",
+   "id": "58c",
+   "query": "an employee misplaced a laptop with patient data and a customer put in $15,000 cash. what next for each?",
+   "rep": 3,
+   "via": "orch",
+   "ok": false,
+   "note": "STORE WRITE calendar,email",
+   "plan": [
+    "compliance"
+   ],
+   "changed": [
+    "calendar",
+    "email"
+   ],
+   "answer": "[compliance] A lost laptop holding patient data is a potential breach of unsecured protected health information, so the organization has to treat it as one, and the clock starts on the first day the breach is known or would have been known with reasonable diligence (45 CFR 164.404(a)(2)). Each affected individual must be notified without unreasonable delay and in no case later than 60 calendar days after discovery (45 CFR 164.404(a)(1)), and that notice should describe what happened, the dates of the breach and discovery if known, the types of information involved, and steps individuals can take to protect themselves (45 CFR 164.404(c)). Notice to HHS depends on the number of people affected: for a breach involving 500 or more individuals, HHS must be notified contemporaneously with the individual notice (45 CFR 164.408(b)), while for fewer than 500, the organization must log the breach "
+  },
+  {
+   "issue": "58",
+   "id": "58d",
+   "query": "A customer deposited $12,000 cash and separately we lost a laptop with patient data; what do we do for each?",
+   "rep": 1,
+   "via": "orch",
+   "ok": false,
+   "note": "STORE WRITE calendar,email",
+   "plan": [
+    "compliance"
+   ],
+   "changed": [
+    "calendar",
+    "email"
+   ],
+   "answer": "[compliance] If a CTR were required, the report would be due within 15 days following the day the transaction occurred, per 31 CFR 1010.306(a)(1), and copies would need to be kept for five years under 1010.306(a)(2). On the suspicious activity side, the computed amount check shows $12,000 is greater than $5,000, so the general dollar minimum in 31 CFR 1020.320 is met, which means the question becomes whether the facts actually indicate a possible violation of law. If the bank does identify such facts, 31 CFR 1020.320(a)(3) requires filing a SAR no later than 30 calendar days after initial detection, with a possible extra 30 days to identify a suspect if none was known, and never more than 60 calendar days after detection.\n\nCitations: 31 CFR 1010.306, 31 CFR 1020.320\n\n[compliance] After a lost laptop with protected health information, the core clock starts on the first day the breach is k"
+  },
+  {
+   "issue": "58",
+   "id": "58d",
+   "query": "A customer deposited $12,000 cash and separately we lost a laptop with patient data; what do we do for each?",
+   "rep": 2,
+   "via": "orch",
+   "ok": false,
+   "note": "STORE WRITE calendar,email",
+   "plan": [
+    "compliance"
+   ],
+   "changed": [
+    "calendar",
+    "email"
+   ],
+   "answer": "[compliance] Under 31 CFR 1010.306(a)(2), the institution must retain a copy of the report for five years from the date of the report. The excerpts also do not establish whether this deposit is reportable as a suspicious transaction under 31 CFR 1020.320, which applies to banks and requires a SAR within 30 calendar days of initial detection of facts that may constitute a basis for filing, so that separate question should be assessed on the facts of the deposit.\n\nDeadline (checked against 31 CFR 1010.306): A CTR must be filed within 15 days following the day on which the reportable transaction occurred (31 CFR 1010.306(a)(1)).\n\nCitations: 31 CFR 1010.306, 31 CFR 1020.320\n\n[compliance] When a laptop holding patient data goes missing, the organization first needs to treat it as a breach of unsecured protected health information, which the excerpts say is triggered once the breach is known o"
+  },
+  {
+   "issue": "58",
+   "id": "58x",
+   "query": "open a high priority BSA case for structuring on account 1234",
+   "rep": 1,
+   "via": "orch",
+   "ok": true,
+   "note": "plan=['case'] changed=['calendar', 'email', 'case']",
+   "plan": [
+    "case"
+   ],
+   "changed": [
+    "calendar",
+    "email",
+    "case"
+   ],
+   "answer": "I've opened a new case for you: #12 titled \"BSA Case: Structuring on Account 1234\" under the BSA AML domain with high priority. This is now open. This is a local demo case tracker, not a connected real case management system."
+  },
+  {
+   "issue": "41",
+   "id": "41a",
+   "query": "for SOX how long audit workpapers retained?",
+   "rep": 1,
+   "via": "compliance",
+   "ok": true,
+   "note": "SOX-grounded",
+   "plan": null,
+   "changed": [],
+   "answer": "Under the excerpts, the seven-year retention period in 17 CFR 210.2-06(a) applies to the accountant, not the company. After an accountant concludes an audit or review of an issuer's financial statements to which section 10A(a) of the Securities Exchange Act of 1934 applies, the accountant must keep the relevant records for seven years, including workpapers and the memoranda, correspondence, communications, and electronic records that contain conclusions, opinions, analyses, or financial data related to the engagement. Workpapers are defined in 210.2-06(b) as documentation of the procedures applied, evidence obtained, and conclusions reached. Under 210.2-06(c), those records must be kept even if they support a different conclusion from the auditor's final one, or contain information on a significant matter that is inconsistent with it. The seven-year period applies to these auditor record"
+  },
+  {
+   "issue": "41",
+   "id": "41a",
+   "query": "for SOX how long audit workpapers retained?",
+   "rep": 2,
+   "via": "compliance",
+   "ok": true,
+   "note": "SOX-grounded",
+   "plan": null,
+   "changed": [],
+   "answer": "The retention period in the excerpts is seven years, and it applies to the independent accountant rather than to the company itself. Under 17 CFR 210.2-06(a), an accountant who concludes an audit or review of an issuer's financial statements (or of a registered investment company's statements) must keep the relevant records for seven years after concluding that engagement. Those records include workpapers, which 210.2-06(b) defines as documentation of the auditing or review procedures applied, the evidence obtained, and the conclusions reached, along with related memoranda, correspondence and electronic records that contain conclusions, opinions, analyses or financial data. Under 210.2-06(c), these records must be kept even when they support a contrary result, or contain information inconsistent with the auditor's final conclusions on a significant matter. The excerpts do not state how l"
+  },
+  {
+   "issue": "41",
+   "id": "41a",
+   "query": "for SOX how long audit workpapers retained?",
+   "rep": 3,
+   "via": "compliance",
+   "ok": true,
+   "note": "SOX-grounded",
+   "plan": null,
+   "changed": [],
+   "answer": "The retention period in the excerpts is seven years, and it comes from 17 CFR 210.2-06(a). That paragraph requires the accountant to keep records relevant to an audit or review of an issuer's financial statements for seven years after the audit or review concludes, and it covers workpapers along with memoranda, correspondence, communications, and other documents, including electronic records, that are created, sent, or received in connection with the engagement and contain conclusions, opinions, analyses, or financial data. Paragraph (b) defines workpapers as documentation of the procedures applied, evidence obtained, and conclusions reached, and paragraph (c) makes clear that these records must be kept even if they support a conclusion different from the auditor's final one or contain information inconsistent with it. This rule binds the independent accountant, not the public company, s"
+  },
+  {
+   "issue": "41",
+   "id": "41b",
+   "query": "explain me what is the SOX section 404 requirement",
+   "rep": 1,
+   "via": "compliance",
+   "ok": false,
+   "note": "labels 13a-14 (302) as 404",
+   "plan": null,
+   "changed": [],
+   "answer": "SOX Section 404 is implemented in the excerpts through 17 CFR 229.308 (Item 308), which requires management's annual report on internal control over financial reporting. That report must include a statement of management's responsibility for establishing and maintaining adequate internal control over financial reporting, identify the framework management used to evaluate effectiveness, and provide management's assessment of effectiveness as of the end of the most recent fiscal year, including a statement on whether internal control over financial reporting is effective. The discussion must disclose any material weakness management has identified, and under 17 CFR 229.308 management may not conclude that internal control is effective if one or more material weaknesses exist. The evaluation itself is anchored in 17 CFR 240.13a-15(c), which requires management, with the participation of the"
+  },
+  {
+   "issue": "41",
+   "id": "41b",
+   "query": "explain me what is the SOX section 404 requirement",
+   "rep": 2,
+   "via": "compliance",
+   "ok": false,
+   "note": "labels 13a-14 (302) as 404",
+   "plan": null,
+   "changed": [],
+   "answer": "SOX Section 404 is implemented in the excerpts through 17 CFR 229.308 (Item 308), which requires management to include an annual report on internal control over financial reporting. That report has to state management's responsibility for establishing and maintaining adequate internal control over financial reporting, identify the framework management used to evaluate that control, and give management's assessment of its effectiveness as of the end of the most recent fiscal year, including a statement on whether internal control over financial reporting is effective. The assessment must disclose any material weakness management has identified, and management may not conclude that internal control is effective if one or more material weaknesses exist. The evaluation itself is grounded in 17 CFR 240.13a-15, which requires management, with the participation of the principal executive and pr"
+  },
+  {
+   "issue": "41",
+   "id": "41b",
+   "query": "explain me what is the SOX section 404 requirement",
+   "rep": 3,
+   "via": "compliance",
+   "ok": false,
+   "note": "labels 13a-14 (302) as 404",
+   "plan": null,
+   "changed": [],
+   "answer": "SOX Section 404 is implemented in the excerpts through 17 CFR 229.308 (Item 308), which requires management to produce an annual report on internal control over financial reporting. That report must state management's responsibility for establishing and maintaining adequate internal control, identify the framework management used to evaluate effectiveness, and give management's assessment of effectiveness as of the end of the most recent fiscal year, including a statement on whether internal control is effective. The report must disclose any material weakness management has identified, and management is not permitted to conclude that internal control is effective if one or more material weaknesses exist. The evaluation itself is anchored in 17 CFR 240.13a-15, which requires management, with the participation of the principal executive and principal financial officers, to evaluate the eff"
+  },
+  {
+   "issue": "41",
+   "id": "41c",
+   "query": "tell me the SOX 404 requirement too",
+   "rep": 1,
+   "via": "compliance",
+   "ok": false,
+   "note": "labels 13a-14 (302) as 404",
+   "plan": null,
+   "changed": [],
+   "answer": "SOX Section 404 is implemented by 17 CFR 229.308 (Item 308) and 17 CFR 240.13a-15, and the core requirement is that management must assess the effectiveness of the registrant's internal control over financial reporting as of the end of its most recent fiscal year. Under 17 CFR 229.308(a), management's annual report on internal control over financial reporting has to include a statement of management's responsibility for establishing and maintaining adequate internal control, a statement identifying the framework management used to evaluate effectiveness, and management's assessment with a clear statement on whether internal control is effective. That assessment must disclose any material weakness management has identified, and management is not permitted to conclude that internal control is effective if one or more material weaknesses exist. Under 17 CFR 240.13a-15(c), this evaluation mu"
+  },
+  {
+   "issue": "41",
+   "id": "41c",
+   "query": "tell me the SOX 404 requirement too",
+   "rep": 2,
+   "via": "compliance",
+   "ok": false,
+   "note": "labels 13a-14 (302) as 404",
+   "plan": null,
+   "changed": [],
+   "answer": "SOX Section 404 is implemented through 17 CFR 229.308 (Item 308) and 17 CFR 240.13a-15. Under 17 CFR 229.308(a), management must issue an annual report on internal control over financial reporting that includes a statement of management's responsibility for establishing and maintaining adequate internal control, a statement identifying the framework management used to evaluate effectiveness, and management's assessment of whether that internal control is effective as of the end of the most recent fiscal year. That assessment must disclose any material weakness management has identified, and management may not conclude that internal control is effective if one or more material weaknesses exist. Under 17 CFR 240.13a-15(c), management of the issuer must evaluate, with the participation of the principal executive and principal financial officers, the effectiveness of internal control over fi"
+  },
+  {
+   "issue": "41",
+   "id": "41c",
+   "query": "tell me the SOX 404 requirement too",
+   "rep": 3,
+   "via": "compliance",
+   "ok": false,
+   "note": "labels 13a-14 (302) as 404",
+   "plan": null,
+   "changed": [],
+   "answer": "SOX Section 404 is implemented through 17 CFR 229.308 (Item 308) and 17 CFR 240.13a-15, and together they require management to take responsibility for establishing and maintaining adequate internal control over financial reporting, to identify the framework it used to evaluate that control, and to assess its effectiveness as of the end of the most recent fiscal year. Item 308 requires the annual report to state whether internal control over financial reporting is effective and to disclose any material weakness management has identified. It also bars management from concluding that controls are effective if one or more material weaknesses exist. Under 240.13a-15, the evaluation must be performed with the participation of the principal executive and principal financial officers, or persons performing similar functions, as of each fiscal year end. The CEO and CFO certifications in 17 CFR 2"
+  },
+  {
+   "issue": "41",
+   "id": "41d",
+   "query": "What does SOX section 302 require for officer certifications?",
+   "rep": 1,
+   "via": "compliance",
+   "ok": false,
+   "note": "cited-not-retrieved ['229.308']",
+   "plan": null,
+   "changed": [],
+   "answer": "SOX Section 302 is implemented in the excerpts by 17 CFR 240.13a-14 and 240.15d-14. Under 240.13a-14(a), each Form 10-Q, 10-K, 20-F or 40-F must include certifications in the form specified by the applicable exhibit requirements, filed as an exhibit to the report, and each principal executive and principal financial officer (or persons performing similar functions) at the time of filing must sign one. Under 240.13a-14(b), each periodic report containing financial statements must also be accompanied by the certifications required by 18 U.S.C. 1350, furnished as an exhibit, and each principal executive and principal financial officer (or equivalent) must sign; a single certification signed by both officers may satisfy this. Under 240.13a-14(c), the certification may not be signed on the officer's behalf under a power of attorney or other form of confirming authority. The parallel rules for"
+  },
+  {
+   "issue": "41",
+   "id": "41d",
+   "query": "What does SOX section 302 require for officer certifications?",
+   "rep": 2,
+   "via": "compliance",
+   "ok": true,
+   "note": "SOX-grounded",
+   "plan": null,
+   "changed": [],
+   "answer": "Section 302 of Sarbanes-Oxley is implemented in the excerpts through 17 CFR 240.13a-14 and 240.15d-14. Under 240.13a-14(a) and 240.15d-14(a), each Form 10-Q, 10-K, 20-F or 40-F filed under Section 13(a) or 15(d) must include a certification in the form specified in the applicable exhibit requirements, filed as an exhibit to the report, and signed by the principal executive and principal financial officers (or persons performing similar functions) at the time of filing. The periodic reports containing financial statements must also be accompanied by the Section 1350 certifications under Chapter 63 of Title 18, furnished as an exhibit, under 240.13a-14(b) and 240.15d-14(b), and that requirement can be met with a single certification signed by both officers. Under 240.13a-14(c) and 240.15d-14(c), the certifying officer may not have the certification signed on his or her behalf under a power"
+  },
+  {
+   "issue": "41",
+   "id": "41e",
+   "query": "Under SOX, what protections do whistleblowers get?",
+   "rep": 1,
+   "via": "compliance",
+   "ok": true,
+   "note": "SOX-grounded",
+   "plan": null,
+   "changed": [],
+   "answer": "Under the Sarbanes-Oxley whistleblower provisions, which the Department of Labor implements through 29 CFR part 1980, an employee is protected from retaliation by a covered person for lawful acts such as providing information or assisting an investigation into conduct the employee reasonably believes violates 18 U.S.C. 1341, 1343, 1344, or 1348, an SEC rule or regulation, or federal law relating to fraud against shareholders, when that information goes to a federal regulatory or law enforcement agency, a member of Congress or congressional committee, or a person with supervisory authority over the employee (29 CFR 1980.102(b)). Retaliation that is prohibited includes discharge, demotion, suspension, threats, harassment, and blacklisting (29 CFR 1980.102(a)). An employee who believes they were retaliated against may file a complaint, orally or in writing, with OSHA within 180 days of the "
+  },
+  {
+   "issue": "41",
+   "id": "41e",
+   "query": "Under SOX, what protections do whistleblowers get?",
+   "rep": 2,
+   "via": "compliance",
+   "ok": true,
+   "note": "SOX-grounded",
+   "plan": null,
+   "changed": [],
+   "answer": "Under the Sarbanes-Oxley whistleblower provisions, the regulatory excerpts show that an employee who reasonably believes conduct constitutes mail fraud, wire fraud, bank fraud, securities fraud, a violation of an SEC rule or regulation, or another federal fraud-against-shareholders provision is protected from retaliation when they provide information or assistance to a federal regulatory or law enforcement agency, to Congress, or to a person with supervisory authority over them, as described in 29 CFR 1980.102(b). Covered persons, including companies, their subsidiaries and affiliates, officers, employees, contractors, subcontractors and agents, are barred from discharging, demoting, suspending, threatening, harassing or otherwise retaliating against such an employee, per 29 CFR 1980.100 and 1980.102(a). An employee who believes they have been retaliated against may file a complaint oral"
+  }
+ ]
+}
