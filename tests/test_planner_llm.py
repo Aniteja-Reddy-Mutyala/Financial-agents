@@ -192,10 +192,14 @@ def test_shared_default_llm_and_verifier_requests_carry_no_thinking_parameter(mo
 
     monkeypatch.setenv("LLM_PROVIDER", "anthropic")
     shared = default_llm()
+    assert shared.model_id == "claude-haiku-5-5"  # the Anthropic default
     assert shared.reasoning_effort is None
-    assert VerifierGraph(llm=shared).llm is shared
     kwargs = _request(shared)
     assert "thinking" not in kwargs and "output_config" not in kwargs
+    # The Verifier gets its own thinking-off copy; the shared llm is untouched.
+    verifier = VerifierGraph(llm=shared)
+    assert verifier.llm is not shared and shared.reasoning_effort is None
+    assert _request(verifier.llm)["thinking"] == {"type": "disabled"}
 
 
 def test_planner_default_does_not_touch_the_shared_llm(monkeypatch):

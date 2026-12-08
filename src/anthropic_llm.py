@@ -11,8 +11,9 @@ in requirements.txt; opt-in like `groq`/`openai`) and ANTHROPIC_API_KEY
 account, so calls are capped with max_tokens and the instance keeps
 cumulative token totals (`.usage_totals`) so a run's cost can be computed.
 
-Default model is claude-sonnet-5-5; claude-opus-5-5 works by passing the
-id (both verified live). NO temperature is ever sent: the anthropic SDK
+Default model is claude-haiku-5-5 (the model every measurement in docs/ROUTING_MODEL_COMPARISON.md,
+docs/VERIFIER_MODEL_COMPARISON.md and docs/REASONING_LEVELS_REPORT.md was run on); claude-sonnet-5-5 and
+claude-opus-5-5 work by passing the id (verified live). NO temperature is ever sent: the anthropic SDK
 (2.x) has no `temperature` parameter on messages.create, and the API itself
 rejects it for claude-sonnet-5-5 and claude-opus-5-5 ("Extra inputs are not
 permitted", HTTP 400) — so these models are not temperature-controllable and
@@ -62,7 +63,7 @@ from llm_prompts import (
 )
 from retry_utils import log_retry, retry_with_backoff
 
-DEFAULT_MODEL_ID = "claude-sonnet-5-5"
+DEFAULT_MODEL_ID = "claude-haiku-5-5"
 MAX_TOKENS = 1200
 CACHE_TTLS = ("1h", "5m")
 DEFAULT_CACHE_TTL = "1h"

@@ -91,9 +91,9 @@ def _call(s, which):
     return s.chat("a", "b")
 
 
-def test_default_model_is_sonnet_5_5():
-    assert DEFAULT_MODEL_ID == "claude-sonnet-5-5"
-    assert AnthropicSummarizer(api_key="x").model_id == "claude-sonnet-5-5"
+def test_default_model_is_haiku_5_5():
+    assert DEFAULT_MODEL_ID == "claude-haiku-5-5"
+    assert AnthropicSummarizer(api_key="x").model_id == "claude-haiku-5-5"
 
 
 def test_summarize_returns_stripped_content_and_sends_prompts():
@@ -275,7 +275,7 @@ def test_chat_records_generation_with_model_and_usage(monkeypatch, fake_langfuse
     span_update = [c for c in fake_langfuse.calls if c["type"] == "span_update"][0]
     assert span_open["as_type"] == "generation"
     assert span_open["name"] == "anthropic-chat"
-    assert span_open["model"] == "claude-sonnet-5-5"
+    assert span_open["model"] == "claude-haiku-5-5"
     assert span_update["usage_details"] == {"input": 10, "output": 5, "total": 15}
 
 
