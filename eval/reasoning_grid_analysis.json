@@ -1,0 +1,493 @@
+{
+ "table": {
+  "off/off": {
+   "n": 120,
+   "planner_acc": [
+    110,
+    120,
+    [
+     0.8534,
+     0.9541
+    ]
+   ],
+   "verifier_acc": [
+    114,
+    120,
+    [
+     0.8952,
+     0.9769
+    ]
+   ],
+   "false_approve": [
+    4,
+    10,
+    [
+     0.1682,
+     0.6873
+    ]
+   ],
+   "false_reject": [
+    2,
+    110,
+    [
+     0.005,
+     0.0639
+    ]
+   ],
+   "final_correct": [
+    109,
+    120,
+    [
+     0.8433,
+     0.948
+    ]
+   ],
+   "latency_p50": 1.117,
+   "latency_p90": 1.491,
+   "retries": 8,
+   "retries_missing": 0,
+   "cost": 0.01289,
+   "cost_per_correct": 0.0001182
+  },
+  "off/low": {
+   "n": 120,
+   "planner_acc": [
+    110,
+    120,
+    [
+     0.8534,
+     0.9541
+    ]
+   ],
+   "verifier_acc": [
+    115,
+    120,
+    [
+     0.9062,
+     0.9821
+    ]
+   ],
+   "false_approve": [
+    3,
+    10,
+    [
+     0.1078,
+     0.6032
+    ]
+   ],
+   "false_reject": [
+    2,
+    110,
+    [
+     0.005,
+     0.0639
+    ]
+   ],
+   "final_correct": [
+    109,
+    120,
+    [
+     0.8433,
+     0.948
+    ]
+   ],
+   "latency_p50": 1.111,
+   "latency_p90": 1.679,
+   "retries": 9,
+   "retries_missing": 0,
+   "cost": 0.01351,
+   "cost_per_correct": 0.0001239
+  },
+  "off/medium": {
+   "n": 120,
+   "planner_acc": [
+    110,
+    120,
+    [
+     0.8534,
+     0.9541
+    ]
+   ],
+   "verifier_acc": [
+    113,
+    120,
+    [
+     0.8845,
+     0.9715
+    ]
+   ],
+   "false_approve": [
+    4,
+    10,
+    [
+     0.1682,
+     0.6873
+    ]
+   ],
+   "false_reject": [
+    3,
+    110,
+    [
+     0.0093,
+     0.0771
+    ]
+   ],
+   "final_correct": [
+    108,
+    120,
+    [
+     0.8333,
+     0.9419
+    ]
+   ],
+   "latency_p50": 1.101,
+   "latency_p90": 2.289,
+   "retries": 9,
+   "retries_missing": 0,
+   "cost": 0.0155,
+   "cost_per_correct": 0.0001435
+  },
+  "low/off": {
+   "n": 120,
+   "planner_acc": [
+    112,
+    120,
+    [
+     0.8739,
+     0.9658
+    ]
+   ],
+   "verifier_acc": [
+    114,
+    120,
+    [
+     0.8952,
+     0.9769
+    ]
+   ],
+   "false_approve": [
+    5,
+    8,
+    [
+     0.3057,
+     0.8632
+    ]
+   ],
+   "false_reject": [
+    1,
+    112,
+    [
+     0.0016,
+     0.0488
+    ]
+   ],
+   "final_correct": [
+    112,
+    120,
+    [
+     0.8739,
+     0.9658
+    ]
+   ],
+   "latency_p50": 1.129,
+   "latency_p90": 1.621,
+   "retries": 4,
+   "retries_missing": 0,
+   "cost": 0.01391,
+   "cost_per_correct": 0.0001242
+  },
+  "low/low": {
+   "n": 120,
+   "planner_acc": [
+    112,
+    120,
+    [
+     0.8739,
+     0.9658
+    ]
+   ],
+   "verifier_acc": [
+    113,
+    120,
+    [
+     0.8845,
+     0.9715
+    ]
+   ],
+   "false_approve": [
+    4,
+    8,
+    [
+     0.2152,
+     0.7848
+    ]
+   ],
+   "false_reject": [
+    3,
+    112,
+    [
+     0.0092,
+     0.0758
+    ]
+   ],
+   "final_correct": [
+    112,
+    120,
+    [
+     0.8739,
+     0.9658
+    ]
+   ],
+   "latency_p50": 1.143,
+   "latency_p90": 1.842,
+   "retries": 7,
+   "retries_missing": 0,
+   "cost": 0.01519,
+   "cost_per_correct": 0.0001356
+  },
+  "low/medium": {
+   "n": 120,
+   "planner_acc": [
+    112,
+    120,
+    [
+     0.8739,
+     0.9658
+    ]
+   ],
+   "verifier_acc": [
+    112,
+    120,
+    [
+     0.8739,
+     0.9658
+    ]
+   ],
+   "false_approve": [
+    6,
+    8,
+    [
+     0.4093,
+     0.9285
+    ]
+   ],
+   "false_reject": [
+    2,
+    112,
+    [
+     0.0049,
+     0.0628
+    ]
+   ],
+   "final_correct": [
+    110,
+    120,
+    [
+     0.8534,
+     0.9541
+    ]
+   ],
+   "latency_p50": 1.169,
+   "latency_p90": 2.662,
+   "retries": 4,
+   "retries_missing": 0,
+   "cost": 0.01694,
+   "cost_per_correct": 0.000154
+  },
+  "medium/off": {
+   "n": 120,
+   "planner_acc": [
+    109,
+    120,
+    [
+     0.8433,
+     0.948
+    ]
+   ],
+   "verifier_acc": [
+    113,
+    120,
+    [
+     0.8845,
+     0.9715
+    ]
+   ],
+   "false_approve": [
+    6,
+    11,
+    [
+     0.2801,
+     0.7873
+    ]
+   ],
+   "false_reject": [
+    1,
+    109,
+    [
+     0.0016,
+     0.0501
+    ]
+   ],
+   "final_correct": [
+    111,
+    120,
+    [
+     0.8636,
+     0.96
+    ]
+   ],
+   "latency_p50": 1.198,
+   "latency_p90": 2.563,
+   "retries": 6,
+   "retries_missing": 0,
+   "cost": 0.01775,
+   "cost_per_correct": 0.0001599
+  },
+  "medium/low": {
+   "n": 120,
+   "planner_acc": [
+    109,
+    120,
+    [
+     0.8433,
+     0.948
+    ]
+   ],
+   "verifier_acc": [
+    112,
+    120,
+    [
+     0.8739,
+     0.9658
+    ]
+   ],
+   "false_approve": [
+    5,
+    11,
+    [
+     0.2127,
+     0.7199
+    ]
+   ],
+   "false_reject": [
+    3,
+    109,
+    [
+     0.0094,
+     0.0778
+    ]
+   ],
+   "final_correct": [
+    110,
+    120,
+    [
+     0.8534,
+     0.9541
+    ]
+   ],
+   "latency_p50": 1.222,
+   "latency_p90": 3.179,
+   "retries": 9,
+   "retries_missing": 0,
+   "cost": 0.01899,
+   "cost_per_correct": 0.0001727
+  },
+  "medium/medium": {
+   "n": 120,
+   "planner_acc": [
+    109,
+    120,
+    [
+     0.8433,
+     0.948
+    ]
+   ],
+   "verifier_acc": [
+    110,
+    120,
+    [
+     0.8534,
+     0.9541
+    ]
+   ],
+   "false_approve": [
+    8,
+    11,
+    [
+     0.4343,
+     0.9025
+    ]
+   ],
+   "false_reject": [
+    2,
+    109,
+    [
+     0.005,
+     0.0644
+    ]
+   ],
+   "final_correct": [
+    108,
+    120,
+    [
+     0.8333,
+     0.9419
+    ]
+   ],
+   "latency_p50": 1.263,
+   "latency_p90": 3.132,
+   "retries": 5,
+   "retries_missing": 0,
+   "cost": 0.02018,
+   "cost_per_correct": 0.0001868
+  }
+ },
+ "paired_vs_off_medium": {
+  "off/off": {
+   "better": 2,
+   "worse": 1,
+   "sign_test_p": 1.0
+  },
+  "off/low": {
+   "better": 1,
+   "worse": 0,
+   "sign_test_p": 1.0
+  },
+  "off/medium": {
+   "better": 0,
+   "worse": 0,
+   "sign_test_p": 1.0
+  },
+  "low/off": {
+   "better": 5,
+   "worse": 1,
+   "sign_test_p": 0.2188
+  },
+  "low/low": {
+   "better": 5,
+   "worse": 1,
+   "sign_test_p": 0.2188
+  },
+  "low/medium": {
+   "better": 2,
+   "worse": 0,
+   "sign_test_p": 0.5
+  },
+  "medium/off": {
+   "better": 4,
+   "worse": 1,
+   "sign_test_p": 0.375
+  },
+  "medium/low": {
+   "better": 3,
+   "worse": 1,
+   "sign_test_p": 0.625
+  },
+  "medium/medium": {
+   "better": 1,
+   "worse": 1,
+   "sign_test_p": 1.0
+  }
+ },
+ "total_cache_spend_usd": 0.08232
+}
