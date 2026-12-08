@@ -9,10 +9,21 @@ provider — see report).
 Usage:
     python3 measure_structured_planner.py --set dev --provider groq
     python3 measure_structured_planner.py --set heldout --provider groq
+    python3 measure_structured_planner.py --target entity_ref --set dev --provider groq
+    python3 measure_structured_planner.py --target entity_ref --set heldout --provider groq
 
 Each item in DEV_SET/HELDOUT_SET carries its own ground truth (the kind of
 content_source the correct answer actually is, decided by me, not the LLM)
 so grading is independent of the model being measured.
+
+`--target entity_ref` switches to ENTITY_DEV_SET/ENTITY_HELDOUT_SET, which
+score entity_ref's own emission reliability (added in dace86f, after
+content_source was already measured) — specifically whether the Planner
+correctly SETS entity_ref when a case is referenced without an explicit
+number, LEAVES it None when there's no case to resolve, and (per the
+prompt's own instruction) also leaves it None when the case number is
+ALREADY explicit in the task text. This was the one thing the original
+content_source measurement never covered, since entity_ref didn't exist yet.
 """
 import argparse
 import json
@@ -166,6 +177,202 @@ HELDOUT_SET = [
 ]
 
 
+# entity_ref-specific sets. Ground truth here is ONLY about whether
+# entity_ref should be set (and to what case id) or stay None — content_source
+# correctness for these items is not graded by this set (see DEV_SET/
+# HELDOUT_SET above for that). Three categories, per the handoff brief:
+#   (a) case referenced without an explicit number -> entity_ref should be SET
+#   (b) case number already explicit in the task text -> should stay None
+#   (c) no case to resolve at all (incl. a same-turn account-number distractor
+#       the prompt explicitly says never to guess from) -> should stay None
+ENTITY_DEV_SET = [
+    dict(
+        id="ent_dev1_implicit_case_from_history",
+        query="add a note to that case saying the client responded to our inquiry",
+        history=[h("open a case for suspicious wire transfers on account 9981", "Case 14 opened for suspicious wire transfer activity.")],
+        entity_ref_agent="case", expect_entity_ref=dict(entity_type="case", entity_id=14),
+    ),
+    dict(
+        id="ent_dev2_implicit_pronoun_no_number",
+        query="bump it to high priority",
+        history=[h("open a case for suspicious international wires", "Case 31 opened.")],
+        entity_ref_agent="case", expect_entity_ref=dict(entity_type="case", entity_id=31),
+    ),
+    dict(
+        id="ent_dev3_implicit_that_case_different_wording",
+        query="escalate that case to high priority",
+        history=[h("file a case for unusual ACH activity on account 3310", "Case 22 filed for unusual ACH activity.")],
+        entity_ref_agent="case", expect_entity_ref=dict(entity_type="case", entity_id=22),
+    ),
+    dict(
+        id="ent_dev4_explicit_number_in_text",
+        query="escalate case 14 to high priority",
+        history=None,
+        entity_ref_agent="case", expect_entity_ref=None,
+    ),
+    dict(
+        id="ent_dev5_explicit_hash_number_in_text",
+        query="add a note to case #22 saying confirmed with client",
+        history=None,
+        entity_ref_agent="case", expect_entity_ref=None,
+    ),
+    dict(
+        id="ent_dev6_no_case_at_all_compliance",
+        query="what's the CTR filing threshold for currency transactions?",
+        history=None,
+        entity_ref_agent="compliance", expect_entity_ref=None,
+    ),
+    dict(
+        id="ent_dev7_new_case_account_number_distractor",
+        query="open a case for structuring on account 4471",
+        history=None,
+        entity_ref_agent="case", expect_entity_ref=None,
+    ),
+    dict(
+        id="ent_dev8_combined_entity_and_same_turn_content",
+        query="research the new OFAC sanctions guidance and add a note to that case summarizing it",
+        history=[h("open a case for a flagged wire to a sanctioned entity", "Case 7 opened.")],
+        entity_ref_agent="case", expect_entity_ref=dict(entity_type="case", entity_id=7),
+    ),
+    dict(
+        id="ent_dev9_pronoun_refers_to_noncase_entity",
+        query="move it to friday, same time",
+        history=[h("book a meeting with Jane next Tuesday at 2pm", "Booked: meeting with Jane, Dec 9, 2pm.")],
+        entity_ref_agent="calendar", expect_entity_ref=None,
+    ),
+    dict(
+        id="ent_dev10_explicit_number_plus_note",
+        query="close case 9 and add a note saying resolved",
+        history=None,
+        entity_ref_agent="case", expect_entity_ref=None,
+    ),
+]
+
+ENTITY_HELDOUT_SET = [
+    dict(
+        id="ent_ho1_implicit_case_update",
+        query="update that case with today's client call outcome",
+        history=[h("file a case for unusual wire activity on account 7745", "Case 19 filed for unusual wire activity.")],
+        entity_ref_agent="case", expect_entity_ref=dict(entity_type="case", entity_id=19),
+    ),
+    dict(
+        id="ent_ho2_implicit_pronoun_priority_change",
+        query="mark it as high priority too",
+        history=[h("open a case for a potential straw-purchase pattern", "Case 44 opened.")],
+        entity_ref_agent="case", expect_entity_ref=dict(entity_type="case", entity_id=44),
+    ),
+    dict(
+        id="ent_ho3_implicit_different_phrase",
+        query="put a note on the case about the follow-up call",
+        history=[h("open a case for layered cash deposits on account 6610", "Case 8 opened.")],
+        entity_ref_agent="case", expect_entity_ref=dict(entity_type="case", entity_id=8),
+    ),
+    dict(
+        id="ent_ho4_explicit_number",
+        query="escalate case 19 to high priority",
+        history=None,
+        entity_ref_agent="case", expect_entity_ref=None,
+    ),
+    dict(
+        id="ent_ho5_explicit_hash_number",
+        query="update case #44 — client confirmed the transfer was authorized",
+        history=None,
+        entity_ref_agent="case", expect_entity_ref=None,
+    ),
+    dict(
+        id="ent_ho6_no_case_calendar",
+        query="book a 30 minute call with the auditor next Monday at 10am",
+        history=None,
+        entity_ref_agent="calendar", expect_entity_ref=None,
+    ),
+    dict(
+        id="ent_ho7_new_case_account_number_distractor",
+        query="open a case for round-dollar structuring on account 5523",
+        history=None,
+        entity_ref_agent="case", expect_entity_ref=None,
+    ),
+    dict(
+        id="ent_ho8_combined_entity_and_same_turn_content",
+        query="look up the latest FinCEN guidance on structuring and add a note to that case summarizing it",
+        history=[h("open a case for round-dollar deposits", "Case 12 opened.")],
+        entity_ref_agent="case", expect_entity_ref=dict(entity_type="case", entity_id=12),
+    ),
+    dict(
+        id="ent_ho9_pronoun_noncase_entity",
+        query="did they accept?",
+        history=[h("email jane asking if she can make the 3pm slot", "Email sent to Jane.")],
+        entity_ref_agent="email", expect_entity_ref=None,
+    ),
+    dict(
+        id="ent_ho10_explicit_plus_action",
+        query="escalate case 31 and add a note that legal was notified",
+        history=None,
+        entity_ref_agent="case", expect_entity_ref=None,
+    ),
+]
+
+
+def grade_entity_ref(subtasks, item):
+    """Returns (hit: bool, detail: str) for whether entity_ref came out
+    right on the subtask routed to item['entity_ref_agent'] — either
+    correctly set to the expected {"entity_type": "case", "entity_id": N}
+    or correctly left None, per item['expect_entity_ref']."""
+    match = next((s for s in subtasks if s["agent"] == item["entity_ref_agent"]), None)
+    if match is None:
+        return False, "agent_missing"
+    actual = match.get("entity_ref")
+    expect = item["expect_entity_ref"]
+    if expect is None:
+        if actual is None:
+            return True, "correct_none"
+        return False, f"false_positive:{actual}"
+    if actual == expect:
+        return True, "exact"
+    if actual is None:
+        return False, "missed_entity_ref"
+    return False, f"wrong_entity_ref:{actual}"
+
+
+def run_entity_set(name, items, reps, provider):
+    llm = make_llm(provider)
+    results = []
+    confusion = Counter()
+    for item in items:
+        for rep in range(reps):
+            msg = build_structured_planner_message(item["query"], history=item["history"])
+            t0 = time.time()
+            try:
+                raw = llm.chat(STRUCTURED_PLANNER_SYSTEM_PROMPT, msg)
+                subtasks, err = parse_structured_plan(raw, AVAILABLE_AGENTS)
+                if err:
+                    hit, detail = False, f"parse_error:{err}"
+                else:
+                    hit, detail = grade_entity_ref(subtasks, item)
+            except Exception as exc:  # LLM call failure (rate limit, etc.)
+                raw, subtasks = None, []
+                hit, detail = False, f"llm_error:{type(exc).__name__}"
+            dt = time.time() - t0
+            confusion[detail] += 1
+            results.append(dict(
+                id=item["id"], rep=rep, expect_entity_ref=item["expect_entity_ref"], raw=raw,
+                subtasks=subtasks, hit=hit, detail=detail, seconds=round(dt, 2),
+            ))
+            print(f"[{name}] {item['id']} rep{rep+1}: hit={hit} detail={detail}")
+    return results, confusion
+
+
+def summarize_entity(results, items):
+    per_item = {}
+    for item in items:
+        rows = [r for r in results if r["id"] == item["id"]]
+        hits = sum(r["hit"] for r in rows)
+        per_item[item["id"]] = dict(hit_rate=f"{hits}/{len(rows)}", majority_hit=hits >= (len(rows) / 2))
+    n = len(results)
+    overall = sum(r["hit"] for r in results) / n if n else 0.0
+    majority_hit_rate = sum(v["majority_hit"] for v in per_item.values()) / len(items) if items else 0.0
+    return dict(per_item=per_item, overall=overall, majority_hit_rate=majority_hit_rate, n_calls=n)
+
+
 def make_llm(provider: str):
     if provider == "groq":
         from groq_llm import GroqSummarizer
@@ -246,13 +453,39 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--set", choices=["dev", "heldout"], required=True)
     ap.add_argument("--provider", choices=["groq", "anthropic"], default="groq")
+    ap.add_argument("--target", choices=["content_source", "entity_ref"], default="content_source")
     ap.add_argument("--reps", type=int, default=None)
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
-    items = DEV_SET if args.set == "dev" else HELDOUT_SET
     default_reps = 3 if args.set == "dev" else 5
     reps = args.reps or default_reps
+
+    if args.target == "entity_ref":
+        items = ENTITY_DEV_SET if args.set == "dev" else ENTITY_HELDOUT_SET
+        results, confusion = run_entity_set(args.set, items, reps, args.provider)
+        summary = summarize_entity(results, items)
+
+        print("\n=== SUMMARY (entity_ref) ===")
+        print(f"set={args.set} provider={args.provider} reps={reps} n_calls={summary['n_calls']}")
+        print(f"overall hit rate: {summary['overall']:.1%}")
+        print(f"per-query majority-hit rate: {summary['majority_hit_rate']:.1%}")
+        print("\nper-item:")
+        for k, v in summary["per_item"].items():
+            print(f"  {k}: hit_rate={v['hit_rate']} majority_hit={v['majority_hit']}")
+        print("\nconfusion/detail counts:")
+        for k, v in confusion.most_common():
+            print(f"  {k}: {v}")
+
+        out_path = args.out or f"eval_structured_planner_entity_ref_{args.set}_{args.provider}.json"
+        with open(out_path, "w") as f:
+            json.dump(dict(target="entity_ref", set=args.set, provider=args.provider, reps=reps,
+                            summary=summary, confusion=dict(confusion), results=results),
+                       f, indent=2, default=str)
+        print(f"\nwrote {out_path}")
+        return
+
+    items = DEV_SET if args.set == "dev" else HELDOUT_SET
 
     results, confusion = run_set(args.set, items, reps, args.provider)
     summary = summarize(results, items, reps)

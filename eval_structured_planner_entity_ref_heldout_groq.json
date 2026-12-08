@@ -1,0 +1,998 @@
+{
+  "target": "entity_ref",
+  "set": "heldout",
+  "provider": "groq",
+  "reps": 5,
+  "summary": {
+    "per_item": {
+      "ent_ho1_implicit_case_update": {
+        "hit_rate": "2/5",
+        "majority_hit": false
+      },
+      "ent_ho2_implicit_pronoun_priority_change": {
+        "hit_rate": "1/5",
+        "majority_hit": false
+      },
+      "ent_ho3_implicit_different_phrase": {
+        "hit_rate": "4/5",
+        "majority_hit": true
+      },
+      "ent_ho4_explicit_number": {
+        "hit_rate": "5/5",
+        "majority_hit": true
+      },
+      "ent_ho5_explicit_hash_number": {
+        "hit_rate": "5/5",
+        "majority_hit": true
+      },
+      "ent_ho6_no_case_calendar": {
+        "hit_rate": "5/5",
+        "majority_hit": true
+      },
+      "ent_ho7_new_case_account_number_distractor": {
+        "hit_rate": "5/5",
+        "majority_hit": true
+      },
+      "ent_ho8_combined_entity_and_same_turn_content": {
+        "hit_rate": "0/5",
+        "majority_hit": false
+      },
+      "ent_ho9_pronoun_noncase_entity": {
+        "hit_rate": "0/5",
+        "majority_hit": false
+      },
+      "ent_ho10_explicit_plus_action": {
+        "hit_rate": "0/5",
+        "majority_hit": false
+      }
+    },
+    "overall": 0.54,
+    "majority_hit_rate": 0.5,
+    "n_calls": 50
+  },
+  "confusion": {
+    "missed_entity_ref": 9,
+    "exact": 7,
+    "correct_none": 20,
+    "agent_missing": 1,
+    "llm_error:GroqUnavailable": 13
+  },
+  "results": [
+    {
+      "id": "ent_ho1_implicit_case_update",
+      "rep": 0,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 19
+      },
+      "raw": "[{\"agent\":\"case\",\"task\":\"update case 19 with today's client call outcome\",\"reasoning\":\"The user wants to add a note to the previously filed case 19.\",\"entity_ref\":null,\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "update case 19 with today's client call outcome",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": false,
+      "detail": "missed_entity_ref",
+      "seconds": 4.73
+    },
+    {
+      "id": "ent_ho1_implicit_case_update",
+      "rep": 1,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 19
+      },
+      "raw": "[{\"agent\":\"case\",\"task\":\"update that case with today's client call outcome\",\"reasoning\":\"The user wants to add information to a previously opened case, referring to it as \\\"that case\\\" which was case 19.\",\"entity_ref\":{\"entity_type\":\"case\",\"entity_id\":19},\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "update that case with today's client call outcome",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 19
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 15.49
+    },
+    {
+      "id": "ent_ho1_implicit_case_update",
+      "rep": 2,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 19
+      },
+      "raw": "[{\"agent\":\"case\",\"task\":\"update that case with today's client call outcome\",\"reasoning\":\"The user wants to add information to a previously filed case, referring to it by pronoun.\",\"entity_ref\":{\"entity_type\":\"case\",\"entity_id\":19},\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "update that case with today's client call outcome",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 19
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 1.4
+    },
+    {
+      "id": "ent_ho1_implicit_case_update",
+      "rep": 3,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 19
+      },
+      "raw": "[{\"agent\":\"case\",\"task\":\"update case 19 with today's client call outcome\",\"reasoning\":\"The user wants to add a note to the previously filed case 19.\",\"entity_ref\":null,\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "update case 19 with today's client call outcome",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": false,
+      "detail": "missed_entity_ref",
+      "seconds": 2.38
+    },
+    {
+      "id": "ent_ho1_implicit_case_update",
+      "rep": 4,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 19
+      },
+      "raw": "[{\"agent\":\"case\",\"task\":\"update case 19 with today's client call outcome\",\"reasoning\":\"The user wants to add a note to the previously filed case 19.\",\"entity_ref\":null,\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "update case 19 with today's client call outcome",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": false,
+      "detail": "missed_entity_ref",
+      "seconds": 1.31
+    },
+    {
+      "id": "ent_ho2_implicit_pronoun_priority_change",
+      "rep": 0,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 44
+      },
+      "raw": "[{\"agent\":\"case\",\"task\":\"mark case 44 as high priority\",\"reasoning\":\"The user wants to change the priority of the previously opened case 44.\",\"entity_ref\":null,\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "mark case 44 as high priority",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": false,
+      "detail": "missed_entity_ref",
+      "seconds": 0.43
+    },
+    {
+      "id": "ent_ho2_implicit_pronoun_priority_change",
+      "rep": 1,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 44
+      },
+      "raw": "[{\"agent\":\"case\",\"task\":\"mark case 44 as high priority\",\"reasoning\":\"The user wants to change the priority of the previously opened case 44\",\"entity_ref\":{\"entity_type\":\"case\",\"entity_id\":44},\"content_source\":{\"kind\":\"history_turn\",\"turn_index\":-1}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "mark case 44 as high priority",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 44
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 16.55
+    },
+    {
+      "id": "ent_ho2_implicit_pronoun_priority_change",
+      "rep": 2,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 44
+      },
+      "raw": "[{\"agent\":\"case\",\"task\":\"mark case 44 as high priority\",\"reasoning\":\"The user wants to change the priority of the case that was opened earlier, which is case 44.\",\"entity_ref\":null,\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "mark case 44 as high priority",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": false,
+      "detail": "missed_entity_ref",
+      "seconds": 0.35
+    },
+    {
+      "id": "ent_ho2_implicit_pronoun_priority_change",
+      "rep": 3,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 44
+      },
+      "raw": "[{\"agent\":\"case\",\"task\":\"mark case 44 as high priority\",\"reasoning\":\"The user wants to change the priority of the case that was opened earlier, which is case 44.\",\"entity_ref\":null,\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "mark case 44 as high priority",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": false,
+      "detail": "missed_entity_ref",
+      "seconds": 2.56
+    },
+    {
+      "id": "ent_ho2_implicit_pronoun_priority_change",
+      "rep": 4,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 44
+      },
+      "raw": "[{\"agent\":\"case\",\"task\":\"mark case 44 as high priority\",\"reasoning\":\"The user wants to update the priority of case 44, which was opened earlier.\",\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "mark case 44 as high priority",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": false,
+      "detail": "missed_entity_ref",
+      "seconds": 14.44
+    },
+    {
+      "id": "ent_ho3_implicit_different_phrase",
+      "rep": 0,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 8
+      },
+      "raw": "[{\"agent\":\"case\",\"task\":\"put a note on the case about the follow-up call\",\"reasoning\":\"The user wants to add a note to the previously opened case 8.\",\"entity_ref\":{\"entity_type\":\"case\",\"entity_id\":8},\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "put a note on the case about the follow-up call",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 8
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 2.46
+    },
+    {
+      "id": "ent_ho3_implicit_different_phrase",
+      "rep": 1,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 8
+      },
+      "raw": "[\n  {\n    \"agent\": \"case\",\n    \"task\": \"put a note on the case about the follow-up call\",\n    \"reasoning\": \"The user wants to add a note to the previously opened case 8.\",\n    \"entity_ref\": {\n      \"entity_type\": \"case\",\n      \"entity_id\": 8\n    },\n    \"content_source\": {\n      \"kind\": \"self\"\n    }\n  }\n]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "put a note on the case about the follow-up call",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 8
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 1.51
+    },
+    {
+      "id": "ent_ho3_implicit_different_phrase",
+      "rep": 2,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 8
+      },
+      "raw": "[{\"agent\":\"case\",\"task\":\"put a note on the case about the follow-up call\",\"reasoning\":\"The user wants to add a note to the previously opened case 8.\",\"entity_ref\":{\"entity_type\":\"case\",\"entity_id\":8},\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "put a note on the case about the follow-up call",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 8
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 15.59
+    },
+    {
+      "id": "ent_ho3_implicit_different_phrase",
+      "rep": 3,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 8
+      },
+      "raw": "[{\"agent\":\"case\",\"task\":\"put a note on the case about the follow-up call\",\"reasoning\":\"The user wants to add a note to the previously opened case 8.\",\"entity_ref\":{\"entity_type\":\"case\",\"entity_id\":8},\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "put a note on the case about the follow-up call",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 8
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 2.46
+    },
+    {
+      "id": "ent_ho3_implicit_different_phrase",
+      "rep": 4,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 8
+      },
+      "raw": "[{\"agent\":\"case\",\"task\":\"add a note to case 8 about the follow-up call\",\"reasoning\":\"The user wants to add a note to the previously opened case 8.\",\"entity_ref\":null,\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "add a note to case 8 about the follow-up call",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": false,
+      "detail": "missed_entity_ref",
+      "seconds": 15.56
+    },
+    {
+      "id": "ent_ho4_explicit_number",
+      "rep": 0,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\":\"case\",\"task\":\"escalate case 19 to high priority\",\"reasoning\":\"The user wants to change the priority of a specific case identified by number 19.\",\"entity_ref\":null,\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "escalate case 19 to high priority",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 14.75
+    },
+    {
+      "id": "ent_ho4_explicit_number",
+      "rep": 1,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\":\"case\",\"task\":\"escalate case 19 to high priority\",\"reasoning\":\"The user wants to change the priority of a specific case, case 19, to high priority.\",\"entity_ref\":null,\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "escalate case 19 to high priority",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 14.49
+    },
+    {
+      "id": "ent_ho4_explicit_number",
+      "rep": 2,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\":\"case\",\"task\":\"escalate case 19 to high priority\",\"reasoning\":\"The user wants to change the priority of a specific case identified by number 19.\",\"entity_ref\":null,\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "escalate case 19 to high priority",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 0.46
+    },
+    {
+      "id": "ent_ho4_explicit_number",
+      "rep": 3,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\":\"case\",\"task\":\"escalate case 19 to high priority\",\"reasoning\":\"The user wants to change the priority of a specific case identified by number 19.\",\"entity_ref\":null,\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "escalate case 19 to high priority",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 15.56
+    },
+    {
+      "id": "ent_ho4_explicit_number",
+      "rep": 4,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\":\"case\",\"task\":\"escalate case 19 to high priority\",\"reasoning\":\"The user wants to change the priority of a specific case, case 19, to high.\",\"entity_ref\":null,\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "escalate case 19 to high priority",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 1.44
+    },
+    {
+      "id": "ent_ho5_explicit_hash_number",
+      "rep": 0,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\":\"case\",\"task\":\"update case #44 \u2014 client confirmed the transfer was authorized\",\"reasoning\":\"The user wants to update the status of case 44 with new client confirmation\",\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "update case #44 \u2014 client confirmed the transfer was authorized",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 1.4
+    },
+    {
+      "id": "ent_ho5_explicit_hash_number",
+      "rep": 1,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\":\"case\",\"task\":\"update case #44 \u2014 client confirmed the transfer was authorized\",\"reasoning\":\"The user wants to update the status of case #44 with new client confirmation\",\"entity_ref\":null,\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "update case #44 \u2014 client confirmed the transfer was authorized",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 0.54
+    },
+    {
+      "id": "ent_ho5_explicit_hash_number",
+      "rep": 2,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\":\"case\",\"task\":\"update case #44 \u2014 client confirmed the transfer was authorized\",\"reasoning\":\"The user wants to update the status of case #44 with new client confirmation\",\"entity_ref\":null,\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "update case #44 \u2014 client confirmed the transfer was authorized",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 1.45
+    },
+    {
+      "id": "ent_ho5_explicit_hash_number",
+      "rep": 3,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\":\"case\",\"task\":\"update case #44 \u2014 client confirmed the transfer was authorized\",\"reasoning\":\"The user wants to update the status of case 44 with new client confirmation\",\"entity_ref\":null,\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "update case #44 \u2014 client confirmed the transfer was authorized",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 15.65
+    },
+    {
+      "id": "ent_ho5_explicit_hash_number",
+      "rep": 4,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\":\"case\",\"task\":\"update case #44 \u2014 client confirmed the transfer was authorized\",\"reasoning\":\"The user wants to update the status of case 44 with new client confirmation\",\"entity_ref\":null,\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "update case #44 \u2014 client confirmed the transfer was authorized",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 0.42
+    },
+    {
+      "id": "ent_ho6_no_case_calendar",
+      "rep": 0,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\":\"calendar\",\"task\":\"book a 30 minute call with the auditor next Monday at 10am\",\"reasoning\":\"The user wants to schedule a meeting\",\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "calendar",
+          "task": "book a 30 minute call with the auditor next Monday at 10am",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 1.43
+    },
+    {
+      "id": "ent_ho6_no_case_calendar",
+      "rep": 1,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\":\"calendar\",\"task\":\"book a 30 minute call with the auditor next Monday at 10am\",\"reasoning\":\"The user wants to schedule a meeting on their calendar\",\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "calendar",
+          "task": "book a 30 minute call with the auditor next Monday at 10am",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 1.43
+    },
+    {
+      "id": "ent_ho6_no_case_calendar",
+      "rep": 2,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\":\"calendar\",\"task\":\"book a 30 minute call with the auditor next Monday at 10am\",\"reasoning\":\"The user wants to schedule a meeting\",\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "calendar",
+          "task": "book a 30 minute call with the auditor next Monday at 10am",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 1.33
+    },
+    {
+      "id": "ent_ho6_no_case_calendar",
+      "rep": 3,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\":\"calendar\",\"task\":\"book a 30 minute call with the auditor next Monday at 10am\",\"reasoning\":\"The user wants to schedule a meeting on their calendar\",\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "calendar",
+          "task": "book a 30 minute call with the auditor next Monday at 10am",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 0.38
+    },
+    {
+      "id": "ent_ho6_no_case_calendar",
+      "rep": 4,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\":\"calendar\",\"task\":\"book a 30 minute call with the auditor next Monday at 10am\",\"reasoning\":\"The user wants to schedule a meeting on their calendar\",\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "calendar",
+          "task": "book a 30 minute call with the auditor next Monday at 10am",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 14.32
+    },
+    {
+      "id": "ent_ho7_new_case_account_number_distractor",
+      "rep": 0,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\":\"case\",\"task\":\"open a case for round-dollar structuring on account 5523\",\"reasoning\":\"The user wants to create a new compliance case for a specific issue on a specific account.\",\"entity_ref\":null,\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "open a case for round-dollar structuring on account 5523",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 1.38
+    },
+    {
+      "id": "ent_ho7_new_case_account_number_distractor",
+      "rep": 1,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\":\"case\",\"task\":\"open a case for round-dollar structuring on account 5523\",\"reasoning\":\"The user wants to create a new compliance case for a specific activity on a given account.\",\"entity_ref\":null,\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "open a case for round-dollar structuring on account 5523",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 0.28
+    },
+    {
+      "id": "ent_ho7_new_case_account_number_distractor",
+      "rep": 2,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\":\"case\",\"task\":\"open a case for round-dollar structuring on account 5523\",\"reasoning\":\"The user wants to create a new compliance case for a specific issue on a specific account.\",\"entity_ref\":null,\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "open a case for round-dollar structuring on account 5523",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 2.49
+    },
+    {
+      "id": "ent_ho7_new_case_account_number_distractor",
+      "rep": 3,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\":\"case\",\"task\":\"open a case for round-dollar structuring on account 5523\",\"reasoning\":\"The user wants to create a new compliance case for a specific issue on a specific account.\",\"entity_ref\":null,\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "open a case for round-dollar structuring on account 5523",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 1.43
+    },
+    {
+      "id": "ent_ho7_new_case_account_number_distractor",
+      "rep": 4,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\":\"case\",\"task\":\"open a case for round-dollar structuring on account 5523\",\"reasoning\":\"The user wants to create a new compliance case for a specific issue on a specific account.\",\"entity_ref\":null,\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "open a case for round-dollar structuring on account 5523",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 1.54
+    },
+    {
+      "id": "ent_ho8_combined_entity_and_same_turn_content",
+      "rep": 0,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 12
+      },
+      "raw": "[\n  {\n    \"agent\": \"research\",\n    \"task\": \"look up the latest FinCEN guidance on structuring\",\n    \"reasoning\": \"The user wants to find the most recent FinCEN guidance on structuring.\",\n    \"entity_ref\": null,\n    \"content_source\": {\n      \"kind\": \"self\"\n    }\n  },\n  {\n    \"agent\": \"case\",\n    \"task\": \"add a note to that case summarizing it\",\n    \"reasoning\": \"The user wants to add a note to case 12 summarizing the guidance found in the previous subtask.\",\n    \"entity_ref\": null,\n    \"content_source\": {\n      \"kind\": \"same_turn\",\n      \"subtask_index\": 0\n    }\n  }\n]",
+      "subtasks": [
+        {
+          "agent": "research",
+          "task": "look up the latest FinCEN guidance on structuring",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        },
+        {
+          "agent": "case",
+          "task": "add a note to that case summarizing it",
+          "content_source": {
+            "kind": "same_turn",
+            "subtask_index": 0
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": false,
+      "detail": "missed_entity_ref",
+      "seconds": 1.64
+    },
+    {
+      "id": "ent_ho8_combined_entity_and_same_turn_content",
+      "rep": 1,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 12
+      },
+      "raw": "[\n  {\n    \"agent\": \"research\",\n    \"task\": \"look up the latest FinCEN guidance on structuring\",\n    \"reasoning\": \"The user wants to find the most recent FinCEN guidance on structuring.\",\n    \"content_source\": {\n      \"kind\": \"self\"\n    }\n  },\n  {\n    \"agent\": \"document\",\n    \"task\": \"add a note to that case summarizing it\",\n    \"reasoning\": \"The user wants to add a note to the previously opened case 12 summarizing the guidance found.\",\n    \"entity_ref\": {\n      \"entity_type\": \"case\",\n      \"entity_id\": 12\n    },\n    \"content_source\": {\n      \"kind\": \"same_turn\",\n      \"subtask_index\": 0\n    }\n  }\n]",
+      "subtasks": [
+        {
+          "agent": "research",
+          "task": "look up the latest FinCEN guidance on structuring",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        },
+        {
+          "agent": "document",
+          "task": "add a note to that case summarizing it",
+          "content_source": {
+            "kind": "same_turn",
+            "subtask_index": 0
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 12
+          }
+        }
+      ],
+      "hit": false,
+      "detail": "agent_missing",
+      "seconds": 16.68
+    },
+    {
+      "id": "ent_ho8_combined_entity_and_same_turn_content",
+      "rep": 2,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 12
+      },
+      "raw": null,
+      "subtasks": [],
+      "hit": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.52
+    },
+    {
+      "id": "ent_ho8_combined_entity_and_same_turn_content",
+      "rep": 3,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 12
+      },
+      "raw": null,
+      "subtasks": [],
+      "hit": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.57
+    },
+    {
+      "id": "ent_ho8_combined_entity_and_same_turn_content",
+      "rep": 4,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 12
+      },
+      "raw": null,
+      "subtasks": [],
+      "hit": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.71
+    },
+    {
+      "id": "ent_ho9_pronoun_noncase_entity",
+      "rep": 0,
+      "expect_entity_ref": null,
+      "raw": null,
+      "subtasks": [],
+      "hit": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.31
+    },
+    {
+      "id": "ent_ho9_pronoun_noncase_entity",
+      "rep": 1,
+      "expect_entity_ref": null,
+      "raw": null,
+      "subtasks": [],
+      "hit": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.53
+    },
+    {
+      "id": "ent_ho9_pronoun_noncase_entity",
+      "rep": 2,
+      "expect_entity_ref": null,
+      "raw": null,
+      "subtasks": [],
+      "hit": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.48
+    },
+    {
+      "id": "ent_ho9_pronoun_noncase_entity",
+      "rep": 3,
+      "expect_entity_ref": null,
+      "raw": null,
+      "subtasks": [],
+      "hit": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.71
+    },
+    {
+      "id": "ent_ho9_pronoun_noncase_entity",
+      "rep": 4,
+      "expect_entity_ref": null,
+      "raw": null,
+      "subtasks": [],
+      "hit": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.65
+    },
+    {
+      "id": "ent_ho10_explicit_plus_action",
+      "rep": 0,
+      "expect_entity_ref": null,
+      "raw": null,
+      "subtasks": [],
+      "hit": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.56
+    },
+    {
+      "id": "ent_ho10_explicit_plus_action",
+      "rep": 1,
+      "expect_entity_ref": null,
+      "raw": null,
+      "subtasks": [],
+      "hit": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.51
+    },
+    {
+      "id": "ent_ho10_explicit_plus_action",
+      "rep": 2,
+      "expect_entity_ref": null,
+      "raw": null,
+      "subtasks": [],
+      "hit": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.72
+    },
+    {
+      "id": "ent_ho10_explicit_plus_action",
+      "rep": 3,
+      "expect_entity_ref": null,
+      "raw": null,
+      "subtasks": [],
+      "hit": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.38
+    },
+    {
+      "id": "ent_ho10_explicit_plus_action",
+      "rep": 4,
+      "expect_entity_ref": null,
+      "raw": null,
+      "subtasks": [],
+      "hit": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.64
+    }
+  ]
+}
