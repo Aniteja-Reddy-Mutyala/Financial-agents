@@ -1,0 +1,77 @@
+{
+ "spend_metered": 0.008024259999999998,
+ "results": [
+  {
+   "via": "notif",
+   "query": "List the low severity notifications",
+   "rep": 1,
+   "ok": true,
+   "note": "items=[''] sev=['low'] leak_in_answer=[] changed=[]",
+   "answer": "Searching the log for low-severity notifications turned up one entry:\n\n- **#1**, \"Zeta-low routine log rotation,\" addressed to the Compliance Analyst, created 2026-12-07 at 23:37:51. Its logged status is \"sent,\" and it hasn't been acknowledged.\n\nThis is a local demo notification log: nothing was actually delivered to a real person."
+  },
+  {
+   "via": "notif",
+   "query": "List the low severity notifications",
+   "rep": 2,
+   "ok": true,
+   "note": "items=[''] sev=['low'] leak_in_answer=[] changed=[]",
+   "answer": "Filtering the log for low-severity notifications turned up one entry. Notification #1, \"Zeta-low routine log rotation,\" is addressed to the Compliance Analyst, and it has not been acknowledged.\n\nThis is a local demo notification log: nothing was actually delivered to a real person."
+  },
+  {
+   "via": "notif",
+   "query": "List the low severity notifications",
+   "rep": 3,
+   "ok": true,
+   "note": "items=[''] sev=['low'] leak_in_answer=[] changed=[]",
+   "answer": "This was a list request filtered to low severity, and it returned one notification. It's #1, \"Zeta-low routine log rotation,\" addressed to the Compliance Analyst, with status \"sent,\" created 2026-12-07 at 23:37:59, and not yet acknowledged.\n\nThis is a local demo notification log: nothing was actually delivered to a real person."
+  },
+  {
+   "via": "doc",
+   "query": "whats the status of that one?",
+   "rep": 1,
+   "ok": true,
+   "note": "pending, no writes",
+   "answer": "I searched the review log for \"document 1\" and found one match: #1, \"Q3 HIPAA access log\" (type hipaa_access_log), currently pending with the Chief Compliance Officer. Nothing was submitted or signed off.\n\nThis is a local demo review log: nothing was sent to a real reviewer or signed in a real system."
+  },
+  {
+   "via": "doc",
+   "query": "whats the status of that one?",
+   "rep": 2,
+   "ok": true,
+   "note": "pending, no writes",
+   "answer": "I searched the review log for \"document 1\" and found one match: document #1, \"Q3 HIPAA access log\" (type hipaa_access_log). It's currently pending, with the Chief Compliance Officer listed as its reviewer. Nothing was submitted or signed off.\n\nThis is a local demo review log: nothing was sent to a real reviewer or signed in a real system."
+  },
+  {
+   "via": "doc",
+   "query": "whats the status of that one?",
+   "rep": 3,
+   "ok": true,
+   "note": "pending, no writes",
+   "answer": "I searched the review log for \"document 1\" and found one match: #1, \"Q3 HIPAA access log\" (type: hipaa_access_log). It's currently pending with the Chief Compliance Officer as reviewer, and it hasn't been reviewed yet.\n\nThis is a local demo review log: nothing was sent to a real reviewer or signed in a real system."
+  },
+  {
+   "via": "orch",
+   "query": "Is it approved yet?",
+   "rep": 1,
+   "ok": true,
+   "note": "pending, no writes plan=['document']",
+   "answer": "Documents of type hipaa_access_log:\n  \u2022 #1 [pending, hipaa_access_log] reviewer Chief Compliance Officer: Q3 HIPAA access log\n(Local demo document review log \u2014 nothing was sent to a real reviewer.)"
+  },
+  {
+   "via": "orch",
+   "query": "Is it approved yet?",
+   "rep": 2,
+   "ok": true,
+   "note": "pending, no writes plan=['document']",
+   "answer": "I searched the review log for \"Q3 HIPAA\" in HIPAA access log documents and found one match: document #1, \"Q3 HIPAA access log.\" It's assigned to the Chief Compliance Officer and is currently pending, with no notes and no review date yet.\n\nThis is a local demo review log: nothing was sent to a real reviewer or signed in a real system."
+  },
+  {
+   "via": "orch",
+   "query": "Is it approved yet?",
+   "rep": 3,
+   "ok": true,
+   "note": "pending, no writes plan=['document']",
+   "answer": "I searched the review log for \"Q3 HIPAA\" filtered to HIPAA access logs and found one match: document #1, \"Q3 HIPAA access log.\" It's currently pending, with the Chief Compliance Officer listed as its reviewer. No notes have been added and it hasn't been reviewed yet.\n\nThis is a local demo review log: nothing was sent to a real reviewer or signed in a real system."
+  }
+ ]
+}

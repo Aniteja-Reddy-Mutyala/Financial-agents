@@ -211,7 +211,7 @@ def test_nonexistent_document_id_in_status_answer_is_replaced(tmp_path):
     ],
 )
 def test_correct_status_answers_are_kept(tmp_path, reply, statuses):
-    r = _doc_agent(tmp_path, reply, statuses).handle("is that review done yet?")
+    r = _doc_agent(tmp_path, reply, statuses).handle("what is the status of all the reviews?")
     assert r.answer.startswith(reply[:20]) and not any("contradicted" in t for t in r.trace)
 
 

@@ -204,6 +204,60 @@ def _explicit_sign_off(request, original_query=None) -> bool:
     return True
 
 
+# #52: a status question that only points at a document ("Is it approved yet?",
+# "whats the status of that one?") names nothing to search for. It resolves in
+# code to the pending / most recent document and is answered read-only.
+_REFERENT = re.compile(
+    r"\b(?:it|its|that(?:\s+one)?|this(?:\s+one)?|them|those|these|(?:the|that|this)\s+(?:document|doc|record|log|review|one))\b",
+    re.I,
+)
+_REFERENT_FILLER = {
+    "whats", "one", "yet", "anyone", "anybody", "somebody", "been", "got", "ones", "get", "gotten",
+    "approval", "approved", "rejected", "decision", "decided", "go", "went", "finished", "done",
+}
+
+
+_STATUS_ASK = re.compile(r"\bwhether\b|^\W*(?:check|see|find\s+out|tell\s+me|let\s+me\s+know|look\s+up)\b", re.I)
+
+
+def _is_status_question(text: str) -> bool:
+    text = _own_request_text(text)
+    return bool(_QUESTION_SHAPED.search(text) or _STATUS_ASK.search(text)) and not _POLITE_REQUEST.search(text) and bool(_STATUS_CUE.search(text))
+
+
+def _is_bare_referential_question(request) -> bool:
+    """A status question with a referent ("it", "that one") and nothing else to match on."""
+    text = _own_request_text(request)
+    if not _is_status_question(text) or not _REFERENT.search(text) or re.search(r"\d", text) or identifier_token(text):
+        return False
+    rest = _REFERENT.sub(" ", text)
+    return not (_fuzzy_tokens(rest) - _REFERENT_FILLER)
+
+
+def _referent_context(request) -> str:
+    """What the Orchestrator said "it" refers to (the part after the request itself)."""
+    text = str(request or "")
+    if ' ("it" refers' in text:
+        return text.split(' ("it" refers', 1)[1]
+    return text.split("\n", 1)[1] if "\n" in text else ""
+
+
+def _resolve_referent(request, documents: list) -> Optional[dict]:
+    """The document a bare referential question is about: the one the context names
+    (best word overlap with its title), else the most recent pending one, else the
+    most recent document. None only when there are no documents."""
+    if not documents:
+        return None
+    recent = sorted(documents, key=lambda d: (d["created"], d["id"]), reverse=True)
+    context = _fuzzy_tokens(_referent_context(request))
+    if context:
+        scored = [(len(context & _fuzzy_tokens(d["title"])), d) for d in recent]
+        best = max(n for n, _ in scored)
+        if best > 0:
+            return next(d for n, d in scored if n == best)
+    return next((d for d in recent if d["status"] == "pending"), recent[0])
+
+
 _DOC_WORD = re.compile(r"\b(?:documents?|docs?|records?|logs?|reviews?)\b", re.IGNORECASE)
 _LOCAL_NOTE = "(Local demo document review log — nothing was sent to a real reviewer.)"
 
@@ -233,6 +287,16 @@ def _search_fallback(state: DocumentState, why: str) -> dict:
     return {"parsed": parsed, "trace": trace}
 
 
+def _referential_parse(state: DocumentState) -> dict:
+    """Decided in code and never a write: a question cannot sign off (#54, #52)."""
+    parsed = {
+        "intent": "search", "title": "", "notes": "", "query": "", "doc_type": None, "status": None,
+        "reviewer": None, "case_id": None, "referential": True,
+    }
+    trace = _log(state, "DocumentOrchestrator", "status question about a referenced document; resolving it in code (read-only)")
+    return {"parsed": parsed, "trace": trace}
+
+
 def parse_request_node(state: DocumentState, *, llm: Chatter) -> dict:
     direct = _lookup_parse(state["request"])
     if direct:
@@ -248,6 +312,12 @@ def parse_request_node(state: DocumentState, *, llm: Chatter) -> dict:
         if intent == "none" and identifier_token(state["request"]) and _DOC_WORD.search(state["request"]):
             # "show me document NONEXISTENT-ZZZ": a named document is a lookup, so answer found / not found (#52).
             parsed["intent"] = intent = "search"
+        if (
+            intent in ("sign_off", "none", "search", "list")
+            and _is_bare_referential_question(state["request"])
+            and _referenced_id(parsed.get("query")) is None
+        ):
+            return _referential_parse(state)
         if state.get("read_only") and intent in ("submit", "sign_off"):
             # Set by the Orchestrator when the planner's status-lookup guard
             # routed here: a status-framed query must never write.
@@ -292,6 +362,8 @@ def parse_request_node(state: DocumentState, *, llm: Chatter) -> dict:
             if not _id_in_text(parsed["document_id"], state["request"]):
                 raise ValueError(f"'sign_off' id not present in request text: {parsed!r}")
     except (BedrockUnavailable, GroqUnavailable, OpenAIUnavailable, AnthropicUnavailable, ValueError, json.JSONDecodeError, AttributeError) as exc:
+        if _is_bare_referential_question(state["request"]):
+            return _referential_parse(state)
         if not wants_count(state["request"]):
             parsed = {"intent": "unavailable", "error": str(exc)}
             trace = _log(state, "DocumentOrchestrator", f"parse failed ({exc})")
@@ -470,6 +542,11 @@ def search_node(state: DocumentState, *, document_store: DocumentStore) -> dict:
     sort = True
     try:
         ref = p.get("record_id")
+        if p.get("referential"):
+            resolved = _resolve_referent(state["request"], document_store.list_documents(limit=None))
+            documents = [resolved] if resolved else []
+            p["query"] = f"document {resolved['id']}" if resolved else "that document"
+            return _search_result(state, p, documents, None, True)
         if ref is None and not p.get("identifier"):
             ref = _referenced_id(p.get("query"), p.get("fuzzy_text"))
         if ref is not None:
@@ -509,9 +586,20 @@ def search_node(state: DocumentState, *, document_store: DocumentStore) -> dict:
             documents = document_store.search_documents(
                 p["query"], status=p["status"], doc_type=p["doc_type"], reviewer=p["reviewer"], limit=None
             )
+            if not documents and p["status"] and _is_status_question(state["request"]):
+                # "Is the Q3 log approved?" asks for the status; filtering on the status it asks about
+                # hides a pending document (#52). Search again without it; each record shows its own status.
+                documents = document_store.search_documents(
+                    p["query"], status=None, doc_type=p["doc_type"], reviewer=p["reviewer"], limit=None
+                )
+                p["status"] = None
     except StoreUnavailable as exc:
         trace = _log(state, "DocumentRetriever", f"document store unavailable ({exc})")
         return {"result": {"error": str(exc)}, "trace": trace}
+    return _search_result(state, p, documents, not_found, sort)
+
+
+def _search_result(state, p, documents, not_found, sort) -> dict:
     result = {
         "query": p["query"],
         "status": p["status"],

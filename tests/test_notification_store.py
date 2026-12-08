@@ -188,6 +188,23 @@ def test_list_and_search_reject_unknown_filters(store):
         store.search_notifications("a", recipient="Nobody")
 
 
+def test_list_and_search_filter_by_severity(store):
+    store.create_notification("Alpha low", severity="low")
+    store.create_notification("Alpha high", severity="high")
+    store.create_notification("Beta low", severity="low")
+
+    assert [n["subject"] for n in store.list_notifications(severity="low")] == ["Beta low", "Alpha low"]
+    assert [n["subject"] for n in store.search_notifications("alpha", severity="high")] == ["Alpha high"]
+    assert store.list_notifications(severity="medium") == []
+
+
+def test_list_and_search_reject_unknown_severity(store):
+    with pytest.raises(NotificationStoreError):
+        store.list_notifications(severity="urgent")
+    with pytest.raises(NotificationStoreError):
+        store.search_notifications("a", severity="urgent")
+
+
 # --- Edge cases ----------------------------------------------------------
 
 

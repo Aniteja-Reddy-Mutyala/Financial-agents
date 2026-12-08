@@ -453,7 +453,10 @@ def test_status_question_misparsed_as_sign_off_never_mutates_and_is_logged(store
     assert store.get_document(1)["status"] == "pending"
     assert "reviewed document" not in " ".join(r.trace)
     # A plain "status of document 1" lookup is read in code (#59) and never reaches the model at all.
-    assert any(("read-only search" in t and "explicit decision" in t) or "read in code" in t for t in r.trace)
+    assert any(
+        ("read-only search" in t and "explicit decision" in t) or "read in code" in t or "resolving it in code" in t
+        for t in r.trace
+    )
 
 
 def test_sign_off_without_any_decision_cue_or_status_cue_asks_to_rephrase(store):
@@ -539,3 +542,103 @@ def test_id_less_status_question_is_still_read_only(store):
     store.submit_document("Q3 HIPAA access log")
     DocumentAgentGraph(llm=_Fake([_parse("sign_off", document_id=1, decision="approved"), "pending"]), store=store).handle("was the Q3 log approved yet")
     assert store.get_document(1)["status"] == "pending"
+
+
+# --- #52: "is it approved yet?" / "that one" resolves to the pending document, read-only
+
+
+def _two_docs(store):
+    store.submit_document("Vendor contract")
+    store.review_document(1, "approved")
+    store.submit_document("Q3 HIPAA access log")  # id 2, the pending one
+
+
+@pytest.mark.parametrize("parse_reply", [
+    _parse("search", query="that one"),  # nothing matches
+    _parse("search", query="", status="approved"),  # status filter from the question wording
+    _parse("none"),
+    _parse("sign_off", document_id=2, decision="approved"),  # misparse: must not write
+    _parse("list", status="approved"),
+])
+@pytest.mark.parametrize("text", ["Is it approved yet?", "whats the status of that one?", "Has anyone approved the document yet?"])
+def test_referential_status_question_resolves_to_pending_document_read_only(store, text, parse_reply):
+    _two_docs(store)
+    r = DocumentAgentGraph(llm=_Fake([parse_reply, "it is pending"]), store=store).handle(text)
+    assert [d["id"] for d in r.result["documents"]] == [2]
+    assert r.result["documents"][0]["status"] == "pending"
+    assert store.get_document(2)["status"] == "pending"
+    assert not r.result.get("not_found")
+
+
+def test_referent_resolves_from_orchestrator_context_over_most_recent(store):
+    store.submit_document("Q3 HIPAA access log")
+    store.submit_document("Vendor contract")  # newer, also pending
+    request = 'Is it approved yet? ("it" refers to the outcome of this other request: submit the Q3 HIPAA access log for review)'
+    r = DocumentAgentGraph(llm=_Fake([_parse("search", status="approved"), "pending"]), store=store).handle(request)
+    assert [d["id"] for d in r.result["documents"]] == [1]
+
+
+def test_referential_question_with_no_pending_uses_most_recent_document(store):
+    store.submit_document("Old log")
+    store.submit_document("New log")
+    store.review_document(2, "approved")
+    store.review_document(1, "rejected")
+    r = DocumentAgentGraph(llm=_Fake([_parse("search", query="that one"), "x"]), store=store).handle("whats the status of that one?")
+    assert [d["id"] for d in r.result["documents"]] == [2]
+
+
+def test_status_question_with_wrong_status_filter_retries_without_it(store):
+    _two_docs(store)
+    r = DocumentAgentGraph(llm=_Fake([_parse("search", query="Q3 HIPAA", status="approved"), "pending"]), store=store).handle(
+        "Check whether the Q3 HIPAA access log is approved?"
+    )
+    assert [d["id"] for d in r.result["documents"]] == [2]
+    assert store.get_document(2)["status"] == "pending"
+
+
+def test_planner_style_rewrite_without_question_mark_also_retries_without_status(store):
+    _two_docs(store)
+    r = DocumentAgentGraph(llm=_Fake([_parse("search", query="Q3 HIPAA", status="approved"), "pending"]), store=store).handle(
+        "Check whether the Q3 HIPAA access log is approved"
+    )
+    assert [d["id"] for d in r.result["documents"]] == [2]
+
+
+def test_named_document_that_does_not_exist_is_not_resolved_to_another(store):
+    _two_docs(store)
+    r = DocumentAgentGraph(llm=_Fake([_parse("search", query="Zebra audit"), "none"]), store=store).handle(
+        "Is the Zebra audit approved?"
+    )
+    assert r.result["documents"] == []
+
+
+def test_referential_resolution_on_empty_store_is_a_plain_empty_answer(store):
+    r = DocumentAgentGraph(llm=_Fake([_parse("search", query="that one"), "none"]), store=store).handle("Is it approved yet?")
+    assert r.result["documents"] == []
+
+
+def test_referential_resolution_store_failure_degrades(store, monkeypatch):
+    _two_docs(store)
+
+    def boom(*a, **k):
+        raise OSError("disk gone")
+
+    monkeypatch.setattr(store, "list_documents", boom)
+    r = DocumentAgentGraph(llm=_Fake([_parse("search", query="that one"), "x"]), store=store).handle("Is it approved yet?")
+    assert "couldn't reach the local document review log" in r.answer
+
+
+def test_polite_imperative_still_signs_off_and_is_not_treated_as_a_question(store):
+    _two_docs(store)
+    DocumentAgentGraph(llm=_Fake([_parse("sign_off", document_id=2, decision="approved"), "ok"]), store=store).handle(
+        "can you approve document 2?", original_query="can you approve document 2?"
+    )
+    assert store.get_document(2)["status"] == "approved"
+
+
+def test_referential_question_resolves_even_when_the_parse_llm_is_down(store):
+    _two_docs(store)
+    r = DocumentAgentGraph(llm=_Failing(GroqUnavailable("down")), store=store).handle("Is it approved yet?")
+    assert [d["id"] for d in r.result["documents"]] == [2]
+    assert "pending" in r.answer
+    assert store.get_document(2)["status"] == "pending"

@@ -133,3 +133,7 @@ unacknowledged notifications read-only below the chat). Tests:
 summarizer and a real `NotificationStore` on `tmp_path`, incl. its own
 `_default_llm` and Langfuse coverage). No live-test file: its only live
 boundary is the shared LLM call.
+
+## Severity filter on list/search (#49)
+
+`list_notifications`/`search_notifications` take `severity=` (validated against `VALID_SEVERITIES`). For list/search, `parse_request_node` decides the filter in code via `_derive_filter_severity`: exactly one literal low/medium/high in the request wins, else unambiguous urgent/routine wording (`_derive_severity`); a model-parsed severity the request text doesn't state is still dropped (`SEVERITY_CUES`). A `search` with no term but a severity ("search the low severity notifications") lists by that filter instead of returning nothing. The result and template/count scope carry `severity`. Status filtering (#39) already existed.

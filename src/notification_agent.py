@@ -158,6 +158,18 @@ def _derive_status(request: str) -> Optional[str]:
     return None
 
 
+_LEVEL_WORD = re.compile(r"\b(low|medium|high)\b", re.IGNORECASE)
+
+
+def _derive_filter_severity(request: str) -> Optional[str]:
+    """Severity a list/search request filters by (#49): a literal low/medium/high
+    wins when exactly one is named; else unambiguous urgent/routine wording."""
+    levels = {m.lower() for m in _LEVEL_WORD.findall(request)}
+    if len(levels) == 1:
+        return levels.pop()
+    return None if levels else _derive_severity(request)
+
+
 def _derive_case_id(request: str) -> Optional[int]:
     """The case number the request names, if it names exactly one."""
     ids = {int(m) for m in _CASE_REF.findall(request)}
@@ -259,6 +271,14 @@ def parse_request_node(state: NotificationState, *, llm: Chatter) -> dict:
         if derived_status and derived_status != parsed["status"]:
             status_note = f"status filter set to {derived_status!r} from the request wording (model said {parsed['status']!r})"
             parsed["status"] = derived_status
+    if intent in ("list", "search"):
+        # Code guarantee (#49): the severity filter comes from the request's own
+        # wording, never from the model alone (parsed severity was already
+        # dropped above if the request states none).
+        derived_filter = _derive_filter_severity(state["request"])
+        if derived_filter and derived_filter != parsed["severity"]:
+            derived_note = f"severity filter set to {derived_filter!r} from the request wording (model said {parsed['severity']!r})"
+            parsed["severity"] = derived_filter
     parsed["recipient"] = normalize_recipient(parsed.get("recipient"))
     parsed["case_id"] = _optional_int(parsed.get("case_id"))
     case_note = None
@@ -425,16 +445,22 @@ def search_node(state: NotificationState, *, notification_store: NotificationSto
             outcome = "found" if found else "not found"
             trace = _log(state, "NotificationRetriever", f"lookup of notification {p['record_id']}: {outcome}")
             return {"result": result, "trace": trace}
-        notifications = notification_store.search_notifications(
-            p["query"], status=p["status"], recipient=p["recipient"], limit=None
-        )
+        if not p["query"].strip() and p["severity"]:
+            # "search the low severity notifications": no term, only a filter.
+            notifications = notification_store.list_notifications(
+                status=p["status"], recipient=p["recipient"], limit=None, severity=p["severity"]
+            )
+        else:
+            notifications = notification_store.search_notifications(
+                p["query"], status=p["status"], recipient=p["recipient"], limit=None, severity=p["severity"]
+            )
         token = identifier_token(state["request"])
         if token:
             notifications = [n for n in notifications if matches_identifier(token, n["subject"], n["body"])]
     except StoreUnavailable as exc:
         trace = _log(state, "NotificationRetriever", f"notification store unavailable ({exc})")
         return {"result": {"error": str(exc)}, "trace": trace}
-    result = {"query": p["query"], "status": p["status"], "recipient": p["recipient"], **_shape(notifications, p)}
+    result = {"query": p["query"], "status": p["status"], "recipient": p["recipient"], "severity": p["severity"], **_shape(notifications, p)}
     if token and not result["notifications"]:
         result["not_found"] = f"a notification matching '{token}'"
     trace = _log(state, "NotificationRetriever", f"found {result['total']} notification(s) matching {p['query']!r}")
@@ -444,11 +470,13 @@ def search_node(state: NotificationState, *, notification_store: NotificationSto
 def list_node(state: NotificationState, *, notification_store: NotificationStore) -> dict:
     p = state["parsed"]
     try:
-        notifications = notification_store.list_notifications(status=p["status"], recipient=p["recipient"], limit=None)
+        notifications = notification_store.list_notifications(
+            status=p["status"], recipient=p["recipient"], limit=None, severity=p["severity"]
+        )
     except StoreUnavailable as exc:
         trace = _log(state, "NotificationRetriever", f"notification store unavailable ({exc})")
         return {"result": {"error": str(exc)}, "trace": trace}
-    result = {"status": p["status"], "recipient": p["recipient"], **_shape(notifications, p)}
+    result = {"status": p["status"], "recipient": p["recipient"], "severity": p["severity"], **_shape(notifications, p)}
     trace = _log(state, "NotificationRetriever", f"found {result['total']} notification(s)")
     return {"result": result, "trace": trace}
 
@@ -480,6 +508,8 @@ def _template_draft(state: NotificationState) -> str:
         scope = ""
         if result.get("status"):
             scope += f" with status '{result['status']}'"
+        if result.get("severity"):
+            scope += f" with severity '{result['severity']}'"
         if result.get("recipient"):
             scope += f" to {result['recipient']}"
         if not result["notifications"]:
@@ -532,6 +562,8 @@ def _fixed_answer(result: dict, parsed: dict) -> Optional[str]:
         parts = []
         if result.get("status"):
             parts.append(f"with status '{result['status']}'")
+        if result.get("severity"):
+            parts.append(f"with severity '{result['severity']}'")
         if result.get("recipient"):
             parts.append(f"to {result['recipient']}")
         scope = (" " + " ".join(parts)) if parts else " in total"

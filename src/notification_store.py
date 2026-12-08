@@ -122,30 +122,38 @@ class NotificationStore:
         raise NotificationStoreError(f"no notification with id {notification_id}")
 
     @staticmethod
-    def _check_filters(status, recipient):
+    def _check_filters(status, recipient, severity=None):
+        if severity is not None and severity not in VALID_SEVERITIES:
+            raise NotificationStoreError(f"unknown severity {severity!r} — expected one of {sorted(VALID_SEVERITIES)}")
         if status is not None and status not in VALID_STATUSES:
             raise NotificationStoreError(f"unknown status {status!r} — expected one of {sorted(VALID_STATUSES)}")
         if recipient is not None and recipient not in VALID_RECIPIENTS:
             raise NotificationStoreError(f"unknown recipient {recipient!r} — expected one of {sorted(VALID_RECIPIENTS)}")
 
-    def list_notifications(self, status: str = None, recipient: str = None, limit: int = 10) -> list:
+    def list_notifications(
+        self, status: str = None, recipient: str = None, limit: int = 10, severity: str = None
+    ) -> list:
         """Up to `limit` notifications (optionally only those with
         `status` and/or to `recipient`), newest first."""
-        self._check_filters(status, recipient)
+        self._check_filters(status, recipient, severity)
         notifications = [
             n
             for n in self._read()
-            if (status is None or n["status"] == status) and (recipient is None or n["recipient"] == recipient)
+            if (status is None or n["status"] == status)
+            and (recipient is None or n["recipient"] == recipient)
+            and (severity is None or n["severity"] == severity)
         ]
         notifications.sort(key=lambda n: (n["created"], n["id"]), reverse=True)
         return notifications[:limit]
 
-    def search_notifications(self, query: str, status: str = None, recipient: str = None, limit: int = 10) -> list:
+    def search_notifications(
+        self, query: str, status: str = None, recipient: str = None, limit: int = 10, severity: str = None
+    ) -> list:
         """Notifications whose subject or body contain `query`
         (case-insensitive substring), newest first. An empty/whitespace
         `query` matches nothing — never "everything", same deliberate
         choice as CaseStore.search_cases."""
-        self._check_filters(status, recipient)
+        self._check_filters(status, recipient, severity)
         query = query.strip().lower()
         if not query:
             return []
@@ -154,6 +162,7 @@ class NotificationStore:
             for n in self._read()
             if (status is None or n["status"] == status)
             and (recipient is None or n["recipient"] == recipient)
+            and (severity is None or n["severity"] == severity)
             and (query in n["subject"].lower() or query in n["body"].lower())
         ]
         notifications.sort(key=lambda n: (n["created"], n["id"]), reverse=True)

@@ -248,6 +248,68 @@ def test_list_invalid_filters_are_ignored_not_an_error(store):
     assert len(result.result["notifications"]) == 1
 
 
+def _seed_severities(store):
+    store.create_notification("Low one", severity="low")
+    store.create_notification("High one", severity="high")
+    store.create_notification("Medium one", severity="medium")
+    store.create_notification("Low two", severity="low")
+
+
+@pytest.mark.parametrize(
+    "request_text, model_severity, expected",
+    [
+        ("List the low severity notifications", "", ["Low two", "Low one"]),  # model missed it
+        ("List the low severity notifications", "high", ["Low two", "Low one"]),  # model wrong
+        ("show me high priority notifications", "", ["High one"]),
+        ("list medium severity notifications", "", ["Medium one"]),
+        ("list urgent notifications", "", ["High one"]),
+        ("list all notifications", "", ["Low two", "Medium one", "High one", "Low one"]),
+        ("list all notifications", "high", ["Low two", "Medium one", "High one", "Low one"]),  # unstated: dropped
+    ],
+)
+def test_list_severity_filter_is_decided_in_code(store, request_text, model_severity, expected):
+    _seed_severities(store)
+    reply = _parse_reply("list", severity=model_severity)
+    agent = NotificationAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "Here."]), notification_store=store)
+
+    result = agent.handle(request_text)
+
+    assert [n["subject"] for n in result.result["notifications"]] == expected
+    assert result.result["total"] == len(expected)
+
+
+def test_search_severity_filter_and_empty_query_with_severity_lists(store):
+    _seed_severities(store)
+    reply = _parse_reply("search", query="one", severity="")
+    agent = NotificationAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "Here."]), notification_store=store)
+    result = agent.handle("search notifications for one with low severity")
+    assert [n["subject"] for n in result.result["notifications"]] == ["Low one"]
+
+    reply = _parse_reply("search", query="")
+    agent = NotificationAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "Here."]), notification_store=store)
+    result = agent.handle("search the low severity notifications")
+    assert [n["subject"] for n in result.result["notifications"]] == ["Low two", "Low one"]
+
+
+def test_severity_filter_template_names_scope_and_store_failure_degrades(store, monkeypatch):
+    _seed_severities(store)
+    reply = _parse_reply("list")
+    agent = NotificationAgentGraph(
+        llm=_ParseThenFail(reply), notification_store=store
+    )
+    result = agent.handle("List the low severity notifications")
+    assert "severity 'low'" in result.answer
+    assert "Low one" in result.answer and "High one" not in result.answer
+
+    def boom(*a, **k):
+        raise OSError("disk gone")
+
+    monkeypatch.setattr(store, "list_notifications", boom)
+    agent = NotificationAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "x"]), notification_store=store)
+    result = agent.handle("List the low severity notifications")
+    assert "couldn't reach the local notification log" in result.answer
+
+
 # --- Parse failure -------------------------------------------------------
 
 
