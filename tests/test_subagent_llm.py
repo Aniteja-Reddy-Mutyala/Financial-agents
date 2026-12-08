@@ -1,0 +1,91 @@
+"""default_subagent_llm: with LLM_PROVIDER=anthropic the simulation agents
+(calendar/email/case/notification/document) default to Amazon Nova Micro;
+compliance, research, planner and verifier are unaffected. No AWS/API calls
+(clients are lazy, nothing is invoked)."""
+
+import pytest
+
+from anthropic_llm import AnthropicSummarizer
+from bedrock_llm import BedrockSummarizer
+from orchestrator_agent import SIMULATION_AGENTS, OrchestratorGraph, default_subagent_llm
+
+
+@pytest.fixture(autouse=True)
+def _clean_env(monkeypatch):
+    for var in ("SUBAGENT_PROVIDER", "LLM_PROVIDER", "PLANNER_PROVIDER"):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+
+
+def test_unset_provider_keeps_the_shared_llm(monkeypatch):
+    shared = object()
+    assert default_subagent_llm(shared) is shared
+    monkeypatch.setenv("LLM_PROVIDER", "groq")
+    assert default_subagent_llm(shared) is shared
+
+
+def test_anthropic_provider_defaults_to_nova_micro(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "anthropic")
+    shared = AnthropicSummarizer()
+    llm = default_subagent_llm(shared)
+    assert isinstance(llm, BedrockSummarizer) and llm.model_id == "amazon.nova-micro-v1:0"
+
+
+def test_explicit_llm_is_never_replaced(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "anthropic")
+    shared = AnthropicSummarizer()
+    assert default_subagent_llm(shared, explicit=True) is shared
+
+
+@pytest.mark.parametrize("value", ["same", "shared", "off", "bogus"])
+def test_same_or_unknown_value_keeps_shared(monkeypatch, value):
+    monkeypatch.setenv("LLM_PROVIDER", "anthropic")
+    monkeypatch.setenv("SUBAGENT_PROVIDER", value)
+    shared = AnthropicSummarizer()
+    assert default_subagent_llm(shared) is shared
+
+
+def test_explicit_subagent_provider_without_llm_provider(monkeypatch):
+    monkeypatch.setenv("SUBAGENT_PROVIDER", "bedrock")
+    assert isinstance(default_subagent_llm(object()), BedrockSummarizer)
+
+
+def test_construction_failure_falls_back_to_shared(monkeypatch):
+    import bedrock_llm
+
+    def boom(*a, **k):
+        raise RuntimeError("no boto3")
+
+    monkeypatch.setenv("LLM_PROVIDER", "anthropic")
+    monkeypatch.setattr(bedrock_llm, "BedrockSummarizer", boom)
+    shared = AnthropicSummarizer()
+    assert default_subagent_llm(shared) is shared
+
+
+def _llm_of(agent):
+    return agent.llm
+
+
+def test_orchestrator_wiring_only_moves_the_simulation_agents(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "anthropic")
+    orch = OrchestratorGraph()
+    for name in SIMULATION_AGENTS:
+        assert isinstance(_llm_of(orch.agents[name]), BedrockSummarizer), name
+    assert isinstance(_llm_of(orch.agents["compliance"]), AnthropicSummarizer)
+    assert isinstance(_llm_of(orch.agents["research"]), AnthropicSummarizer)
+    assert isinstance(orch.llm, AnthropicSummarizer)
+
+
+def test_orchestrator_with_explicit_llm_passes_it_to_every_agent(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "anthropic")
+    explicit = AnthropicSummarizer()
+    orch = OrchestratorGraph(llm=explicit)
+    for name, agent in orch.agents.items():
+        assert _llm_of(agent) is explicit, name
+
+
+def test_orchestrator_default_unchanged_without_anthropic(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "bedrock")
+    orch = OrchestratorGraph()
+    for name, agent in orch.agents.items():
+        assert isinstance(_llm_of(agent), BedrockSummarizer), name

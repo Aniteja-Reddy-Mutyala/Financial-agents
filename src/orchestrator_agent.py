@@ -43,6 +43,7 @@ into one coherent answer.
 """
 import inspect
 import re
+import os
 from types import SimpleNamespace
 from typing import Dict, List, Optional, TypedDict, Union
 
@@ -624,6 +625,50 @@ def _compose(state: OrchestratorState, *, llm: Chatter) -> dict:
     return {"answer": answer, "trace": trace}
 
 
+
+# Agents that run short, structured local-simulation tasks. When the shared
+# provider is Anthropic (LLM_PROVIDER=anthropic) they default to Amazon Nova
+# Micro instead (cheaper); compliance and research stay on the shared llm
+# because the structuring guard/intent check and the answer-token fix were
+# measured on Claude Haiku 5.5 (see docs/REASONING_LEVELS_REPORT.md).
+SIMULATION_AGENTS = ("calendar", "email", "case", "notification", "document")
+
+
+def default_subagent_llm(shared, explicit=False):
+    """The LLM the simulation agents use when the Orchestrator was not given
+    an explicit `llm=` (`explicit` True returns `shared` untouched).
+
+    SUBAGENT_PROVIDER: bedrock | groq | openai | anthropic picks one;
+    "same" keeps `shared`. Unset = auto: Amazon Nova Micro (Bedrock) when
+    LLM_PROVIDER=anthropic, otherwise `shared` (today's behaviour). Any
+    construction failure falls back to `shared`; Bedrock without AWS
+    credentials fails at call time, which each agent already turns into its
+    templated answer (never raises out of .handle())."""
+    if explicit:
+        return shared
+    choice = (os.environ.get("SUBAGENT_PROVIDER") or "").strip().lower()
+    if choice in ("same", "shared", "off"):
+        return shared
+    if not choice:
+        if (os.environ.get("LLM_PROVIDER") or "").strip().lower() != "anthropic":
+            return shared
+        choice = "bedrock"
+    try:
+        if choice == "bedrock":
+            from bedrock_llm import BedrockSummarizer as cls
+        elif choice == "groq":
+            from groq_llm import GroqSummarizer as cls
+        elif choice == "openai":
+            from openai_llm import OpenAISummarizer as cls
+        elif choice == "anthropic":
+            from anthropic_llm import AnthropicSummarizer as cls
+        else:
+            return shared
+        return cls()
+    except Exception:
+        return shared
+
+
 class OrchestratorGraph:
     """Builds and runs the top-level Orchestrator -> Planner -> domain
     agents -> Orchestrator graph. `agents` defaults to one each of
@@ -651,14 +696,15 @@ class OrchestratorGraph:
         # actually built with (e.g. a UI toggle). Only applies to these
         # defaults — an explicit `agents=` override (tests, a future
         # agent) is used exactly as given.
+        sim_llm = default_subagent_llm(self.llm, explicit=llm is not None)
         self.agents = agents if agents is not None else {
             "compliance": ComplianceAgentGraph(llm=self.llm),
             "research": ResearchAgentGraph(llm=self.llm),
-            "calendar": CalendarAgentGraph(llm=self.llm),
-            "email": EmailAgentGraph(llm=self.llm),
-            "case": CaseAgentGraph(llm=self.llm),
-            "notification": NotificationAgentGraph(llm=self.llm),
-            "document": DocumentAgentGraph(llm=self.llm),
+            "calendar": CalendarAgentGraph(llm=sim_llm),
+            "email": EmailAgentGraph(llm=sim_llm),
+            "case": CaseAgentGraph(llm=sim_llm),
+            "notification": NotificationAgentGraph(llm=sim_llm),
+            "document": DocumentAgentGraph(llm=sim_llm),
         }
         # Same reasoning applies to the planner: build it with this
         # orchestrator's own llm (not PlannerGraph's own _default_llm())
