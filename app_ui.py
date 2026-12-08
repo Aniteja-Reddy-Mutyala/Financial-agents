@@ -27,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 import streamlit as st  # noqa: E402
 
 import ui_providers  # noqa: E402
+from ui_text import answer_body as _answer_body  # noqa: E402
 from ui_text import escape_dollars  # noqa: E402
 from orchestrator_agent import OrchestratorGraph  # noqa: E402
 from planner_agent import AGENT_DISPLAY_NAMES, DEFAULT_AVAILABLE_AGENTS  # noqa: E402
@@ -54,16 +55,6 @@ def _load_agent(mode: str) -> OrchestratorGraph:
     # anthropic mode reuses the Orchestrator's own LLM_PROVIDER=anthropic
     # mapping (see src/ui_providers.py).
     return ui_providers.build_orchestrator(mode)
-
-
-def _answer_body(answer: str) -> str:
-    """Drop a trailing "Citations: ..." line if present — the Compliance
-    agent's own answer format (demo.py wants it inline; this UI would
-    otherwise render it twice when a single-compliance-subtask plan
-    forwards that answer verbatim). A composed multi-agent answer
-    generally won't have this trailing line at all, so this is a no-op
-    for those."""
-    return answer.rsplit("\n\nCitations:", 1)[0]
 
 
 def _routed_badge(subtasks) -> str:
@@ -187,7 +178,7 @@ for turn in st.session_state.history:
         badge = _routed_badge(turn["subtasks"])
         if badge:
             st.caption(badge)
-        st.write(escape_dollars(_answer_body(turn["answer"])))
+        st.write(escape_dollars(_answer_body(turn["answer"], turn["subtasks"])))
         with st.expander("Show reasoning trace"):
             st.code("\n".join(turn["trace"]), language=None)
 
@@ -204,7 +195,7 @@ if query:
         badge = _routed_badge(result.subtasks)
         if badge:
             st.caption(badge)
-        st.write(escape_dollars(_answer_body(result.answer)))
+        st.write(escape_dollars(_answer_body(result.answer, result.subtasks)))
         with st.expander("Show reasoning trace"):
             st.code("\n".join(result.trace), language=None)
 
