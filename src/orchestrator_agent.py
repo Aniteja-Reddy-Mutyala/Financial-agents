@@ -200,7 +200,9 @@ def route_after_give_up(state: OrchestratorState) -> str:
     # a billed domain-agent call (see GitHub issue #9). A genuine,
     # deliberate plan the Verifier simply disagrees with every time
     # still fails open to dispatch, unchanged.
-    if state.get("used_fallback", False):
+    # A none plan has no agent to dispatch to (agents["none"] would KeyError):
+    # the none-plan-for-action Verifier guard can reject one every time.
+    if state.get("used_fallback", False) or _is_none_plan(state.get("subtasks", [])):
         return "clarify"
     return "dispatch"
 

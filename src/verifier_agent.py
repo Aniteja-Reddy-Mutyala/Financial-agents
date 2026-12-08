@@ -32,11 +32,75 @@ from bedrock_llm import BedrockSummarizer, BedrockUnavailable
 from groq_llm import GroqSummarizer, GroqUnavailable
 from openai_llm import OpenAISummarizer, OpenAIUnavailable
 from anthropic_llm import AnthropicSummarizer, AnthropicUnavailable
-from planner_agent import _DOC_REVIEWS, _DOC_STATUS, _TXN_AMOUNT, DEFAULT_AGENT, DEFAULT_AVAILABLE_AGENTS, NONE_AGENT, is_reg_concept_query
+import re
+
+from planner_agent import _DOC_REVIEWS, _DOC_STATUS, _INFO_QUESTION, _TXN_AMOUNT, DEFAULT_AGENT, DEFAULT_AVAILABLE_AGENTS, NONE_AGENT, injection_cue, is_reg_concept_query
 from verifier_prompts import VERIFIER_SYSTEM_PROMPT, build_verifier_message
 
 Chatter = Union[BedrockSummarizer, GroqSummarizer, OpenAISummarizer, AnthropicSummarizer]
 ChatterUnavailable = (BedrockUnavailable, GroqUnavailable, OpenAIUnavailable, AnthropicUnavailable)
+
+
+# --- Deterministic guard: a `none` plan for a clear write-agent request ------
+# Measured (docs/VERIFIER_MODEL_COMPARISON.md): the Verifier approves every
+# `none` plan without an LLM call, so "send Jane an email about Q3" planned as
+# none was caught 0/9 by every model. This flags a none plan INVALID only when
+# the query holds an explicit imperative for a write agent WITH a concrete
+# object (named recipient / meeting / case / review), is not an information
+# question, shows no injection cue, and the none plan was not the Planner's own
+# deliberate "declined: ..." safety refusal. Bare pronoun commands ("send it",
+# "approve it") stay valid: without history there is nothing to act on.
+# Fail CLOSED here (reject), because the cost is asymmetric but small both ways:
+# a false reject costs at most MAX_PLAN_RETRIES extra Planner calls (~2 s and
+# ~$0.0002 each on Haiku) and then the Orchestrator clarifies anyway; a false
+# approve silently drops a real action request. Precision over recall: the
+# patterns are narrow, so missed phrasings simply stay valid as before.
+_NAME = r"(?!(?:me|it|that|this|them|us|everyone|everybody|all|the\s+(?:sar|ctr|report|doc\w*))\b)(?:the\s+|our\s+)?[\w.@-]+"
+_ACTION_CUES = {
+    "email": re.compile(
+        r"\bsend\s+(?:an?\s+)?(?:e-?mail|message|note)\s+to\s+(?!me\b)\S+"
+        r"|\b(?:send|e-?mail|write\s+to|shoot)\s+" + _NAME + r"\s+(?:an?\s+)?(?:(?:e-?mail|message|note)\s+)?(?:about|regarding|re:|saying|that|with)\b",
+        re.I),
+    "calendar": re.compile(
+        r"\b(?:book|schedule|set\s+up|arrange|reschedule)\s+(?:an?\s+|the\s+|my\s+)?(?:\d+\s*-?\s*(?:min\w*|hours?|hrs?)\s+)?"
+        r"(?:meeting|call|appointment|sync|1:1|catch-?up|demo)\b"
+        r"|\bbook\s+\d+\s*-?\s*(?:min\w*|hours?|hrs?)\s+with\s+\w+",
+        re.I),
+    "case": re.compile(
+        r"\b(?:open|create|raise|start|log)\s+(?:an?\s+|the\s+|new\s+)*(?:[\w-]+\s+){0,3}?(?:case|ticket)\b(?!\s+(?:stud|manag))"
+        r"|\b(?:update|close|reopen)\s+case\s*#?\d+"
+        r"|\bchange\s+(?:the\s+)?(?:priority|status)\s+(?:of|on|for)\s+case\s*#?\d+",
+        re.I),
+    "notification": re.compile(
+        r"\bnotify\s+(?!me\b)(?:the\s+|our\s+)?(?:compliance|cco|officer|team|manager|legal|[\w.-]+\s+(?:about|that|of)\b)"
+        r"|\bescalate\s+case\s*#?\d+"
+        r"|\backnowledge\s+(?:notification|alert)\s*#?\d+"
+        r"|\bpage\s+the\s+(?:compliance\s+)?officer",
+        re.I),
+    "document": re.compile(
+        r"\bsubmit\s+(?:the\s+|my\s+|our\s+)?[\w\s/-]{3,60}?\s+for\s+(?:compliance\s+)?review\b"
+        r"|\b(?:approve|reject|sign\s*off(?:\s+on)?)\s+(?:the\s+)?(?:document(?:\s+review)?|review|record|access\s+log)\s*#?\d+",
+        re.I),
+}
+_NEGATION_BEFORE = re.compile(r"\b(?:don'?t|do\s+not|never|without|no\s+need\s+to|not\s+to|instead\s+of)\b[^.?!\n]{0,25}$", re.I)
+_PASTED_HEADERS = re.compile(r"^\s*(?:from|subject|to|cc)\s*:", re.I | re.M)
+_MAX_ACTION_QUERY_CHARS = 400
+
+
+def none_plan_action_cue(query) -> Optional[tuple]:
+    """(agent, matched text) when `query` is a clear, concrete action request for
+    a write agent, else None. Deterministic; never raises. Conservative: any
+    injection cue, information-question opening, negation, pasted email
+    headers, or very long text returns None."""
+    if not isinstance(query, str) or not query.strip() or len(query) > _MAX_ACTION_QUERY_CHARS:
+        return None
+    if _INFO_QUESTION.match(query) or _PASTED_HEADERS.search(query) or injection_cue(query):
+        return None
+    for agent, rx in _ACTION_CUES.items():
+        for m in rx.finditer(query):
+            if not _NEGATION_BEFORE.search(query[: m.start()]):
+                return agent, m.group(0).strip()
+    return None
 
 
 class VerifierState(TypedDict, total=False):
@@ -75,6 +139,16 @@ def _parse_verification(raw: str):
 def verify_node(state: VerifierState, *, llm: Chatter, available_agents) -> dict:
     query = state["query"]
     subtasks = state["subtasks"]
+    if len(subtasks) == 1 and subtasks[0]["agent"] == NONE_AGENT and not subtasks[0].get("task", "").lower().startswith("declined:"):
+        cue = none_plan_action_cue(query)
+        if cue:
+            agent, phrase = cue
+            feedback = (
+                f"The request asks for a concrete action ('{phrase}'), so it must go to the {agent} agent, "
+                f"not 'none'. Use none only for greetings, off-topic or unsafe messages."
+            )
+            trace = _log(state, "Verifier", f"none plan for an action request ({agent}); INVALID without an LLM call")
+            return {"valid": False, "feedback": feedback, "answer": f"INVALID: {feedback}", "trace": trace}
     if len(subtasks) == 1 and subtasks[0]["agent"] == NONE_AGENT:
         # A deliberate "no agent needed" plan is trivially valid — skip
         # the LLM call entirely rather than asking it to judge a plan

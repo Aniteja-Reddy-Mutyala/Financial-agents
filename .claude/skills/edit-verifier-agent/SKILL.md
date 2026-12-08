@@ -140,3 +140,7 @@ plan, verify, ... in call order).
 ## Deterministic accepts (no LLM call)
 
 `verify_node` accepts without calling the LLM: a none plan, a transaction report routed whole to compliance, a document status lookup routed to document, and (#43 follow-up) a single-compliance-subtask plan whose query `planner_agent.is_reg_concept_query` flags (strong regulation term + concept/comparison frame such as "pillars", "vs", "difference", "requirements", and no web cue). Measured before: "ctr vs sar difference" was rejected 3/3 by the LLM ("assign to research"). The LLM-failure path still fails open.
+
+## None-plan-for-action guard (fail closed, capped)
+
+`verify_node` rejects a `none` plan without an LLM call when `none_plan_action_cue(query)` finds a concrete write-agent imperative (named recipient/meeting/case/review) and no injection cue, info-question opening, negation, pasted headers, or >400 chars; a none plan whose task starts `declined:` (the Planner's own safety refusal) is always valid. Measured offline: 2/150 strictly-none routing items falsely rejected (both abusive/unsafe wording), 24/61 write-action lookalikes caught (partial recall by design). A persistent rejection is capped by `MAX_PLAN_RETRIES`, then `route_after_give_up` clarifies (a none plan has no agent to dispatch). Tests: `tests/test_verifier_none_guard.py`.
