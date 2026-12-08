@@ -293,9 +293,11 @@ _RESULT_CHARS = 1500
 # status", "the full explanation", "the CTR rule", "the case number"). Only the
 # email agent gets this wider list: for other agents these words are ordinary
 # topic words and must not pull earlier answers into the task.
+# Issue #69: "a heads up that it got bumped to high priority" names a fact
+# (a status/priority change) the same way, so it belongs in this list too.
 _EMAIL_REFERS_TO_RESULT = re.compile(
     r"\b(explanation|explain|explained|status|rules?|thresholds?|details?|outcome|update|info|information|"
-    r"case (?:number|id)|case #)\b",
+    r"case (?:number|id)|case #|priorit\w*|severit\w*|bump\w*|rais\w*|escalat\w*)\b",
     re.IGNORECASE,
 )
 
@@ -357,7 +359,14 @@ def _nothing_to_send(task: str, earlier_results: list, agent: str = "") -> bool:
 
 # Issue #38: "resend with the ctr rule and case number" in a follow-up turn has
 # no compliance step in this plan - the rule lives in the previous answer.
-_NEEDS_PRIOR_ANSWER = re.compile(r"\b(rules?|thresholds?|requirements?|regulations?|details?|explanation)\b", re.I)
+# Issue #69 widened this to status/priority-change language ("bumped to high
+# priority", "raised the severity") so a fact from a PRIOR turn is recognized
+# as something to pull in, not just regulatory text.
+_NEEDS_PRIOR_ANSWER = re.compile(
+    r"\b(rules?|thresholds?|requirements?|regulations?|details?|explanation|"
+    r"priorit\w*|severit\w*|status|bump\w*|rais\w*|escalat\w*)\b",
+    re.I,
+)
 
 
 def _with_history_answer(task: str, earlier_results: list, history, agent: str) -> str:
@@ -475,9 +484,18 @@ def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dic
             task = state["query"]
         else:
             base = subtask["task"]
+            # Issue #69: a vague pronoun ("book that... and email sam that it
+            # got bumped to high priority") isn't always about the same-turn
+            # subtask next to it — here "it" is the PRIOR turn's case-priority
+            # change, not this turn's calendar booking. When a specific fact
+            # is actually resolvable from history, that's a better referent
+            # than blindly quoting whatever other subtask happens to be in
+            # this turn's plan, so skip _with_context's same-turn guess.
+            history_fact = _with_history_answer(base, results, state.get("history"), subtask["agent"])
+            context_earlier = [] if history_fact else earlier
             # Passive suffixes go before the appended result blocks so they
             # never land inside the last block's text.
-            task = _with_context(base, earlier) + _with_case_number(base, results, state.get("history"))[len(base):]
+            task = _with_context(base, context_earlier) + _with_case_number(base, results, state.get("history"))[len(base):]
             task += _with_results(base, results, subtask["agent"], state.get("history"))[len(base):]
         try:
             kwargs = {"read_only": True} if subtask.get("read_only") else {}

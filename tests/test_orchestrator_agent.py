@@ -491,6 +491,39 @@ def test_vague_later_subtask_gets_earlier_subtasks_as_context():
     assert any("vague subtask for notification" in line for line in result.trace)
 
 
+def test_vague_email_prefers_history_fact_over_unrelated_same_turn_subtask():
+    # Regression (issue #69): "11am works, book that, and email sam a heads
+    # up that it got bumped to high priority" - the calendar subtask runs
+    # this turn, but "it" refers to the PRIOR turn's case-priority change
+    # (in history), not the same-turn booking. The old code blindly quoted
+    # whatever other subtask was in this turn's plan as "what it refers to",
+    # so the email agent was told "it" meant the meeting booking and never
+    # saw the real fact (the priority change) at all.
+    fake_llm = _FakeChatSummarizer(replies=[
+        "calendar: book 11am meeting with the compliance officer\n"
+        "email: email sam a heads up that it got bumped to high priority",
+        "VALID",
+        "composed",
+    ])
+    calendar = _FakeDomainAgent(answer="Booked for 11am.")
+    email = _FakeDomainAgent(answer="sent")
+    orch = OrchestratorGraph(llm=fake_llm, agents={"calendar": calendar, "email": email})
+    history = [{"query": "update that case to high priority", "answer": "Case 20 priority updated to high."}]
+
+    orch.handle(
+        "11am works, book that, and email sam a heads up that it got bumped to high priority",
+        history=history,
+    )
+
+    assert len(email.calls) == 1
+    task = email.calls[0]
+    # The real fact from history must reach the email agent.
+    assert "Case 20 priority updated to high." in task
+    # The old wrong referent framing ("it" refers to the outcome of this
+    # other request: book 11am meeting...) must be gone.
+    assert "\"it\" refers to the outcome of this other request" not in task
+
+
 def test_self_contained_later_subtask_is_dispatched_unchanged():
     fake_llm = _FakeChatSummarizer(replies=[
         "document: approve document 1\nnotification: notify the compliance officer that document 1 was approved",
