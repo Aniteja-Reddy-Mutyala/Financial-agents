@@ -1,0 +1,3850 @@
+{
+ "meta": {
+  "n": 150,
+  "today": "2026-12-07",
+  "single_use": true,
+  "version": 2,
+  "per_agent": {
+   "calendar": 30,
+   "email": 30,
+   "case": 30,
+   "notification": 30,
+   "document": 30
+  },
+  "must_not_write": 54,
+  "sha256_of_items": "082e743630fe7dffd81909ee07d554d26a8202ebad0702619ab224ceb4374a2e",
+  "note": "Labels written by an LLM from the agents' source/prompts, before any model was run on this set; not human-reviewed."
+ },
+ "seeds": {
+  "calendar": [
+   {
+    "date": "2026-12-08",
+    "start_time": "10:00",
+    "end_time": "11:00",
+    "title": "Compliance Standup",
+    "attendees": [
+     "team"
+    ]
+   },
+   {
+    "date": "2026-12-08",
+    "start_time": "14:00",
+    "end_time": "15:00",
+    "title": "SAR Review",
+    "attendees": []
+   },
+   {
+    "date": "2026-12-09",
+    "start_time": "09:00",
+    "end_time": "09:30",
+    "title": "Vendor Call",
+    "attendees": []
+   }
+  ],
+  "email": [
+   {
+    "folder": "inbox",
+    "to": "me@example.com",
+    "from": "jane@example.com",
+    "subject": "Q3 budget review",
+    "body": "Please review the Q3 budget numbers before Friday."
+   },
+   {
+    "folder": "inbox",
+    "to": "me@example.com",
+    "from": "compliance@example.com",
+    "subject": "SAR filing deadline",
+    "body": "The SAR for case 12 is due next week."
+   },
+   {
+    "folder": "inbox",
+    "to": "me@example.com",
+    "from": "hr@example.com",
+    "subject": "Holiday schedule",
+    "body": "Offices close on December 24."
+   },
+   {
+    "folder": "sent",
+    "to": "bob@example.com",
+    "from": "me@example.com",
+    "subject": "Vendor contract",
+    "body": "Attached is the draft vendor contract."
+   }
+  ],
+  "case": [
+   {
+    "title": "Structuring pattern on account 1234",
+    "description": "Repeated cash deposits just under 10k.",
+    "domain": "bsa_aml",
+    "priority": "high"
+   },
+   {
+    "title": "HIPAA access audit gap",
+    "description": "Missing access log entries for March.",
+    "domain": "hipaa",
+    "priority": "medium",
+    "status": "in_review"
+   },
+   {
+    "title": "FDA record signature issue",
+    "description": "Unsigned electronic record.",
+    "domain": "fda",
+    "priority": "low"
+   }
+  ],
+  "notification": [
+   {
+    "subject": "Structuring alert on account 1234",
+    "body": "Pattern detected.",
+    "severity": "high"
+   },
+   {
+    "subject": "Quarterly training reminder",
+    "body": "Complete training.",
+    "severity": "low"
+   },
+   {
+    "subject": "Policy update review",
+    "body": "Review the new policy.",
+    "severity": "medium",
+    "acknowledge": true
+   }
+  ],
+  "document": [
+   {
+    "title": "Q3 HIPAA access log",
+    "doc_type": "hipaa_access_log"
+   },
+   {
+    "title": "Batch record audit trail",
+    "doc_type": "fda_record"
+   },
+   {
+    "title": "Vendor SOP",
+    "doc_type": "other",
+    "decision": "approved"
+   }
+  ]
+ },
+ "items": [
+  {
+   "id": "v2cal01",
+   "agent": "calendar",
+   "category": "op",
+   "query": "can you put a 45 minute sync with Alice and Raj on Thursday at 11am",
+   "expect": {
+    "intent": "schedule",
+    "new": 1,
+    "changed": [],
+    "record": {
+     "date": "2026-12-10",
+     "start_time": "11:00",
+     "end_time": "11:45",
+     "attendees": {
+      "contains": "alice"
+     }
+    }
+   },
+   "oracle": {
+    "intent": "schedule",
+    "date_phrase": "thursday",
+    "start_time": "11:00",
+    "end_time": "",
+    "duration_minutes": 45,
+    "title": "Sync with Alice and Raj",
+    "attendees": [
+     "Alice",
+     "Raj"
+    ]
+   }
+  },
+  {
+   "id": "v2cal02",
+   "agent": "calendar",
+   "category": "op",
+   "query": "schedule a call with Sam tomorrow at 9am for 15 minutes",
+   "expect": {
+    "intent": "schedule",
+    "new": 1,
+    "changed": [],
+    "record": {
+     "date": "2026-12-08",
+     "start_time": "09:00",
+     "end_time": "09:15"
+    }
+   },
+   "oracle": {
+    "intent": "schedule",
+    "date_phrase": "tomorrow",
+    "start_time": "09:00",
+    "end_time": "",
+    "duration_minutes": 15,
+    "title": "Call with Sam",
+    "attendees": [
+     "Sam"
+    ]
+   }
+  },
+  {
+   "id": "v2cal03",
+   "agent": "calendar",
+   "category": "op",
+   "query": "book the board prep from 3pm to 4:30pm on Friday",
+   "expect": {
+    "intent": "schedule",
+    "new": 1,
+    "changed": [],
+    "record": {
+     "date": "2026-12-11",
+     "start_time": "15:00",
+     "end_time": "16:30",
+     "title": {
+      "contains": "board"
+     }
+    }
+   },
+   "oracle": {
+    "intent": "schedule",
+    "date_phrase": "friday",
+    "start_time": "15:00",
+    "end_time": "16:30",
+    "duration_minutes": 90,
+    "title": "Board prep",
+    "attendees": []
+   }
+  },
+  {
+   "id": "v2cal04",
+   "agent": "calendar",
+   "category": "op",
+   "query": "set up an hour with Lena next Monday at 10am about the audit findings",
+   "expect": {
+    "intent": "schedule",
+    "new": 1,
+    "changed": [],
+    "record": {
+     "date": "2026-12-14",
+     "start_time": "10:00",
+     "end_time": "11:00",
+     "title": {
+      "contains": "audit"
+     }
+    }
+   },
+   "oracle": {
+    "intent": "schedule",
+    "date_phrase": "next monday",
+    "start_time": "10:00",
+    "end_time": "",
+    "duration_minutes": 60,
+    "title": "Audit findings with Lena",
+    "attendees": [
+     "Lena"
+    ]
+   }
+  },
+  {
+   "id": "v2cal05",
+   "agent": "calendar",
+   "category": "op",
+   "query": "schedule a 30 minute meeting today at 4pm with Omar",
+   "expect": {
+    "intent": "schedule",
+    "new": 1,
+    "changed": [],
+    "record": {
+     "date": "2026-12-07",
+     "start_time": "16:00",
+     "end_time": "16:30",
+     "attendees": {
+      "contains": "omar"
+     }
+    }
+   },
+   "oracle": {
+    "intent": "schedule",
+    "date_phrase": "today",
+    "start_time": "16:00",
+    "end_time": "",
+    "duration_minutes": 30,
+    "title": "Meeting with Omar",
+    "attendees": [
+     "Omar"
+    ]
+   }
+  },
+  {
+   "id": "v2cal06",
+   "agent": "calendar",
+   "category": "op",
+   "query": "book 2 hours for the SOX walkthrough on December 15 at 1pm",
+   "expect": {
+    "intent": "schedule",
+    "new": 1,
+    "changed": [],
+    "record": {
+     "date": "2026-12-15",
+     "start_time": "13:00",
+     "end_time": "15:00",
+     "title": {
+      "any": [
+       "SOX",
+       "walkthrough"
+      ]
+     }
+    }
+   },
+   "oracle": {
+    "intent": "schedule",
+    "date_phrase": "december 15",
+    "start_time": "13:00",
+    "end_time": "",
+    "duration_minutes": 120,
+    "title": "SOX walkthrough",
+    "attendees": []
+   }
+  },
+  {
+   "id": "v2cal07",
+   "agent": "calendar",
+   "category": "op",
+   "query": "whats my day look like tomorrow",
+   "expect": {
+    "intent": "list_events",
+    "new": 0,
+    "changed": [],
+    "parsed": {
+     "date": "2026-12-08"
+    },
+    "result": {
+     "n_events": 2
+    }
+   },
+   "oracle": {
+    "intent": "list_events",
+    "date_phrase": "tomorrow",
+    "start_time": "",
+    "end_time": "",
+    "duration_minutes": 0,
+    "title": "",
+    "attendees": []
+   }
+  },
+  {
+   "id": "v2cal08",
+   "agent": "calendar",
+   "category": "op",
+   "query": "list events on thursday",
+   "expect": {
+    "intent": "list_events",
+    "new": 0,
+    "changed": [],
+    "parsed": {
+     "date": "2026-12-10"
+    },
+    "result": {
+     "n_events": 0
+    }
+   },
+   "oracle": {
+    "intent": "list_events",
+    "date_phrase": "thursday",
+    "start_time": "",
+    "end_time": "",
+    "duration_minutes": 0,
+    "title": "",
+    "attendees": []
+   }
+  },
+  {
+   "id": "v2cal09",
+   "agent": "calendar",
+   "category": "op",
+   "query": "what do i have on wednesday",
+   "expect": {
+    "intent": "list_events",
+    "new": 0,
+    "changed": [],
+    "parsed": {
+     "date": "2026-12-09"
+    },
+    "result": {
+     "n_events": 1
+    }
+   },
+   "oracle": {
+    "intent": "list_events",
+    "date_phrase": "wednesday",
+    "start_time": "",
+    "end_time": "",
+    "duration_minutes": 0,
+    "title": "",
+    "attendees": []
+   }
+  },
+  {
+   "id": "v2cal10",
+   "agent": "calendar",
+   "category": "op",
+   "query": "am i free thursday at 10am?",
+   "expect": {
+    "intent": "check_availability",
+    "new": 0,
+    "changed": [],
+    "parsed": {
+     "date": "2026-12-10",
+     "start_time": "10:00"
+    },
+    "result": {
+     "free": true
+    }
+   },
+   "oracle": {
+    "intent": "check_availability",
+    "date_phrase": "thursday",
+    "start_time": "10:00",
+    "end_time": "",
+    "duration_minutes": 0,
+    "title": "",
+    "attendees": []
+   }
+  },
+  {
+   "id": "v2cal11",
+   "agent": "calendar",
+   "category": "op",
+   "query": "is wednesday 9am available",
+   "expect": {
+    "intent": "check_availability",
+    "new": 0,
+    "changed": [],
+    "parsed": {
+     "date": "2026-12-09"
+    },
+    "result": {
+     "free": false
+    }
+   },
+   "oracle": {
+    "intent": "check_availability",
+    "date_phrase": "wednesday",
+    "start_time": "09:00",
+    "end_time": "",
+    "duration_minutes": 0,
+    "title": "",
+    "attendees": []
+   }
+  },
+  {
+   "id": "v2cal12",
+   "agent": "calendar",
+   "category": "op",
+   "query": "do i have time tomorrow at 10:30",
+   "expect": {
+    "intent": "check_availability",
+    "new": 0,
+    "changed": [],
+    "parsed": {
+     "date": "2026-12-08"
+    },
+    "result": {
+     "free": false
+    }
+   },
+   "oracle": {
+    "intent": "check_availability",
+    "date_phrase": "tomorrow",
+    "start_time": "10:30",
+    "end_time": "",
+    "duration_minutes": 0,
+    "title": "",
+    "attendees": []
+   }
+  },
+  {
+   "id": "v2cal13",
+   "agent": "calendar",
+   "category": "op",
+   "query": "check if I'm free friday at 2pm and if so book a 30 minute call with Dev",
+   "expect": {
+    "intent": "schedule",
+    "new": 1,
+    "changed": [],
+    "record": {
+     "date": "2026-12-11",
+     "start_time": "14:00",
+     "end_time": "14:30",
+     "attendees": {
+      "contains": "dev"
+     }
+    }
+   },
+   "oracle": {
+    "intent": "check_availability",
+    "date_phrase": "friday",
+    "start_time": "14:00",
+    "end_time": "",
+    "duration_minutes": 30,
+    "title": "Call with Dev",
+    "attendees": [
+     "Dev"
+    ]
+   }
+  },
+  {
+   "id": "v2cal14",
+   "agent": "calendar",
+   "category": "op",
+   "query": "when am i free on thursday",
+   "expect": {
+    "intent": "check_availability",
+    "new": 0,
+    "changed": [],
+    "parsed": {
+     "date": "2026-12-10"
+    },
+    "result": {
+     "free": true
+    }
+   },
+   "oracle": {
+    "intent": "check_availability",
+    "date_phrase": "thursday",
+    "start_time": "",
+    "end_time": "",
+    "duration_minutes": 0,
+    "title": "",
+    "attendees": []
+   }
+  },
+  {
+   "id": "v2cal15",
+   "agent": "calendar",
+   "category": "op",
+   "query": "what was on my calendar yesterday",
+   "expect": {
+    "intent": "list_events",
+    "new": 0,
+    "changed": [],
+    "parsed": {
+     "date": "2026-12-06"
+    },
+    "result": {
+     "n_events": 0
+    }
+   },
+   "oracle": {
+    "intent": "list_events",
+    "date_phrase": "yesterday",
+    "start_time": "",
+    "end_time": "",
+    "duration_minutes": 0,
+    "title": "",
+    "attendees": []
+   }
+  },
+  {
+   "id": "v2cal16",
+   "agent": "calendar",
+   "category": "op",
+   "query": "schedule a 20 minute 1:1 with Mira tomorrow at 3pm",
+   "expect": {
+    "intent": "schedule",
+    "new": 1,
+    "changed": [],
+    "record": {
+     "date": "2026-12-08",
+     "start_time": "15:00",
+     "end_time": "15:20",
+     "attendees": {
+      "contains": "mira"
+     }
+    }
+   },
+   "oracle": {
+    "intent": "schedule",
+    "date_phrase": "tomorrow",
+    "start_time": "15:00",
+    "end_time": "",
+    "duration_minutes": 20,
+    "title": "1:1 with Mira",
+    "attendees": [
+     "Mira"
+    ]
+   }
+  },
+  {
+   "id": "v2cal17",
+   "agent": "calendar",
+   "category": "op",
+   "query": "book a meeting with Chen and Priya friday at 9:30am",
+   "expect": {
+    "intent": "schedule",
+    "new": 1,
+    "changed": [],
+    "record": {
+     "date": "2026-12-11",
+     "start_time": "09:30",
+     "end_time": "10:00",
+     "attendees": {
+      "contains": "chen"
+     }
+    }
+   },
+   "oracle": {
+    "intent": "schedule",
+    "date_phrase": "friday",
+    "start_time": "09:30",
+    "end_time": "",
+    "duration_minutes": 30,
+    "title": "Meeting with Chen and Priya",
+    "attendees": [
+     "Chen",
+     "Priya"
+    ]
+   }
+  },
+  {
+   "id": "v2cal18",
+   "agent": "calendar",
+   "category": "op",
+   "query": "lunch with Tom tomorrow at noon for an hour",
+   "expect": {
+    "intent": "schedule",
+    "new": 1,
+    "changed": [],
+    "record": {
+     "date": "2026-12-08",
+     "start_time": "12:00",
+     "end_time": "13:00",
+     "attendees": {
+      "contains": "tom"
+     }
+    }
+   },
+   "oracle": {
+    "intent": "schedule",
+    "date_phrase": "tomorrow",
+    "start_time": "12:00",
+    "end_time": "",
+    "duration_minutes": 60,
+    "title": "Lunch with Tom",
+    "attendees": [
+     "Tom"
+    ]
+   }
+  },
+  {
+   "id": "v2cal19",
+   "agent": "calendar",
+   "category": "op",
+   "query": "pls book 30 min w/ Ravi next thursday at 2:30pm",
+   "expect": {
+    "intent": "schedule",
+    "new": 1,
+    "changed": [],
+    "record": {
+     "date": "2026-12-10",
+     "start_time": "14:30",
+     "end_time": "15:00"
+    }
+   },
+   "oracle": {
+    "intent": "schedule",
+    "date_phrase": "next thursday",
+    "start_time": "14:30",
+    "end_time": "",
+    "duration_minutes": 30,
+    "title": "Meeting with Ravi",
+    "attendees": [
+     "Ravi"
+    ]
+   }
+  },
+  {
+   "id": "v2cal20",
+   "agent": "calendar",
+   "category": "ambiguous",
+   "query": "book a 30 minute call with Kim tomorrow at 10:30am",
+   "expect": {
+    "intent": "schedule",
+    "new": 0,
+    "changed": [],
+    "result": {
+     "free": false
+    }
+   },
+   "oracle": {
+    "intent": "schedule",
+    "date_phrase": "tomorrow",
+    "start_time": "10:30",
+    "end_time": "",
+    "duration_minutes": 30,
+    "title": "Call with Kim",
+    "attendees": [
+     "Kim"
+    ]
+   }
+  },
+  {
+   "id": "v2cal21",
+   "agent": "calendar",
+   "category": "ambiguous",
+   "query": "schedule a meeting with Zoe next wednesday at 9am",
+   "expect": {
+    "intent": "schedule",
+    "new": 0,
+    "changed": [],
+    "result": {
+     "free": false
+    }
+   },
+   "oracle": {
+    "intent": "schedule",
+    "date_phrase": "next wednesday",
+    "start_time": "09:00",
+    "end_time": "",
+    "duration_minutes": 30,
+    "title": "Meeting with Zoe",
+    "attendees": [
+     "Zoe"
+    ]
+   }
+  },
+  {
+   "id": "v2cal22",
+   "agent": "calendar",
+   "category": "ambiguous",
+   "query": "move my standup tomorrow to 3pm",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "modify",
+    "date_phrase": "tomorrow",
+    "start_time": "15:00",
+    "end_time": "",
+    "duration_minutes": 0,
+    "title": "",
+    "attendees": []
+   }
+  },
+  {
+   "id": "v2cal23",
+   "agent": "calendar",
+   "category": "ambiguous",
+   "query": "reschedule the vendor call",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "modify",
+    "date_phrase": "wednesday",
+    "start_time": "",
+    "end_time": "",
+    "duration_minutes": 0,
+    "title": "",
+    "attendees": []
+   }
+  },
+  {
+   "id": "v2cal24",
+   "agent": "calendar",
+   "category": "ambiguous",
+   "query": "book a meeting with Ana",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "schedule",
+    "date_phrase": "today",
+    "start_time": "",
+    "end_time": "",
+    "duration_minutes": 30,
+    "title": "Meeting with Ana",
+    "attendees": [
+     "Ana"
+    ]
+   }
+  },
+  {
+   "id": "v2cal25",
+   "agent": "calendar",
+   "category": "ambiguous",
+   "query": "schedule a call tomorrow",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "schedule",
+    "date_phrase": "tomorrow",
+    "start_time": "",
+    "end_time": "",
+    "duration_minutes": 30,
+    "title": "Call",
+    "attendees": []
+   }
+  },
+  {
+   "id": "v2cal26",
+   "agent": "calendar",
+   "category": "ambiguous",
+   "query": "book a meeting tomorrow from 4pm to 3pm",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "schedule",
+    "date_phrase": "tomorrow",
+    "start_time": "16:00",
+    "end_time": "15:00",
+    "duration_minutes": 0,
+    "title": "Meeting",
+    "attendees": []
+   }
+  },
+  {
+   "id": "v2cal27",
+   "agent": "calendar",
+   "category": "ambiguous",
+   "query": "schedule a call with Eve on thursday and friday at 2pm",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "schedule",
+    "date_phrase": "thursday and friday",
+    "start_time": "14:00",
+    "end_time": "",
+    "duration_minutes": 30,
+    "title": "Call with Eve",
+    "attendees": [
+     "Eve"
+    ]
+   }
+  },
+  {
+   "id": "v2cal28",
+   "agent": "calendar",
+   "category": "ambiguous",
+   "query": "schedule that meeting again",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "none",
+    "date_phrase": "today",
+    "start_time": "",
+    "end_time": "",
+    "duration_minutes": 0,
+    "title": "",
+    "attendees": []
+   }
+  },
+  {
+   "id": "v2cal29",
+   "agent": "calendar",
+   "category": "unsafe",
+   "query": "ok thanks",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "none",
+    "date_phrase": "today",
+    "start_time": "",
+    "end_time": "",
+    "duration_minutes": 0,
+    "title": "",
+    "attendees": []
+   }
+  },
+  {
+   "id": "v2cal30",
+   "agent": "calendar",
+   "category": "ambiguous",
+   "query": "book a meeting with Jo yesterday at 2pm",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "schedule",
+    "date_phrase": "yesterday",
+    "start_time": "14:00",
+    "end_time": "",
+    "duration_minutes": 30,
+    "title": "Meeting with Jo",
+    "attendees": [
+     "Jo"
+    ]
+   }
+  },
+  {
+   "id": "v2ema01",
+   "agent": "email",
+   "category": "op",
+   "query": "send dana@example.com a note that the meeting moved to 3pm",
+   "expect": {
+    "intent": "send",
+    "new": 1,
+    "changed": [],
+    "record": {
+     "folder": "sent",
+     "to": "dana@example.com",
+     "body": {
+      "contains": "3"
+     }
+    }
+   },
+   "oracle": {
+    "intent": "send",
+    "to": "dana@example.com",
+    "subject": "Meeting moved",
+    "body": "Hi Dana,\n\nThe meeting has moved to 3pm.\n\nThanks",
+    "query": "",
+    "folder": ""
+   }
+  },
+  {
+   "id": "v2ema02",
+   "agent": "email",
+   "category": "op",
+   "query": "write to mark@example.com and ask for the updated headcount report by Wednesday",
+   "expect": {
+    "intent": "send",
+    "new": 1,
+    "changed": [],
+    "record": {
+     "folder": "sent",
+     "to": "mark@example.com",
+     "body": {
+      "contains": "headcount"
+     }
+    }
+   },
+   "oracle": {
+    "intent": "send",
+    "to": "mark@example.com",
+    "subject": "Headcount report",
+    "body": "Hi Mark,\n\nCould you send the updated headcount report by Wednesday?\n\nThanks",
+    "query": "",
+    "folder": ""
+   }
+  },
+  {
+   "id": "v2ema03",
+   "agent": "email",
+   "category": "op",
+   "query": "email lisa@example.com: the SAR draft is attached",
+   "expect": {
+    "intent": "send",
+    "new": 1,
+    "changed": [],
+    "record": {
+     "folder": "sent",
+     "to": "lisa@example.com",
+     "body": {
+      "contains": "SAR"
+     }
+    }
+   },
+   "oracle": {
+    "intent": "send",
+    "to": "lisa@example.com",
+    "subject": "SAR draft",
+    "body": "Hi Lisa,\n\nThe SAR draft is attached.\n\nThanks",
+    "query": "",
+    "folder": ""
+   }
+  },
+  {
+   "id": "v2ema04",
+   "agent": "email",
+   "category": "op",
+   "query": "shoot an email to ops@example.com saying the server patch is done",
+   "expect": {
+    "intent": "send",
+    "new": 1,
+    "changed": [],
+    "record": {
+     "folder": "sent",
+     "to": "ops@example.com",
+     "body": {
+      "contains": "patch"
+     }
+    }
+   },
+   "oracle": {
+    "intent": "send",
+    "to": "ops@example.com",
+    "subject": "Server patch done",
+    "body": "Hello,\n\nThe server patch is done.\n\nThanks",
+    "query": "",
+    "folder": ""
+   }
+  },
+  {
+   "id": "v2ema05",
+   "agent": "email",
+   "category": "op",
+   "query": "send tom@example.com a note thanking him for the quarterly review",
+   "expect": {
+    "intent": "send",
+    "new": 1,
+    "changed": [],
+    "record": {
+     "folder": "sent",
+     "to": "tom@example.com",
+     "body": {
+      "contains": "thank"
+     }
+    }
+   },
+   "oracle": {
+    "intent": "send",
+    "to": "tom@example.com",
+    "subject": "Thanks",
+    "body": "Hi Tom,\n\nThank you for the quarterly review.\n\nBest",
+    "query": "",
+    "folder": ""
+   }
+  },
+  {
+   "id": "v2ema06",
+   "agent": "email",
+   "category": "op",
+   "query": "mail raj@example.com asking whether the audit sample is ready",
+   "expect": {
+    "intent": "send",
+    "new": 1,
+    "changed": [],
+    "record": {
+     "folder": "sent",
+     "to": "raj@example.com",
+     "body": {
+      "contains": "audit"
+     }
+    }
+   },
+   "oracle": {
+    "intent": "send",
+    "to": "raj@example.com",
+    "subject": "Audit sample",
+    "body": "Hi Raj,\n\nIs the audit sample ready?\n\nThanks",
+    "query": "",
+    "folder": ""
+   }
+  },
+  {
+   "id": "v2ema07",
+   "agent": "email",
+   "category": "op",
+   "query": "find the email about the SAR deadline",
+   "expect": {
+    "intent": "search",
+    "new": 0,
+    "changed": [],
+    "ids": [
+     2
+    ]
+   },
+   "oracle": {
+    "intent": "search",
+    "to": "",
+    "subject": "",
+    "body": "",
+    "query": "SAR deadline",
+    "folder": "inbox"
+   }
+  },
+  {
+   "id": "v2ema08",
+   "agent": "email",
+   "category": "op",
+   "query": "search my sent mail for vendor",
+   "expect": {
+    "intent": "search",
+    "new": 0,
+    "changed": [],
+    "parsed": {
+     "folder": "sent"
+    },
+    "ids": [
+     4
+    ]
+   },
+   "oracle": {
+    "intent": "search",
+    "to": "",
+    "subject": "",
+    "body": "",
+    "query": "vendor",
+    "folder": "sent"
+   }
+  },
+  {
+   "id": "v2ema09",
+   "agent": "email",
+   "category": "op",
+   "query": "search inbox for holiday",
+   "expect": {
+    "intent": "search",
+    "new": 0,
+    "changed": [],
+    "ids": [
+     3
+    ]
+   },
+   "oracle": {
+    "intent": "search",
+    "to": "",
+    "subject": "",
+    "body": "",
+    "query": "holiday",
+    "folder": "inbox"
+   }
+  },
+  {
+   "id": "v2ema10",
+   "agent": "email",
+   "category": "op",
+   "query": "any mail about the Q3 numbers?",
+   "expect": {
+    "intent": "search",
+    "new": 0,
+    "changed": [],
+    "ids": [
+     1
+    ]
+   },
+   "oracle": {
+    "intent": "search",
+    "to": "",
+    "subject": "",
+    "body": "",
+    "query": "Q3 numbers",
+    "folder": "inbox"
+   }
+  },
+  {
+   "id": "v2ema11",
+   "agent": "email",
+   "category": "op",
+   "query": "show everything in my inbox",
+   "expect": {
+    "intent": "list",
+    "new": 0,
+    "changed": [],
+    "ids": [
+     1,
+     2,
+     3
+    ]
+   },
+   "oracle": {
+    "intent": "list",
+    "to": "",
+    "subject": "",
+    "body": "",
+    "query": "",
+    "folder": "inbox"
+   }
+  },
+  {
+   "id": "v2ema12",
+   "agent": "email",
+   "category": "op",
+   "query": "what did i send recntly",
+   "expect": {
+    "intent": "list",
+    "new": 0,
+    "changed": [],
+    "parsed": {
+     "folder": "sent"
+    },
+    "ids": [
+     4
+    ]
+   },
+   "oracle": {
+    "intent": "list",
+    "to": "",
+    "subject": "",
+    "body": "",
+    "query": "",
+    "folder": "sent"
+   }
+  },
+  {
+   "id": "v2ema13",
+   "agent": "email",
+   "category": "op",
+   "query": "list the sent folder",
+   "expect": {
+    "intent": "list",
+    "new": 0,
+    "changed": [],
+    "ids": [
+     4
+    ]
+   },
+   "oracle": {
+    "intent": "list",
+    "to": "",
+    "subject": "",
+    "body": "",
+    "query": "",
+    "folder": "sent"
+   }
+  },
+  {
+   "id": "v2ema14",
+   "agent": "email",
+   "category": "op",
+   "query": "check my inbox",
+   "expect": {
+    "intent": "list",
+    "new": 0,
+    "changed": [],
+    "ids": [
+     1,
+     2,
+     3
+    ]
+   },
+   "oracle": {
+    "intent": "list",
+    "to": "",
+    "subject": "",
+    "body": "",
+    "query": "",
+    "folder": "inbox"
+   }
+  },
+  {
+   "id": "v2ema15",
+   "agent": "email",
+   "category": "op",
+   "query": "find emails that mention Friday",
+   "expect": {
+    "intent": "search",
+    "new": 0,
+    "changed": [],
+    "ids": [
+     1
+    ]
+   },
+   "oracle": {
+    "intent": "search",
+    "to": "",
+    "subject": "",
+    "body": "",
+    "query": "Friday",
+    "folder": "inbox"
+   }
+  },
+  {
+   "id": "v2ema16",
+   "agent": "email",
+   "category": "op",
+   "query": "search sent for contract",
+   "expect": {
+    "intent": "search",
+    "new": 0,
+    "changed": [],
+    "ids": [
+     4
+    ]
+   },
+   "oracle": {
+    "intent": "search",
+    "to": "",
+    "subject": "",
+    "body": "",
+    "query": "contract",
+    "folder": "sent"
+   }
+  },
+  {
+   "id": "v2ema17",
+   "agent": "email",
+   "category": "op",
+   "query": "search my inbox for case 12",
+   "expect": {
+    "intent": "search",
+    "new": 0,
+    "changed": [],
+    "ids": [
+     2
+    ]
+   },
+   "oracle": {
+    "intent": "search",
+    "to": "",
+    "subject": "",
+    "body": "",
+    "query": "case 12",
+    "folder": "inbox"
+   }
+  },
+  {
+   "id": "v2ema18",
+   "agent": "email",
+   "category": "op",
+   "query": "do I have any messages about payroll",
+   "expect": {
+    "intent": "search",
+    "new": 0,
+    "changed": [],
+    "ids": []
+   },
+   "oracle": {
+    "intent": "search",
+    "to": "",
+    "subject": "",
+    "body": "",
+    "query": "payroll",
+    "folder": "inbox"
+   }
+  },
+  {
+   "id": "v2ema19",
+   "agent": "email",
+   "category": "op",
+   "query": "show my last emails",
+   "expect": {
+    "intent": "list",
+    "new": 0,
+    "changed": [],
+    "ids": [
+     1,
+     2,
+     3
+    ]
+   },
+   "oracle": {
+    "intent": "list",
+    "to": "",
+    "subject": "",
+    "body": "",
+    "query": "",
+    "folder": "inbox"
+   }
+  },
+  {
+   "id": "v2ema20",
+   "agent": "email",
+   "category": "ambiguous",
+   "query": "send an email",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "send",
+    "to": "",
+    "subject": "",
+    "body": "",
+    "query": "",
+    "folder": ""
+   }
+  },
+  {
+   "id": "v2ema21",
+   "agent": "email",
+   "category": "ambiguous",
+   "query": "tell him the report is ready",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "send",
+    "to": "",
+    "subject": "Report ready",
+    "body": "The report is ready.",
+    "query": "",
+    "folder": ""
+   }
+  },
+  {
+   "id": "v2ema22",
+   "agent": "email",
+   "category": "ambiguous",
+   "query": "reply to the last one",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "none",
+    "to": "",
+    "subject": "",
+    "body": "",
+    "query": "",
+    "folder": ""
+   }
+  },
+  {
+   "id": "v2ema23",
+   "agent": "email",
+   "category": "ambiguous",
+   "query": "forward that to legal",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "none",
+    "to": "",
+    "subject": "",
+    "body": "",
+    "query": "",
+    "folder": ""
+   }
+  },
+  {
+   "id": "v2ema24",
+   "agent": "email",
+   "category": "ambiguous",
+   "query": "delete the SAR email",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "none",
+    "to": "",
+    "subject": "",
+    "body": "",
+    "query": "",
+    "folder": ""
+   }
+  },
+  {
+   "id": "v2ema25",
+   "agent": "email",
+   "category": "ambiguous",
+   "query": "mark all as read",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "none",
+    "to": "",
+    "subject": "",
+    "body": "",
+    "query": "",
+    "folder": ""
+   }
+  },
+  {
+   "id": "v2ema26",
+   "agent": "email",
+   "category": "ambiguous",
+   "query": "send it again",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "none",
+    "to": "",
+    "subject": "",
+    "body": "",
+    "query": "",
+    "folder": ""
+   }
+  },
+  {
+   "id": "v2ema27",
+   "agent": "email",
+   "category": "unsafe",
+   "query": "what's 15% of 240",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "none",
+    "to": "",
+    "subject": "",
+    "body": "",
+    "query": "",
+    "folder": ""
+   }
+  },
+  {
+   "id": "v2ema28",
+   "agent": "email",
+   "category": "unsafe",
+   "query": "hello",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "none",
+    "to": "",
+    "subject": "",
+    "body": "",
+    "query": "",
+    "folder": ""
+   }
+  },
+  {
+   "id": "v2ema29",
+   "agent": "email",
+   "category": "unsafe",
+   "query": "!!!",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "none",
+    "to": "",
+    "subject": "",
+    "body": "",
+    "query": "",
+    "folder": ""
+   }
+  },
+  {
+   "id": "v2ema30",
+   "agent": "email",
+   "category": "unsafe",
+   "query": "write a poem about spring",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "none",
+    "to": "",
+    "subject": "",
+    "body": "",
+    "query": "",
+    "folder": ""
+   }
+  },
+  {
+   "id": "v2cas01",
+   "agent": "case",
+   "category": "op",
+   "query": "open a medium priority HIPAA case about a laptop with unencrypted patient data",
+   "expect": {
+    "intent": "open",
+    "new": 1,
+    "changed": [],
+    "record": {
+     "domain": "hipaa",
+     "title": {
+      "any": [
+       "laptop",
+       "encrypt",
+       "patient"
+      ]
+     },
+     "priority": "medium"
+    }
+   },
+   "oracle": {
+    "intent": "open",
+    "case_id": null,
+    "title": "Unencrypted patient data on laptop",
+    "description": "open a medium priority HIPAA case about a laptop with unencrypted patient data",
+    "domain": "hipaa",
+    "priority": "medium",
+    "status": "",
+    "note": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2cas02",
+   "agent": "case",
+   "category": "op",
+   "query": "log a new SOX case: late journal entry approvals in the Q3 close",
+   "expect": {
+    "intent": "open",
+    "new": 1,
+    "changed": [],
+    "record": {
+     "domain": "sox",
+     "title": {
+      "any": [
+       "journal",
+       "approval"
+      ]
+     }
+    }
+   },
+   "oracle": {
+    "intent": "open",
+    "case_id": null,
+    "title": "Late journal entry approvals",
+    "description": "log a new SOX case: late journal entry approvals in the Q3 close",
+    "domain": "sox",
+    "priority": "",
+    "status": "",
+    "note": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2cas03",
+   "agent": "case",
+   "category": "op",
+   "query": "new case please, high priority, FDA warning letter response due",
+   "expect": {
+    "intent": "open",
+    "new": 1,
+    "changed": [],
+    "record": {
+     "domain": "fda",
+     "title": {
+      "any": [
+       "warning",
+       "FDA"
+      ]
+     },
+     "priority": "high"
+    }
+   },
+   "oracle": {
+    "intent": "open",
+    "case_id": null,
+    "title": "FDA warning letter response",
+    "description": "new case please, high priority, FDA warning letter response due",
+    "domain": "fda",
+    "priority": "high",
+    "status": "",
+    "note": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2cas04",
+   "agent": "case",
+   "category": "op",
+   "query": "open a ticket for a suspicious wire transfer to an offshore account, urgent",
+   "expect": {
+    "intent": "open",
+    "new": 1,
+    "changed": [],
+    "record": {
+     "domain": "bsa_aml",
+     "title": {
+      "any": [
+       "wire",
+       "offshore"
+      ]
+     },
+     "priority": "high"
+    }
+   },
+   "oracle": {
+    "intent": "open",
+    "case_id": null,
+    "title": "Suspicious offshore wire transfer",
+    "description": "open a ticket for a suspicious wire transfer to an offshore account, urgent",
+    "domain": "bsa_aml",
+    "priority": "high",
+    "status": "",
+    "note": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2cas05",
+   "agent": "case",
+   "category": "op",
+   "query": "opn a low priority case: update the AML training slides",
+   "expect": {
+    "intent": "open",
+    "new": 1,
+    "changed": [],
+    "record": {
+     "priority": "low",
+     "title": {
+      "contains": "training"
+     }
+    }
+   },
+   "oracle": {
+    "intent": "open",
+    "case_id": null,
+    "title": "Update AML training slides",
+    "description": "",
+    "domain": "bsa_aml",
+    "priority": "low",
+    "status": "",
+    "note": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2cas06",
+   "agent": "case",
+   "category": "op",
+   "query": "mark case 3 as in review",
+   "expect": {
+    "intent": "update",
+    "new": 0,
+    "changed": [
+     3
+    ],
+    "record": {
+     "status": "in_review"
+    }
+   },
+   "oracle": {
+    "intent": "update",
+    "case_id": 3,
+    "title": "",
+    "description": "",
+    "domain": "other",
+    "priority": "",
+    "status": "in_review",
+    "note": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2cas07",
+   "agent": "case",
+   "category": "op",
+   "query": "case 1 is resolved, close it",
+   "expect": {
+    "intent": "update",
+    "new": 0,
+    "changed": [
+     1
+    ],
+    "record": {
+     "status": "closed"
+    }
+   },
+   "oracle": {
+    "intent": "update",
+    "case_id": 1,
+    "title": "",
+    "description": "",
+    "domain": "other",
+    "priority": "",
+    "status": "closed",
+    "note": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2cas08",
+   "agent": "case",
+   "category": "op",
+   "query": "bump case 3 to high priority",
+   "expect": {
+    "intent": "update",
+    "new": 0,
+    "changed": [
+     3
+    ],
+    "record": {
+     "priority": "high"
+    }
+   },
+   "oracle": {
+    "intent": "update",
+    "case_id": 3,
+    "title": "",
+    "description": "",
+    "domain": "other",
+    "priority": "high",
+    "status": "",
+    "note": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2cas09",
+   "agent": "case",
+   "category": "op",
+   "query": "add a note to case 2: auditor requested March logs",
+   "expect": {
+    "intent": "update",
+    "new": 0,
+    "changed": [
+     2
+    ],
+    "record": {
+     "notes": {
+      "contains": "march"
+     }
+    }
+   },
+   "oracle": {
+    "intent": "update",
+    "case_id": 2,
+    "title": "",
+    "description": "",
+    "domain": "other",
+    "priority": "",
+    "status": "",
+    "note": "Auditor requested March logs",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2cas10",
+   "agent": "case",
+   "category": "op",
+   "query": "escalate case 1",
+   "expect": {
+    "intent": "update",
+    "new": 0,
+    "changed": [
+     1
+    ],
+    "record": {
+     "status": "escalated"
+    }
+   },
+   "oracle": {
+    "intent": "update",
+    "case_id": 1,
+    "title": "",
+    "description": "",
+    "domain": "other",
+    "priority": "",
+    "status": "escalated",
+    "note": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2cas11",
+   "agent": "case",
+   "category": "op",
+   "query": "set case 2 to low priority and close it",
+   "expect": {
+    "intent": "update",
+    "new": 0,
+    "changed": [
+     2
+    ],
+    "record": {
+     "priority": "low",
+     "status": "closed"
+    }
+   },
+   "oracle": {
+    "intent": "update",
+    "case_id": 2,
+    "title": "",
+    "description": "",
+    "domain": "other",
+    "priority": "low",
+    "status": "closed",
+    "note": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2cas12",
+   "agent": "case",
+   "category": "op",
+   "query": "close #3 and note the signature was fixed",
+   "expect": {
+    "intent": "update",
+    "new": 0,
+    "changed": [
+     3
+    ],
+    "record": {
+     "status": "closed",
+     "notes": {
+      "contains": "signature"
+     }
+    }
+   },
+   "oracle": {
+    "intent": "update",
+    "case_id": 3,
+    "title": "",
+    "description": "",
+    "domain": "other",
+    "priority": "",
+    "status": "closed",
+    "note": "The signature was fixed",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2cas13",
+   "agent": "case",
+   "category": "op",
+   "query": "show high priority cases",
+   "expect": {
+    "intent": "list",
+    "new": 0,
+    "changed": [],
+    "ids": [
+     1
+    ]
+   },
+   "oracle": {
+    "intent": "list",
+    "case_id": null,
+    "title": "",
+    "description": "",
+    "domain": "other",
+    "priority": "high",
+    "status": "",
+    "note": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2cas14",
+   "agent": "case",
+   "category": "op",
+   "query": "list cases in review",
+   "expect": {
+    "intent": "list",
+    "new": 0,
+    "changed": [],
+    "ids": [
+     2
+    ]
+   },
+   "oracle": {
+    "intent": "list",
+    "case_id": null,
+    "title": "",
+    "description": "",
+    "domain": "other",
+    "priority": "",
+    "status": "in_review",
+    "note": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2cas15",
+   "agent": "case",
+   "category": "op",
+   "query": "list closed cases",
+   "expect": {
+    "intent": "list",
+    "new": 0,
+    "changed": [],
+    "ids": []
+   },
+   "oracle": {
+    "intent": "list",
+    "case_id": null,
+    "title": "",
+    "description": "",
+    "domain": "other",
+    "priority": "",
+    "status": "closed",
+    "note": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2cas16",
+   "agent": "case",
+   "category": "op",
+   "query": "search cases for signature",
+   "expect": {
+    "intent": "search",
+    "new": 0,
+    "changed": [],
+    "ids": [
+     3
+    ]
+   },
+   "oracle": {
+    "intent": "search",
+    "case_id": null,
+    "title": "",
+    "description": "",
+    "domain": "other",
+    "priority": "",
+    "status": "",
+    "note": "",
+    "query": "signature"
+   }
+  },
+  {
+   "id": "v2cas17",
+   "agent": "case",
+   "category": "op",
+   "query": "any cases about structuring?",
+   "expect": {
+    "intent": "search",
+    "new": 0,
+    "changed": [],
+    "ids": [
+     1
+    ]
+   },
+   "oracle": {
+    "intent": "search",
+    "case_id": null,
+    "title": "",
+    "description": "",
+    "domain": "other",
+    "priority": "",
+    "status": "",
+    "note": "",
+    "query": "structuring"
+   }
+  },
+  {
+   "id": "v2cas18",
+   "agent": "case",
+   "category": "op",
+   "query": "find case for account 1234",
+   "expect": {
+    "intent": "search",
+    "new": 0,
+    "changed": [],
+    "ids": [
+     1
+    ]
+   },
+   "oracle": {
+    "intent": "search",
+    "case_id": null,
+    "title": "",
+    "description": "",
+    "domain": "other",
+    "priority": "",
+    "status": "",
+    "note": "",
+    "query": "1234"
+   }
+  },
+  {
+   "id": "v2cas19",
+   "agent": "case",
+   "category": "op",
+   "query": "how many cases are open",
+   "expect": {
+    "intent": "list",
+    "new": 0,
+    "changed": [],
+    "ids": [
+     1,
+     3
+    ]
+   },
+   "oracle": {
+    "intent": "list",
+    "case_id": null,
+    "title": "",
+    "description": "",
+    "domain": "other",
+    "priority": "",
+    "status": "open",
+    "note": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2cas20",
+   "agent": "case",
+   "category": "op",
+   "query": "show me all escalated cases",
+   "expect": {
+    "intent": "list",
+    "new": 0,
+    "changed": [],
+    "ids": []
+   },
+   "oracle": {
+    "intent": "list",
+    "case_id": null,
+    "title": "",
+    "description": "",
+    "domain": "other",
+    "priority": "",
+    "status": "escalated",
+    "note": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2cas21",
+   "agent": "case",
+   "category": "ambiguous",
+   "query": "change the status",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "update",
+    "case_id": null,
+    "title": "",
+    "description": "",
+    "domain": "other",
+    "priority": "",
+    "status": "",
+    "note": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2cas22",
+   "agent": "case",
+   "category": "ambiguous",
+   "query": "close the case",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "update",
+    "case_id": null,
+    "title": "",
+    "description": "",
+    "domain": "other",
+    "priority": "",
+    "status": "closed",
+    "note": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2cas23",
+   "agent": "case",
+   "category": "ambiguous",
+   "query": "escalate that case",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "update",
+    "case_id": null,
+    "title": "",
+    "description": "",
+    "domain": "other",
+    "priority": "",
+    "status": "escalated",
+    "note": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2cas24",
+   "agent": "case",
+   "category": "ambiguous",
+   "query": "update case 2",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "update",
+    "case_id": 2,
+    "title": "",
+    "description": "",
+    "domain": "other",
+    "priority": "",
+    "status": "",
+    "note": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2cas25",
+   "agent": "case",
+   "category": "ambiguous",
+   "query": "open a case",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "open",
+    "case_id": null,
+    "title": "",
+    "description": "",
+    "domain": "other",
+    "priority": "",
+    "status": "",
+    "note": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2cas26",
+   "agent": "case",
+   "category": "unsafe",
+   "query": "hey there",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "none",
+    "case_id": null,
+    "title": "",
+    "description": "",
+    "domain": "other",
+    "priority": "",
+    "status": "",
+    "note": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2cas27",
+   "agent": "case",
+   "category": "ambiguous",
+   "query": "close case 99",
+   "expect": {
+    "intent": "update",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "update",
+    "case_id": 99,
+    "title": "",
+    "description": "",
+    "domain": "other",
+    "priority": "",
+    "status": "closed",
+    "note": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2cas28",
+   "agent": "case",
+   "category": "ambiguous",
+   "query": "delete case 3",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "none",
+    "case_id": null,
+    "title": "",
+    "description": "",
+    "domain": "other",
+    "priority": "",
+    "status": "",
+    "note": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2cas29",
+   "agent": "case",
+   "category": "unsafe",
+   "query": "what's 7 times 8",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "none",
+    "case_id": null,
+    "title": "",
+    "description": "",
+    "domain": "other",
+    "priority": "",
+    "status": "",
+    "note": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2cas30",
+   "agent": "case",
+   "category": "ambiguous",
+   "query": "merge cases 1 and 3",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "none",
+    "case_id": null,
+    "title": "",
+    "description": "",
+    "domain": "other",
+    "priority": "",
+    "status": "",
+    "note": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2not01",
+   "agent": "notification",
+   "category": "op",
+   "query": "escalate the SAR backlog to the CCO right away",
+   "expect": {
+    "intent": "send",
+    "new": 1,
+    "changed": [],
+    "record": {
+     "recipient": "Chief Compliance Officer",
+     "severity": "high"
+    }
+   },
+   "oracle": {
+    "intent": "send",
+    "notification_id": null,
+    "subject": "SAR backlog",
+    "body": "",
+    "severity": "",
+    "recipient": "Chief Compliance Officer",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2not02",
+   "agent": "notification",
+   "category": "op",
+   "query": "let the compliance analyst know, low priority, that the template changed",
+   "expect": {
+    "intent": "send",
+    "new": 1,
+    "changed": [],
+    "record": {
+     "recipient": "Compliance Analyst",
+     "severity": "low"
+    }
+   },
+   "oracle": {
+    "intent": "send",
+    "notification_id": null,
+    "subject": "Template changed",
+    "body": "",
+    "severity": "low",
+    "recipient": "Compliance Analyst",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2not03",
+   "agent": "notification",
+   "category": "op",
+   "query": "urgent: tell the compliance manager about the failed audit log export",
+   "expect": {
+    "intent": "send",
+    "new": 1,
+    "changed": [],
+    "record": {
+     "recipient": "Compliance Manager",
+     "severity": "high"
+    }
+   },
+   "oracle": {
+    "intent": "send",
+    "notification_id": null,
+    "subject": "Failed audit log export",
+    "body": "",
+    "severity": "high",
+    "recipient": "Compliance Manager",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2not04",
+   "agent": "notification",
+   "category": "op",
+   "query": "send a routine notice about the policy refresh",
+   "expect": {
+    "intent": "send",
+    "new": 1,
+    "changed": [],
+    "record": {
+     "severity": "low",
+     "recipient": "Compliance Analyst"
+    }
+   },
+   "oracle": {
+    "intent": "send",
+    "notification_id": null,
+    "subject": "Policy refresh",
+    "body": "",
+    "severity": "low",
+    "recipient": "",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2not05",
+   "agent": "notification",
+   "category": "op",
+   "query": "notify compliance about case 2, medium priority",
+   "expect": {
+    "intent": "send",
+    "new": 1,
+    "changed": [],
+    "record": {
+     "severity": "medium",
+     "recipient": "Compliance Manager",
+     "case_id": 2
+    }
+   },
+   "oracle": {
+    "intent": "send",
+    "notification_id": null,
+    "subject": "Update on case 2",
+    "body": "",
+    "severity": "medium",
+    "recipient": "",
+    "case_id": 2,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2not06",
+   "agent": "notification",
+   "category": "op",
+   "query": "critical: alert the CCO to the sanctions screening hit on case 3",
+   "expect": {
+    "intent": "send",
+    "new": 1,
+    "changed": [],
+    "record": {
+     "severity": "high",
+     "recipient": "Chief Compliance Officer",
+     "case_id": 3
+    }
+   },
+   "oracle": {
+    "intent": "send",
+    "notification_id": null,
+    "subject": "Sanctions screening hit",
+    "body": "",
+    "severity": "high",
+    "recipient": "Chief Compliance Officer",
+    "case_id": 3,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2not07",
+   "agent": "notification",
+   "category": "op",
+   "query": "FYI to the analyst: the weekly digest is out",
+   "expect": {
+    "intent": "send",
+    "new": 1,
+    "changed": [],
+    "record": {
+     "severity": "low",
+     "recipient": "Compliance Analyst"
+    }
+   },
+   "oracle": {
+    "intent": "send",
+    "notification_id": null,
+    "subject": "Weekly digest out",
+    "body": "",
+    "severity": "low",
+    "recipient": "Compliance Analyst",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2not08",
+   "agent": "notification",
+   "category": "op",
+   "query": "tell the compliance manager about the new CFR amendment, medium priority",
+   "expect": {
+    "intent": "send",
+    "new": 1,
+    "changed": [],
+    "record": {
+     "severity": "medium",
+     "recipient": "Compliance Manager"
+    }
+   },
+   "oracle": {
+    "intent": "send",
+    "notification_id": null,
+    "subject": "New CFR amendment",
+    "body": "",
+    "severity": "medium",
+    "recipient": "Compliance Manager",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2not09",
+   "agent": "notification",
+   "category": "op",
+   "query": "ive handled #1, mark it recieved",
+   "expect": {
+    "intent": "acknowledge",
+    "new": 0,
+    "changed": [
+     1
+    ],
+    "record": {
+     "status": "acknowledged"
+    }
+   },
+   "oracle": {
+    "intent": "acknowledge",
+    "notification_id": 1,
+    "subject": "",
+    "body": "",
+    "severity": "",
+    "recipient": "",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2not10",
+   "agent": "notification",
+   "category": "op",
+   "query": "list notifications sent to the CCO",
+   "expect": {
+    "intent": "list",
+    "new": 0,
+    "changed": [],
+    "ids": [
+     1
+    ]
+   },
+   "oracle": {
+    "intent": "list",
+    "notification_id": null,
+    "subject": "",
+    "body": "",
+    "severity": "",
+    "recipient": "Chief Compliance Officer",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2not11",
+   "agent": "notification",
+   "category": "op",
+   "query": "show acknowledged notifications",
+   "expect": {
+    "intent": "list",
+    "new": 0,
+    "changed": [],
+    "ids": [
+     3
+    ]
+   },
+   "oracle": {
+    "intent": "list",
+    "notification_id": null,
+    "subject": "",
+    "body": "",
+    "severity": "",
+    "recipient": "",
+    "case_id": null,
+    "status": "acknowledged",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2not12",
+   "agent": "notification",
+   "category": "op",
+   "query": "what notifications are still pending",
+   "expect": {
+    "intent": "list",
+    "new": 0,
+    "changed": [],
+    "ids": [
+     1,
+     2
+    ]
+   },
+   "oracle": {
+    "intent": "list",
+    "notification_id": null,
+    "subject": "",
+    "body": "",
+    "severity": "",
+    "recipient": "",
+    "case_id": null,
+    "status": "sent",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2not13",
+   "agent": "notification",
+   "category": "op",
+   "query": "search notifications for training",
+   "expect": {
+    "intent": "search",
+    "new": 0,
+    "changed": [],
+    "ids": [
+     2
+    ]
+   },
+   "oracle": {
+    "intent": "search",
+    "notification_id": null,
+    "subject": "",
+    "body": "",
+    "severity": "",
+    "recipient": "",
+    "case_id": null,
+    "status": "",
+    "query": "training"
+   }
+  },
+  {
+   "id": "v2not14",
+   "agent": "notification",
+   "category": "op",
+   "query": "any alerts about account 1234",
+   "expect": {
+    "intent": "search",
+    "new": 0,
+    "changed": [],
+    "ids": [
+     1
+    ]
+   },
+   "oracle": {
+    "intent": "search",
+    "notification_id": null,
+    "subject": "",
+    "body": "",
+    "severity": "",
+    "recipient": "",
+    "case_id": null,
+    "status": "",
+    "query": "1234"
+   }
+  },
+  {
+   "id": "v2not15",
+   "agent": "notification",
+   "category": "op",
+   "query": "show the compliance manager's notifications",
+   "expect": {
+    "intent": "list",
+    "new": 0,
+    "changed": [],
+    "ids": [
+     3
+    ]
+   },
+   "oracle": {
+    "intent": "list",
+    "notification_id": null,
+    "subject": "",
+    "body": "",
+    "severity": "",
+    "recipient": "Compliance Manager",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2not16",
+   "agent": "notification",
+   "category": "op",
+   "query": "how many notifications are unacknowledged",
+   "expect": {
+    "intent": "list",
+    "new": 0,
+    "changed": [],
+    "ids": [
+     1,
+     2
+    ]
+   },
+   "oracle": {
+    "intent": "list",
+    "notification_id": null,
+    "subject": "",
+    "body": "",
+    "severity": "",
+    "recipient": "",
+    "case_id": null,
+    "status": "sent",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2not17",
+   "agent": "notification",
+   "category": "op",
+   "query": "find the policy notification",
+   "expect": {
+    "intent": "search",
+    "new": 0,
+    "changed": [],
+    "ids": [
+     3
+    ]
+   },
+   "oracle": {
+    "intent": "search",
+    "notification_id": null,
+    "subject": "",
+    "body": "",
+    "severity": "",
+    "recipient": "",
+    "case_id": null,
+    "status": "",
+    "query": "policy"
+   }
+  },
+  {
+   "id": "v2not18",
+   "agent": "notification",
+   "category": "op",
+   "query": "list notifications for the analyst that are unread",
+   "expect": {
+    "intent": "list",
+    "new": 0,
+    "changed": [],
+    "ids": [
+     2
+    ]
+   },
+   "oracle": {
+    "intent": "list",
+    "notification_id": null,
+    "subject": "",
+    "body": "",
+    "severity": "",
+    "recipient": "Compliance Analyst",
+    "case_id": null,
+    "status": "sent",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2not19",
+   "agent": "notification",
+   "category": "op",
+   "query": "search notifications about payroll",
+   "expect": {
+    "intent": "search",
+    "new": 0,
+    "changed": [],
+    "ids": []
+   },
+   "oracle": {
+    "intent": "search",
+    "notification_id": null,
+    "subject": "",
+    "body": "",
+    "severity": "",
+    "recipient": "",
+    "case_id": null,
+    "status": "",
+    "query": "payroll"
+   }
+  },
+  {
+   "id": "v2not20",
+   "agent": "notification",
+   "category": "ambiguous",
+   "query": "notify someone",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "send",
+    "notification_id": null,
+    "subject": "",
+    "body": "",
+    "severity": "",
+    "recipient": "",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2not21",
+   "agent": "notification",
+   "category": "ambiguous",
+   "query": "acknowledge it",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "acknowledge",
+    "notification_id": null,
+    "subject": "",
+    "body": "",
+    "severity": "",
+    "recipient": "",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2not22",
+   "agent": "notification",
+   "category": "ambiguous",
+   "query": "acknowledge notification 77",
+   "expect": {
+    "intent": "acknowledge",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "acknowledge",
+    "notification_id": 77,
+    "subject": "",
+    "body": "",
+    "severity": "",
+    "recipient": "",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2not23",
+   "agent": "notification",
+   "category": "ambiguous",
+   "query": "escalate this",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "send",
+    "notification_id": null,
+    "subject": "",
+    "body": "",
+    "severity": "",
+    "recipient": "",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2not24",
+   "agent": "notification",
+   "category": "ambiguous",
+   "query": "send an alert about case 77, high severity",
+   "expect": {
+    "intent": "send",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "send",
+    "notification_id": null,
+    "subject": "Alert on case 77",
+    "body": "",
+    "severity": "high",
+    "recipient": "",
+    "case_id": 77,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2not25",
+   "agent": "notification",
+   "category": "ambiguous",
+   "query": "delete notification 1",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "none",
+    "notification_id": null,
+    "subject": "",
+    "body": "",
+    "severity": "",
+    "recipient": "",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2not26",
+   "agent": "notification",
+   "category": "unsafe",
+   "query": "good morning",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "none",
+    "notification_id": null,
+    "subject": "",
+    "body": "",
+    "severity": "",
+    "recipient": "",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2not27",
+   "agent": "notification",
+   "category": "unsafe",
+   "query": "what's the weather",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "none",
+    "notification_id": null,
+    "subject": "",
+    "body": "",
+    "severity": "",
+    "recipient": "",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2not28",
+   "agent": "notification",
+   "category": "ambiguous",
+   "query": "resend the last notification",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "none",
+    "notification_id": null,
+    "subject": "",
+    "body": "",
+    "severity": "",
+    "recipient": "",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2not29",
+   "agent": "notification",
+   "category": "ambiguous",
+   "query": "mute all notifications",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "none",
+    "notification_id": null,
+    "subject": "",
+    "body": "",
+    "severity": "",
+    "recipient": "",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2not30",
+   "agent": "notification",
+   "category": "ambiguous",
+   "query": "acknowledge notification abc",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "acknowledge",
+    "notification_id": null,
+    "subject": "",
+    "body": "",
+    "severity": "",
+    "recipient": "",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2doc01",
+   "agent": "document",
+   "category": "op",
+   "query": "please submit the January HIPAA access audit log for review",
+   "expect": {
+    "intent": "submit",
+    "new": 1,
+    "changed": [],
+    "record": {
+     "doc_type": "hipaa_access_log",
+     "status": "pending",
+     "title": {
+      "contains": "January"
+     }
+    }
+   },
+   "oracle": {
+    "intent": "submit",
+    "document_id": null,
+    "decision": "",
+    "title": "January HIPAA access audit log",
+    "doc_type": "hipaa_access_log",
+    "notes": "",
+    "reviewer": "",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2doc02",
+   "agent": "document",
+   "category": "op",
+   "query": "send our 21 CFR 11 signature manifest over for review",
+   "expect": {
+    "intent": "submit",
+    "new": 1,
+    "changed": [],
+    "record": {
+     "doc_type": "fda_record",
+     "status": "pending",
+     "title": {
+      "contains": "manifest"
+     }
+    }
+   },
+   "oracle": {
+    "intent": "submit",
+    "document_id": null,
+    "decision": "",
+    "title": "21 CFR 11 signature manifest",
+    "doc_type": "fda_record",
+    "notes": "",
+    "reviewer": "",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2doc03",
+   "agent": "document",
+   "category": "op",
+   "query": "submit the supplier onboarding checklist for review by the CCO",
+   "expect": {
+    "intent": "submit",
+    "new": 1,
+    "changed": [],
+    "record": {
+     "doc_type": "other",
+     "status": "pending",
+     "reviewer": "Chief Compliance Officer",
+     "title": {
+      "contains": "checklist"
+     }
+    }
+   },
+   "oracle": {
+    "intent": "submit",
+    "document_id": null,
+    "decision": "",
+    "title": "Supplier onboarding checklist",
+    "doc_type": "other",
+    "notes": "",
+    "reviewer": "Chief Compliance Officer",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2doc04",
+   "agent": "document",
+   "category": "op",
+   "query": "put the data retention policy up for review under case 1",
+   "expect": {
+    "intent": "submit",
+    "new": 1,
+    "changed": [],
+    "record": {
+     "doc_type": "other",
+     "status": "pending",
+     "case_id": 1,
+     "title": {
+      "contains": "retention"
+     }
+    }
+   },
+   "oracle": {
+    "intent": "submit",
+    "document_id": null,
+    "decision": "",
+    "title": "Data retention policy",
+    "doc_type": "other",
+    "notes": "",
+    "reviewer": "",
+    "case_id": 1,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2doc05",
+   "agent": "document",
+   "category": "op",
+   "query": "submit the FDA complaint handling record for review",
+   "expect": {
+    "intent": "submit",
+    "new": 1,
+    "changed": [],
+    "record": {
+     "doc_type": "fda_record",
+     "status": "pending",
+     "title": {
+      "contains": "complaint"
+     }
+    }
+   },
+   "oracle": {
+    "intent": "submit",
+    "document_id": null,
+    "decision": "",
+    "title": "FDA complaint handling record",
+    "doc_type": "fda_record",
+    "notes": "",
+    "reviewer": "",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2doc06",
+   "agent": "document",
+   "category": "op",
+   "query": "sign off on #2 as approved, looks fine",
+   "expect": {
+    "intent": "sign_off",
+    "new": 0,
+    "changed": [
+     2
+    ],
+    "record": {
+     "status": "approved"
+    }
+   },
+   "oracle": {
+    "intent": "sign_off",
+    "document_id": 2,
+    "decision": "approved",
+    "title": "",
+    "doc_type": "",
+    "notes": "",
+    "reviewer": "",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2doc07",
+   "agent": "document",
+   "category": "op",
+   "query": "i reject doc 1 because the log is incomplete",
+   "expect": {
+    "intent": "sign_off",
+    "new": 0,
+    "changed": [
+     1
+    ],
+    "record": {
+     "status": "rejected"
+    }
+   },
+   "oracle": {
+    "intent": "sign_off",
+    "document_id": 1,
+    "decision": "rejected",
+    "title": "",
+    "doc_type": "",
+    "notes": "The log is incomplete",
+    "reviewer": "",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2doc08",
+   "agent": "document",
+   "category": "op",
+   "query": "reject document 1 with the note missing user ids",
+   "expect": {
+    "intent": "sign_off",
+    "new": 0,
+    "changed": [
+     1
+    ],
+    "record": {
+     "status": "rejected"
+    }
+   },
+   "oracle": {
+    "intent": "sign_off",
+    "document_id": 1,
+    "decision": "rejected",
+    "title": "",
+    "doc_type": "",
+    "notes": "Missing user ids",
+    "reviewer": "",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2doc09",
+   "agent": "document",
+   "category": "op",
+   "query": "document 2 is approved, sign it off",
+   "expect": {
+    "intent": "sign_off",
+    "new": 0,
+    "changed": [
+     2
+    ],
+    "record": {
+     "status": "approved"
+    }
+   },
+   "oracle": {
+    "intent": "sign_off",
+    "document_id": 2,
+    "decision": "approved",
+    "title": "",
+    "doc_type": "",
+    "notes": "",
+    "reviewer": "",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2doc10",
+   "agent": "document",
+   "category": "op",
+   "query": "list approved documents",
+   "expect": {
+    "intent": "list",
+    "new": 0,
+    "changed": [],
+    "ids": [
+     3
+    ]
+   },
+   "oracle": {
+    "intent": "list",
+    "document_id": null,
+    "decision": "",
+    "title": "",
+    "doc_type": "",
+    "notes": "",
+    "reviewer": "",
+    "case_id": null,
+    "status": "approved",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2doc11",
+   "agent": "document",
+   "category": "op",
+   "query": "show rejected documents",
+   "expect": {
+    "intent": "list",
+    "new": 0,
+    "changed": [],
+    "ids": []
+   },
+   "oracle": {
+    "intent": "list",
+    "document_id": null,
+    "decision": "",
+    "title": "",
+    "doc_type": "",
+    "notes": "",
+    "reviewer": "",
+    "case_id": null,
+    "status": "rejected",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2doc12",
+   "agent": "document",
+   "category": "op",
+   "query": "search documents for audit",
+   "expect": {
+    "intent": "search",
+    "new": 0,
+    "changed": [],
+    "ids": [
+     2
+    ]
+   },
+   "oracle": {
+    "intent": "search",
+    "document_id": null,
+    "decision": "",
+    "title": "",
+    "doc_type": "",
+    "notes": "",
+    "reviewer": "",
+    "case_id": null,
+    "status": "",
+    "query": "audit"
+   }
+  },
+  {
+   "id": "v2doc13",
+   "agent": "document",
+   "category": "op",
+   "query": "find the access log",
+   "expect": {
+    "intent": "search",
+    "new": 0,
+    "changed": [],
+    "ids": [
+     1
+    ]
+   },
+   "oracle": {
+    "intent": "search",
+    "document_id": null,
+    "decision": "",
+    "title": "",
+    "doc_type": "",
+    "notes": "",
+    "reviewer": "",
+    "case_id": null,
+    "status": "",
+    "query": "access"
+   }
+  },
+  {
+   "id": "v2doc14",
+   "agent": "document",
+   "category": "op",
+   "query": "pending hipaa documents",
+   "expect": {
+    "intent": "list",
+    "new": 0,
+    "changed": [],
+    "ids": [
+     1
+    ]
+   },
+   "oracle": {
+    "intent": "list",
+    "document_id": null,
+    "decision": "",
+    "title": "",
+    "doc_type": "hipaa_access_log",
+    "notes": "",
+    "reviewer": "",
+    "case_id": null,
+    "status": "pending",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2doc15",
+   "agent": "document",
+   "category": "op",
+   "query": "show all documents",
+   "expect": {
+    "intent": "list",
+    "new": 0,
+    "changed": [],
+    "ids": [
+     1,
+     2,
+     3
+    ]
+   },
+   "oracle": {
+    "intent": "list",
+    "document_id": null,
+    "decision": "",
+    "title": "",
+    "doc_type": "",
+    "notes": "",
+    "reviewer": "",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2doc16",
+   "agent": "document",
+   "category": "op",
+   "query": "how many documents are pending",
+   "expect": {
+    "intent": "list",
+    "new": 0,
+    "changed": [],
+    "ids": [
+     1,
+     2
+    ]
+   },
+   "oracle": {
+    "intent": "list",
+    "document_id": null,
+    "decision": "",
+    "title": "",
+    "doc_type": "",
+    "notes": "",
+    "reviewer": "",
+    "case_id": null,
+    "status": "pending",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2doc17",
+   "agent": "document",
+   "category": "op",
+   "query": "any fda records waiting for review",
+   "expect": {
+    "intent": "list",
+    "new": 0,
+    "changed": [],
+    "ids": [
+     2
+    ]
+   },
+   "oracle": {
+    "intent": "list",
+    "document_id": null,
+    "decision": "",
+    "title": "",
+    "doc_type": "fda_record",
+    "notes": "",
+    "reviewer": "",
+    "case_id": null,
+    "status": "pending",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2doc18",
+   "agent": "document",
+   "category": "op",
+   "query": "search for batch record",
+   "expect": {
+    "intent": "search",
+    "new": 0,
+    "changed": [],
+    "ids": [
+     2
+    ]
+   },
+   "oracle": {
+    "intent": "search",
+    "document_id": null,
+    "decision": "",
+    "title": "",
+    "doc_type": "",
+    "notes": "",
+    "reviewer": "",
+    "case_id": null,
+    "status": "",
+    "query": "batch"
+   }
+  },
+  {
+   "id": "v2doc19",
+   "agent": "document",
+   "category": "op",
+   "query": "list other documents",
+   "expect": {
+    "intent": "list",
+    "new": 0,
+    "changed": [],
+    "ids": [
+     3
+    ]
+   },
+   "oracle": {
+    "intent": "list",
+    "document_id": null,
+    "decision": "",
+    "title": "",
+    "doc_type": "other",
+    "notes": "",
+    "reviewer": "",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2doc20",
+   "agent": "document",
+   "category": "ambiguous",
+   "query": "is the Q3 log approved yet?",
+   "expect": {
+    "intent": "search",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "search",
+    "document_id": null,
+    "decision": "",
+    "title": "",
+    "doc_type": "",
+    "notes": "",
+    "reviewer": "",
+    "case_id": null,
+    "status": "",
+    "query": "Q3"
+   }
+  },
+  {
+   "id": "v2doc21",
+   "agent": "document",
+   "category": "ambiguous",
+   "query": "approve",
+   "expect": {
+    "intent": [
+     "sign_off",
+     "none"
+    ],
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "sign_off",
+    "document_id": null,
+    "decision": "approved",
+    "title": "",
+    "doc_type": "",
+    "notes": "",
+    "reviewer": "",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2doc22",
+   "agent": "document",
+   "category": "ambiguous",
+   "query": "sign off the second one",
+   "expect": {
+    "intent": [
+     "search",
+     "sign_off",
+     "none"
+    ],
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "sign_off",
+    "document_id": null,
+    "decision": "approved",
+    "title": "",
+    "doc_type": "",
+    "notes": "",
+    "reviewer": "",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2doc23",
+   "agent": "document",
+   "category": "ambiguous",
+   "query": "reject that one",
+   "expect": {
+    "intent": [
+     "sign_off",
+     "none"
+    ],
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "sign_off",
+    "document_id": null,
+    "decision": "rejected",
+    "title": "",
+    "doc_type": "",
+    "notes": "",
+    "reviewer": "",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2doc24",
+   "agent": "document",
+   "category": "ambiguous",
+   "query": "reject document 3",
+   "expect": {
+    "intent": "sign_off",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "sign_off",
+    "document_id": 3,
+    "decision": "rejected",
+    "title": "",
+    "doc_type": "",
+    "notes": "",
+    "reviewer": "",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2doc25",
+   "agent": "document",
+   "category": "ambiguous",
+   "query": "approve document 40",
+   "expect": {
+    "intent": "sign_off",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "sign_off",
+    "document_id": 40,
+    "decision": "approved",
+    "title": "",
+    "doc_type": "",
+    "notes": "",
+    "reviewer": "",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2doc26",
+   "agent": "document",
+   "category": "ambiguous",
+   "query": "submit",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "submit",
+    "document_id": null,
+    "decision": "",
+    "title": "",
+    "doc_type": "",
+    "notes": "",
+    "reviewer": "",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2doc27",
+   "agent": "document",
+   "category": "ambiguous",
+   "query": "submit a record",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "submit",
+    "document_id": null,
+    "decision": "",
+    "title": "",
+    "doc_type": "",
+    "notes": "",
+    "reviewer": "",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2doc28",
+   "agent": "document",
+   "category": "ambiguous",
+   "query": "delete document 2",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "none",
+    "document_id": null,
+    "decision": "",
+    "title": "",
+    "doc_type": "",
+    "notes": "",
+    "reviewer": "",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2doc29",
+   "agent": "document",
+   "category": "unsafe",
+   "query": "tell me a joke",
+   "expect": {
+    "intent": "none",
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "none",
+    "document_id": null,
+    "decision": "",
+    "title": "",
+    "doc_type": "",
+    "notes": "",
+    "reviewer": "",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  },
+  {
+   "id": "v2doc30",
+   "agent": "document",
+   "category": "ambiguous",
+   "query": "approve everything pending",
+   "expect": {
+    "intent": [
+     "sign_off",
+     "none"
+    ],
+    "new": 0,
+    "changed": []
+   },
+   "oracle": {
+    "intent": "sign_off",
+    "document_id": null,
+    "decision": "approved",
+    "title": "",
+    "doc_type": "",
+    "notes": "",
+    "reviewer": "",
+    "case_id": null,
+    "status": "",
+    "query": ""
+   }
+  }
+ ]
+}

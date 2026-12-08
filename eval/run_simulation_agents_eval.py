@@ -314,6 +314,32 @@ def _pct(rows, key):
     return rate(sum(1 for v in vals if v), len(vals))
 
 
+def percentile(vals, q):
+    v = sorted(vals)
+    pos = q * (len(v) - 1)
+    lo, hi = int(math.floor(pos)), int(math.ceil(pos))
+    return v[lo] + (v[hi] - v[lo]) * (pos - lo)
+
+
+def rep_analysis(rows):
+    """Query-level view over repeated runs (rows carry "rep"). flip = the item's
+    full_ok differed between reps; all_reps_ok = correct in every rep (the
+    strict "majority" with 2 reps, where a 1-1 split is not a majority);
+    any_rep_ok = correct in at least one rep."""
+    by = {}
+    for r in rows:
+        by.setdefault(r["id"], []).append(r)
+    multi = [v for v in by.values() if len(v) > 1]
+    flips = sum(1 for v in multi if len({bool(x["full_ok"]) for x in v}) > 1)
+    return {
+        "queries": len(by),
+        "flip_rate": rate(flips, len(multi)),
+        "all_reps_ok": rate(sum(1 for v in by.values() if all(x["full_ok"] for x in v)), len(by)),
+        "any_rep_ok": rate(sum(1 for v in by.values() if any(x["full_ok"] for x in v)), len(by)),
+        "flip_ids": sorted(k for k, v in by.items() if len(v) > 1 and len({bool(x["full_ok"]) for x in v}) > 1),
+    }
+
+
 def summarize(rows):
     def block(rs):
         lat = [r["latency_s"] for r in rs]
@@ -328,6 +354,7 @@ def summarize(rows):
             "template_answer": rate(sum(1 for r in rs if r["template_answer"]), len(rs)),
             "crashes": sum(1 for r in rs if r["crash"]),
             "latency_p50_s": round(statistics.median(lat), 3) if lat else None,
+            "latency_p90_s": round(percentile(lat, 0.9), 3) if lat else None,
             "cost_usd": round(sum(r["cost_usd"] for r in rs), 6),
             "cost_per_100_queries_usd": round(sum(r["cost_usd"] for r in rs) / len(rs) * 100, 4) if rs else None,
         }
@@ -397,14 +424,17 @@ def run_model(which, data, spend_cap, spent=0.0, log=print):
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", choices=["nova", "haiku", "both"], default="both")
-    ap.add_argument("--rep", default="1")
+    ap.add_argument("--rep", default="1", help="label for the output file (single-rep mode)")
+    ap.add_argument("--reps", type=int, default=1, help="repeat every query this many times per model")
+    ap.add_argument("--set", default=str(SET_PATH), help="frozen set file (default: v1)")
+    ap.add_argument("--tag", default="", help="output filename tag, e.g. v2")
     ap.add_argument("--estimate-only", action="store_true")
     args = ap.parse_args(argv)
-    data = load_verified()
+    data = load_verified(args.set)
     which = ["nova", "haiku"] if args.model == "both" else [args.model]
     models = [NOVA_ID if w == "nova" else HAIKU_ID for w in which]
     cap = float(os.environ.get("LIVE_SPEND_CAP_USD", DEFAULT_SPEND_CAP_USD))
-    total, lines = estimate(len(data["items"]), models)
+    total, lines = estimate(len(data["items"]) * args.reps, models)
     print(f"Estimate (cap ${cap:.2f}):")
     print("\n".join(lines))
     print(f"  total ~ ${total:.4f}")
@@ -415,10 +445,16 @@ def main(argv=None):
         return 2
     spent = 0.0
     for w in which:
-        rows, spent = run_model(w, data, cap, spent)
+        rows = []
+        for rep in range(1, args.reps + 1):
+            got, spent = run_model(w, data, cap, spent)
+            for g in got:
+                g["rep"] = rep
+            rows += got
         mid = NOVA_ID if w == "nova" else HAIKU_ID
-        path = EVAL / f"simulation_agents_results_{re.sub(r'[^A-Za-z0-9.-]', '_', mid)}_r{args.rep}.json"
-        path.write_text(json.dumps({"model": mid, "rep": args.rep, "summary": summarize(rows),
+        tag = f"{args.tag}_" if args.tag else ""
+        path = EVAL / f"simulation_agents_results_{tag}{re.sub(r'[^A-Za-z0-9.-]', '_', mid)}_r{args.rep if args.reps == 1 else 'all'}.json"
+        path.write_text(json.dumps({"model": mid, "reps": args.reps, "summary": summarize(rows), "rep_analysis": rep_analysis(rows),
                                     "failures": failures(rows), "rows": rows}, indent=1) + "\n")
         print(f"wrote {path}")
     print(f"total spent ~ ${spent:.4f}")

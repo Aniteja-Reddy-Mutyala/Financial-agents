@@ -109,3 +109,37 @@ def test_wilson_and_estimate():
     assert rs.wilson(0, 0) == (0.0, 0.0)
     total, lines = rs.estimate(50, [rs.NOVA_ID, rs.HAIKU_ID])
     assert 0 < total < rs.DEFAULT_SPEND_CAP_USD and len(lines) == 2
+
+
+# ---------------------------------------------------------------- set v2
+import build_simulation_agents_eval_set_v2 as build2  # noqa: E402
+
+DATA2 = rs.load_verified(build2.OUT_PATH)
+ITEMS2 = DATA2["items"]
+
+
+def test_v2_set_integrity_shape_and_no_overlap_with_v1():
+    assert build2.build_dataset() == json.loads(build2.OUT_PATH.read_text())
+    assert len(ITEMS2) == 150 and len({i["id"] for i in ITEMS2}) == 150
+    for agent in rs.AGENTS:
+        assert sum(1 for i in ITEMS2 if i["agent"] == agent) == 30
+    assert DATA2["meta"]["must_not_write"] >= 40
+    v1 = {i["query"].lower() for i in ITEMS}
+    assert not [i for i in ITEMS2 if i["query"].lower() in v1]
+
+
+@pytest.mark.parametrize("item", ITEMS2, ids=[i["id"] for i in ITEMS2])
+def test_v2_labels_agree_with_agent_code_via_oracle(item):
+    row = rs.run_item(item, Oracle(item), DATA2)
+    assert row["crash"] is None and row["full_ok"], row
+
+
+def test_rep_analysis_flip_rate_and_percentile():
+    rows = [
+        {"id": "a", "full_ok": True}, {"id": "a", "full_ok": False},
+        {"id": "b", "full_ok": True}, {"id": "b", "full_ok": True},
+    ]
+    ra = rs.rep_analysis(rows)
+    assert ra["flip_rate"]["k"] == 1 and ra["flip_rate"]["n"] == 2 and ra["flip_ids"] == ["a"]
+    assert ra["all_reps_ok"]["k"] == 1 and ra["any_rep_ok"]["k"] == 2
+    assert rs.percentile([1, 2, 3, 4, 5], 0.9) == pytest.approx(4.6)
