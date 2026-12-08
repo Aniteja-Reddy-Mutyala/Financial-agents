@@ -362,15 +362,28 @@ def _nothing_to_send(task: str, earlier_results: list, agent: str = "") -> bool:
 # Issue #69 widened this to status/priority-change language ("bumped to high
 # priority", "raised the severity") so a fact from a PRIOR turn is recognized
 # as something to pull in, not just regulatory text.
+# Issue #70 widened this again to "summarizing the research findings" wording
+# ("findings") so a case note that distills a prior turn's answer is
+# recognized too, not just email content.
 _NEEDS_PRIOR_ANSWER = re.compile(
     r"\b(rules?|thresholds?|requirements?|regulations?|details?|explanation|"
-    r"priorit\w*|severit\w*|status|bump\w*|rais\w*|escalat\w*)\b",
+    r"priorit\w*|severit\w*|status|bump\w*|rais\w*|escalat\w*|findings?)\b",
     re.I,
 )
 
+# Issue #70: a case subtask that asks to add a note "summarizing the research
+# findings" names a fact the same way an email's "status update" does, so the
+# case agent also gets a history-pulled prior answer, not just email.
+_AGENTS_WITH_HISTORY_CONTEXT = frozenset({"email", "case"})
+
 
 def _with_history_answer(task: str, earlier_results: list, history, agent: str) -> str:
-    if agent != "email" or not history or not _EMAIL_REFERS_TO_RESULT.search(task) or not _NEEDS_PRIOR_ANSWER.search(task):
+    if (
+        agent not in _AGENTS_WITH_HISTORY_CONTEXT
+        or not history
+        or not _refers_to_result(task, agent)
+        or not _NEEDS_PRIOR_ANSWER.search(task)
+    ):
         return ""
     if any(r["agent"] in INDEPENDENT_AGENTS and r.get("status") == STATUS_OK for r in earlier_results):
         return ""

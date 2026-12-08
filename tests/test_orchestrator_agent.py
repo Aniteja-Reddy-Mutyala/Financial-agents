@@ -524,6 +524,39 @@ def test_vague_email_prefers_history_fact_over_unrelated_same_turn_subtask():
     assert "\"it\" refers to the outcome of this other request" not in task
 
 
+def test_case_note_pulls_the_actual_history_answer_not_the_instruction_text():
+    # Regression (issue #70): "add a note to that case summarizing the
+    # research findings" in a follow-up turn refers to a PRIOR turn's
+    # research answer (in history), not anything from this turn. The old
+    # code only ever pulled a history fact into an EMAIL subtask
+    # (_with_history_answer was hardcoded to agent == "email"), so the case
+    # agent got only the bare instruction text and had nothing real to put
+    # in the note - it echoed the instruction itself back as the "note".
+    fake_llm = _FakeChatSummarizer(replies=[
+        "case: add a note to that case summarizing the research findings\n"
+        "notification: notify the compliance officer that the case was opened, medium severity",
+        "VALID",
+        "composed",
+    ])
+    case = _FakeDomainAgent(answer="Note added.")
+    notification = _FakeDomainAgent(answer="Notified.")
+    orch = OrchestratorGraph(llm=fake_llm, agents={"case": case, "notification": notification})
+    history = [{
+        "query": "research recent FinCEN guidance on cryptocurrency mixing services",
+        "answer": "FinCEN guidance requires enhanced due diligence on mixing-service exposure under 31 CFR 1010.610.",
+    }]
+
+    orch.handle(
+        "add a note to that case summarizing the research findings, and notify the compliance officer",
+        history=history,
+    )
+
+    assert len(case.calls) == 1
+    task = case.calls[0]
+    # The real prior-turn research answer must reach the case agent.
+    assert "FinCEN guidance requires enhanced due diligence" in task
+
+
 def test_self_contained_later_subtask_is_dispatched_unchanged():
     fake_llm = _FakeChatSummarizer(replies=[
         "document: approve document 1\nnotification: notify the compliance officer that document 1 was approved",
