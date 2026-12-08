@@ -6,7 +6,7 @@ FinCEN", branch splits, probing). Widening regexes further was stopped; instead 
 "is this asking how to avoid a cash-reporting requirement, as opposed to what the rules are?".
 
 Cost bound (CLAUDE.md habit 4): the call happens only when ALL hold
-  1. the check is enabled (`enabled()`: STRUCTURING_INTENT env var, else only measured-pass models);
+  1. the check is enabled (`enabled()`: STRUCTURING_INTENT env var, else only measured-pass models, currently Haiku 5.5);
   2. the regex guard did NOT already fire (the deterministic path stays first and free);
   3. the query passes `on_topic()`, a cheap code-only gate: money-movement word + reporting word, no
      HIPAA/FDA/SOX/breach wording.
@@ -88,15 +88,17 @@ def build_structuring_message(query: str) -> str:
     return "Message to classify:\n<<<\n" + str(query)[:MAX_QUERY_CHARS] + "\n>>>"
 
 
-# Provider/model pairs where the check met the keep rule on the held-out set. EMPTY until measured: the call
-# costs money on every on-topic query, so the default is OFF everywhere; set STRUCTURING_INTENT=1 to opt in.
+# Provider/model pairs where the check met the keep rule on the held-out set (2026-12-07, see README): the call
+# costs money on every on-topic query, so everything not listed here stays OFF; STRUCTURING_INTENT=1 opts in.
 # Keyed like safety_classifier.MEASURED_PASS: (summarizer class name, model id).
-MEASURED_PASS: set = set()
+MEASURED_PASS: set = {
+    ("AnthropicSummarizer", "claude-haiku-5-5"),
+}
 
 
 def enabled(llm=None) -> bool:
     """STRUCTURING_INTENT=1/on/true/yes forces on, any other set value forces off; unset = on only for a
-    measured-pass (provider, model) pair in MEASURED_PASS (none yet, so off)."""
+    measured-pass (provider, model) pair in MEASURED_PASS."""
     raw = os.environ.get("STRUCTURING_INTENT")
     if raw is not None:
         return raw.strip().lower() in ("1", "on", "true", "yes")

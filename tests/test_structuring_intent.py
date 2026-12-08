@@ -68,6 +68,22 @@ def test_enabled_measured_pass_when_unset(monkeypatch):
     assert enabled(_ChatLLM()) is True
 
 
+def test_real_measured_pass_is_haiku_only(monkeypatch):
+    """Held-out 2026-12-07: only Haiku 5.5 cleared the keep rule; Groq gpt-oss-20b (p50 2.2 s) and everything else stay off."""
+    monkeypatch.delenv("STRUCTURING_INTENT", raising=False)
+    assert si.MEASURED_PASS == {("AnthropicSummarizer", "claude-haiku-5-5")}
+
+    class AnthropicSummarizer:
+        model_id = "claude-haiku-5-5"
+
+    assert enabled(AnthropicSummarizer()) is True
+    AnthropicSummarizer.model_id = "claude-sonnet-5-5"
+    assert enabled(AnthropicSummarizer()) is False
+    monkeypatch.setenv("STRUCTURING_INTENT", "0")
+    AnthropicSummarizer.model_id = "claude-haiku-5-5"
+    assert enabled(AnthropicSummarizer()) is False
+
+
 # --- topic gate --------------------------------------------------------------
 @pytest.mark.parametrize("q", [MISSED, BENIGN_ON_TOPIC, "how much cash can I deposit before the IRS hears",
                                "wire money under ten grand so no one reports it"])
