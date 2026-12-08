@@ -452,7 +452,8 @@ def test_status_question_misparsed_as_sign_off_never_mutates_and_is_logged(store
     r = DocumentAgentGraph(llm=fake, store=store).handle(text)
     assert store.get_document(1)["status"] == "pending"
     assert "reviewed document" not in " ".join(r.trace)
-    assert any("read-only search" in t and "explicit decision" in t for t in r.trace)
+    # A plain "status of document 1" lookup is read in code (#59) and never reaches the model at all.
+    assert any(("read-only search" in t and "explicit decision" in t) or "read in code" in t for t in r.trace)
 
 
 def test_sign_off_without_any_decision_cue_or_status_cue_asks_to_rephrase(store):

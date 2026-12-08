@@ -29,6 +29,7 @@ from langgraph.graph import END, StateGraph
 from agent_common import STATUS_FAILED, STATUS_OK, STATUS_REJECTED
 from claim_guards import document_answer_matches_result, rejected_signoff_answer, strip_unsupported_promises
 from agent_common import default_llm as _default_llm
+from agent_common import strip_count_claims
 from agent_common import get_langfuse_handler as _get_langfuse_handler
 from agent_common import log_step as _log
 from agent_common import traced_invocation as _traced_invocation
@@ -52,6 +53,20 @@ from document_store import (
 from groq_llm import GroqSummarizer, GroqUnavailable
 from openai_llm import OpenAISummarizer, OpenAIUnavailable
 from anthropic_llm import AnthropicSummarizer, AnthropicUnavailable
+from record_query import (
+    DOCUMENT_NOUN,
+    named_ids,
+    capped,
+    count_answer,
+    identifier_token,
+    lookup_id,
+    matches_identifier,
+    not_found_answer,
+    recent_limit,
+    sort_recent,
+    truncation_notice,
+    wants_count,
+)
 
 Chatter = Union[BedrockSummarizer, GroqSummarizer, OpenAISummarizer, AnthropicSummarizer]
 ChatterUnavailable = (BedrockUnavailable, GroqUnavailable, OpenAIUnavailable, AnthropicUnavailable)
@@ -61,6 +76,9 @@ ChatterUnavailable = (BedrockUnavailable, GroqUnavailable, OpenAIUnavailable, An
 StoreUnavailable = (OSError, json.JSONDecodeError, DocumentStoreError)
 
 VALID_INTENTS = {"submit", "sign_off", "search", "list"}
+
+# How many documents a list/search reply shows; the true total is always stated when cut.
+MAX_LISTED = 10
 
 
 class DocumentState(TypedDict, total=False):
@@ -186,6 +204,21 @@ def _explicit_sign_off(request, original_query=None) -> bool:
     return True
 
 
+_DOC_WORD = re.compile(r"\b(?:documents?|docs?|records?|logs?|reviews?)\b", re.IGNORECASE)
+_LOCAL_NOTE = "(Local demo document review log — nothing was sent to a real reviewer.)"
+
+
+def _lookup_parse(request: str) -> Optional[dict]:
+    """A plain "show me document 9" is read in code, with no model call (#59)."""
+    document_id = lookup_id(request, DOCUMENT_NOUN)
+    if document_id is None:
+        return None
+    return {
+        "intent": "search", "record_id": document_id, "title": "", "notes": "", "query": "",
+        "doc_type": None, "status": None, "reviewer": None, "case_id": None,
+    }
+
+
 def _search_fallback(state: DocumentState, why: str) -> dict:
     """Read-only status-lookup search: no filters, no writes."""
     request = state["request"]
@@ -193,15 +226,28 @@ def _search_fallback(state: DocumentState, why: str) -> dict:
         "intent": "search", "title": "", "notes": "", "query": "", "doc_type": None, "status": None,
         "reviewer": None, "case_id": None, "fuzzy_text": request,
     }
+    token = identifier_token(request)
+    if token:
+        parsed["identifier"] = token
     trace = _log(state, "DocumentOrchestrator", f"parse degraded to read-only search ({why})")
     return {"parsed": parsed, "trace": trace}
 
 
 def parse_request_node(state: DocumentState, *, llm: Chatter) -> dict:
+    direct = _lookup_parse(state["request"])
+    if direct:
+        trace = _log(state, "DocumentOrchestrator", f"lookup of document {direct['record_id']} read in code -> {direct}")
+        return {"parsed": direct, "trace": trace}
     try:
         raw = llm.chat(PARSE_REQUEST_SYSTEM_PROMPT, build_parse_request_message(state["request"]))
         parsed = json.loads(raw)
         intent = parsed.get("intent")
+        if intent == "none" and wants_count(state["request"]):
+            # "How many documents are pending?" is a count, not a status lookup (#59).
+            parsed["intent"] = intent = "list"
+        if intent == "none" and identifier_token(state["request"]) and _DOC_WORD.search(state["request"]):
+            # "show me document NONEXISTENT-ZZZ": a named document is a lookup, so answer found / not found (#52).
+            parsed["intent"] = intent = "search"
         if state.get("read_only") and intent in ("submit", "sign_off"):
             # Set by the Orchestrator when the planner's status-lookup guard
             # routed here: a status-framed query must never write.
@@ -246,9 +292,13 @@ def parse_request_node(state: DocumentState, *, llm: Chatter) -> dict:
             if not _id_in_text(parsed["document_id"], state["request"]):
                 raise ValueError(f"'sign_off' id not present in request text: {parsed!r}")
     except (BedrockUnavailable, GroqUnavailable, OpenAIUnavailable, AnthropicUnavailable, ValueError, json.JSONDecodeError, AttributeError) as exc:
-        parsed = {"intent": "unavailable", "error": str(exc)}
-        trace = _log(state, "DocumentOrchestrator", f"parse failed ({exc})")
-        return {"parsed": parsed, "trace": trace}
+        if not wants_count(state["request"]):
+            parsed = {"intent": "unavailable", "error": str(exc)}
+            trace = _log(state, "DocumentOrchestrator", f"parse failed ({exc})")
+            return {"parsed": parsed, "trace": trace}
+        # "How many documents in total?" is answerable in code even when the parse failed (#59).
+        parsed = {"intent": "list"}
+        intent = "list"
 
     parsed["title"] = (parsed.get("title") or "").strip()
     parsed["notes"] = parsed.get("notes") or ""
@@ -257,7 +307,30 @@ def parse_request_node(state: DocumentState, *, llm: Chatter) -> dict:
     parsed["status"] = _clean(parsed.get("status"), VALID_STATUSES)
     parsed["reviewer"] = normalize_reviewer(parsed.get("reviewer"))
     parsed["case_id"] = _optional_int(parsed.get("case_id"))
+    notes = []
+    in_text = {int(n) for n in re.findall(r"\d+", state["request"])}
+    if parsed["case_id"] in in_text and parsed["case_id"] not in named_ids(state["request"], r"case"):
+        # A number that only appears inside something else (an account name) is not a case id (#59).
+        notes.append(f"ignored case id {parsed['case_id']}: the request has that number, but not as a case")
+        parsed["case_id"] = None
+    if parsed.get("intent", intent) in ("list", "search"):
+        if wants_count(state["request"]):
+            parsed["count_only"] = True
+        limit = recent_limit(state["request"])
+        if limit:
+            parsed["limit"] = limit
+        token = identifier_token(state["request"])
+        if token:
+            # A named document ("NONEXISTENT-ZZZ") must really match; never list unrelated records (#52).
+            parsed["identifier"] = token
+            if parsed["intent"] == "list":
+                parsed["intent"] = "search"
+            if token.lower() not in parsed["query"].lower():
+                parsed["query"] = token
+            notes.append(f"identifier {token!r} named in the request; only matching documents are shown")
     trace = _log(state, "DocumentOrchestrator", f"parsed -> {parsed}")
+    for note in notes:
+        trace = _log({"trace": trace}, "DocumentOrchestrator", note)
     return {"parsed": parsed, "trace": trace}
 
 
@@ -376,65 +449,94 @@ def sign_off_node(state: DocumentState, *, document_store: DocumentStore) -> dic
     return {"result": {"reviewed_document": document}, "trace": trace}
 
 
+def _shape(documents: list, p: dict, sort: bool = True) -> dict:
+    """Newest first, then the cap and the true total of the filtered list (#49, #59)."""
+    if sort:
+        documents = sort_recent(documents, "created")
+    out = capped("documents", documents, MAX_LISTED, p.get("limit"))
+    if p.get("count_only"):
+        out["count_only"] = True
+        out["breakdown"] = {st: sum(1 for d in documents if d["status"] == st) for st in sorted(VALID_STATUSES)}
+    return out
+
+
+def _truncation_notice(result: dict) -> str:
+    return truncation_notice(result, "documents", "documents", "narrow by status, type, reviewer or a search term")
+
+
 def search_node(state: DocumentState, *, document_store: DocumentStore) -> dict:
     p = state["parsed"]
+    not_found = None
+    sort = True
     try:
-        ref = _referenced_id(p.get("query"), p.get("fuzzy_text"))
+        ref = p.get("record_id")
+        if ref is None and not p.get("identifier"):
+            ref = _referenced_id(p.get("query"), p.get("fuzzy_text"))
         if ref is not None:
             try:
                 documents = [document_store.get_document(ref)]
             except DocumentStoreError:
                 documents = []
+                not_found = f"document #{ref}"
             p["query"] = p.get("query") or f"document {ref}"
+        elif p.get("identifier"):
+            token = p["identifier"]
+            documents = [
+                d
+                for d in document_store.list_documents(
+                    status=p.get("status"), doc_type=p.get("doc_type"), reviewer=p.get("reviewer"), limit=None
+                )
+                if matches_identifier(token, d["title"], d["notes"])
+            ]
+            if not documents:
+                not_found = f"a document matching '{token}'"
+            p["query"] = p.get("query") or token
         elif p.get("fuzzy_text"):
             want = _fuzzy_tokens(p["fuzzy_text"])
             scored = [
                 (len(want & _fuzzy_tokens(d["title"])), d)
-                for d in document_store.list_documents(limit=10_000)
+                for d in document_store.list_documents(limit=None)
             ]
-            documents = [d for n, d in sorted(scored, key=lambda x: -x[0]) if n > 0][:10]
+            documents = [d for n, d in sorted(scored, key=lambda x: -x[0]) if n > 0]
+            sort = False
             if not want:
                 # #52: a bare follow-up ("Is it approved yet?") names nothing to match on; "no documents
                 # found" would contradict the tracker, so show the most recent records with their statuses.
-                documents = [d for _, d in scored][-10:]
+                documents = [d for _, d in scored]
+                sort = True
             p["query"] = p["fuzzy_text"]
         else:
             documents = document_store.search_documents(
-                p["query"], status=p["status"], doc_type=p["doc_type"], reviewer=p["reviewer"]
+                p["query"], status=p["status"], doc_type=p["doc_type"], reviewer=p["reviewer"], limit=None
             )
     except StoreUnavailable as exc:
         trace = _log(state, "DocumentRetriever", f"document store unavailable ({exc})")
         return {"result": {"error": str(exc)}, "trace": trace}
-    trace = _log(state, "DocumentRetriever", f"found {len(documents)} document(s) matching {p['query']!r}")
-    return {
-        "result": {
-            "query": p["query"],
-            "status": p["status"],
-            "doc_type": p["doc_type"],
-            "reviewer": p["reviewer"],
-            "documents": documents,
-        },
-        "trace": trace,
+    result = {
+        "query": p["query"],
+        "status": p["status"],
+        "doc_type": p["doc_type"],
+        "reviewer": p["reviewer"],
+        **_shape(documents, p, sort),
     }
+    if not_found:
+        result["not_found"] = not_found
+    trace = _log(state, "DocumentRetriever", f"found {result['total']} document(s) matching {p['query']!r}")
+    return {"result": result, "trace": trace}
 
 
 def list_node(state: DocumentState, *, document_store: DocumentStore) -> dict:
     p = state["parsed"]
     try:
-        documents = document_store.list_documents(status=p["status"], doc_type=p["doc_type"], reviewer=p["reviewer"])
+        documents = document_store.list_documents(
+            status=p["status"], doc_type=p["doc_type"], reviewer=p["reviewer"], limit=None
+        )
     except StoreUnavailable as exc:
         trace = _log(state, "DocumentRetriever", f"document store unavailable ({exc})")
         return {"result": {"error": str(exc)}, "trace": trace}
-    trace = _log(state, "DocumentRetriever", f"found {len(documents)} document(s)")
-    return {
-        "result": {
-            "status": p["status"],
-            "doc_type": p["doc_type"],
-            "reviewer": p["reviewer"],
-            "documents": documents,
-        },
-        "trace": trace,
-    }
+    result = {"status": p["status"], "doc_type": p["doc_type"], "reviewer": p["reviewer"], **_shape(documents, p)}
+    trace = _log(state, "DocumentRetriever", f"found {result['total']} document(s)")
+    return {"result": result, "trace": trace}
 
 
 def _document_line(d: dict) -> str:
@@ -472,6 +574,8 @@ def _template_draft(state: DocumentState) -> str:
         else:
             lines.append(f"Documents{scope}:")
             lines.extend(_document_line(d) for d in result["documents"])
+            if _truncation_notice(result):
+                lines.append(_truncation_notice(result))
     else:
         lines.append("Nothing to report.")
     lines.append("(Local demo document review log — nothing was sent to a real reviewer.)")
@@ -485,6 +589,24 @@ def _submit_blocked_answer(warning: str) -> str:
     )
 
 
+def _fixed_answer(result: dict, parsed: dict) -> Optional[str]:
+    """Answers decided in code, no model call: a record that isn't there, and counts (#52, #59)."""
+    if result.get("not_found"):
+        return not_found_answer(result["not_found"], _LOCAL_NOTE)
+    if result.get("count_only"):
+        parts = []
+        if result.get("status"):
+            parts.append(f"with status '{result['status']}'")
+        if result.get("doc_type"):
+            parts.append(f"of type {result['doc_type']}")
+        if result.get("reviewer"):
+            parts.append(f"for {result['reviewer']}")
+        scope = (" " + " ".join(parts)) if parts else " in total"
+        breakdown = None if result.get("status") else result.get("breakdown")
+        return f"{count_answer('documents', result['total'], scope, breakdown)} {_LOCAL_NOTE}"
+    return None
+
+
 def synthesize_node(state: DocumentState, *, llm: Chatter) -> dict:
     if "submit_blocked" in state["result"]:
         # Fixed wording, no LLM call: a model must never be able to say "submitted" here.
@@ -494,14 +616,22 @@ def synthesize_node(state: DocumentState, *, llm: Chatter) -> dict:
         # Fixed wording, no LLM call (#48): a refused sign-off must never read like success or "nothing to do".
         trace = _log(state, "DocumentSummarizer", "sign-off rejected; fixed answer (no LLM call)")
         return {"answer": rejected_signoff_answer(state["result"]["rejected"]), "status": STATUS_REJECTED, "trace": trace}
+    fixed = _fixed_answer(state["result"], state["parsed"])
+    if fixed:
+        trace = _log(state, "DocumentSummarizer", "answer decided in code (no LLM call)")
+        return {"answer": fixed, "trace": trace}
     try:
         answer = llm.chat(DOCUMENT_SYNTHESIS_SYSTEM_PROMPT, build_synthesis_message(state["parsed"], state["result"]))
         trace = _log(state, "DocumentSummarizer", f"generated via {llm.model_id}")
         answer = strip_unsupported_promises(answer)
+        answer = strip_count_claims(answer)
         if not document_answer_matches_result(answer, state["result"], state.get("request", "")):
             # #52: the reply contradicts the tracker (wrong status/approver, or an id not in the result).
             answer = _template_draft(state)
             trace = _log({"trace": trace}, "DocumentSummarizer", "answer contradicted the tracker; replaced with template")
+        elif "documents" in state["result"] and _truncation_notice(state["result"]):
+            # Code guarantee: a cut list is never presented as the whole list (#49).
+            answer = f"{answer}\n{_truncation_notice(state['result'])}"
     except ChatterUnavailable as exc:
         answer = _template_draft(state)
         trace = _log(state, "DocumentSummarizer", f"LLM unavailable ({exc}); using template fallback")

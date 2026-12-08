@@ -61,6 +61,19 @@ from case_store import (
 from groq_llm import GroqSummarizer, GroqUnavailable
 from openai_llm import OpenAISummarizer, OpenAIUnavailable
 from anthropic_llm import AnthropicSummarizer, AnthropicUnavailable
+from record_query import (
+    CASE_NOUN,
+    capped,
+    count_answer,
+    identifier_token,
+    lookup_id,
+    matches_identifier,
+    not_found_answer,
+    recent_limit,
+    sort_recent,
+    truncation_notice,
+    wants_count,
+)
 
 Chatter = Union[BedrockSummarizer, GroqSummarizer, OpenAISummarizer, AnthropicSummarizer]
 ChatterUnavailable = (BedrockUnavailable, GroqUnavailable, OpenAIUnavailable, AnthropicUnavailable)
@@ -108,11 +121,34 @@ _PRIORITY_CUES = {
     "low": re.compile(r"\b(low[- ]?priority|priority[: ]+low)\b", re.IGNORECASE),
 }
 _STATUS_CUES = {
-    "open": re.compile(r"\bopen\b", re.IGNORECASE),
+    "open": re.compile(r"\b(open|unresolved|outstanding|active)\b", re.IGNORECASE),
     "in_review": re.compile(r"\bin[ _-]review\b", re.IGNORECASE),
     "escalated": re.compile(r"\bescalated\b", re.IGNORECASE),
     "closed": re.compile(r"\b(closed|resolved)\b", re.IGNORECASE),
 }
+
+
+# A domain filter on a list request only when the request names the domain outright
+# (#59: "list the open high priority BSA cases" included a domain-"other" case).
+_DOMAIN_LABELS = {
+    "bsa_aml": re.compile(r"\b(bsa|aml|bsa[/_-]aml)\b", re.IGNORECASE),
+    "fda": re.compile(r"\bfda\b", re.IGNORECASE),
+    "hipaa": re.compile(r"\bhipaa\b", re.IGNORECASE),
+    "sox": re.compile(r"\bsox\b", re.IGNORECASE),
+}
+
+_LOCAL_NOTE = "(Local demo case tracker — not connected to a real case management system.)"
+
+
+def _lookup_parse(request: str) -> Optional[dict]:
+    """A plain "show me case 11" is read in code, with no model call (#59)."""
+    case_id = lookup_id(request, CASE_NOUN)
+    if case_id is None:
+        return None
+    return {
+        "intent": "search", "record_id": case_id, "title": "", "description": "", "note": "", "query": "",
+        "domain": None, "priority": None, "status": None,
+    }
 
 
 def _derive_one(cues: dict, request: str) -> Optional[str]:
@@ -139,6 +175,10 @@ def _clean(value, valid: set):
 
 
 def parse_request_node(state: CaseState, *, llm: Chatter) -> dict:
+    direct = _lookup_parse(state["request"])
+    if direct:
+        trace = _log(state, "CaseOrchestrator", f"lookup of case {direct['record_id']} read in code -> {direct}")
+        return {"parsed": direct, "trace": trace}
     try:
         raw = llm.chat(PARSE_REQUEST_SYSTEM_PROMPT, build_parse_request_message(state["request"]))
         parsed = json.loads(raw)
@@ -162,9 +202,13 @@ def parse_request_node(state: CaseState, *, llm: Chatter) -> dict:
     except (BedrockUnavailable, GroqUnavailable, OpenAIUnavailable, AnthropicUnavailable, ValueError, json.JSONDecodeError, AttributeError) as exc:
         # Nothing structured to route on — covers both "the LLM call
         # itself failed" and "it returned something we can't act on."
-        parsed = {"intent": "unavailable", "error": str(exc)}
-        trace = _log(state, "CaseOrchestrator", f"parse failed ({exc})")
-        return {"parsed": parsed, "trace": trace}
+        if not wants_count(state["request"]):
+            parsed = {"intent": "unavailable", "error": str(exc)}
+            trace = _log(state, "CaseOrchestrator", f"parse failed ({exc})")
+            return {"parsed": parsed, "trace": trace}
+        # "How many cases in total?" is answerable in code even when the parse failed (#59).
+        parsed = {"intent": "list"}
+        intent = "list"
 
     parsed["title"] = (parsed.get("title") or "").strip()
     parsed["description"] = parsed.get("description") or ""
@@ -192,9 +236,28 @@ def parse_request_node(state: CaseState, *, llm: Chatter) -> dict:
         # Code guarantee (#49): the request's own wording decides the filters.
         for field, cues in (("priority", _PRIORITY_CUES), ("status", _STATUS_CUES)):
             derived = _derive_one(cues, state["request"])
-            if derived and derived != parsed[field]:
-                notes.append(f"{field} filter set to {derived!r} from the request wording (model said {parsed[field]!r})")
-                parsed[field] = derived
+            if field == "status" and derived is None and parsed[field] and not any(
+                rx.search(state["request"]) for rx in _STATUS_CUES.values()
+            ):
+                # The request names no status at all: "list every case" is every status (#59).
+                derived = "" 
+            if derived is not None and (derived or None) != parsed[field]:
+                notes.append(f"{field} filter set to {derived or None!r} from the request wording (model said {parsed[field]!r})")
+                parsed[field] = derived or None
+        if wants_count(state["request"]):
+            parsed["count_only"] = True
+        parsed["limit"] = recent_limit(state["request"])
+        token = identifier_token(state["request"])
+        if token:
+            # "list all cases for TEST-ACCT-9999" is a search for that account (#59).
+            notes.append(f"identifier {token!r} named in the request; searching for it")
+            parsed["intent"] = intent = "search"
+            if token.lower() not in parsed["query"].lower():
+                parsed["query"] = token
+        if parsed["intent"] == "list" and not parsed.get("count_only"):
+            labels = [d for d, rx in _DOMAIN_LABELS.items() if rx.search(state["request"])]
+            if len(labels) == 1:
+                parsed["domain"] = labels[0]
     trace = _log(state, "CaseOrchestrator", f"parsed -> {parsed}")
     for note in notes:
         trace = _log({"trace": trace}, "CaseOrchestrator", note)
@@ -262,10 +325,16 @@ def update_case_node(state: CaseState, *, case_store: CaseStore) -> dict:
     return {"result": {"updated_case": case}, "trace": trace}
 
 
-def _capped(cases: list) -> dict:
-    """The first MAX_LISTED cases plus the true total, so a reply can say
-    "showing N of M" when the list was cut."""
-    return {"cases": cases[:MAX_LISTED], "total": len(cases)}
+def _shape(cases: list, p: dict) -> dict:
+    """Filters applied in code, newest first, then the cap and the true total (#49, #59)."""
+    if p.get("domain"):
+        cases = [c for c in cases if c["domain"] == p["domain"]]
+    cases = sort_recent(_by_priority(cases, p["priority"]), "updated")
+    out = capped("cases", cases, MAX_LISTED, p.get("limit"))
+    if p.get("count_only"):
+        out["count_only"] = True
+        out["breakdown"] = {s: sum(1 for c in cases if c["status"] == s) for s in sorted(VALID_STATUSES)}
+    return out
 
 
 def _by_priority(cases: list, priority: Optional[str]) -> list:
@@ -274,16 +343,27 @@ def _by_priority(cases: list, priority: Optional[str]) -> list:
 
 
 def _truncation_notice(result: dict) -> str:
-    total, shown = result.get("total", 0), len(result.get("cases", []))
-    if total > shown:
-        return f"(Showing {shown} of {total} matching cases — narrow by status or a search term to see the rest.)"
-    return ""
+    return truncation_notice(result, "cases", "cases", "narrow by status or a search term")
+
+
+def _lookup_result(case_store: CaseStore, case_id: int) -> dict:
+    try:
+        case = case_store.get_case(case_id)
+    except CaseStoreError:
+        return {"cases": [], "total": 0, "query": f"case {case_id}", "not_found": f"case #{case_id}"}
+    return {"cases": [case], "total": 1, "query": f"case {case_id}"}
 
 
 def search_cases_node(state: CaseState, *, case_store: CaseStore) -> dict:
     p = state["parsed"]
     status = p["status"]
+    token = None
     try:
+        if p.get("record_id") is not None:
+            result = _lookup_result(case_store, p["record_id"])
+            found = "found" if result["cases"] else "not found"
+            trace = _log(state, "CaseRetriever", f"lookup of case {p['record_id']}: {found}")
+            return {"result": result, "trace": trace}
         cases = case_store.search_cases(p["query"], status=status, limit=None)
         if not cases and status:
             # A status the parser inferred from words like "what's open" must
@@ -291,23 +371,34 @@ def search_cases_node(state: CaseState, *, case_store: CaseStore) -> dict:
             cases = case_store.search_cases(p["query"], status=None, limit=None)
             if cases:
                 status = None
-        cases = _by_priority(cases, p["priority"])
+        token = identifier_token(state["request"])
+        if token:
+            # A named account must really appear in the case text; a loose token match is not enough.
+            cases = [
+                c
+                for c in cases
+                if matches_identifier(token, c["title"], c.get("description"), *[n["text"] for n in c.get("notes", [])])
+            ]
     except StoreUnavailable as exc:
         trace = _log(state, "CaseRetriever", f"case store unavailable ({exc})")
         return {"result": {"error": str(exc)}, "trace": trace}
-    trace = _log(state, "CaseRetriever", f"found {len(cases)} case(s) matching {p['query']!r} (status: {status or 'all'})")
-    return {"result": {"query": p["query"], "status": status, "priority": p["priority"], **_capped(cases)}, "trace": trace}
+    result = {"query": p["query"], "status": status, "priority": p["priority"], **_shape(cases, p)}
+    if token and not result["cases"]:
+        result["not_found"] = f"a case matching '{token}'"
+    trace = _log(state, "CaseRetriever", f"found {result['total']} case(s) matching {p['query']!r} (status: {status or 'all'})")
+    return {"result": result, "trace": trace}
 
 
 def list_cases_node(state: CaseState, *, case_store: CaseStore) -> dict:
     p = state["parsed"]
     try:
-        cases = _by_priority(case_store.list_cases(status=p["status"], limit=None), p["priority"])
+        cases = case_store.list_cases(status=p["status"], limit=None)
     except StoreUnavailable as exc:
         trace = _log(state, "CaseRetriever", f"case store unavailable ({exc})")
         return {"result": {"error": str(exc)}, "trace": trace}
-    trace = _log(state, "CaseRetriever", f"found {len(cases)} case(s)")
-    return {"result": {"status": p["status"], "priority": p["priority"], **_capped(cases)}, "trace": trace}
+    result = {"status": p["status"], "priority": p["priority"], **_shape(cases, p)}
+    trace = _log(state, "CaseRetriever", f"found {result['total']} case(s)")
+    return {"result": result, "trace": trace}
 
 
 def _case_line(c: dict) -> str:
@@ -350,7 +441,29 @@ def _template_draft(state: CaseState) -> str:
     return "\n".join(lines)
 
 
+def _fixed_answer(result: dict, parsed: dict) -> Optional[str]:
+    """Answers decided in code, no model call: a record that isn't there, and counts (#52, #59)."""
+    if result.get("not_found"):
+        return not_found_answer(result["not_found"], _LOCAL_NOTE)
+    if result.get("count_only"):
+        parts = []
+        if result.get("status"):
+            parts.append(f"with status '{result['status']}'")
+        if result.get("priority"):
+            parts.append(f"with {result['priority']} priority")
+        if parsed.get("domain"):
+            parts.append(f"in the {parsed['domain']} domain")
+        scope = (" " + " ".join(parts)) if parts else " in total"
+        breakdown = None if result.get("status") else result.get("breakdown")
+        return f"{count_answer('cases', result['total'], scope, breakdown)} {_LOCAL_NOTE}"
+    return None
+
+
 def synthesize_node(state: CaseState, *, llm: Chatter) -> dict:
+    fixed = _fixed_answer(state["result"], state["parsed"])
+    if fixed:
+        trace = _log(state, "CaseSummarizer", "answer decided in code (no LLM call)")
+        return {"answer": fixed, "trace": trace}
     try:
         answer = llm.chat(CASE_SYNTHESIS_SYSTEM_PROMPT, build_synthesis_message(state["parsed"], state["result"]))
         trace = _log(state, "CaseSummarizer", f"generated via {llm.model_id}")

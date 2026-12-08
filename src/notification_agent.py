@@ -62,6 +62,20 @@ from notification_prompts import (
 )
 from case_store import DEFAULT_STORE_PATH as DEFAULT_CASE_STORE_PATH
 from case_store import CaseStore, CaseStoreError
+from record_query import (
+    NOTIFICATION_NOUN,
+    capped,
+    count_answer,
+    identifier_token,
+    lookup_id,
+    matches_identifier,
+    named_ids,
+    not_found_answer,
+    recent_limit,
+    sort_recent,
+    truncation_notice,
+    wants_count,
+)
 from notification_store import (
     RECIPIENT_DEFAULT_SEVERITY,
     VALID_SEVERITIES,
@@ -176,7 +190,25 @@ def _optional_int(value):
         return None
 
 
+_LOCAL_NOTE = "(Local demo notification log — nothing was delivered to a real person.)"
+
+
+def _lookup_parse(request: str) -> Optional[dict]:
+    """A plain "show notification 26" is read in code, with no model call (#59)."""
+    notification_id = lookup_id(request, NOTIFICATION_NOUN)
+    if notification_id is None:
+        return None
+    return {
+        "intent": "search", "record_id": notification_id, "subject": "", "body": "", "query": "",
+        "severity": None, "status": None, "recipient": None, "case_id": None,
+    }
+
+
 def parse_request_node(state: NotificationState, *, llm: Chatter) -> dict:
+    direct = _lookup_parse(state["request"])
+    if direct:
+        trace = _log(state, "NotificationOrchestrator", f"lookup of notification {direct['record_id']} read in code -> {direct}")
+        return {"parsed": direct, "trace": trace}
     try:
         raw = llm.chat(PARSE_REQUEST_SYSTEM_PROMPT, build_parse_request_message(state["request"]))
         parsed = json.loads(raw)
@@ -193,9 +225,13 @@ def parse_request_node(state: NotificationState, *, llm: Chatter) -> dict:
     except (BedrockUnavailable, GroqUnavailable, OpenAIUnavailable, AnthropicUnavailable, ValueError, json.JSONDecodeError, AttributeError) as exc:
         # Nothing structured to route on — covers both "the LLM call
         # itself failed" and "it returned something we can't act on."
-        parsed = {"intent": "unavailable", "error": str(exc)}
-        trace = _log(state, "NotificationOrchestrator", f"parse failed ({exc})")
-        return {"parsed": parsed, "trace": trace}
+        if not wants_count(state["request"]):
+            parsed = {"intent": "unavailable", "error": str(exc)}
+            trace = _log(state, "NotificationOrchestrator", f"parse failed ({exc})")
+            return {"parsed": parsed, "trace": trace}
+        # "How many notifications in total?" is answerable in code even when the parse failed (#59).
+        parsed = {"intent": "list"}
+        intent = "list"
 
     parsed["subject"] = (parsed.get("subject") or "").strip()
     parsed["body"] = parsed.get("body") or ""
@@ -225,11 +261,31 @@ def parse_request_node(state: NotificationState, *, llm: Chatter) -> dict:
             parsed["status"] = derived_status
     parsed["recipient"] = normalize_recipient(parsed.get("recipient"))
     parsed["case_id"] = _optional_int(parsed.get("case_id"))
+    case_note = None
+    in_text = {int(n) for n in re.findall(r"\d+", state["request"])}
+    if parsed["case_id"] in in_text and parsed["case_id"] not in named_ids(state["request"], r"case"):
+        # A number that only appears inside something else (an account name like
+        # TEST-ACCT-9998) is not case 9998 (#59).
+        case_note = f"ignored case id {parsed['case_id']}: the request has that number, but not as a case"
+        parsed["case_id"] = None
     if intent == "send":
         # A "case N" in the request wins over a missing or different model id.
         named_case = _derive_case_id(state["request"])
         if named_case is not None:
             parsed["case_id"] = named_case
+    list_notes = []
+    if intent in ("list", "search"):
+        if wants_count(state["request"]):
+            parsed["count_only"] = True
+        limit = recent_limit(state["request"])
+        if limit:
+            parsed["limit"] = limit
+        token = identifier_token(state["request"])
+        if token:
+            list_notes.append(f"identifier {token!r} named in the request; searching for it")
+            parsed["intent"] = intent = "search"
+            if token.lower() not in parsed["query"].lower():
+                parsed["query"] = token
     trace = _log(state, "NotificationOrchestrator", f"parsed -> {parsed}")
     if ignored_severity:
         trace = _log({"trace": trace}, "NotificationOrchestrator", f"ignored unstated severity {ignored_severity!r}")
@@ -237,6 +293,9 @@ def parse_request_node(state: NotificationState, *, llm: Chatter) -> dict:
         trace = _log({"trace": trace}, "NotificationOrchestrator", derived_note)
     if status_note:
         trace = _log({"trace": trace}, "NotificationOrchestrator", status_note)
+    for note in [case_note, *list_notes]:
+        if note:
+            trace = _log({"trace": trace}, "NotificationOrchestrator", note)
     return {"parsed": parsed, "trace": trace}
 
 
@@ -337,41 +396,49 @@ def acknowledge_node(state: NotificationState, *, notification_store: Notificati
     return {"result": {"acknowledged_notification": notification}, "trace": trace}
 
 
-def _capped(notifications: list) -> dict:
-    """The first MAX_LISTED notifications plus the true total, so a reply
-    can say "showing N of M" when the list was cut."""
-    return {"notifications": notifications[:MAX_LISTED], "total": len(notifications)}
+def _shape(notifications: list, p: dict) -> dict:
+    """Newest first, then the cap and the true total of the filtered list (#49, #59)."""
+    notifications = sort_recent(notifications, "created")
+    out = capped("notifications", notifications, MAX_LISTED, p.get("limit"))
+    if p.get("count_only"):
+        out["count_only"] = True
+        out["breakdown"] = {s: sum(1 for n in notifications if n["status"] == s) for s in sorted(VALID_STATUSES)}
+    return out
 
 
 def _truncation_notice(result: dict) -> str:
-    total, shown = result.get("total", 0), len(result.get("notifications", []))
-    if total > shown:
-        return (
-            f"(Showing {shown} of {total} matching notifications — "
-            "narrow by status, recipient or a search term to see the rest.)"
-        )
-    return ""
+    return truncation_notice(result, "notifications", "notifications", "narrow by status, recipient or a search term")
 
 
 def search_node(state: NotificationState, *, notification_store: NotificationStore) -> dict:
     p = state["parsed"]
+    token = None
     try:
+        if p.get("record_id") is not None:
+            try:
+                found = [notification_store.get_notification(p["record_id"])]
+            except NotificationStoreError:
+                found = []
+            result = {"notifications": found, "total": len(found), "query": f"notification {p['record_id']}"}
+            if not found:
+                result["not_found"] = f"notification #{p['record_id']}"
+            outcome = "found" if found else "not found"
+            trace = _log(state, "NotificationRetriever", f"lookup of notification {p['record_id']}: {outcome}")
+            return {"result": result, "trace": trace}
         notifications = notification_store.search_notifications(
             p["query"], status=p["status"], recipient=p["recipient"], limit=None
         )
+        token = identifier_token(state["request"])
+        if token:
+            notifications = [n for n in notifications if matches_identifier(token, n["subject"], n["body"])]
     except StoreUnavailable as exc:
         trace = _log(state, "NotificationRetriever", f"notification store unavailable ({exc})")
         return {"result": {"error": str(exc)}, "trace": trace}
-    trace = _log(state, "NotificationRetriever", f"found {len(notifications)} notification(s) matching {p['query']!r}")
-    return {
-        "result": {
-            "query": p["query"],
-            "status": p["status"],
-            "recipient": p["recipient"],
-            **_capped(notifications),
-        },
-        "trace": trace,
-    }
+    result = {"query": p["query"], "status": p["status"], "recipient": p["recipient"], **_shape(notifications, p)}
+    if token and not result["notifications"]:
+        result["not_found"] = f"a notification matching '{token}'"
+    trace = _log(state, "NotificationRetriever", f"found {result['total']} notification(s) matching {p['query']!r}")
+    return {"result": result, "trace": trace}
 
 
 def list_node(state: NotificationState, *, notification_store: NotificationStore) -> dict:
@@ -381,11 +448,9 @@ def list_node(state: NotificationState, *, notification_store: NotificationStore
     except StoreUnavailable as exc:
         trace = _log(state, "NotificationRetriever", f"notification store unavailable ({exc})")
         return {"result": {"error": str(exc)}, "trace": trace}
-    trace = _log(state, "NotificationRetriever", f"found {len(notifications)} notification(s)")
-    return {
-        "result": {"status": p["status"], "recipient": p["recipient"], **_capped(notifications)},
-        "trace": trace,
-    }
+    result = {"status": p["status"], "recipient": p["recipient"], **_shape(notifications, p)}
+    trace = _log(state, "NotificationRetriever", f"found {result['total']} notification(s)")
+    return {"result": result, "trace": trace}
 
 
 def _notification_line(n: dict) -> str:
@@ -459,7 +524,27 @@ def _guard_delivery_claims(answer: str, result: dict) -> str:
     )
 
 
+def _fixed_answer(result: dict, parsed: dict) -> Optional[str]:
+    """Answers decided in code, no model call: a record that isn't there, and counts (#52, #59)."""
+    if result.get("not_found"):
+        return not_found_answer(result["not_found"], _LOCAL_NOTE)
+    if result.get("count_only"):
+        parts = []
+        if result.get("status"):
+            parts.append(f"with status '{result['status']}'")
+        if result.get("recipient"):
+            parts.append(f"to {result['recipient']}")
+        scope = (" " + " ".join(parts)) if parts else " in total"
+        breakdown = None if result.get("status") else result.get("breakdown")
+        return f"{count_answer('notifications', result['total'], scope, breakdown)} {_LOCAL_NOTE}"
+    return None
+
+
 def synthesize_node(state: NotificationState, *, llm: Chatter) -> dict:
+    fixed = _fixed_answer(state["result"], state["parsed"])
+    if fixed:
+        trace = _log(state, "NotificationSummarizer", "answer decided in code (no LLM call)")
+        return {"answer": fixed, "trace": trace}
     if "send_blocked" in state["result"]:
         # Fixed wording, no LLM call: a model must never be able to say "sent" here.
         trace = _log(state, "NotificationSummarizer", "send blocked; fixed answer (no LLM call)")
