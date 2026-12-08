@@ -124,6 +124,96 @@ def test_orchestrator_structured_plan_issue70_shape_case_note_from_history():
     assert "FinCEN guidance requires enhanced due diligence" in case.calls[0]
 
 
+def _case_note_plan(case_entity_ref=None, case_agent="case"):
+    case_item = {
+        "agent": case_agent,
+        "task": "add a note to that case summarizing the research findings",
+        "content_source": {"kind": "history_turn", "turn_index": -1},
+    }
+    if case_entity_ref is not None:
+        case_item["entity_ref"] = case_entity_ref
+    return _plan([
+        case_item,
+        {"agent": "notification", "task": "notify the compliance officer, medium severity", "content_source": {"kind": "self"}},
+    ])
+
+
+def _run_case_note_turn(plan_json, history, extra_agents=None):
+    fake_llm = _FakeChatSummarizer(replies=[plan_json, "VALID", "composed"])
+    case = _FakeDomainAgent(answer="Note added.")
+    agents = {"case": case, "notification": _FakeDomainAgent(answer="Notified.")}
+    agents.update(extra_agents or {})
+    orch = OrchestratorGraph(llm=fake_llm, agents=agents)
+    orch.handle("add a note to that case summarizing the research, and notify the officer", history=history)
+    return case
+
+
+_HISTORY_WITH_CASE = [{
+    "query": "open a case and research FinCEN guidance",
+    "answer": "I opened Case 7 (low priority). FinCEN guidance requires enhanced due diligence.",
+}]
+
+
+def test_entity_ref_fallback_attaches_case_id_from_history_when_planner_dropped_it():
+    # The measured live failure: content resolved from history, entity_ref None.
+    case = _run_case_note_turn(_case_note_plan(), _HISTORY_WITH_CASE)
+
+    assert len(case.calls) == 1
+    assert "(regarding case 7)" in case.calls[0]
+    # Suffix goes before the appended content block, like the entity_ref path.
+    assert case.calls[0].index("(regarding case 7)") < case.calls[0].index("[prior turn's result]")
+    assert "FinCEN guidance requires enhanced due diligence" in case.calls[0]
+
+
+def test_entity_ref_fallback_does_not_override_the_planners_entity_ref():
+    case = _run_case_note_turn(
+        _case_note_plan(case_entity_ref={"entity_type": "case", "entity_id": 3}), _HISTORY_WITH_CASE
+    )
+
+    assert "(regarding case 3)" in case.calls[0]
+    assert "(regarding case 7)" not in case.calls[0]
+
+
+def test_entity_ref_fallback_noop_when_history_names_no_case_id():
+    history = [{"query": "research FinCEN guidance", "answer": "FinCEN guidance requires enhanced due diligence."}]
+    case = _run_case_note_turn(_case_note_plan(), history)
+
+    assert "regarding case" not in case.calls[0]
+
+
+def test_entity_ref_fallback_noop_when_task_already_names_a_case():
+    plan = _plan([
+        {"agent": "case", "task": "add a note to case 2 summarizing the research", "content_source": {"kind": "history_turn", "turn_index": -1}},
+        {"agent": "notification", "task": "notify the officer", "content_source": {"kind": "self"}},
+    ])
+    case = _run_case_note_turn(plan, _HISTORY_WITH_CASE)
+
+    assert "regarding case" not in case.calls[0]
+
+
+def test_entity_ref_fallback_noop_without_history_content():
+    # content_source self -> no history marker -> nothing to anchor the fallback on.
+    plan = _plan([
+        {"agent": "case", "task": "add a note to that case", "content_source": {"kind": "self"}},
+        {"agent": "notification", "task": "notify the officer", "content_source": {"kind": "self"}},
+    ])
+    case = _run_case_note_turn(plan, _HISTORY_WITH_CASE)
+
+    assert "regarding case" not in case.calls[0]
+
+
+def test_entity_ref_fallback_only_applies_to_the_case_agent():
+    plan = _plan([
+        {"agent": "email", "task": "email sam the details of that case", "content_source": {"kind": "history_turn", "turn_index": -1}},
+        {"agent": "notification", "task": "notify the officer", "content_source": {"kind": "self"}},
+    ])
+    email = _FakeDomainAgent(answer="sent")
+    _run_case_note_turn(plan, _HISTORY_WITH_CASE, extra_agents={"email": email})
+
+    assert len(email.calls) == 1
+    assert "regarding case" not in email.calls[0]
+
+
 def test_orchestrator_structured_plan_same_turn_reference_pulls_earlier_result():
     fake_llm = _FakeChatSummarizer(replies=[
         _plan([

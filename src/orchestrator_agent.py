@@ -453,6 +453,29 @@ def _accepts_kwarg(agent, name: str) -> bool:
         return False
 
 
+_HISTORY_CONTENT_MARKER = "[prior turn's result]"
+
+
+def _structured_case_entity_fallback(subtask: dict, task: str, history) -> str:
+    """Code-level safety net for one measured Planner failure under the
+    structured schema: a case subtask whose content resolved from a history
+    turn but whose entity_ref came back None (10/11 live failures when that
+    case was opened indirectly in the prior turn) reaches the case agent with
+    no usable id. Attach the most recent case id an earlier answer names,
+    exactly like _with_case_number does. Deliberately narrow: case agent
+    only, entity_ref absent, content actually resolved from history, and no
+    explicit case number already in the task."""
+    if subtask["agent"] != "case" or subtask.get("entity_ref"):
+        return task
+    if _HISTORY_CONTENT_MARKER not in task or _CASE_NUMBER.search(subtask["task"]):
+        return task
+    ids = case_ids_in_history(history)
+    if not ids:
+        return task
+    head, _, tail = task.partition(f"\n\n{_HISTORY_CONTENT_MARKER}")
+    return f"{head} (regarding case {ids[0]})\n\n{_HISTORY_CONTENT_MARKER}{tail}"
+
+
 def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dict:
     results = []
     trace = list(state.get("trace", []))
@@ -514,6 +537,7 @@ def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dic
             # instead of _with_context/_with_case_number/_with_history_answer
             # guessing it from pronouns (see subtask_schema.py).
             task = resolve_subtask_task(subtask, idx, results, state.get("history"))
+            task = _structured_case_entity_fallback(subtask, task, state.get("history"))
         else:
             base = subtask["task"]
             # Issue #69: a vague pronoun ("book that... and email sam that it
