@@ -94,3 +94,23 @@ PLANNER_REASONING_EFFORT=off RUN_LIVE_PLANNER_TESTS=1 RUN_LIVE_ANTHROPIC_TESTS=1
 ```
 
 Raw per-level tables and the grid write-up are in the shared notes folder (`reasoning_levels_results.md`, `reasoning_grid_results.md`). Re-test on any change to the Planner or Verifier prompt, on a model version change, and when production logs show Verifier false-rejects.
+
+## 10. Compliance answer call: thinking tokens truncated answers (2026-12-07)
+
+**Problem.** In a UI test (issue #62) the compliance answer call on Haiku 5.5 often ended with `stop_reason=max_tokens` and fell back to the template answer. Cause: the wrapper sends no thinking parameter, so Haiku runs adaptive thinking at medium, thinking tokens count against `max_tokens`, and `MAX_TOKENS` is 1200 unless an explicit level is set (an explicit `off` does NOT raise it; only low/medium/high do, to 4096).
+
+**Measurement** (12 queries: 6 structuring-style, 6 ordinary regulatory; 1 rep each; `ComplianceAgentGraph.handle()`; `eval/run_haiku_answer_tokens.py`, raw rows in `eval/haiku_answer_tokens_results.json`):
+
+| Condition | max_tokens | Thinking | Template fallbacks | Cost (12 runs) | Mean latency |
+|---|---|---|---|---|---|
+| A: old default | 1200 | default (medium) | 3 / 12 (all `max_tokens`) | $0.0099 | 5.9 s |
+| B: raise cap | 4096 | default (medium) | 0 / 12 | $0.0111 | 6.0 s |
+| C: thinking off | 1200 | off | 0 / 12 | $0.0065 | 2.6 s |
+| D: shipped (answer call only) | 1200 | off | 0 / 12 | $0.0063 | 2.7 s |
+
+- In A every call carried a thinking block and answers averaged 1025 output tokens against the 1200 cap (several at 1137-1200). Thinking-off answers averaged 427 tokens (max 600). No empty-content case occurred in these runs.
+- B and C fixed the truncation. C is 35% cheaper and 2.3x faster than A; B costs 12% more than A. B and C answers (3 queries read side by side) both cite the sections and say structuring is prohibited under 31 CFR 1010.314.
+
+**Change.** The summarize node of `ComplianceAgentGraph` uses a private `AnthropicSummarizer` copy with thinking off, for `claude-haiku-5-5` only (it shares `usage_totals` with the original). Override with `COMPLIANCE_ANSWER_REASONING_EFFORT=off|low|medium|high|default` (`default` = old request). The structuring yes/no check, the `escalate` node, other agents and other models are unchanged. `MAX_TOKENS` was not raised.
+
+**Caveats.** n = 12, 1 rep: 3 of 12 is a large effect but the exact old rate (UI test saw 5 of 7) is noisy. Answer quality was read on 3 queries, not graded. Other Haiku callers that send long prompts (Research synthesis, Orchestrator composer, parse/synthesis calls in the simulation agents) were not measured and still use the default.

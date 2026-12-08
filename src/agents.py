@@ -19,6 +19,7 @@ greeting or an honest "I don't have grounded evidence for that" for a real
 but uncovered compliance question, without ever being able to hallucinate
 a citation (there's structurally nothing for it to cite from).
 """
+import os
 import re
 from types import SimpleNamespace
 from typing import List, Optional, TypedDict, Union
@@ -566,6 +567,39 @@ def escalate_node(state: ComplianceState, *, llm: Summarizer) -> dict:
 # --- Graph assembly ---------------------------------------------------------
 
 
+ANSWER_THINKING_OFF_MODELS = ("claude-haiku-5-5",)
+
+
+def answer_reasoning_effort(model_id=None):
+    """off|low|medium|high for the compliance ANSWER call, from
+    COMPLIANCE_ANSWER_REASONING_EFFORT. "default" or unrecognised = leave the
+    llm alone (None). Unset: "off" for Haiku 5.5 only. Why: with no thinking
+    parameter Haiku 5.5 runs adaptive thinking at medium, thinking tokens count
+    against max_tokens (1200), and long evidence prompts hit the cap before the
+    answer was finished on 3 of 12 queries (docs/REASONING_LEVELS_REPORT.md,
+    section 10); off had 0 of 12 and ~2.3x lower latency."""
+    raw = os.environ.get("COMPLIANCE_ANSWER_REASONING_EFFORT", "").strip().lower()
+    if raw in ("off", "low", "medium", "high"):
+        return raw
+    if raw:
+        return None
+    return "off" if model_id in ANSWER_THINKING_OFF_MODELS else None
+
+
+def _answer_llm(llm):
+    """The llm the summarize node uses. For an AnthropicSummarizer that needs a
+    different reasoning level, a private copy (the shared one is never mutated,
+    so the structuring check keeps its measured request) that SHARES the
+    original's usage_totals so cost accounting stays whole. Anything else is
+    returned unchanged."""
+    effort = answer_reasoning_effort(getattr(llm, "model_id", None))
+    if effort and isinstance(llm, AnthropicSummarizer) and llm.reasoning_effort != effort:
+        copy = AnthropicSummarizer(model_id=llm.model_id, api_key=llm.api_key, reasoning_effort=effort)
+        copy.usage_totals = llm.usage_totals
+        return copy
+    return llm
+
+
 class ComplianceAgentGraph:
     """Builds and runs the LangGraph compliance pipeline."""
 
@@ -573,6 +607,7 @@ class ComplianceAgentGraph:
         self.intent_clf = IntentClassifier()
         self.retriever = retriever or Retriever.build()
         self.llm = llm or _default_llm()
+        self.answer_llm = _answer_llm(self.llm)
         self.langfuse_handler = _get_langfuse_handler()
         self.app = self._build_graph()
 
@@ -585,7 +620,7 @@ class ComplianceAgentGraph:
         graph.add_node("plan", planner_node)
         graph.add_node("retrieve", lambda s: retriever_node(s, retriever=self.retriever))
         graph.add_node("verify", verifier_node)
-        graph.add_node("summarize", lambda s: summarizer_node(s, llm=self.llm))
+        graph.add_node("summarize", lambda s: summarizer_node(s, llm=self.answer_llm))
         graph.add_node("escalate", lambda s: escalate_node(s, llm=self.llm))
 
         graph.set_entry_point("classify_intent")
