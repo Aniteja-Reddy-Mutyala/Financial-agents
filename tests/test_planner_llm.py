@@ -222,10 +222,24 @@ def _verifier_request(monkeypatch, env=None, **ctor):
     return shared, v.llm, _request(v.llm)
 
 
-@pytest.mark.parametrize("env", [None, "default", "bogus"])
+@pytest.mark.parametrize("env", ["default", "bogus"])
 def test_verifier_default_keeps_the_shared_llm_and_sends_no_thinking(monkeypatch, env):
     shared, used, kwargs = _verifier_request(monkeypatch, env)
     assert used is shared and "thinking" not in kwargs and "output_config" not in kwargs
+
+
+def test_verifier_unset_is_off_for_haiku_via_a_private_copy(monkeypatch):
+    shared, used, kwargs = _verifier_request(monkeypatch)
+    assert used is not shared and used.reasoning_effort == "off"
+    assert kwargs["thinking"] == {"type": "disabled"}
+
+
+def test_verifier_unset_leaves_other_anthropic_models_unchanged(monkeypatch):
+    from anthropic_llm import AnthropicSummarizer
+    from verifier_agent import VerifierGraph
+
+    shared = AnthropicSummarizer(model_id="claude-sonnet-5-5")
+    assert VerifierGraph(llm=shared).llm is shared
 
 
 def test_verifier_env_off_uses_a_private_copy(monkeypatch):

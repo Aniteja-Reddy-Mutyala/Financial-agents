@@ -195,12 +195,22 @@ def verify_node(state: VerifierState, *, llm: Chatter, available_agents) -> dict
     return {"valid": valid, "feedback": feedback, "answer": answer, "trace": trace}
 
 
-def verifier_reasoning_effort(explicit=None):
-    """off|low|medium|high from the constructor arg or VERIFIER_REASONING_EFFORT;
-    None (unset, "default", unrecognised) = leave the llm as it is."""
+VERIFIER_THINKING_OFF_MODELS = ("claude-haiku-5-5",)
+
+
+def verifier_reasoning_effort(explicit=None, model_id=None):
+    """off|low|medium|high from the constructor arg or VERIFIER_REASONING_EFFORT.
+    "default" or an unrecognised value = leave the llm as it is (None). Unset:
+    "off" for the measured model only (Haiku 5.5: no accuracy difference on
+    realistic plans, cheapest and fastest; see docs/REASONING_LEVELS_REPORT.md),
+    otherwise None."""
     raw = explicit if explicit is not None else os.environ.get("VERIFIER_REASONING_EFFORT", "")
     raw = str(raw).strip().lower()
-    return raw if raw in ("off", "low", "medium", "high") else None
+    if raw in ("off", "low", "medium", "high"):
+        return raw
+    if raw:
+        return None
+    return "off" if model_id in VERIFIER_THINKING_OFF_MODELS else None
 
 
 def _with_reasoning(llm, effort):
@@ -220,14 +230,14 @@ class VerifierGraph:
     defaults to planner_agent.DEFAULT_AVAILABLE_AGENTS when run
     standalone, same default as PlannerGraph.
 
-    Reasoning level (Anthropic only, opt-in): `reasoning_effort=` or
+    Reasoning level (Anthropic only): `reasoning_effort=` or
     VERIFIER_REASONING_EFFORT = off|low|medium|high swaps in a private copy of
-    the Anthropic client at that level. Unset/"default" changes nothing: the
-    Verifier then uses whatever llm it was given, normally the shared one,
-    which sends no thinking parameter = Haiku 5.5's adaptive medium (the
-    measured best for the Verifier). Because OrchestratorGraph passes its shared
-    llm here, the env var also takes effect on that path, and still never
-    changes the shared object other agents use."""
+    the Anthropic client at that level. Unset: thinking OFF for Haiku 5.5 only
+    (the measured model); any other model is left unchanged. "default" sends
+    no thinking parameter (Haiku's adaptive medium, the old behaviour; it had
+    the lowest false-reject on the adversarial held-out set). Because
+    OrchestratorGraph passes its shared llm here, this also applies on that
+    path, and never changes the shared object other agents use."""
 
     def __init__(
         self,
@@ -235,7 +245,10 @@ class VerifierGraph:
         available_agents: Optional[Sequence[str]] = None,
         reasoning_effort: Optional[str] = None,
     ):
-        self.llm = _with_reasoning(llm or _default_llm(), verifier_reasoning_effort(reasoning_effort))
+        base = llm or _default_llm()
+        self.llm = _with_reasoning(
+            base, verifier_reasoning_effort(reasoning_effort, getattr(base, "model_id", None))
+        )
         self.available_agents = (
             list(available_agents) if available_agents is not None else list(DEFAULT_AVAILABLE_AGENTS)
         )
