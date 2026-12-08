@@ -36,6 +36,20 @@ API ever rejects the cache_control/ttl parameter (HTTP 400) the call is
 retried once without it and caching stays off for that instance
 (`.cache_rejected`), never an exception. `cost_usd()` turns `.usage_totals`
 into dollars with those multipliers.
+
+Reasoning control (opt-in, default unchanged): claude-haiku-5-5 has NO
+thinking-token budget (`budget_tokens` 400s); it runs adaptive thinking by
+default at effort "medium" even when no parameter is sent.
+ANTHROPIC_REASONING_EFFORT (or the `reasoning_effort` constructor arg):
+unset/"default" = send nothing (the pre-existing request); "off" =
+`thinking: {"type": "disabled"}`; "low"/"medium"/"high" =
+`output_config: {"effort": ...}` with adaptive thinking. Thinking tokens are
+billed as OUTPUT tokens and are already inside `usage.output_tokens`, so
+`usage_totals["completion_tokens"]` and `cost_usd()` include them;
+`usage_totals["thinking_blocks"]` counts responses carrying a thinking block
+(text is omitted by default; `_text_of` only returns text blocks). With an
+explicit effort max_tokens is raised to REASONING_MAX_TOKENS so thinking
+cannot truncate the answer (a truncated answer still raises).
 """
 import os
 import sys
@@ -55,6 +69,18 @@ DEFAULT_CACHE_TTL = "1h"
 # Price multipliers on the base input price (Anthropic prompt-caching docs).
 CACHE_WRITE_MULTIPLIER = {"5m": 1.25, "1h": 2.0}
 CACHE_READ_MULTIPLIER = 0.1
+REASONING_LEVELS = ("off", "low", "medium", "high")
+REASONING_MAX_TOKENS = 4096
+
+
+def reasoning_setting(explicit=None):
+    """The reasoning level: the constructor value if given, else the
+    ANTHROPIC_REASONING_EFFORT env var (read fresh on every call). Returns one
+    of REASONING_LEVELS, or None (unset, "default" or unrecognised = send
+    nothing, the pre-existing request)."""
+    raw = explicit if explicit is not None else os.environ.get("ANTHROPIC_REASONING_EFFORT", "")
+    raw = str(raw).strip().lower()
+    return raw if raw in REASONING_LEVELS else None
 
 
 def cache_ttl_setting():
@@ -109,8 +135,9 @@ def _text_of(response):
 class AnthropicSummarizer:
     """Thin facade over the anthropic SDK's Messages endpoint."""
 
-    def __init__(self, model_id=DEFAULT_MODEL_ID, api_key=None, temperature=0.2):
+    def __init__(self, model_id=DEFAULT_MODEL_ID, api_key=None, temperature=0.2, reasoning_effort=None):
         self.model_id = model_id
+        self.reasoning_effort = reasoning_effort  # None = use ANTHROPIC_REASONING_EFFORT
         self.api_key = api_key or os.environ.get("ANTHROPIC_API_KEY")
         self.temperature = temperature  # accepted for parity; never sent (see module docstring)
         self._client = None
@@ -123,6 +150,7 @@ class AnthropicSummarizer:
             "cache_write_5m_tokens": 0,
             "cache_write_1h_tokens": 0,
             "cache_read_tokens": 0,
+            "thinking_blocks": 0,
         }
         self.cache_rejected = False
 
@@ -155,12 +183,19 @@ class AnthropicSummarizer:
                     "cache_control": {"type": "ephemeral", "ttl": cache_ttl},
                 }
             ]
-        return {
+        kwargs = {
             "model": self.model_id,
             "system": system,
             "messages": [{"role": "user", "content": user_message}],
             "max_tokens": MAX_TOKENS,
         }
+        level = reasoning_setting(self.reasoning_effort)
+        if level == "off":
+            kwargs["thinking"] = {"type": "disabled"}
+        elif level:
+            kwargs["output_config"] = {"effort": level}
+            kwargs["max_tokens"] = REASONING_MAX_TOKENS
+        return kwargs
 
     def _create(self, client, system_prompt, user_message, ttl):
         """One messages.create. If caching was requested and the API
@@ -209,6 +244,8 @@ class AnthropicSummarizer:
                     on_retry=log_retry(f"AnthropicSummarizer.{name}"),
                 )
                 content = _text_of(response)
+                if any(getattr(b, "type", None) in ("thinking", "redacted_thinking") for b in getattr(response, "content", None) or []):
+                    self.usage_totals["thinking_blocks"] += 1
                 usage = getattr(response, "usage", None)
                 if usage is not None:
                     self._record_usage(usage, ttl)

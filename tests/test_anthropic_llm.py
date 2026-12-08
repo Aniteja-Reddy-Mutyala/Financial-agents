@@ -157,6 +157,84 @@ def test_usage_totals_accumulate_across_calls():
     assert s.usage_totals["cache_write_1h_tokens"] == 0 and s.usage_totals["cache_write_5m_tokens"] == 0
 
 
+# --- reasoning control (ANTHROPIC_REASONING_EFFORT / reasoning_effort) ---
+
+
+def _kwargs_for(monkeypatch, env=None, **ctor):
+    monkeypatch.delenv("ANTHROPIC_REASONING_EFFORT", raising=False)
+    if env is not None:
+        monkeypatch.setenv("ANTHROPIC_REASONING_EFFORT", env)
+    fake = _FakeClient()
+    _summarizer(fake, model_id="claude-haiku-5-5", **ctor).chat("sys", "user")
+    return fake.messages.received_kwargs
+
+
+@pytest.mark.parametrize("env", [None, "", "default", "bogus"])
+def test_reasoning_default_sends_no_thinking_or_effort(monkeypatch, env):
+    kwargs = _kwargs_for(monkeypatch, env)
+    assert "thinking" not in kwargs and "output_config" not in kwargs
+    assert kwargs["max_tokens"] == 1200
+
+
+def test_reasoning_off_disables_thinking_only(monkeypatch):
+    kwargs = _kwargs_for(monkeypatch, "off")
+    assert kwargs["thinking"] == {"type": "disabled"}
+    assert "output_config" not in kwargs and "temperature" not in kwargs
+    assert kwargs["max_tokens"] == 1200
+
+
+@pytest.mark.parametrize("level", ["low", "medium", "high"])
+def test_reasoning_level_sets_effort_and_raises_max_tokens(monkeypatch, level):
+    kwargs = _kwargs_for(monkeypatch, level.upper())
+    assert kwargs["output_config"] == {"effort": level}
+    assert "thinking" not in kwargs  # adaptive is the model default; never budget_tokens
+    assert kwargs["max_tokens"] == 4096 and kwargs["max_tokens"] > 1200
+    assert "temperature" not in kwargs
+
+
+def test_reasoning_constructor_arg_beats_env(monkeypatch):
+    kwargs = _kwargs_for(monkeypatch, "low", reasoning_effort="off")
+    assert kwargs["thinking"] == {"type": "disabled"}
+
+
+def test_thinking_blocks_are_skipped_counted_and_tokens_include_reasoning(monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_REASONING_EFFORT", "low")
+
+    class _Msgs:
+        def create(self, **kwargs):
+            r = _FakeResponse([_Block("thinking", "secret chain"), _Block("text", "VALID")])
+            r.usage = _FakeUsage(input_tokens=100, output_tokens=350)  # output includes thinking tokens
+            return r
+
+    class _Client:
+        messages = _Msgs()
+
+    s = _summarizer(_Client(), model_id="claude-haiku-5-5")
+    assert s.chat("sys", "user") == "VALID"
+    assert s.usage_totals["thinking_blocks"] == 1
+    assert s.usage_totals["completion_tokens"] == 350
+
+
+def test_reasoning_only_response_raises_unavailable(monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_REASONING_EFFORT", "medium")
+
+    class _Msgs:
+        def create(self, **kwargs):
+            return _FakeResponse([_Block("thinking", "")], stop_reason="max_tokens")
+
+    class _Client:
+        messages = _Msgs()
+
+    with pytest.raises(AnthropicUnavailable):
+        _summarizer(_Client(), model_id="claude-haiku-5-5").chat("sys", "user")
+
+
+def test_reasoning_request_failure_degrades_to_unavailable(monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_REASONING_EFFORT", "low")
+    with pytest.raises(AnthropicUnavailable):
+        _summarizer(_FailingClient(), model_id="claude-haiku-5-5").chat("sys", "user")
+
+
 @pytest.mark.parametrize("call", ["summarize", "respond_ungrounded", "chat"])
 def test_sdk_failure_raises_anthropic_unavailable(call):
     with pytest.raises(AnthropicUnavailable):
@@ -340,6 +418,7 @@ def test_usage_accounting_separates_uncached_write_and_read_tokens(monkeypatch):
         "cache_write_5m_tokens": 500,
         "cache_write_1h_tokens": 2000,
         "cache_read_tokens": 2000,
+        "thinking_blocks": 0,
     }
 
 
