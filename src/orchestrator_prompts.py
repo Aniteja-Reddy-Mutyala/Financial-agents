@@ -159,11 +159,41 @@ MAX_HISTORY_TURNS = 3
 _HISTORY_ANSWER_CHARS = 400
 
 
+def clean_history(history) -> list:
+    """The one place chat history is made safe to read. Callers (a UI, a test,
+    an API client) can pass anything, so: a non-list gives [], non-dict
+    entries are dropped, and a dict whose `query`/`answer` is not a string (or
+    whose `subtasks` is not a list of dicts) is copied and repaired. A valid
+    entry is returned as the same object, so valid history behaves exactly as
+    before."""
+    if not isinstance(history, (list, tuple)):
+        return []
+    out = []
+    for turn in history:
+        if not isinstance(turn, dict):
+            continue
+        subtasks = turn.get("subtasks")
+        ok = (
+            all(isinstance(turn.get(k, ""), str) for k in ("query", "answer"))
+            and (subtasks is None or (isinstance(subtasks, list) and all(isinstance(s, dict) for s in subtasks)))
+        )
+        if not ok:
+            turn = dict(turn)
+            for k in ("query", "answer"):
+                v = turn.get(k, "")
+                turn[k] = "" if v is None else str(v)
+            if "subtasks" in turn:
+                st = turn["subtasks"]
+                turn["subtasks"] = [x for x in st if isinstance(x, dict)] if isinstance(st, list) else []
+        out.append(turn)
+    return out
+
+
 def format_history(history) -> str:
     """Recent chat turns as plain text for the planner/verifier. Empty string
     when there is no history. Answers are truncated to keep prompts small."""
     lines = []
-    for turn in list(history or [])[-MAX_HISTORY_TURNS:]:
+    for turn in clean_history(history)[-MAX_HISTORY_TURNS:]:
         lines.append(f"User: {turn.get('query', '')}")
         answer = str(turn.get("answer", ""))[:_HISTORY_ANSWER_CHARS]
         lines.append(f"Assistant: {answer}")

@@ -38,7 +38,7 @@ from bedrock_llm import BedrockSummarizer, BedrockUnavailable
 from groq_llm import GroqSummarizer, GroqUnavailable
 from openai_llm import OpenAISummarizer, OpenAIUnavailable
 from anthropic_llm import AnthropicSummarizer, AnthropicUnavailable
-from orchestrator_prompts import PLANNER_SYSTEM_PROMPT, build_planner_message
+from orchestrator_prompts import PLANNER_SYSTEM_PROMPT, build_planner_message, clean_history
 from safety_classifier import classify_hijack, plan_has_write_agent
 from safety_classifier import enabled as _safety_enabled
 from structured_planner_prompts import STRUCTURED_PLANNER_SYSTEM_PROMPT, build_structured_planner_message
@@ -274,9 +274,7 @@ def case_ids_in_history(history) -> list:
     result) comes before ids found in its answer text, so "the case" still
     resolves when the composed answer never says the number."""
     ids = []
-    for turn in reversed(list(history or [])):
-        if not isinstance(turn, dict):
-            continue
+    for turn in reversed(clean_history(history)):
         structured = turn.get("case_id")
         if isinstance(structured, int) and not isinstance(structured, bool):
             ids.append(str(structured))
@@ -291,7 +289,7 @@ def _repair_case_subtasks(subtasks: list, query: str, history) -> list:
         return subtasks
     latest, known = ids[0], set(ids)
     accounts = set(_ACCOUNT_NUMBER.findall(query)) | {
-        n for t in (history or []) for n in _ACCOUNT_NUMBER.findall(f"{t.get('query', '')} {t.get('answer', '')}")
+        n for t in clean_history(history) for n in _ACCOUNT_NUMBER.findall(f"{t.get('query', '')} {t.get('answer', '')}")
     }
     mutation = None if _CASE_CREATION.search(query) else _CASE_MUTATION.search(query)
     out, seen_update = [], False
@@ -808,7 +806,7 @@ class PlannerGraph:
             self.langfuse_handler, "PlannerGraph", ["planner"], {"query": query, "feedback": feedback}
         ) as (config, set_answer):
             final_state = self.app.invoke(
-                {"query": query, "feedback": feedback, "history": list(history or []), "trace": []}, config=config
+                {"query": query, "feedback": feedback, "history": clean_history(history), "trace": []}, config=config
             )
             set_answer(final_state.get("answer"))
         return SimpleNamespace(**final_state)
