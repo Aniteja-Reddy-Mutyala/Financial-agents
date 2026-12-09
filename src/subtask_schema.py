@@ -52,7 +52,7 @@ import json
 import os
 import re
 
-from agent_common import STATUS_OK
+from agent_common import STATUS_OK, cut_at_boundary
 
 VALID_KINDS = frozenset({"self", "same_turn", "history_turn", "entity"})
 _RESULT_CHARS = 1500
@@ -177,7 +177,7 @@ def resolve_subtask_task(subtask: dict, index: int, same_turn_results: list, his
         ref = same_turn_results[idx]
         if ref.get("status") != STATUS_OK or not ref.get("answer"):
             return task
-        return f"{task}\n\n[result of step {idx}, {ref['agent']}]\n{ref['answer'][:_RESULT_CHARS]}"
+        return f"{task}\n\n[result of step {idx}, {ref['agent']}]\n{cut_at_boundary(ref['answer'], _RESULT_CHARS)}"
 
     if kind == "history_turn":
         if not history:
@@ -190,7 +190,7 @@ def resolve_subtask_task(subtask: dict, index: int, same_turn_results: list, his
         answer = str(turn.get("answer", "")).strip()
         if not answer:
             return task
-        return f"{task}\n\n[prior turn's result]\n{answer[:_RESULT_CHARS]}"
+        return f"{task}\n\n[prior turn's result]\n{cut_at_boundary(answer, _RESULT_CHARS)}"
 
     if kind == "entity" and not entity_ref and source.get("entity_type") == "case":
         # Legacy single-field path (no separate entity_ref given).

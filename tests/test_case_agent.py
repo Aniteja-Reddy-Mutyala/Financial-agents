@@ -769,3 +769,46 @@ def test_composed_prior_answer_drops_the_case_segment(store):
 def test_long_findings_are_truncated(store):
     note = _note_after(store, f"{_INSTRUCTION}\n\n[earlier result]\n" + (_FINDINGS + " ") * 20, "Summarizing the research findings")
     assert len(note) < 700 and note.endswith("...")
+
+
+# --- Prior-result cuts never land inside a URL or word ---
+
+_URL = "https://www.fincen.gov/news/news-releases/fincen-assesses-civil-money-penalty-against-money-services-business-1234"
+
+
+def test_excerpt_never_cuts_inside_a_url(store):
+    lead = "Regulators emphasised monitoring controls. " * 12  # ~500 chars, URL straddles 600
+    report = f"{lead}See {_URL} for details.\n"
+    note = _note_after(store, f"{_INSTRUCTION}\n\n[earlier result]\n{report}", "Summarizing the research findings")
+    assert note.endswith("...")
+    assert "http" not in note or _URL in note  # whole URL or none, never a fragment
+
+
+def test_cut_at_boundary_never_splits_a_url_or_word():
+    from agent_common import cut_at_boundary
+
+    url = "https://example.com/a/very/long/path/segment"
+    text = f"Alpha beta gamma. See {url} for more details here."
+    for limit in range(1, len(text)):
+        cut = cut_at_boundary(text, limit)
+        assert len(cut) <= limit and text.startswith(cut)
+        assert "https://" not in cut or url in cut  # whole URL or none
+        if cut and len(cut) < len(text):
+            assert text[len(cut)].isspace()  # the next char starts a new token
+
+
+def test_orchestrator_result_block_is_cut_at_a_boundary_not_inside_a_url():
+    from orchestrator_agent import _RESULT_CHARS, _with_results
+
+    url = "https://example.com/" + "p" * 80
+    answer = "word " * ((_RESULT_CHARS - 40) // 5) + url + " tail words"
+    out = _with_results("add the summary to the case", [{"agent": "research", "status": "ok", "answer": answer}], agent="case")
+    assert "https://example.com/" not in out or url in out
+
+
+def test_cut_at_boundary_prefers_sentence_and_keeps_short_text():
+    from agent_common import cut_at_boundary
+
+    assert cut_at_boundary("short text", 50) == "short text"
+    assert cut_at_boundary("One two three. Four five six seven", 25) == "One two three."
+    assert cut_at_boundary("a" * 30, 10) == ""  # one unbroken token: dropped, not split

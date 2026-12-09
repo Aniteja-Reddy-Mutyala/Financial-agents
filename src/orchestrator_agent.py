@@ -49,7 +49,7 @@ from typing import Dict, List, Optional, TypedDict, Union
 
 from langgraph.graph import END, StateGraph
 
-from agent_common import STATUS_FAILED, STATUS_OK
+from agent_common import STATUS_FAILED, STATUS_OK, cut_at_boundary
 from agent_common import default_llm as _default_llm
 from agent_common import get_langfuse_handler as _get_langfuse_handler
 from agent_common import log_step as _log
@@ -399,7 +399,7 @@ def _with_history_answer(task: str, earlier_results: list, history, agent: str) 
     prior = str(history[-1].get("answer", "")).strip()
     if not prior or _is_empty_answer(prior):
         return ""
-    return f"[earlier result]\n{prior[:_RESULT_CHARS]}"
+    return f"[earlier result]\n{cut_at_boundary(prior, _RESULT_CHARS)}"
 
 
 def _with_results(task: str, earlier_results: list, agent: str = "", history=None) -> str:
@@ -411,7 +411,7 @@ def _with_results(task: str, earlier_results: list, agent: str = "", history=Non
         return task
     blocks = "\n\n".join(
         [b for b in [_with_history_answer(task, earlier_results, history, agent)] if b]
-        + [f"[{r['agent']} result]\n{r['answer'][:_RESULT_CHARS]}" for r in usable]
+        + [f"[{r['agent']} result]\n{cut_at_boundary(r['answer'], _RESULT_CHARS)}" for r in usable]
     )
     if not blocks:
         return task
@@ -878,7 +878,7 @@ class OrchestratorGraph:
         last = recent[-1]
         task = (
             f"{query} (follow-up to the user's previous question: \"{last.get('query', '')}\"; "
-            f"your previous answer was: \"{str(last.get('answer', ''))[:_RESULT_CHARS]}\")"
+            f"your previous answer was: \"{cut_at_boundary(str(last.get('answer', '')), _RESULT_CHARS)}\")"
         )
         state = {"query": query, "history": recent, "subtasks": [{"agent": agent, "task": task}], "trace": [
             f"[Orchestrator] bare follow-up; dispatching to {agent}, the agent that answered last turn"

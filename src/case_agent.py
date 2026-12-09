@@ -39,7 +39,7 @@ from typing import List, Optional, TypedDict, Union
 
 from langgraph.graph import END, StateGraph
 
-from agent_common import STATUS_FAILED, STATUS_OK
+from agent_common import STATUS_FAILED, STATUS_OK, cut_at_boundary
 from agent_common import default_llm as _default_llm
 from agent_common import get_langfuse_handler as _get_langfuse_handler
 from agent_common import log_step as _log
@@ -205,9 +205,9 @@ def _ground_note(note: str, request: str) -> str:
         new = (_long_words(note) - _long_words(instruction)) & _long_words(content)
         if len(new) >= _MIN_NEW_WORDS:
             return note
-        excerpt = content[:_NOTE_EXCERPT_CHARS]
-        if len(content) > _NOTE_EXCERPT_CHARS:
-            excerpt = excerpt.rsplit(" ", 1)[0] + " ..."
+        excerpt = cut_at_boundary(content, _NOTE_EXCERPT_CHARS)
+        if len(excerpt) < len(content):
+            excerpt += " ..."
         return f"From the earlier result: {excerpt}"
     except Exception:
         return note
