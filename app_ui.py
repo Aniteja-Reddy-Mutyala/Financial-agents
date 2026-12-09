@@ -29,7 +29,7 @@ import streamlit as st  # noqa: E402
 import ui_providers  # noqa: E402
 from ui_text import answer_body as _answer_body  # noqa: E402
 from ui_text import escape_dollars  # noqa: E402
-from orchestrator_agent import OrchestratorGraph  # noqa: E402
+from orchestrator_agent import OrchestratorGraph, history_entry  # noqa: E402
 from planner_agent import AGENT_DISPLAY_NAMES, DEFAULT_AVAILABLE_AGENTS  # noqa: E402
 
 # Streamlit Community Cloud injects secrets via st.secrets, not os.environ
@@ -176,12 +176,5 @@ if query:
         with st.expander("Show reasoning trace"):
             st.code("\n".join(result.trace), language=None)
 
-    st.session_state.history.append(
-        {
-            "query": query,
-            "answer": result.answer,
-            "subtasks": result.subtasks,
-            "trace": result.trace,
-        }
-    )
+    st.session_state.history.append(history_entry(query, result))
     st.rerun()

@@ -1346,3 +1346,89 @@ def test_issue_73_vague_the_case_gets_the_history_case_id_even_when_the_planner_
     orch.handle("add a note to that case summarizing the research findings, and notify the compliance officer", history=history)
 
     assert "(regarding case 1)" in case.calls[0]
+
+
+# --- Structured case_id in chat history (#73 residual hole) ---------------
+
+
+class _CaseIdAgent:
+    def __init__(self, case_id=None):
+        self.case_id, self.calls = case_id, []
+
+    def handle(self, query, **_kw):
+        from types import SimpleNamespace
+
+        self.calls.append(query)
+        return SimpleNamespace(answer="done", trace=[], status="ok", case_id=self.case_id)
+
+
+def _case_result(case_id, answer="I opened a high priority case for the structuring pattern."):
+    from types import SimpleNamespace
+
+    sub = {"agent": "case", "task": "open a case"}
+    return SimpleNamespace(
+        answer=answer, subtasks=[sub], trace=[],
+        subtask_results=[{**sub, "answer": "x", "status": "ok", "case_id": case_id}],
+    )
+
+
+def _followup_dispatch(history, monkeypatch, structured=False):
+    monkeypatch.setenv("USE_STRUCTURED_PLAN", "1" if structured else "0")
+    plan = '[{"agent": "case", "task": "add a note to the case"}]' if structured else "case: add a note to the case"
+    case = _CaseIdAgent(case_id=1)
+    orch = OrchestratorGraph(llm=_FakeChatSummarizer(replies=[plan, "VALID"]), agents={"case": case})
+    result = orch.handle("add a note to the case saying the customer called", history=history)
+    return case.calls[0], result
+
+
+@pytest.mark.parametrize("structured", [False, True])
+def test_history_case_id_resolves_the_case_when_the_answer_omits_the_number(monkeypatch, structured):
+    from orchestrator_agent import history_entry
+
+    entry = history_entry("open a case for structuring", _case_result(7))
+    assert entry["case_id"] == 7 and "7" not in entry["answer"]
+
+    task, _ = _followup_dispatch([entry], monkeypatch, structured)
+
+    assert "(regarding case 7)" in task
+
+
+@pytest.mark.parametrize("structured", [False, True])
+def test_old_shape_history_without_case_id_still_works(monkeypatch, structured):
+    old = [{"query": "open a case", "answer": "Opened case #3."}, {"query": "hi", "answer": "hello", "subtasks": []}]
+    task, _ = _followup_dispatch(old, monkeypatch, structured)
+    assert "(regarding case 3)" in task  # text fallback intact
+
+    task, _ = _followup_dispatch([{"query": "q", "answer": "no id"}, {"query": "q2", "answer": "a2", "case_id": "x"}], monkeypatch, structured)
+    assert "regarding case" not in task  # nothing to resolve, and nothing raised
+
+
+@pytest.mark.parametrize("structured", [False, True])
+def test_most_recent_case_wins_across_history(monkeypatch, structured):
+    from orchestrator_agent import history_entry
+
+    history = [history_entry("open one", _case_result(4)), history_entry("open two", _case_result(9))]
+    task, _ = _followup_dispatch(history, monkeypatch, structured)
+    assert "(regarding case 9)" in task and "case 4" not in task
+
+
+def test_history_entry_without_a_case_result_has_no_case_id():
+    from types import SimpleNamespace
+
+    from orchestrator_agent import history_entry
+
+    r = SimpleNamespace(answer="a", subtasks=[], trace=["t"], subtask_results=[{"agent": "compliance", "status": "ok"}])
+    assert history_entry("q", r) == {"query": "q", "answer": "a", "subtasks": [], "trace": ["t"]}
+    failed = _case_result(5)
+    failed.subtask_results[0]["status"] = "failed"
+    assert "case_id" not in history_entry("q", failed)
+    # A result with no subtask_results at all (e.g. a bare follow-up/ack) never raises.
+    assert "case_id" not in history_entry("q", SimpleNamespace(answer="a"))
+
+
+def test_opening_a_new_case_is_not_given_the_history_case_id(monkeypatch):
+    monkeypatch.setenv("USE_STRUCTURED_PLAN", "0")
+    case = _CaseIdAgent()
+    orch = OrchestratorGraph(llm=_FakeChatSummarizer(replies=["case: open a new case for account 99", "VALID"]), agents={"case": case})
+    orch.handle("open a new case for account 99", history=[{"query": "q", "answer": "a", "case_id": 7}])
+    assert "regarding case" not in case.calls[0]

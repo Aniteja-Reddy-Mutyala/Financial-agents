@@ -269,9 +269,17 @@ _CASE_CREATION = re.compile(r"\b(?:open|create|new|file|start|log)\b", re.I)
 
 
 def case_ids_in_history(history) -> list:
-    """Case ids mentioned in earlier answers, most recent turn first."""
+    """Case ids from earlier turns, most recent turn first. A turn's structured
+    `case_id` (stored by orchestrator_agent.history_entry from the case agent's
+    result) comes before ids found in its answer text, so "the case" still
+    resolves when the composed answer never says the number."""
     ids = []
     for turn in reversed(list(history or [])):
+        if not isinstance(turn, dict):
+            continue
+        structured = turn.get("case_id")
+        if isinstance(structured, int) and not isinstance(structured, bool):
+            ids.append(str(structured))
         for m in _CASE_ID_IN_TEXT.finditer(str(turn.get("answer", ""))):
             ids.append(m.group(1) or m.group(2))
     return ids
