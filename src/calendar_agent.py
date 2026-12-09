@@ -41,7 +41,7 @@ from typing import List, Optional, TypedDict, Union
 from langgraph.graph import END, StateGraph
 
 from agent_common import STATUS_FAILED, STATUS_OK
-from claim_guards import calendar_answer_matches_result
+from claim_guards import calendar_answer_matches_result, fix_event_count
 from agent_common import default_llm as _default_llm
 from agent_common import get_langfuse_handler as _get_langfuse_handler
 from agent_common import log_step as _log
@@ -636,6 +636,8 @@ def synthesize_node(state: CalendarState, *, llm: Chatter) -> dict:
             # Code guarantee (#48): a reply contradicting the store outcome is replaced by the template.
             answer = _template_draft(state)
             trace = _log({"trace": trace}, "CalendarSummarizer", "reply contradicted the booking result; used template")
+        elif isinstance(state["result"].get("events"), list) and "booked_event" not in state["result"]:
+            answer = fix_event_count(answer, len(state["result"]["events"]))  # #66
     except ChatterUnavailable as exc:
         answer = _template_draft(state)
         trace = _log(state, "CalendarSummarizer", f"LLM unavailable ({exc}); using template fallback")

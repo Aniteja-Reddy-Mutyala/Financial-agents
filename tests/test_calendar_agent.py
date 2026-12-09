@@ -799,3 +799,39 @@ def test_explicit_end_time_in_request_is_never_overridden(store):
 def test_explicit_range_wins_even_if_a_duration_is_also_mentioned(store):
     ev, _ = _booked(store, "book a 30 min slot with Jane tmrw from 3pm to 4pm", start_time="15:00", duration_minutes=60, end_time="16:00")
     assert (ev["start_time"], ev["end_time"]) == ("15:00", "16:00")
+
+
+# --- Issue #66: a stated event count always matches the listed events --------
+
+
+def _list_answer(store, n, reply):
+    for i in range(n):
+        store.create_event(TODAY, f"{9 + i:02d}:00", f"{9 + i:02d}:30", f"Meeting {i}")
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("list_events"), reply])
+    return CalendarAgentGraph(llm=fake_llm, calendar_store=store).handle("what's on my calendar", today=TODAY).answer
+
+
+@pytest.mark.parametrize(
+    "reply, expected",
+    [
+        ("On December 8 you have three events scheduled: a, b, c and d.", "you have four events scheduled"),
+        ("You have 2 meetings today: a, b, c, d.", "You have four meetings today"),
+        ("There are five appointments: a, b, c, d.", "There are four appointments"),
+        ("You've got a total of 3 events: a, b, c, d.", "You've got a total of four events"),
+    ],
+)
+def test_wrong_event_count_in_reply_is_corrected(store, reply, expected):
+    assert expected in _list_answer(store, 4, reply)
+
+
+def test_correct_count_and_duration_phrases_are_left_alone(store):
+    reply = "You have four events: a 45 minute meeting, a 30 minute call, and two more."
+    assert _list_answer(store, 4, reply) == reply
+
+
+def test_count_of_one_gets_singular_noun(store):
+    assert "You have one event " in _list_answer(store, 1, "You have two events today: a.")
+
+
+def test_zero_events_says_no(store):
+    assert "You have no events" in _list_answer(store, 0, "You have three events today.")
