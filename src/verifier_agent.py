@@ -35,6 +35,7 @@ from openai_llm import OpenAISummarizer, OpenAIUnavailable
 from anthropic_llm import AnthropicSummarizer, AnthropicUnavailable
 import re
 
+from orchestrator_prompts import clean_history
 from planner_agent import _DOC_REVIEWS, _DOC_STATUS, _INFO_QUESTION, _TXN_AMOUNT, DEFAULT_AGENT, DEFAULT_AVAILABLE_AGENTS, NONE_AGENT, injection_cue, is_reg_concept_query
 from verifier_prompts import VERIFIER_SYSTEM_PROMPT, build_verifier_message
 
@@ -274,7 +275,7 @@ class VerifierGraph:
                 {
                     "query": query,
                     "subtasks": subtasks,
-                    "history": list(history or []),
+                    "history": clean_history(history),
                     "available_agents": self.available_agents,
                     "trace": [],
                 },

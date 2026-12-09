@@ -67,7 +67,7 @@ from anthropic_llm import AnthropicSummarizer, AnthropicUnavailable
 from document_agent import DocumentAgentGraph
 from help_agent import HelpAgent
 from notification_agent import NotificationAgentGraph
-from orchestrator_prompts import COMPOSER_SYSTEM_PROMPT, MAX_HISTORY_TURNS, build_composer_message
+from orchestrator_prompts import COMPOSER_SYSTEM_PROMPT, MAX_HISTORY_TURNS, build_composer_message, clean_history
 from planner_agent import NONE_AGENT, PLANNER_FALLBACK_NOTE, PlannerGraph, case_ids_in_history, default_planner_llm, roster_phrase
 from research_agent import ResearchAgentGraph
 from subtask_schema import order_by_same_turn, resolve_subtask_task
@@ -882,7 +882,7 @@ class OrchestratorGraph:
         """`history` is the caller's own recent chat turns
         ([{"query", "answer"}, ...], oldest first) — used only to resolve
         follow-up references; nothing is stored between calls."""
-        recent = list(history or [])[-MAX_HISTORY_TURNS:]
+        recent = clean_history(history)[-MAX_HISTORY_TURNS:]
         if is_acknowledgement(query):
             return SimpleNamespace(
                 query=query,
