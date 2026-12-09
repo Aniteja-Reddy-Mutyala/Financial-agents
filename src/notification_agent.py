@@ -554,6 +554,19 @@ def _guard_delivery_claims(answer: str, result: dict) -> str:
     )
 
 
+# "Notification #N" / "logged: #N" -- the id the model attached to the new record (#63).
+_NOTIFICATION_ID_REF = re.compile(r"\b((?:notification\s+(?:logged\s*:?\s*)?|logged\s*:?\s*))#(\d+)", re.IGNORECASE)
+
+
+def _fix_sent_id(answer: str, result: dict) -> str:
+    """Code guarantee: for a "sent" result, the id a reply attaches to the new
+    notification is always the stored one (a model once wrote #3 for id 31)."""
+    n = result.get("sent_notification")
+    if not n:
+        return answer
+    return _NOTIFICATION_ID_REF.sub(lambda m: f"{m.group(1)}#{n['id']}", answer)
+
+
 def _fixed_answer(result: dict, parsed: dict) -> Optional[str]:
     """Answers decided in code, no model call: a record that isn't there, and counts (#52, #59)."""
     if result.get("not_found"):
@@ -586,7 +599,7 @@ def synthesize_node(state: NotificationState, *, llm: Chatter) -> dict:
             NOTIFICATION_SYNTHESIS_SYSTEM_PROMPT, build_synthesis_message(state["parsed"], state["result"])
         )
         trace = _log(state, "NotificationSummarizer", f"generated via {llm.model_id}")
-        answer = _strip_count_claims(_guard_delivery_claims(answer, state["result"]))
+        answer = _strip_count_claims(_fix_sent_id(_guard_delivery_claims(answer, state["result"]), state["result"]))
         notice = _truncation_notice(state["result"])
         if notice:
             # Code guarantee: a cut list is never presented as the whole list.

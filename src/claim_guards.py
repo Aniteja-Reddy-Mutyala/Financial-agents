@@ -89,6 +89,31 @@ def calendar_answer_matches_result(answer: str, result: dict, request_text: str 
         return True
 
 
+# "you have three events" -- a count the model wrote for a one-day listing (#66:
+# "three events" before a list of four). The count is len(events), set in code.
+_NUMBER_WORDS = "zero one two three four five six seven eight nine ten eleven twelve".split()
+_EVENT_COUNT_CLAIM = re.compile(
+    r"\b(you\s+have|you've\s+got|you\s+have\s+got|there\s+(?:are|is))(\s+a\s+total\s+of)?\s+"
+    r"(\d+|" + "|".join(_NUMBER_WORDS) + r"|no)\s+(events?|meetings?|appointments?)\b",
+    re.IGNORECASE,
+)
+
+
+def fix_event_count(answer: str, n: int) -> str:
+    """Replace the number in a "you have N events"-style claim with the real count `n`.
+    Other text is untouched. Never raises."""
+    try:
+        def _sub(m):
+            word = "no" if n == 0 else (_NUMBER_WORDS[n] if n < len(_NUMBER_WORDS) else str(n))
+            noun = m.group(4).rstrip("sS")
+            noun = noun if n == 1 else noun + "s"
+            return f"{m.group(1)}{m.group(2) or ''} {word} {noun}"
+
+        return _EVENT_COUNT_CLAIM.sub(_sub, answer)
+    except Exception:
+        return answer
+
+
 # A sign-off the store refused must never read like a success or a no-op.
 
 

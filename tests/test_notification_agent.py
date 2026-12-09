@@ -919,3 +919,38 @@ def test_model_showing_claim_replaced_by_code_notice_on_capped_list(store):
     result = agent.handle("list notifications")
     assert "12 of 12" not in result.answer
     assert "Showing 10 of 12" in result.answer
+
+
+# --- Issue #63: the reply must state the real stored id ----------------------
+
+
+def _seed_ids(store, n):
+    for i in range(n):
+        store.create_notification(f"filler {i}", "", "low")
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        "I sent a notification to the Compliance Manager. Notification logged: #3",
+        "Notification #3 was sent to the Compliance Manager.",
+        "Logged: #3 for the Compliance Manager.",
+    ],
+)
+def test_wrong_notification_id_in_reply_is_corrected_to_stored_id(store, reply):
+    _seed_ids(store, 30)  # next real id is 31
+    parse = _parse_reply("send", subject="fyi case 19", severity="low")
+    agent = NotificationAgentGraph(llm=_FakeChatSummarizer(replies=[parse, reply]), notification_store=store)
+    result = agent.handle("fyi notify compliance officer about case 19")
+    stored = result.result["sent_notification"]["id"]
+    assert stored == 31
+    assert "#31" in result.answer
+    assert "#3 " not in result.answer + " " and not result.answer.rstrip().endswith("#3")
+
+
+def test_case_number_in_reply_is_not_rewritten_by_id_guard(store):
+    _seed_ids(store, 30)
+    parse = _parse_reply("send", subject="x", severity="low", case_id=None)
+    reply = "Notification #31 logged about case #19."
+    agent = NotificationAgentGraph(llm=_FakeChatSummarizer(replies=[parse, reply]), notification_store=store)
+    assert agent.handle("x").answer == reply

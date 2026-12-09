@@ -362,7 +362,7 @@ def test_store_oserror_falls_back_to_static_answer(store, monkeypatch, reply, me
     fake_llm = _FakeChatSummarizer(replies=[reply])
     agent = CaseAgentGraph(llm=fake_llm, case_store=store)
 
-    result = agent.handle("anything")
+    result = agent.handle("close case 1, open a case, search cases")  # wording backs each parse (#72)
 
     assert "couldn't reach the local case tracker" in result.answer
     assert len(fake_llm.calls) == 1  # never reached synthesize
@@ -382,7 +382,7 @@ def test_corrupted_store_file_falls_back_to_static_answer(tmp_path, reply):
     store_path.write_text("{not valid json!!!")
     agent = CaseAgentGraph(llm=_FakeChatSummarizer(replies=[reply]), case_store=CaseStore(store_path))
 
-    result = agent.handle("anything")
+    result = agent.handle("close case 1, open a case, search cases")
 
     assert "couldn't reach the local case tracker" in result.answer
     assert any("case store unavailable" in line for line in result.trace)
@@ -468,7 +468,7 @@ def test_domain_is_not_defaulted_for_non_open_intents(store, intent, fields):
     store.create_case("Case A")
     fake_llm = _FakeChatSummarizer(replies=[_parse_reply(intent, **fields), "ok"])
 
-    result = CaseAgentGraph(llm=fake_llm, case_store=store).handle("do it")
+    result = CaseAgentGraph(llm=fake_llm, case_store=store).handle("close case 1, do it")
 
     assert result.parsed["domain"] is None
     assert "domain" not in json.loads(fake_llm.calls[1]["user_message"].split("\n")[0].split(": ", 1)[1])
@@ -617,7 +617,7 @@ def test_handle_exposes_case_id_for_open_update_and_none_otherwise(store):
     assert r.case_id == 1
     r = CaseAgentGraph(
         llm=_FakeChatSummarizer([_parse_reply("update", case_id=1, status="escalated"), "ok"]), case_store=store
-    ).handle("x")
+    ).handle("escalate case 1")
     assert r.case_id == 1
     r = CaseAgentGraph(llm=_FakeChatSummarizer([_parse_reply("list"), "ok"]), case_store=store).handle("x")
     assert r.case_id is None
@@ -812,3 +812,52 @@ def test_cut_at_boundary_prefers_sentence_and_keeps_short_text():
     assert cut_at_boundary("short text", 50) == "short text"
     assert cut_at_boundary("One two three. Four five six seven", 25) == "One two three."
     assert cut_at_boundary("a" * 30, 10) == ""  # one unbroken token: dropped, not split
+
+
+# --- Issue #72: an update only changes the fields the request asked for ------
+
+
+def _update_case(store, request, **fields):
+    case = store.create_case("Crypto mixing review", "", "bsa_aml", "medium")
+    reply = _parse_reply("update", case_id=case["id"], **fields)
+    result = CaseAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "ok"]), case_store=store).handle(request)
+    return result, store.list_cases(limit=10)[0]
+
+
+_BLOCK = "\n\n[earlier result]\nFinCEN guidance says mixers must escalate suspicious activity; the case should be closed after review."
+
+
+def test_note_only_update_ignores_status_and_priority_the_model_invented(store):
+    request = "add a note to case 1 summarizing the research findings" + _BLOCK
+    result, case = _update_case(store, request, note="Findings: FinCEN guidance on mixers", status="escalated", priority="high")
+    assert case["status"] == "open"
+    assert case["priority"] == "medium"
+    assert len(case["notes"]) == 1
+    assert result.parsed["status"] is None and result.parsed["priority"] is None
+    assert any("ignored unstated" in line for line in result.trace)
+
+
+def test_update_with_only_invented_status_and_no_note_is_a_parse_error_not_a_write(store):
+    result, case = _update_case(store, "update case 1 with the research" + _BLOCK, status="escalated")
+    assert case["status"] == "open"
+    assert result.parsed["intent"] == "unavailable"
+
+
+@pytest.mark.parametrize(
+    "request_text, status, expected",
+    [
+        ("escalate case 1", "escalated", "escalated"),
+        ("please close case 1", "closed", "closed"),
+        ("mark case 1 as resolved", "closed", "closed"),
+        ("move case 1 to in review", "in_review", "in_review"),
+        ("reopen case 1", "open", "open"),
+    ],
+)
+def test_requested_status_change_still_applies(store, request_text, status, expected):
+    _, case = _update_case(store, request_text, status=status)
+    assert case["status"] == expected
+
+
+def test_requested_priority_change_still_applies_and_block_text_is_not_the_request(store):
+    _, case = _update_case(store, "raise case 1 to high priority" + _BLOCK, priority="high")
+    assert case["priority"] == "high"
