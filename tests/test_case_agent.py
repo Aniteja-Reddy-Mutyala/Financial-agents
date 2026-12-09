@@ -715,3 +715,57 @@ def test_invented_showing_claim_stripped_from_open_answer(store):
     llm = _FakeChatSummarizer(replies=[_parse_reply("open", title="t"), "Opened #1.\n(Showing 1 of 1)"])
     result = CaseAgentGraph(llm=llm, case_store=store).handle("open a case t")
     assert "howing" not in result.answer
+
+
+# --- Note grounding: a note that is just the instruction gets the findings ---
+
+_FINDINGS = (
+    "FinCEN's October 2023 proposed rulemaking would treat convertible virtual "
+    "currency mixing as a class of transactions of primary money laundering "
+    "concern under Section 311, with recordkeeping and reporting requirements."
+)
+_INSTRUCTION = "add a note to that case summarizing the research findings (regarding case 1)"
+
+
+def _note_after(store, request, note):
+    store.create_case("Case A")
+    reply = _parse_reply("update", case_id=1, note=note)
+    CaseAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "ok"]), case_store=store).handle(request)
+    return store.get_case(1)["notes"][0]["text"]
+
+
+@pytest.mark.parametrize(
+    "block",
+    [
+        "[earlier result]\n" + _FINDINGS,
+        "[prior turn's result]\n" + _FINDINGS,
+        "[result of step 0, research]\n" + _FINDINGS,
+        "[research result]\n" + _FINDINGS,
+    ],
+)
+def test_note_that_only_echoes_the_instruction_gets_the_findings(store, block):
+    note = _note_after(store, f"{_INSTRUCTION}\n\n{block}", "Summarizing the research findings on this case")
+    assert "convertible virtual currency" in note
+    assert "Summarizing" not in note
+
+
+def test_note_with_real_findings_is_left_alone(store):
+    own = "Rulemaking treats currency mixing as primary money laundering concern; recordkeeping requirements"
+    note = _note_after(store, f"{_INSTRUCTION}\n\n[earlier result]\n{_FINDINGS}", own)
+    assert note == own
+
+
+def test_note_without_earlier_block_is_unchanged(store):
+    note = _note_after(store, "add a note to case 1 saying referred to officer", "Referred to officer")
+    assert note == "Referred to officer"
+
+
+def test_composed_prior_answer_drops_the_case_segment(store):
+    prior = "[case] Opened case #1 in the BSA/AML domain, currently open. [research] # Report\n" + _FINDINGS
+    note = _note_after(store, f"{_INSTRUCTION}\n\n[prior turn's result]\n{prior}", "Summarizing the research findings")
+    assert "convertible virtual currency" in note and "Opened case" not in note
+
+
+def test_long_findings_are_truncated(store):
+    note = _note_after(store, f"{_INSTRUCTION}\n\n[earlier result]\n" + (_FINDINGS + " ") * 20, "Summarizing the research findings")
+    assert len(note) < 700 and note.endswith("...")

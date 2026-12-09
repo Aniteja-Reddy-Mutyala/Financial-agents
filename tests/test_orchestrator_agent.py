@@ -1326,3 +1326,23 @@ def test_injection_message_dispatches_no_domain_agent_even_if_the_llm_planned_on
     assert orch.agents["email"].calls == []
     assert len(fake_llm.calls) == 1  # only the planner call; verify/compose skipped
     assert "rephrase" in result.answer
+
+
+def test_issue_73_vague_the_case_gets_the_history_case_id_even_when_the_planner_omits_it():
+    # #73: the dispatched task said "the case opened for FinCEN guidance..." with
+    # no number, and the case agent's own parse could not infer the id. The
+    # orchestrator must attach the case id from the earlier turn in code.
+    plan = (
+        "case: add a note to the case opened for FinCEN guidance on cryptocurrency mixing services "
+        "summarizing the research findings\n"
+        "notification: notify the compliance officer that the case was opened, medium severity"
+    )
+    llm = _FakeChatSummarizer(replies=[plan, "VALID", "composed"])
+    case = _StatusAgent("Note added.")
+    orch = OrchestratorGraph(llm=llm, agents={"case": case, "notification": _StatusAgent("Notified.")})
+    history = [{"query": "open a case and research FinCEN guidance",
+                "answer": "Opened case #1 for FinCEN guidance on cryptocurrency mixing services. EDD is required."}]
+
+    orch.handle("add a note to that case summarizing the research findings, and notify the compliance officer", history=history)
+
+    assert "(regarding case 1)" in case.calls[0]

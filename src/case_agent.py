@@ -157,6 +157,62 @@ def _derive_one(cues: dict, request: str) -> Optional[str]:
     return hits[0] if len(hits) == 1 else None
 
 
+# --- Note grounding (a code guarantee, fail open) ----------------------------
+# The Orchestrator appends an earlier answer to the task as a labelled block
+# ("[earlier result]", "[prior turn's result]", "[result of step N, agent]",
+# "[<agent> result]"). A weaker parse model sometimes copies the instruction
+# ("Summarizing the research findings on ...") into `note` instead of the
+# findings. If the note adds nothing from the block, store an excerpt of it.
+_BLOCK_MARKER = re.compile(
+    r"^\[(?:earlier result|prior turn's result|result of step \d+, \w+|\w+ result)\]\s*$", re.M | re.I
+)
+_AGENT_TAG = re.compile(r"\[(\w+)\]")
+_NOTE_EXCERPT_CHARS = 600
+_MIN_NEW_WORDS = 3
+
+
+def _long_words(text: str) -> set:
+    return {w for w in re.findall(r"[a-z]{7,}", (text or "").lower())}
+
+
+def _prior_content(request: str):
+    """(instruction_text, content) when the request carries an earlier-result
+    block, else None. Case/notification segments of a composed answer are
+    dropped: they describe the tracker, not the findings."""
+    first = _BLOCK_MARKER.search(request)
+    if not first:
+        return None
+    instruction = request[: first.start()]
+    content = _BLOCK_MARKER.sub("\n", request[first.start():])
+    parts = _AGENT_TAG.split(content)  # [pre, tag, text, tag, text, ...]
+    if len(parts) > 1:
+        kept = [parts[0]] + [parts[i + 1] for i in range(1, len(parts) - 1, 2) if parts[i].lower() not in ("case", "notification")]
+        content = " ".join(kept)
+    content = re.sub(r"[#*`>_]+", " ", content)
+    content = re.sub(r"\s+", " ", content).strip()
+    return (instruction, content) if content else None
+
+
+def _ground_note(note: str, request: str) -> str:
+    """Return `note`, or an excerpt of the earlier result when `note` brings
+    in fewer than _MIN_NEW_WORDS distinctive words from it beyond the
+    instruction's own wording. Never raises; any doubt returns `note`."""
+    try:
+        found = _prior_content(request)
+        if not found or not note:
+            return note
+        instruction, content = found
+        new = (_long_words(note) - _long_words(instruction)) & _long_words(content)
+        if len(new) >= _MIN_NEW_WORDS:
+            return note
+        excerpt = content[:_NOTE_EXCERPT_CHARS]
+        if len(content) > _NOTE_EXCERPT_CHARS:
+            excerpt = excerpt.rsplit(" ", 1)[0] + " ..."
+        return f"From the earlier result: {excerpt}"
+    except Exception:
+        return note
+
+
 class CaseState(TypedDict, total=False):
     request: str
     parsed: dict
@@ -217,7 +273,7 @@ def parse_request_node(state: CaseState, *, llm: Chatter) -> dict:
 
     parsed["title"] = (parsed.get("title") or "").strip()
     parsed["description"] = parsed.get("description") or ""
-    parsed["note"] = (parsed.get("note") or "").strip()
+    parsed["note"] = _ground_note((parsed.get("note") or "").strip(), state["request"])
     parsed["query"] = parsed.get("query") or ""
     # Only an "open" request has a domain — defaulting it to "other" for
     # update/search/list too leaked a meaningless value into the synthesis
