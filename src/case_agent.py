@@ -213,6 +213,34 @@ def _ground_note(note: str, request: str) -> str:
         return note
 
 
+# Words that make a requested status/priority change believable. For an update
+# the model's value is only trusted if the user's own words (not an appended
+# earlier-result block) say so (#72: "add a note" flipped a case to escalated).
+_UPDATE_STATUS_CUES = {
+    "open": re.compile(r"\b(re-?open\w*|open|active)\b", re.IGNORECASE),
+    "in_review": re.compile(r"\breview\w*", re.IGNORECASE),
+    "escalated": re.compile(r"\bescalat\w*", re.IGNORECASE),
+    "closed": re.compile(r"\b(clos\w*|resolv\w*|done|finish\w*|complet\w*|dismiss\w*)\b", re.IGNORECASE),
+}
+_UPDATE_PRIORITY_CUES = re.compile(r"\b(high|medium|low|urgent|critical|priority|prioriti[sz]e|raise|lower|bump)\b", re.IGNORECASE)
+
+
+def _ground_update_fields(parsed: dict, request: str) -> list:
+    """Drops a status/priority the user's own wording doesn't support; returns trace notes."""
+    block = _BLOCK_MARKER.search(request)
+    own = request[: block.start()] if block else request
+    notes = []
+    status = _clean(parsed.get("status"), VALID_STATUSES)
+    if status and not _UPDATE_STATUS_CUES[status].search(own):
+        notes.append(f"ignored unstated status {status!r} on update")
+        parsed["status"] = None
+    priority = _clean(parsed.get("priority"), VALID_PRIORITIES)
+    if priority and not _UPDATE_PRIORITY_CUES.search(own):
+        notes.append(f"ignored unstated priority {priority!r} on update")
+        parsed["priority"] = None
+    return notes
+
+
 class CaseState(TypedDict, total=False):
     request: str
     parsed: dict
@@ -237,6 +265,7 @@ def parse_request_node(state: CaseState, *, llm: Chatter) -> dict:
         trace = _log(state, "CaseOrchestrator", f"lookup of case {direct['record_id']} read in code -> {direct}")
         return {"parsed": direct, "trace": trace}
     missing_open_title = False
+    update_notes: list = []
     try:
         raw = llm.chat(PARSE_REQUEST_SYSTEM_PROMPT, build_parse_request_message(state["request"]))
         parsed = json.loads(raw)
@@ -251,6 +280,7 @@ def parse_request_node(state: CaseState, *, llm: Chatter) -> dict:
                 parsed["case_id"] = int(parsed.get("case_id"))
             except (TypeError, ValueError):
                 raise ValueError(f"'update' request named no case id: {parsed!r}")
+            update_notes = _ground_update_fields(parsed, state["request"])
             has_change = (
                 _clean(parsed.get("status"), VALID_STATUSES)
                 or _clean(parsed.get("priority"), VALID_PRIORITIES)
@@ -320,7 +350,7 @@ def parse_request_node(state: CaseState, *, llm: Chatter) -> dict:
             if len(labels) == 1:
                 parsed["domain"] = labels[0]
     trace = _log(state, "CaseOrchestrator", f"parsed -> {parsed}")
-    for note in notes:
+    for note in notes + update_notes:
         trace = _log({"trace": trace}, "CaseOrchestrator", note)
     return {"parsed": parsed, "trace": trace}
 
