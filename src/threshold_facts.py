@@ -437,6 +437,52 @@ RETENTION_FACTS = (
         _re(r"patient|\bphi\b|hipaa|health|\bfda\b|electronic signature|\bsox\b|sarbanes|audit work|auditor"),
     ),
 )
+_HEALTH_CTX = r"patient|\bphi\b|\behr\b|hipaa|health|\bhhs\b|covered entit|business associate|breach|incident"
+RETENTION_FACTS += (
+    DeadlineFact(
+        "hipaa_retention", "45 CFR 164.530",
+        "for six years from the date of its creation",
+        "HIPAA documentation (policies, and the records of required notices, breach risk assessments and breach "
+        "burden-of-proof documentation) must be retained for six years from the date it was created or last in "
+        "effect, whichever is later (45 CFR 164.530(j)(2)). That is the record-keeping period; the 60-day figures in "
+        "45 CFR 164.404/164.408 are notification deadlines, not retention periods.",
+        _re(rf"(?=[\s\S]*({_RETENTION_CUE}))(?=[\s\S]*({_HEALTH_CTX}))(?=[\s\S]*(?:\bkeep|\bkept|retain|retention|\bstor(?:e|ing)|archiv|maintain))"),
+    ),
+)
+# "How long do we keep X" asks for a retention PERIOD. The deadline cue "how long" also matches it, so without this
+# check a retention follow-up about SARs or a breach was handed the SAR 30-day / breach 60-day deadline (GitHub #61/#64).
+_KEEP_VERB = re.compile(r"\b(?:keep|kept|keeping|retain\w*|retention|store[ds]?|storing|archiv\w*|hold on to|maintain\w*)\b", re.I)
+_STRONG_DEADLINE = re.compile(
+    r"deadline|due date|by when|time ?limit|how soon|how (?:quickly|fast)|within how|\bfile\b|"
+    r"\bfiling\b(?!\s+(?:records?|documents?|documentation|copies))|\bnotif(?:y|ied|ying)\b|"
+    r"\bsubmit|\breport (?:it|them|this|within)", re.I)
+
+
+def retention_question(query) -> bool:
+    """True when the question asks how long records are kept, not when something is due. Never raises."""
+    try:
+        q = str(query or "")
+        return bool(_KEEP_VERB.search(q) and re.search(_RETENTION_CUE, q, re.I) and not _STRONG_DEADLINE.search(q))
+    except Exception:
+        return False
+
+
+HIPAA_RETENTION_QUERY = "a covered entity must retain the documentation required for six years from the date of its creation or the date when it last was in effect, whichever is later"
+
+
+def hipaa_retention_query(query) -> str:
+    """A standalone search for the HIPAA documentation-retention rule (45 CFR 164.530(j)) when a health/breach
+    question asks how long records are kept; '' otherwise. A breach-flavoured retention question otherwise
+    embeds nearest the breach-notification sections and never retrieves it (GitHub #61). Never raises."""
+    try:
+        q = str(query or "")
+        if retention_question(q) and re.search(_HEALTH_CTX, q, re.I):
+            return HIPAA_RETENTION_QUERY
+    except Exception:
+        pass
+    return ""
+
+
 CTR_DEADLINE_QUERY = "a report shall be filed by the financial institution within 15 days following the day on which the reportable transaction occurred"
 RETENTION_QUERY = "all records required to be retained by this chapter shall be retained for a period of five years, nature of records and retention period"
 _CTR_WORD = re.compile(r"\bctrs?\b|currency (?:transaction )?reports?", re.I)
@@ -479,7 +525,8 @@ def deadline_facts(query, source_ids) -> list:
     """Filing-deadline statements for SAR/CTR questions, only when the section was retrieved."""
     try:
         q, ids = str(query or ""), {str(s) for s in (source_ids or [])}
-        out = [f.statement for f in DEADLINE_FACTS + BREACH_FACTS + RETENTION_FACTS
+        pool = RETENTION_FACTS if retention_question(q) else DEADLINE_FACTS + BREACH_FACTS + RETENTION_FACTS
+        out = [f.statement for f in pool
                if f.section in ids and not (f.not_applies and f.not_applies.search(q))
                and (f.applies.search(q) or (f.concept == "ctr_deadline" and cash_over_ctr(q)))]
         size = breach_size_note(q, ids) if any(f.concept == "breach_hhs_notice" and f.statement in out for f in BREACH_FACTS) else ""
@@ -538,7 +585,7 @@ def contradiction_notes(answer, query, source_ids) -> list:
         return []
 
 
-_FIGURE_WORDS = {"five": "(?:5|five)"}
+_FIGURE_WORDS = {"five": "(?:5|five)", "six": "(?:6|six)"}
 
 
 def missing_deadline_notes(answer, query, source_ids) -> list:

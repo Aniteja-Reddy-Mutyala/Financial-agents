@@ -30,7 +30,7 @@ from agent_common import default_llm as _default_llm
 from answer_hints import answer_hints as _answer_hints
 from answer_hints import out_of_scope_labels as _out_of_scope_labels
 from threshold_facts import (MULTI_TXN_PAD, MULTI_TXN_QUERY, bsa_extra_query, contradiction_notes, fix_hhs_immediately,
-                             fix_misattributed_deadlines, missing_deadline_notes, multi_amounts, strip_contradicted_sentences,
+                             fix_misattributed_deadlines, hipaa_retention_query, missing_deadline_notes, multi_amounts, strip_contradicted_sentences,
                              structuring_cue)
 from agent_common import get_langfuse_handler as _get_langfuse_handler
 from agent_common import log_step as _log
@@ -273,6 +273,10 @@ def planner_node(state: ComplianceState) -> dict:
         # GitHub #14: "a log of who accessed patient records" embeds nearest the privacy-rule access sections,
         # not 164.312(b) audit controls: search that standalone too, with two more slots.
         extra, top_k = ACCESS_LOG_QUERY, top_k + 2
+    elif hipaa_retention_query(state["query"]) and not mixed_regimes(state["query"]):
+        # GitHub #61: "how long do we keep the breach records" embeds nearest the breach-notification sections (and
+        # the breach search below would crowd out the retention rule): search the HIPAA retention rule standalone.
+        extra, top_k = hipaa_retention_query(state["query"]), top_k + 2
     elif breach_cue(state["query"]) and not mixed_regimes(state["query"]):
         # GitHub #53: "who do we have to tell about 900 patients' records?" embeds nearest 164.404/.410/.406 and
         # misses 164.408 (the HHS notice): search the breach-notification rules standalone too.
