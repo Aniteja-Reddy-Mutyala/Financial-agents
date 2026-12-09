@@ -264,3 +264,53 @@ def test_structured_plan_malformed_json_falls_back_like_the_free_text_path():
 
     assert result.used_fallback is True
     assert compliance.calls == ["what is a CTR?"]
+
+
+def test_single_case_subtask_with_entity_ref_dispatches_case_id():
+    fake_llm = _FakeChatSummarizer(replies=[
+        _plan([{"agent": "case", "task": "add a note that the customer was contacted by phone",
+                "entity_ref": {"entity_type": "case", "entity_id": 1}, "content_source": {"kind": "self"}}]),
+        "VALID",
+    ])
+    case = _FakeDomainAgent(answer="Note added.")
+    orch = OrchestratorGraph(llm=fake_llm, agents={"case": case})
+    history = [{"query": "open a case", "answer": "Opened case 1."}, {"query": "open another", "answer": "Opened case 2."}]
+
+    orch.handle("add a note to the first case saying the customer was contacted by phone", history=history)
+
+    assert len(case.calls) == 1
+    assert "(regarding case 1)" in case.calls[0]
+
+
+def test_single_email_subtask_with_history_turn_gets_that_turn_answer():
+    fake_llm = _FakeChatSummarizer(replies=[
+        _plan([{"agent": "email", "task": "email sam a short summary of the research findings",
+                "content_source": {"kind": "history_turn", "turn_index": -2}}]),
+        "VALID",
+    ])
+    email = _FakeDomainAgent(answer="sent")
+    orch = OrchestratorGraph(llm=fake_llm, agents={"email": email})
+    history = [
+        {"query": "research mixing", "answer": "Mixers obscure fund origin under FinCEN guidance."},
+        {"query": "open a case", "answer": "Opened case 3."},
+    ]
+
+    orch.handle("email sam a short summary of the research findings from earlier", history=history)
+
+    assert "[prior turn's result]" in email.calls[0]
+    assert "Mixers obscure fund origin" in email.calls[0]
+    assert "Opened case 3." not in email.calls[0]
+
+
+def test_single_subtask_without_references_still_dispatches_raw_query():
+    fake_llm = _FakeChatSummarizer(replies=[
+        _plan([{"agent": "case", "task": "open case", "entity_ref": None, "content_source": {"kind": "self"}}]),
+        "VALID",
+    ])
+    case = _FakeDomainAgent(answer="Opened.")
+    orch = OrchestratorGraph(llm=fake_llm, agents={"case": case})
+    query = "Open a High priority BSA case for structuring on account 1234 today"
+
+    orch.handle(query, history=[{"query": "hi", "answer": "hello"}])
+
+    assert case.calls == [query]

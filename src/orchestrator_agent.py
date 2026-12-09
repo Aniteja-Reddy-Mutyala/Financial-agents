@@ -524,7 +524,15 @@ def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dic
             trace.append(f"[Orchestrator] skipped {subtask['agent']} subtask: earlier step returned no usable result")
             continue
         agent = agents[subtask["agent"]]
-        if single and has_history and _is_referential(state["query"]):
+        if (
+            structured and single
+            and (subtask.get("entity_ref") or (subtask.get("content_source") or {}).get("kind", "self") != "self")
+        ):
+            # The planner stated an explicit reference; the raw query alone would drop it.
+            task = resolve_subtask_task(subtask, idx, results, state.get("history"))
+            task = _structured_case_entity_fallback(subtask, task, state.get("history"))
+            trace.append("[Orchestrator] single-subtask structured plan; resolved entity_ref/content_source")
+        elif single and has_history and _is_referential(state["query"]):
             # Follow-up in a conversation: the planner resolved the reference.
             task = subtask["task"]
             trace.append("[Orchestrator] follow-up message; dispatching the planner's context-resolved task")
