@@ -609,6 +609,10 @@ def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dic
                 # them (document sign-off, #54): the planner may have rewritten
                 # a status follow-up into an imperative.
                 kwargs["original_query"] = state["query"]
+            if single and _accepts_kwarg(agent, "user_question"):
+                # A one-subtask plan IS the user's question: the compliance agent decides retention-vs-deadline
+                # from the user's own words, not the planner's rewrite of a follow-up (GitHub #64).
+                kwargs["user_question"] = state["query"]
             result = agent.handle(task, **kwargs)
         except Exception as exc:  # never let one domain agent's crash escape .handle()
             result = SimpleNamespace(
