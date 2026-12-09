@@ -63,7 +63,7 @@ DEFAULT_AGENT = "compliance"
 # dispatching junk input to a billed Compliance retrieval call).
 NONE_AGENT = "none"
 
-DEFAULT_AVAILABLE_AGENTS = ("compliance", "research", "calendar", "email", "case", "notification", "document")
+DEFAULT_AVAILABLE_AGENTS = ("compliance", "research", "calendar", "email", "case", "notification", "document", "help")
 
 # Human-readable names for UI captions — add an entry here whenever a new
 # agent joins DEFAULT_AVAILABLE_AGENTS (tests/test_planner_agent.py fails if not).
@@ -75,6 +75,7 @@ AGENT_DISPLAY_NAMES = {
     "case": "Case",
     "notification": "Notification",
     "document": "Document",
+    "help": "Help",
 }
 
 

@@ -65,6 +65,7 @@ from groq_llm import GroqSummarizer, GroqUnavailable
 from openai_llm import OpenAISummarizer, OpenAIUnavailable
 from anthropic_llm import AnthropicSummarizer, AnthropicUnavailable
 from document_agent import DocumentAgentGraph
+from help_agent import HelpAgent
 from notification_agent import NotificationAgentGraph
 from orchestrator_prompts import COMPOSER_SYSTEM_PROMPT, MAX_HISTORY_TURNS, build_composer_message
 from planner_agent import NONE_AGENT, PLANNER_FALLBACK_NOTE, PlannerGraph, case_ids_in_history, default_planner_llm, roster_phrase
@@ -253,7 +254,7 @@ STATUS_SKIPPED = "skipped"
 # wrongly running a dependent action, e.g. a notification claiming a case
 # was opened when it wasn't, costs more than wrongly skipping one, which
 # the answer names so the user can re-ask). See GitHub issue #20.
-INDEPENDENT_AGENTS = frozenset({"compliance", "research"})
+INDEPENDENT_AGENTS = frozenset({"compliance", "research", "help"})
 
 # Issue #31: independence is also decided per subtask, not only per agent. A
 # pure lookup ("what did that email to Sam say?", "show what's open") with no
@@ -796,6 +797,7 @@ class OrchestratorGraph:
             "case": CaseAgentGraph(llm=_llm_for("case")),
             "notification": NotificationAgentGraph(llm=_llm_for("notification")),
             "document": DocumentAgentGraph(llm=_llm_for("document")),
+            "help": HelpAgent(llm=self.llm),
         }
         # Same reasoning applies to the planner: build it with this
         # orchestrator's own llm (not PlannerGraph's own _default_llm())

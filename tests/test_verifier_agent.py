@@ -209,7 +209,7 @@ def test_handle_still_calls_llm_outside_the_document_status_shortcut(query, subt
 
 def test_available_agents_defaults_when_not_given():
     verifier = VerifierGraph(llm=_FakeChatSummarizer())
-    assert verifier.available_agents == ["compliance", "research", "calendar", "email", "case", "notification", "document"]
+    assert verifier.available_agents == ["compliance", "research", "calendar", "email", "case", "notification", "document", "help"]
 
 
 # --- Provider selection (mirrors test_planner_agent.py's _default_llm coverage) ---

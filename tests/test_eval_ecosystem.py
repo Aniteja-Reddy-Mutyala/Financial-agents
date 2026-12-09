@@ -34,7 +34,7 @@ def test_labels_are_valid_and_none_is_exclusive():
 
 def test_every_roster_agent_has_a_happy_path_case_and_failure_categories_exist():
     data = gen.build_dataset()
-    for agent in DEFAULT_AVAILABLE_AGENTS:
+    for agent in set(DEFAULT_AVAILABLE_AGENTS) - {"help"}:  # help has its own routing check, not part of this dataset
         assert any(c["category"] == f"happy:{agent}" for c in data), agent
     cats = {c["category"].split(":")[0] for c in data}
     assert {"multipart", "vague-later-subtask", "non-request", "out-of-domain"} <= cats
