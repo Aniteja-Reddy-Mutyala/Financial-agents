@@ -81,6 +81,7 @@ _ROSTER_DESCRIPTIONS = {
     "case": "local-simulation case tracker",
     "notification": "local-simulation notification log",
     "document": "local-simulation document-review tracker",
+    "help": "how-to answers about this assistant",
 }
 _roster = ", ".join(
     f"the {AGENT_DISPLAY_NAMES[a]} agent ({_ROSTER_DESCRIPTIONS[a]})"

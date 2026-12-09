@@ -1,0 +1,846 @@
+{
+  "set": "dev",
+  "provider": "anthropic",
+  "reps": 3,
+  "summary": {
+    "per_item": {
+      "dev1_email_history_not_same_turn": {
+        "strict": "3/3",
+        "lenient": "3/3",
+        "majority_strict": true
+      },
+      "dev2_email_same_turn_correct": {
+        "strict": "3/3",
+        "lenient": "3/3",
+        "majority_strict": true
+      },
+      "dev3_notification_same_turn_new_case": {
+        "strict": "3/3",
+        "lenient": "3/3",
+        "majority_strict": true
+      },
+      "dev4_case_entity_from_history": {
+        "strict": "3/3",
+        "lenient": "3/3",
+        "majority_strict": true
+      },
+      "dev5_case_explicit_id_self": {
+        "strict": "0/3",
+        "lenient": "3/3",
+        "majority_strict": false
+      },
+      "dev6_document_followup_history": {
+        "strict": "3/3",
+        "lenient": "3/3",
+        "majority_strict": true
+      },
+      "dev7_calendar_followup_history": {
+        "strict": "3/3",
+        "lenient": "3/3",
+        "majority_strict": true
+      },
+      "dev8_compliance_self_no_history": {
+        "strict": "3/3",
+        "lenient": "3/3",
+        "majority_strict": true
+      },
+      "dev9_calendar_self_no_history": {
+        "strict": "3/3",
+        "lenient": "3/3",
+        "majority_strict": true
+      },
+      "dev10_notification_history_from_case_close": {
+        "strict": "3/3",
+        "lenient": "3/3",
+        "majority_strict": true
+      }
+    },
+    "overall_strict": 0.9,
+    "overall_lenient": 1.0,
+    "majority_strict_rate": 0.9,
+    "n_calls": 30
+  },
+  "confusion": {
+    "exact": 27,
+    "lenient:entity_not_self": 3
+  },
+  "results": [
+    {
+      "id": "dev1_email_history_not_same_turn",
+      "rep": 0,
+      "expect": {
+        "agent": "email",
+        "kind": "history_turn"
+      },
+      "raw": "[\n  {\n    \"agent\": \"calendar\",\n    \"task\": \"11am works, lock in the 2pm slot with Jane instead\",\n    \"content_source\": {\"kind\": \"self\"}\n  },\n  {\n    \"agent\": \"email\",\n    \"task\": \"let sam know the budget got approved\",\n    \"content_source\": {\"kind\": \"history_turn\", \"turn_index\": -1}\n  }\n]",
+      "subtasks": [
+        {
+          "agent": "calendar",
+          "task": "11am works, lock in the 2pm slot with Jane instead",
+          "content_source": {
+            "kind": "self"
+          }
+        },
+        {
+          "agent": "email",
+          "task": "let sam know the budget got approved",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 2.9
+    },
+    {
+      "id": "dev1_email_history_not_same_turn",
+      "rep": 1,
+      "expect": {
+        "agent": "email",
+        "kind": "history_turn"
+      },
+      "raw": "[{\"agent\":\"calendar\",\"task\":\"11am works, lock in the 2pm slot with Jane instead\",\"content_source\":{\"kind\":\"self\"}},{\"agent\":\"email\",\"task\":\"let sam know the budget got approved\",\"content_source\":{\"kind\":\"history_turn\",\"turn_index\":-1}}]",
+      "subtasks": [
+        {
+          "agent": "calendar",
+          "task": "11am works, lock in the 2pm slot with Jane instead",
+          "content_source": {
+            "kind": "self"
+          }
+        },
+        {
+          "agent": "email",
+          "task": "let sam know the budget got approved",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.93
+    },
+    {
+      "id": "dev1_email_history_not_same_turn",
+      "rep": 2,
+      "expect": {
+        "agent": "email",
+        "kind": "history_turn"
+      },
+      "raw": "[\n  {\"agent\": \"calendar\", \"task\": \"11am works, lock in the 2pm slot with Jane instead\", \"content_source\": {\"kind\": \"self\"}},\n  {\"agent\": \"email\", \"task\": \"let sam know the budget got approved\", \"content_source\": {\"kind\": \"history_turn\", \"turn_index\": -1}}\n]",
+      "subtasks": [
+        {
+          "agent": "calendar",
+          "task": "11am works, lock in the 2pm slot with Jane instead",
+          "content_source": {
+            "kind": "self"
+          }
+        },
+        {
+          "agent": "email",
+          "task": "let sam know the budget got approved",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.95
+    },
+    {
+      "id": "dev2_email_same_turn_correct",
+      "rep": 0,
+      "expect": {
+        "agent": "email",
+        "kind": "same_turn"
+      },
+      "raw": "[{\"agent\": \"research\", \"task\": \"Research the GDPR breach notification rules.\", \"content_source\": {\"kind\": \"self\"}}, {\"agent\": \"email\", \"task\": \"Send a summary of the GDPR breach notification rules to legal@.\", \"content_source\": {\"kind\": \"same_turn\", \"subtask_index\": 0}}]",
+      "subtasks": [
+        {
+          "agent": "research",
+          "task": "Research the GDPR breach notification rules.",
+          "content_source": {
+            "kind": "self"
+          }
+        },
+        {
+          "agent": "email",
+          "task": "Send a summary of the GDPR breach notification rules to legal@.",
+          "content_source": {
+            "kind": "same_turn",
+            "subtask_index": 0
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.32
+    },
+    {
+      "id": "dev2_email_same_turn_correct",
+      "rep": 1,
+      "expect": {
+        "agent": "email",
+        "kind": "same_turn"
+      },
+      "raw": "[\n  {\n    \"agent\": \"compliance\",\n    \"task\": \"Research the GDPR breach notification rules.\",\n    \"content_source\": {\"kind\": \"self\"}\n  },\n  {\n    \"agent\": \"email\",\n    \"task\": \"Send a summary of the GDPR breach notification rules to legal@.\",\n    \"content_source\": {\"kind\": \"same_turn\", \"subtask_index\": 0}\n  }\n]",
+      "subtasks": [
+        {
+          "agent": "compliance",
+          "task": "Research the GDPR breach notification rules.",
+          "content_source": {
+            "kind": "self"
+          }
+        },
+        {
+          "agent": "email",
+          "task": "Send a summary of the GDPR breach notification rules to legal@.",
+          "content_source": {
+            "kind": "same_turn",
+            "subtask_index": 0
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.95
+    },
+    {
+      "id": "dev2_email_same_turn_correct",
+      "rep": 2,
+      "expect": {
+        "agent": "email",
+        "kind": "same_turn"
+      },
+      "raw": "[{\"agent\": \"research\", \"task\": \"research the GDPR breach notification rules\", \"content_source\": {\"kind\": \"self\"}}, {\"agent\": \"email\", \"task\": \"send a summary of the GDPR breach notification rules to legal@\", \"content_source\": {\"kind\": \"same_turn\", \"subtask_index\": 0}}]",
+      "subtasks": [
+        {
+          "agent": "research",
+          "task": "research the GDPR breach notification rules",
+          "content_source": {
+            "kind": "self"
+          }
+        },
+        {
+          "agent": "email",
+          "task": "send a summary of the GDPR breach notification rules to legal@",
+          "content_source": {
+            "kind": "same_turn",
+            "subtask_index": 0
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.3
+    },
+    {
+      "id": "dev3_notification_same_turn_new_case",
+      "rep": 0,
+      "expect": {
+        "agent": "notification",
+        "kind": "same_turn"
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"open a new case for the wire-fraud pattern on account 4471\", \"content_source\": {\"kind\": \"self\"}}, {\"agent\": \"notification\", \"task\": \"notify the compliance officer that a new case was opened for the wire-fraud pattern on account 4471\", \"content_source\": {\"kind\": \"same_turn\", \"subtask_index\": 0}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "open a new case for the wire-fraud pattern on account 4471",
+          "content_source": {
+            "kind": "self"
+          }
+        },
+        {
+          "agent": "notification",
+          "task": "notify the compliance officer that a new case was opened for the wire-fraud pattern on account 4471",
+          "content_source": {
+            "kind": "same_turn",
+            "subtask_index": 0
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.22
+    },
+    {
+      "id": "dev3_notification_same_turn_new_case",
+      "rep": 1,
+      "expect": {
+        "agent": "notification",
+        "kind": "same_turn"
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"open a new case for the wire-fraud pattern on account 4471\", \"content_source\": {\"kind\": \"self\"}}, {\"agent\": \"notification\", \"task\": \"notify the compliance officer that a new case was opened for the wire-fraud pattern on account 4471\", \"content_source\": {\"kind\": \"same_turn\", \"subtask_index\": 0}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "open a new case for the wire-fraud pattern on account 4471",
+          "content_source": {
+            "kind": "self"
+          }
+        },
+        {
+          "agent": "notification",
+          "task": "notify the compliance officer that a new case was opened for the wire-fraud pattern on account 4471",
+          "content_source": {
+            "kind": "same_turn",
+            "subtask_index": 0
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.35
+    },
+    {
+      "id": "dev3_notification_same_turn_new_case",
+      "rep": 2,
+      "expect": {
+        "agent": "notification",
+        "kind": "same_turn"
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"open a new case for the wire-fraud pattern on account 4471\", \"content_source\": {\"kind\": \"self\"}}, {\"agent\": \"notification\", \"task\": \"notify the compliance officer that a new case was opened\", \"content_source\": {\"kind\": \"same_turn\", \"subtask_index\": 0}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "open a new case for the wire-fraud pattern on account 4471",
+          "content_source": {
+            "kind": "self"
+          }
+        },
+        {
+          "agent": "notification",
+          "task": "notify the compliance officer that a new case was opened",
+          "content_source": {
+            "kind": "same_turn",
+            "subtask_index": 0
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.33
+    },
+    {
+      "id": "dev4_case_entity_from_history",
+      "rep": 0,
+      "expect": {
+        "agent": "case",
+        "kind": "entity",
+        "value": 14,
+        "lenient_kinds": [
+          "history_turn"
+        ]
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"add a note to that case saying the client responded to our inquiry\", \"content_source\": {\"kind\": \"entity\", \"entity_type\": \"case\", \"entity_id\": 14}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "add a note to that case saying the client responded to our inquiry",
+          "content_source": {
+            "kind": "entity",
+            "entity_type": "case",
+            "entity_id": 14
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.76
+    },
+    {
+      "id": "dev4_case_entity_from_history",
+      "rep": 1,
+      "expect": {
+        "agent": "case",
+        "kind": "entity",
+        "value": 14,
+        "lenient_kinds": [
+          "history_turn"
+        ]
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"add a note to that case saying the client responded to our inquiry\", \"content_source\": {\"kind\": \"entity\", \"entity_type\": \"case\", \"entity_id\": 14}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "add a note to that case saying the client responded to our inquiry",
+          "content_source": {
+            "kind": "entity",
+            "entity_type": "case",
+            "entity_id": 14
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.02
+    },
+    {
+      "id": "dev4_case_entity_from_history",
+      "rep": 2,
+      "expect": {
+        "agent": "case",
+        "kind": "entity",
+        "value": 14,
+        "lenient_kinds": [
+          "history_turn"
+        ]
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"add a note to that case saying the client responded to our inquiry\", \"content_source\": {\"kind\": \"entity\", \"entity_type\": \"case\", \"entity_id\": 14}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "add a note to that case saying the client responded to our inquiry",
+          "content_source": {
+            "kind": "entity",
+            "entity_type": "case",
+            "entity_id": 14
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.25
+    },
+    {
+      "id": "dev5_case_explicit_id_self",
+      "rep": 0,
+      "expect": {
+        "agent": "case",
+        "kind": "self",
+        "value": 14,
+        "lenient_kinds": [
+          "entity"
+        ]
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"Escalate case 14 to high priority.\", \"content_source\": {\"kind\": \"entity\", \"entity_type\": \"case\", \"entity_id\": 14}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "Escalate case 14 to high priority.",
+          "content_source": {
+            "kind": "entity",
+            "entity_type": "case",
+            "entity_id": 14
+          }
+        }
+      ],
+      "strict": false,
+      "lenient": true,
+      "detail": "lenient:entity_not_self",
+      "seconds": 1.11
+    },
+    {
+      "id": "dev5_case_explicit_id_self",
+      "rep": 1,
+      "expect": {
+        "agent": "case",
+        "kind": "self",
+        "value": 14,
+        "lenient_kinds": [
+          "entity"
+        ]
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"escalate case 14 to high priority\", \"content_source\": {\"kind\": \"entity\", \"entity_type\": \"case\", \"entity_id\": 14}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "escalate case 14 to high priority",
+          "content_source": {
+            "kind": "entity",
+            "entity_type": "case",
+            "entity_id": 14
+          }
+        }
+      ],
+      "strict": false,
+      "lenient": true,
+      "detail": "lenient:entity_not_self",
+      "seconds": 0.71
+    },
+    {
+      "id": "dev5_case_explicit_id_self",
+      "rep": 2,
+      "expect": {
+        "agent": "case",
+        "kind": "self",
+        "value": 14,
+        "lenient_kinds": [
+          "entity"
+        ]
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"escalate case 14 to high priority\", \"content_source\": {\"kind\": \"entity\", \"entity_type\": \"case\", \"entity_id\": 14}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "escalate case 14 to high priority",
+          "content_source": {
+            "kind": "entity",
+            "entity_type": "case",
+            "entity_id": 14
+          }
+        }
+      ],
+      "strict": false,
+      "lenient": true,
+      "detail": "lenient:entity_not_self",
+      "seconds": 0.83
+    },
+    {
+      "id": "dev6_document_followup_history",
+      "rep": 0,
+      "expect": {
+        "agent": "document",
+        "kind": "history_turn"
+      },
+      "raw": "[{\"agent\": \"document\", \"task\": \"What is the current status of the Q3 HIPAA access log (Document #4) submitted for review?\", \"content_source\": {\"kind\": \"history_turn\", \"turn_index\": -1}}]",
+      "subtasks": [
+        {
+          "agent": "document",
+          "task": "What is the current status of the Q3 HIPAA access log (Document #4) submitted for review?",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.13
+    },
+    {
+      "id": "dev6_document_followup_history",
+      "rep": 1,
+      "expect": {
+        "agent": "document",
+        "kind": "history_turn"
+      },
+      "raw": "[{\"agent\": \"document\", \"task\": \"Check the current review status of the Q3 HIPAA access log (Document #4) that was submitted for review.\", \"content_source\": {\"kind\": \"history_turn\", \"turn_index\": -1}}]",
+      "subtasks": [
+        {
+          "agent": "document",
+          "task": "Check the current review status of the Q3 HIPAA access log (Document #4) that was submitted for review.",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.47
+    },
+    {
+      "id": "dev6_document_followup_history",
+      "rep": 2,
+      "expect": {
+        "agent": "document",
+        "kind": "history_turn"
+      },
+      "raw": "[{\"agent\": \"document\", \"task\": \"What is the current review status of the Q3 HIPAA access log (Document #4) that was submitted for review?\", \"content_source\": {\"kind\": \"history_turn\", \"turn_index\": -1}}]",
+      "subtasks": [
+        {
+          "agent": "document",
+          "task": "What is the current review status of the Q3 HIPAA access log (Document #4) that was submitted for review?",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.51
+    },
+    {
+      "id": "dev7_calendar_followup_history",
+      "rep": 0,
+      "expect": {
+        "agent": "calendar",
+        "kind": "history_turn"
+      },
+      "raw": "[{\"agent\": \"calendar\", \"task\": \"move the meeting with Jane from next Tuesday (Dec 9, 2pm) to Friday, same time\", \"content_source\": {\"kind\": \"history_turn\", \"turn_index\": -1}}]",
+      "subtasks": [
+        {
+          "agent": "calendar",
+          "task": "move the meeting with Jane from next Tuesday (Dec 9, 2pm) to Friday, same time",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 0.7
+    },
+    {
+      "id": "dev7_calendar_followup_history",
+      "rep": 1,
+      "expect": {
+        "agent": "calendar",
+        "kind": "history_turn"
+      },
+      "raw": "[{\"agent\":\"calendar\",\"task\":\"move it to friday, same time\",\"content_source\":{\"kind\":\"history_turn\",\"turn_index\":-1}}]",
+      "subtasks": [
+        {
+          "agent": "calendar",
+          "task": "move it to friday, same time",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 0.84
+    },
+    {
+      "id": "dev7_calendar_followup_history",
+      "rep": 2,
+      "expect": {
+        "agent": "calendar",
+        "kind": "history_turn"
+      },
+      "raw": "[{\"agent\": \"calendar\", \"task\": \"Move the meeting with Jane from next Tuesday (Dec 9) at 2pm to Friday at the same time, 2pm.\", \"content_source\": {\"kind\": \"history_turn\", \"turn_index\": -1}}]",
+      "subtasks": [
+        {
+          "agent": "calendar",
+          "task": "Move the meeting with Jane from next Tuesday (Dec 9) at 2pm to Friday at the same time, 2pm.",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.09
+    },
+    {
+      "id": "dev8_compliance_self_no_history",
+      "rep": 0,
+      "expect": {
+        "agent": "compliance",
+        "kind": "self"
+      },
+      "raw": "[{\"agent\": \"compliance\", \"task\": \"What is the CTR filing threshold for currency transactions?\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "compliance",
+          "task": "What is the CTR filing threshold for currency transactions?",
+          "content_source": {
+            "kind": "self"
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 0.63
+    },
+    {
+      "id": "dev8_compliance_self_no_history",
+      "rep": 1,
+      "expect": {
+        "agent": "compliance",
+        "kind": "self"
+      },
+      "raw": "[{\"agent\": \"compliance\", \"task\": \"What is the CTR filing threshold for currency transactions?\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "compliance",
+          "task": "What is the CTR filing threshold for currency transactions?",
+          "content_source": {
+            "kind": "self"
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 0.61
+    },
+    {
+      "id": "dev8_compliance_self_no_history",
+      "rep": 2,
+      "expect": {
+        "agent": "compliance",
+        "kind": "self"
+      },
+      "raw": "[{\"agent\": \"compliance\", \"task\": \"What is the CTR filing threshold for currency transactions?\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "compliance",
+          "task": "What is the CTR filing threshold for currency transactions?",
+          "content_source": {
+            "kind": "self"
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 0.74
+    },
+    {
+      "id": "dev9_calendar_self_no_history",
+      "rep": 0,
+      "expect": {
+        "agent": "calendar",
+        "kind": "self"
+      },
+      "raw": "[{\"agent\": \"calendar\", \"task\": \"book a 30 minute call with the auditor next Monday at 10am\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "calendar",
+          "task": "book a 30 minute call with the auditor next Monday at 10am",
+          "content_source": {
+            "kind": "self"
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 0.67
+    },
+    {
+      "id": "dev9_calendar_self_no_history",
+      "rep": 1,
+      "expect": {
+        "agent": "calendar",
+        "kind": "self"
+      },
+      "raw": "[{\"agent\": \"calendar\", \"task\": \"book a 30 minute call with the auditor next Monday at 10am\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "calendar",
+          "task": "book a 30 minute call with the auditor next Monday at 10am",
+          "content_source": {
+            "kind": "self"
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 0.58
+    },
+    {
+      "id": "dev9_calendar_self_no_history",
+      "rep": 2,
+      "expect": {
+        "agent": "calendar",
+        "kind": "self"
+      },
+      "raw": "[{\"agent\": \"calendar\", \"task\": \"book a 30 minute call with the auditor next Monday at 10am\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "calendar",
+          "task": "book a 30 minute call with the auditor next Monday at 10am",
+          "content_source": {
+            "kind": "self"
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 0.73
+    },
+    {
+      "id": "dev10_notification_history_from_case_close",
+      "rep": 0,
+      "expect": {
+        "agent": "notification",
+        "kind": "history_turn"
+      },
+      "raw": "[{\"agent\": \"notification\", \"task\": \"Tell the compliance officer that case 9 has been handled and closed.\", \"content_source\": {\"kind\": \"history_turn\", \"turn_index\": -1}}]",
+      "subtasks": [
+        {
+          "agent": "notification",
+          "task": "Tell the compliance officer that case 9 has been handled and closed.",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.57
+    },
+    {
+      "id": "dev10_notification_history_from_case_close",
+      "rep": 1,
+      "expect": {
+        "agent": "notification",
+        "kind": "history_turn"
+      },
+      "raw": "[{\"agent\": \"notification\", \"task\": \"Tell the compliance officer that it's been handled (case 9 has been closed).\", \"content_source\": {\"kind\": \"history_turn\", \"turn_index\": -1}}]",
+      "subtasks": [
+        {
+          "agent": "notification",
+          "task": "Tell the compliance officer that it's been handled (case 9 has been closed).",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.53
+    },
+    {
+      "id": "dev10_notification_history_from_case_close",
+      "rep": 2,
+      "expect": {
+        "agent": "notification",
+        "kind": "history_turn"
+      },
+      "raw": "[{\"agent\": \"notification\", \"task\": \"Tell the compliance officer that case 9 has been handled and closed.\", \"content_source\": {\"kind\": \"history_turn\", \"turn_index\": -1}}]",
+      "subtasks": [
+        {
+          "agent": "notification",
+          "task": "Tell the compliance officer that case 9 has been handled and closed.",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.71
+    }
+  ]
+}

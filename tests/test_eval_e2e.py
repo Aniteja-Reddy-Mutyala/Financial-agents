@@ -38,7 +38,8 @@ class _FakeChat:
 def test_cases_cover_every_agent_and_failure_modes():
     cases = e2e_cases.build_cases()
     agents = {c["agent"] for c in cases}
-    assert agents == set(DEFAULT_AVAILABLE_AGENTS) | {"orchestrator"}
+    # "help" is measured by its own checks (tests/test_help_agent.py, live routing check), not these action-agent eval cases
+    assert agents == (set(DEFAULT_AVAILABLE_AGENTS) - {"help"}) | {"orchestrator"}
     for a in runner.LOCAL_AGENTS:
         kinds = {c["category"] for c in cases if c["agent"] == a}
         assert any(k.startswith("happy") for k in kinds), a

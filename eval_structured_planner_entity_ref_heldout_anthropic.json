@@ -1,0 +1,1177 @@
+{
+  "target": "entity_ref",
+  "set": "heldout",
+  "provider": "anthropic",
+  "reps": 5,
+  "summary": {
+    "per_item": {
+      "ent_ho1_implicit_case_update": {
+        "hit_rate": "5/5",
+        "majority_hit": true
+      },
+      "ent_ho2_implicit_pronoun_priority_change": {
+        "hit_rate": "4/5",
+        "majority_hit": true
+      },
+      "ent_ho3_implicit_different_phrase": {
+        "hit_rate": "5/5",
+        "majority_hit": true
+      },
+      "ent_ho4_explicit_number": {
+        "hit_rate": "5/5",
+        "majority_hit": true
+      },
+      "ent_ho5_explicit_hash_number": {
+        "hit_rate": "5/5",
+        "majority_hit": true
+      },
+      "ent_ho6_no_case_calendar": {
+        "hit_rate": "5/5",
+        "majority_hit": true
+      },
+      "ent_ho7_new_case_account_number_distractor": {
+        "hit_rate": "5/5",
+        "majority_hit": true
+      },
+      "ent_ho8_combined_entity_and_same_turn_content": {
+        "hit_rate": "5/5",
+        "majority_hit": true
+      },
+      "ent_ho9_pronoun_noncase_entity": {
+        "hit_rate": "5/5",
+        "majority_hit": true
+      },
+      "ent_ho10_explicit_plus_action": {
+        "hit_rate": "5/5",
+        "majority_hit": true
+      }
+    },
+    "overall": 0.98,
+    "majority_hit_rate": 1.0,
+    "n_calls": 50
+  },
+  "confusion": {
+    "exact": 19,
+    "missed_entity_ref": 1,
+    "correct_none": 30
+  },
+  "results": [
+    {
+      "id": "ent_ho1_implicit_case_update",
+      "rep": 0,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 19
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"update that case with today's client call outcome\", \"reasoning\": \"The request refers to the case opened in the previous turn (Case 19 for unusual wire activity), which is not numbered in this task text, so it must be resolved from history and the action is an update to the existing case.\", \"entity_ref\": {\"entity_type\": \"case\", \"entity_id\": 19}, \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "update that case with today's client call outcome",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 19
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 2.59
+    },
+    {
+      "id": "ent_ho1_implicit_case_update",
+      "rep": 1,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 19
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"update that case with today's client call outcome\", \"reasoning\": \"The request refers to the case filed in the previous turn (case 19) without naming its number, so the entity must be resolved from conversation history, and the update content (client call outcome) is only given in this request, so it is self-contained.\", \"entity_ref\": {\"entity_type\": \"case\", \"entity_id\": 19}, \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "update that case with today's client call outcome",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 19
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 0.98
+    },
+    {
+      "id": "ent_ho1_implicit_case_update",
+      "rep": 2,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 19
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"Update that case with today's client call outcome\", \"reasoning\": \"The request refers to the case opened in the previous turn (case 19) without naming its number, so the entity must be resolved from conversation history, and the content (the call outcome) is not available to the case agent otherwise but the user has supplied it in this request.\", \"entity_ref\": {\"entity_type\": \"case\", \"entity_id\": 19}, \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "Update that case with today's client call outcome",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 19
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 1.05
+    },
+    {
+      "id": "ent_ho1_implicit_case_update",
+      "rep": 3,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 19
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"Update case 19 (unusual wire activity on account 7745) with today's client call outcome.\", \"reasoning\": \"\\\"That case\\\" refers to case 19, which the assistant filed in the previous turn, and the update content comes from the user's own message, so no outside content is needed.\", \"entity_ref\": {\"entity_type\": \"case\", \"entity_id\": 19}, \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "Update case 19 (unusual wire activity on account 7745) with today's client call outcome.",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 19
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 2.18
+    },
+    {
+      "id": "ent_ho1_implicit_case_update",
+      "rep": 4,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 19
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"update that case with today's client call outcome\", \"reasoning\": \"The request refers to the case opened in the previous turn (case 19) without stating its number, so the entity must be resolved from conversation history, and the content (client call outcome) is not in the request itself and must come from the user's own input, so self content is used.\", \"entity_ref\": {\"entity_type\": \"case\", \"entity_id\": 19}, \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "update that case with today's client call outcome",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 19
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 1.02
+    },
+    {
+      "id": "ent_ho2_implicit_pronoun_priority_change",
+      "rep": 0,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 44
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"Update the priority of that case to high.\", \"reasoning\": \"The request refers to \\\"it\\\", which is the case opened in the previous turn (Case 44), and the case number is not written in the task text, so it must be resolved from history.\", \"entity_ref\": {\"entity_type\": \"case\", \"entity_id\": 44}, \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "Update the priority of that case to high.",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 44
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 0.89
+    },
+    {
+      "id": "ent_ho2_implicit_pronoun_priority_change",
+      "rep": 1,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 44
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"Update case 44 to high priority.\", \"reasoning\": \"The request refers to the case opened in the previous turn, which the conversation identifies as case 44, and the task text now names that number directly, so no separate entity reference is needed; the only content required is the priority change, which is already in the text.\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "Update case 44 to high priority.",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": false,
+      "detail": "missed_entity_ref",
+      "seconds": 3.91
+    },
+    {
+      "id": "ent_ho2_implicit_pronoun_priority_change",
+      "rep": 2,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 44
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"Mark the case as high priority.\", \"reasoning\": \"The request refers to 'it', which is the case opened in the previous turn (case 44), so this is a priority update to an existing case whose id comes from conversation history rather than this request's text.\", \"entity_ref\": {\"entity_type\": \"case\", \"entity_id\": 44}, \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "Mark the case as high priority.",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 44
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 2.42
+    },
+    {
+      "id": "ent_ho2_implicit_pronoun_priority_change",
+      "rep": 3,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 44
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"Mark that case as high priority too.\", \"reasoning\": \"The request's \\\"it\\\" refers to case 44, which the assistant opened in the previous turn and which is not named in this request, so the entity must be resolved from conversation history. The task needs no outside content, since the priority change is stated in the request itself.\", \"entity_ref\": {\"entity_type\": \"case\", \"entity_id\": 44}, \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "Mark that case as high priority too.",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 44
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 4.03
+    },
+    {
+      "id": "ent_ho2_implicit_pronoun_priority_change",
+      "rep": 4,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 44
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"Update the priority of that case to high.\", \"reasoning\": \"The request refers to the case opened in the previous turn (case 44), which is not named by number in this request, so the case must be resolved from the conversation.\", \"entity_ref\": {\"entity_type\": \"case\", \"entity_id\": 44}, \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "Update the priority of that case to high.",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 44
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 2.59
+    },
+    {
+      "id": "ent_ho3_implicit_different_phrase",
+      "rep": 0,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 8
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"put a note on the case about the follow-up call\", \"reasoning\": \"The request refers to 'the case' opened in the previous turn, which is case 8, and the case number is not written in this task text, so entity_ref is needed; the note content comes from the user's own words, so no outside content is required.\", \"entity_ref\": {\"entity_type\": \"case\", \"entity_id\": 8}, \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "put a note on the case about the follow-up call",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 8
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 1.01
+    },
+    {
+      "id": "ent_ho3_implicit_different_phrase",
+      "rep": 1,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 8
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"Add a note to the case about the follow-up call.\", \"reasoning\": \"The user says 'the case' without a number, and the only case in the conversation is case 8, opened in the previous turn, so the note belongs there and the content is already in the request text.\", \"entity_ref\": {\"entity_type\": \"case\", \"entity_id\": 8}, \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "Add a note to the case about the follow-up call.",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 8
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 1.53
+    },
+    {
+      "id": "ent_ho3_implicit_different_phrase",
+      "rep": 2,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 8
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"put a note on the case about the follow-up call\", \"reasoning\": \"The request refers to 'the case' opened in the previous turn, which was case 8, and the note's content (the follow-up call) is already stated in the request, so no outside content is needed.\", \"entity_ref\": {\"entity_type\": \"case\", \"entity_id\": 8}, \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "put a note on the case about the follow-up call",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 8
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 1.66
+    },
+    {
+      "id": "ent_ho3_implicit_different_phrase",
+      "rep": 3,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 8
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"Add a note to the case about the follow-up call.\", \"reasoning\": \"The request says \\\"the case\\\" without a number, and the only case in the conversation is Case 8, opened in the previous turn, so the note belongs there and its content is already in the request text.\", \"entity_ref\": {\"entity_type\": \"case\", \"entity_id\": 8}, \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "Add a note to the case about the follow-up call.",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 8
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 1.57
+    },
+    {
+      "id": "ent_ho3_implicit_different_phrase",
+      "rep": 4,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 8
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"Add a note to the case about the follow-up call\", \"reasoning\": \"The request refers to 'the case' without a number, and the most recent turn opened Case 8, so the note targets case 8; the follow-up call detail is already in the request text.\", \"entity_ref\": {\"entity_type\": \"case\", \"entity_id\": 8}, \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "Add a note to the case about the follow-up call",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 8
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 1.72
+    },
+    {
+      "id": "ent_ho4_explicit_number",
+      "rep": 0,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\": \"case\", \"task\": \"escalate case 19 to high priority\", \"reasoning\": \"The request explicitly names case 19 by its number and asks to escalate it, which is a case-tracker update, so no conversation lookup or outside content is needed.\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "escalate case 19 to high priority",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 0.9
+    },
+    {
+      "id": "ent_ho4_explicit_number",
+      "rep": 1,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\": \"case\", \"task\": \"escalate case 19 to high priority\", \"reasoning\": \"The request explicitly names case 19 by its number and asks to change its priority, which is a case-tracker action with no outside content needed.\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "escalate case 19 to high priority",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 0.79
+    },
+    {
+      "id": "ent_ho4_explicit_number",
+      "rep": 2,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\": \"case\", \"task\": \"escalate case 19 to high priority\", \"reasoning\": \"The request names case 19 explicitly by number and asks to change its priority, which is a case-tracker update with no outside content needed.\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "escalate case 19 to high priority",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 0.82
+    },
+    {
+      "id": "ent_ho4_explicit_number",
+      "rep": 3,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\": \"case\", \"task\": \"escalate case 19 to high priority\", \"reasoning\": \"The request explicitly names case 19 by its number and asks to change its priority, which is a case-tracker update with no notification or other part requested, so no outside content or conversation referent is needed.\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "escalate case 19 to high priority",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 1.02
+    },
+    {
+      "id": "ent_ho4_explicit_number",
+      "rep": 4,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\": \"case\", \"task\": \"escalate case 19 to high priority\", \"reasoning\": \"The request names case 19 explicitly by id and asks to change its priority, which is a case-tracker action with no outside content needed.\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "escalate case 19 to high priority",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 0.72
+    },
+    {
+      "id": "ent_ho5_explicit_hash_number",
+      "rep": 0,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\": \"case\", \"task\": \"update case #44 \u2014 client confirmed the transfer was authorized\", \"reasoning\": \"The request names case #44 directly and asks for an update to it, so the task needs no outside content and no case id needs resolving from conversation.\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "update case #44 \u2014 client confirmed the transfer was authorized",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 1.54
+    },
+    {
+      "id": "ent_ho5_explicit_hash_number",
+      "rep": 1,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\": \"case\", \"task\": \"update case #44: client confirmed the transfer was authorized\", \"reasoning\": \"The request names case #44 explicitly and asks for an update to it, so the subtask needs only its own text and no outside content.\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "update case #44: client confirmed the transfer was authorized",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 1.19
+    },
+    {
+      "id": "ent_ho5_explicit_hash_number",
+      "rep": 2,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\": \"case\", \"task\": \"Update case #44: client confirmed the transfer was authorized.\", \"reasoning\": \"The request names case #44 directly and asks for an update using information already in the request, so no outside content or conversation referent is needed.\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "Update case #44: client confirmed the transfer was authorized.",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 1.37
+    },
+    {
+      "id": "ent_ho5_explicit_hash_number",
+      "rep": 3,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\": \"case\", \"task\": \"update case #44 \u2014 client confirmed the transfer was authorized\", \"reasoning\": \"The request names case #44 directly and asks to update its status with the client's confirmation, so it refers to a specific case already identified by number and needs no conversation history.\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "update case #44 \u2014 client confirmed the transfer was authorized",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 0.85
+    },
+    {
+      "id": "ent_ho5_explicit_hash_number",
+      "rep": 4,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\": \"case\", \"task\": \"update case #44 \u2014 client confirmed the transfer was authorized\", \"reasoning\": \"The request names case #44 explicitly and supplies the update content directly in the text, so no earlier turn or other subtask is needed.\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "update case #44 \u2014 client confirmed the transfer was authorized",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 1.3
+    },
+    {
+      "id": "ent_ho6_no_case_calendar",
+      "rep": 0,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\": \"calendar\", \"task\": \"Book a 30 minute call with the auditor next Monday at 10am\", \"reasoning\": \"The request is to schedule a meeting on the user's own calendar, with no referenced prior case, document, or conversation content needed.\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "calendar",
+          "task": "Book a 30 minute call with the auditor next Monday at 10am",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 0.84
+    },
+    {
+      "id": "ent_ho6_no_case_calendar",
+      "rep": 1,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\": \"calendar\", \"task\": \"Book a 30 minute call with the auditor next Monday at 10am\", \"reasoning\": \"The request is to schedule a meeting on the user's own calendar, with no prior case, document, or conversation referent needed, so content_source is self and no entity_ref applies.\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "calendar",
+          "task": "Book a 30 minute call with the auditor next Monday at 10am",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 0.86
+    },
+    {
+      "id": "ent_ho6_no_case_calendar",
+      "rep": 2,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\": \"calendar\", \"task\": \"Book a 30 minute call with the auditor next Monday at 10am.\", \"reasoning\": \"The request is to schedule a meeting on the user's own calendar, with no referent from earlier turns or other agents needed, so content_source is self.\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "calendar",
+          "task": "Book a 30 minute call with the auditor next Monday at 10am.",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 0.86
+    },
+    {
+      "id": "ent_ho6_no_case_calendar",
+      "rep": 3,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\": \"calendar\", \"task\": \"Book a 30 minute call with the auditor next Monday at 10am.\", \"reasoning\": \"The request is to schedule a meeting on the user's own calendar, which needs no prior conversation content or case reference, so content_source is self.\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "calendar",
+          "task": "Book a 30 minute call with the auditor next Monday at 10am.",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 0.8
+    },
+    {
+      "id": "ent_ho6_no_case_calendar",
+      "rep": 4,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\": \"calendar\", \"task\": \"Book a 30 minute call with the auditor next Monday at 10am.\", \"reasoning\": \"The request is a single scheduling action on the user's own calendar, referring to no prior case, document, or earlier turn, so it needs no outside content.\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "calendar",
+          "task": "Book a 30 minute call with the auditor next Monday at 10am.",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 0.91
+    },
+    {
+      "id": "ent_ho7_new_case_account_number_distractor",
+      "rep": 0,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\": \"case\", \"task\": \"Open a case for round-dollar structuring on account 5523.\", \"reasoning\": \"The user asks to open a new case about a specific account, and no existing case is referenced, so no entity_ref is needed and the task needs no outside content.\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "Open a case for round-dollar structuring on account 5523.",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 1.46
+    },
+    {
+      "id": "ent_ho7_new_case_account_number_distractor",
+      "rep": 1,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\": \"case\", \"task\": \"open a case for round-dollar structuring on account 5523\", \"reasoning\": \"The request asks to open a new case in the local case tracker for a specific account number, with no prior case referenced, so no entity_ref or outside content is needed.\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "open a case for round-dollar structuring on account 5523",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 1.02
+    },
+    {
+      "id": "ent_ho7_new_case_account_number_distractor",
+      "rep": 2,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\": \"case\", \"task\": \"Open a case for round-dollar structuring on account 5523.\", \"reasoning\": \"The user is asking to open a new case about account 5523, which is named directly in the request and not an existing case, so no case id needs resolving and no outside content is required.\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "Open a case for round-dollar structuring on account 5523.",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 1.51
+    },
+    {
+      "id": "ent_ho7_new_case_account_number_distractor",
+      "rep": 3,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\": \"case\", \"task\": \"Open a case for round-dollar structuring on account 5523.\", \"reasoning\": \"The user wants a new case opened for a specific account (5523), with no existing case referenced, so no entity lookup is needed and the task is self-contained.\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "Open a case for round-dollar structuring on account 5523.",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 1.41
+    },
+    {
+      "id": "ent_ho7_new_case_account_number_distractor",
+      "rep": 4,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\": \"case\", \"task\": \"Open a case for round-dollar structuring on account 5523.\", \"reasoning\": \"The request asks to open a new compliance case about account 5523, which is not an existing case id, so no entity reference is needed and the task text is self-contained.\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "Open a case for round-dollar structuring on account 5523.",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 1.67
+    },
+    {
+      "id": "ent_ho8_combined_entity_and_same_turn_content",
+      "rep": 0,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 12
+      },
+      "raw": "[\n  {\n    \"agent\": \"research\",\n    \"task\": \"Look up the latest FinCEN guidance on structuring and summarize it with sources.\",\n    \"reasoning\": \"The user wants current FinCEN guidance published on the open web, which is a research request rather than a question about what a regulation requires, so it does not come from the regulatory text.\",\n    \"content_source\": {\"kind\": \"self\"}\n  },\n  {\n    \"agent\": \"case\",\n    \"task\": \"Add a note to the case opened earlier (case 12) summarizing the latest FinCEN guidance on structuring.\",\n    \"reasoning\": \"\\\"That case\\\" refers to case 12, which the assistant opened in the previous turn, and the summary content must come from the research subtask in this same plan.\",\n    \"entity_ref\": {\"entity_type\": \"case\", \"entity_id\": 12},\n    \"content_source\": {\"kind\": \"same_turn\", \"subtask_index\": 0}\n  }\n]",
+      "subtasks": [
+        {
+          "agent": "research",
+          "task": "Look up the latest FinCEN guidance on structuring and summarize it with sources.",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        },
+        {
+          "agent": "case",
+          "task": "Add a note to the case opened earlier (case 12) summarizing the latest FinCEN guidance on structuring.",
+          "content_source": {
+            "kind": "same_turn",
+            "subtask_index": 0
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 12
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 2.88
+    },
+    {
+      "id": "ent_ho8_combined_entity_and_same_turn_content",
+      "rep": 1,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 12
+      },
+      "raw": "[{\"agent\": \"research\", \"task\": \"Look up the latest FinCEN guidance on structuring and summarize it with sources.\", \"reasoning\": \"This asks for recent FinCEN guidance published on the open web, which is current guidance rather than the regulatory text itself, and it refers to no existing case or prior result, so it needs no outside content.\", \"content_source\": {\"kind\": \"self\"}}, {\"agent\": \"case\", \"task\": \"Add a note to case 12 summarizing the latest FinCEN guidance on structuring.\", \"reasoning\": \"\\\"That case\\\" refers to case 12, which was opened in the previous turn, and the note's content is the research result from this same plan.\", \"entity_ref\": {\"entity_type\": \"case\", \"entity_id\": 12}, \"content_source\": {\"kind\": \"same_turn\", \"subtask_index\": 0}}]",
+      "subtasks": [
+        {
+          "agent": "research",
+          "task": "Look up the latest FinCEN guidance on structuring and summarize it with sources.",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        },
+        {
+          "agent": "case",
+          "task": "Add a note to case 12 summarizing the latest FinCEN guidance on structuring.",
+          "content_source": {
+            "kind": "same_turn",
+            "subtask_index": 0
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 12
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 2.96
+    },
+    {
+      "id": "ent_ho8_combined_entity_and_same_turn_content",
+      "rep": 2,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 12
+      },
+      "raw": "[\n  {\n    \"agent\": \"research\",\n    \"task\": \"Look up the latest FinCEN guidance on structuring and summarize it with sources.\",\n    \"reasoning\": \"This asks for current, web-published FinCEN guidance, which is not in the regulatory text the compliance agent answers from, and it needs no outside content, so it is a self-contained research subtask.\",\n    \"content_source\": {\"kind\": \"self\"}\n  },\n  {\n    \"agent\": \"case\",\n    \"task\": \"Add a note to that case summarizing the FinCEN structuring guidance findings.\",\n    \"reasoning\": \"The request refers to 'that case', which was case 12 opened in the previous turn, and the note's content is the research result from this turn's first subtask.\",\n    \"entity_ref\": {\"entity_type\": \"case\", \"entity_id\": 12},\n    \"content_source\": {\"kind\": \"same_turn\", \"subtask_index\": 0}\n  }\n]",
+      "subtasks": [
+        {
+          "agent": "research",
+          "task": "Look up the latest FinCEN guidance on structuring and summarize it with sources.",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        },
+        {
+          "agent": "case",
+          "task": "Add a note to that case summarizing the FinCEN structuring guidance findings.",
+          "content_source": {
+            "kind": "same_turn",
+            "subtask_index": 0
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 12
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 2.88
+    },
+    {
+      "id": "ent_ho8_combined_entity_and_same_turn_content",
+      "rep": 3,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 12
+      },
+      "raw": "[\n  {\"agent\": \"research\", \"task\": \"Look up the latest FinCEN guidance on structuring and summarize it, with sources.\", \"reasoning\": \"This asks for current published FinCEN guidance, which is open-web news and publications rather than what a regulation requires, so it is research with no case or prior-turn content needed.\", \"content_source\": {\"kind\": \"self\"}},\n  {\"agent\": \"case\", \"task\": \"Add a note to case 12 summarizing the latest FinCEN guidance on structuring.\", \"reasoning\": \"The user means the case opened earlier in the conversation, which was case 12, and the note content is the guidance summary produced by the research subtask in this same plan.\", \"entity_ref\": {\"entity_type\": \"case\", \"entity_id\": 12}, \"content_source\": {\"kind\": \"same_turn\", \"subtask_index\": 0}}\n]",
+      "subtasks": [
+        {
+          "agent": "research",
+          "task": "Look up the latest FinCEN guidance on structuring and summarize it, with sources.",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        },
+        {
+          "agent": "case",
+          "task": "Add a note to case 12 summarizing the latest FinCEN guidance on structuring.",
+          "content_source": {
+            "kind": "same_turn",
+            "subtask_index": 0
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 12
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 3.04
+    },
+    {
+      "id": "ent_ho8_combined_entity_and_same_turn_content",
+      "rep": 4,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 12
+      },
+      "raw": "[\n  {\"agent\": \"research\", \"task\": \"Look up the latest FinCEN guidance on structuring and summarize it with sources.\", \"reasoning\": \"This asks for current FinCEN guidance published on the open web, which is a research lookup rather than a question about what a regulation requires, and it needs no outside content, so content_source is self.\", \"content_source\": {\"kind\": \"self\"}},\n  {\"agent\": \"case\", \"task\": \"Add a note to that case summarizing the FinCEN structuring guidance research.\", \"reasoning\": \"The request refers to 'that case', which was case 12 opened in the previous turn, and the note content is the research result from subtask 0 in this same plan.\", \"entity_ref\": {\"entity_type\": \"case\", \"entity_id\": 12}, \"content_source\": {\"kind\": \"same_turn\", \"subtask_index\": 0}}\n]",
+      "subtasks": [
+        {
+          "agent": "research",
+          "task": "Look up the latest FinCEN guidance on structuring and summarize it with sources.",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        },
+        {
+          "agent": "case",
+          "task": "Add a note to that case summarizing the FinCEN structuring guidance research.",
+          "content_source": {
+            "kind": "same_turn",
+            "subtask_index": 0
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 12
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 3.25
+    },
+    {
+      "id": "ent_ho9_pronoun_noncase_entity",
+      "rep": 0,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\": \"email\", \"task\": \"Check whether Jane has replied to the email asking if she can make the 3pm slot, and report whether she accepted.\", \"reasoning\": \"The request refers to Jane's answer to the email sent in the previous turn, which the email agent cannot see, so it needs that earlier turn's context and no case is involved.\", \"content_source\": {\"kind\": \"history_turn\", \"turn_index\": -1}}]",
+      "subtasks": [
+        {
+          "agent": "email",
+          "task": "Check whether Jane has replied to the email asking if she can make the 3pm slot, and report whether she accepted.",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 2.58
+    },
+    {
+      "id": "ent_ho9_pronoun_noncase_entity",
+      "rep": 1,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\": \"email\", \"task\": \"Check whether Jane replied accepting the 3pm slot, based on the email asking if she can make the 3pm slot.\", \"reasoning\": \"The request refers to Jane's answer to the email sent in the previous turn about the 3pm slot, which is a fact from an earlier conversation turn and lives in the user's mailbox, so the email agent should search for her reply.\", \"content_source\": {\"kind\": \"history_turn\", \"turn_index\": -1}}]",
+      "subtasks": [
+        {
+          "agent": "email",
+          "task": "Check whether Jane replied accepting the 3pm slot, based on the email asking if she can make the 3pm slot.",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 2.24
+    },
+    {
+      "id": "ent_ho9_pronoun_noncase_entity",
+      "rep": 2,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\": \"email\", \"task\": \"Check whether Jane replied to my email asking if she can make the 3pm slot, and whether she accepted.\", \"reasoning\": \"\\\"They\\\" refers to Jane, the recipient of the email sent in the previous turn about the 3pm slot, so the answer depends on that earlier conversation and on searching the user's mailbox for a reply.\", \"content_source\": {\"kind\": \"history_turn\", \"turn_index\": -1}}]",
+      "subtasks": [
+        {
+          "agent": "email",
+          "task": "Check whether Jane replied to my email asking if she can make the 3pm slot, and whether she accepted.",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 2.41
+    },
+    {
+      "id": "ent_ho9_pronoun_noncase_entity",
+      "rep": 3,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\": \"email\", \"task\": \"Check whether Jane has replied to the email asking if she can make the 3pm slot, and report whether she accepted.\", \"reasoning\": \"The request refers to Jane's response to the email sent in the previous turn, so the lookup belongs to the user's mailbox and the referent comes from that earlier turn, not a case.\", \"content_source\": {\"kind\": \"history_turn\", \"turn_index\": -1}}]",
+      "subtasks": [
+        {
+          "agent": "email",
+          "task": "Check whether Jane has replied to the email asking if she can make the 3pm slot, and report whether she accepted.",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 2.16
+    },
+    {
+      "id": "ent_ho9_pronoun_noncase_entity",
+      "rep": 4,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\": \"email\", \"task\": \"Check whether Jane has replied to the email asking if she can make the 3pm slot, and whether she accepted.\", \"reasoning\": \"The request refers to Jane's response to the email the assistant sent her in the previous turn, so this is an inbox lookup that depends on that earlier email, not on anything in this turn's plan.\", \"content_source\": {\"kind\": \"history_turn\", \"turn_index\": -1}}]",
+      "subtasks": [
+        {
+          "agent": "email",
+          "task": "Check whether Jane has replied to the email asking if she can make the 3pm slot, and whether she accepted.",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 2.07
+    },
+    {
+      "id": "ent_ho10_explicit_plus_action",
+      "rep": 0,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\": \"case\", \"task\": \"Escalate case 31 and add a note to case 31 stating that legal was notified.\", \"reasoning\": \"Both actions refer to case 31, which is named explicitly, and the note's content is given in the request itself, so no entity_ref or outside content is needed.\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "Escalate case 31 and add a note to case 31 stating that legal was notified.",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 2.19
+    },
+    {
+      "id": "ent_ho10_explicit_plus_action",
+      "rep": 1,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\": \"case\", \"task\": \"Escalate case 31 and add a note to case 31 that legal was notified.\", \"reasoning\": \"Both parts act on case 31, which is named explicitly in the request, and the note's content is stated in the request itself, so no outside content or conversation history is needed.\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "Escalate case 31 and add a note to case 31 that legal was notified.",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 2.08
+    },
+    {
+      "id": "ent_ho10_explicit_plus_action",
+      "rep": 2,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\": \"case\", \"task\": \"Escalate case 31 and add a note to case 31 that legal was notified.\", \"reasoning\": \"Both actions refer to case 31, which is named explicitly in the request, so no conversation lookup is needed and the content is fully in the task text.\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "Escalate case 31 and add a note to case 31 that legal was notified.",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 2.08
+    },
+    {
+      "id": "ent_ho10_explicit_plus_action",
+      "rep": 3,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\": \"case\", \"task\": \"Escalate case 31 and add a note to case 31 that legal was notified.\", \"reasoning\": \"Both parts act on case 31, which is named explicitly, so this is one case-tracker operation with no outside content or prior-turn referent needed.\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "Escalate case 31 and add a note to case 31 that legal was notified.",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 2.22
+    },
+    {
+      "id": "ent_ho10_explicit_plus_action",
+      "rep": 4,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\": \"case\", \"task\": \"Escalate case 31 and add a note to case 31 that legal was notified.\", \"reasoning\": \"Both parts act on the same explicitly numbered case 31, so no entity resolution is needed, and the note's text is stated in the request, so no outside content is required. The phrase \\\"legal was notified\\\" reports a fact rather than asking for a notification to be sent, so it does not go to the notification agent.\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "Escalate case 31 and add a note to case 31 that legal was notified.",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 2.86
+    }
+  ]
+}

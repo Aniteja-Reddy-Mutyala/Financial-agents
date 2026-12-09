@@ -1,0 +1,737 @@
+{
+  "target": "entity_ref",
+  "set": "dev",
+  "provider": "groq",
+  "reps": 3,
+  "summary": {
+    "per_item": {
+      "ent_dev1_implicit_case_from_history": {
+        "hit_rate": "3/3",
+        "majority_hit": true
+      },
+      "ent_dev2_implicit_pronoun_no_number": {
+        "hit_rate": "3/3",
+        "majority_hit": true
+      },
+      "ent_dev3_implicit_that_case_different_wording": {
+        "hit_rate": "2/3",
+        "majority_hit": true
+      },
+      "ent_dev4_explicit_number_in_text": {
+        "hit_rate": "3/3",
+        "majority_hit": true
+      },
+      "ent_dev5_explicit_hash_number_in_text": {
+        "hit_rate": "3/3",
+        "majority_hit": true
+      },
+      "ent_dev6_no_case_at_all_compliance": {
+        "hit_rate": "3/3",
+        "majority_hit": true
+      },
+      "ent_dev7_new_case_account_number_distractor": {
+        "hit_rate": "3/3",
+        "majority_hit": true
+      },
+      "ent_dev8_combined_entity_and_same_turn_content": {
+        "hit_rate": "3/3",
+        "majority_hit": true
+      },
+      "ent_dev9_pronoun_refers_to_noncase_entity": {
+        "hit_rate": "3/3",
+        "majority_hit": true
+      },
+      "ent_dev10_explicit_number_plus_note": {
+        "hit_rate": "3/3",
+        "majority_hit": true
+      }
+    },
+    "overall": 0.9666666666666667,
+    "majority_hit_rate": 1.0,
+    "n_calls": 30
+  },
+  "confusion": {
+    "exact": 11,
+    "missed_entity_ref": 1,
+    "correct_none": 18
+  },
+  "results": [
+    {
+      "id": "ent_dev1_implicit_case_from_history",
+      "rep": 0,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 14
+      },
+      "raw": "[\n  {\n    \"agent\": \"case\",\n    \"task\": \"add a note to that case saying the client responded to our inquiry\",\n    \"reasoning\": \"The user wants to add a note to the previously opened case 14.\",\n    \"entity_ref\": {\n      \"entity_type\": \"case\",\n      \"entity_id\": 14\n    },\n    \"content_source\": {\n      \"kind\": \"self\"\n    }\n  }\n]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "add a note to that case saying the client responded to our inquiry",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 14
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 0.83
+    },
+    {
+      "id": "ent_dev1_implicit_case_from_history",
+      "rep": 1,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 14
+      },
+      "raw": "[\n  {\n    \"agent\": \"case\",\n    \"task\": \"add a note to that case saying the client responded to our inquiry\",\n    \"reasoning\": \"The user wants to add a note to the previously opened case 14.\",\n    \"entity_ref\": {\n      \"entity_type\": \"case\",\n      \"entity_id\": 14\n    },\n    \"content_source\": {\n      \"kind\": \"self\"\n    }\n  }\n]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "add a note to that case saying the client responded to our inquiry",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 14
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 0.43
+    },
+    {
+      "id": "ent_dev1_implicit_case_from_history",
+      "rep": 2,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 14
+      },
+      "raw": "[{\"agent\":\"case\",\"task\":\"add a note to that case saying the client responded to our inquiry\",\"reasoning\":\"The user wants to add a note to the previously opened case 14.\",\"entity_ref\":{\"entity_type\":\"case\",\"entity_id\":14},\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "add a note to that case saying the client responded to our inquiry",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 14
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 0.48
+    },
+    {
+      "id": "ent_dev2_implicit_pronoun_no_number",
+      "rep": 0,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 31
+      },
+      "raw": "[{\"agent\":\"case\",\"task\":\"bump it to high priority\",\"reasoning\":\"The user wants to change the priority of the case opened earlier, which is case 31.\",\"entity_ref\":{\"entity_type\":\"case\",\"entity_id\":31},\"content_source\":{\"kind\":\"history_turn\",\"turn_index\":-1}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "bump it to high priority",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 31
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 1.59
+    },
+    {
+      "id": "ent_dev2_implicit_pronoun_no_number",
+      "rep": 1,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 31
+      },
+      "raw": "[{\"agent\":\"case\",\"task\":\"bump it to high priority\",\"reasoning\":\"The user wants to change the priority of the case opened earlier, which is case 31.\",\"entity_ref\":{\"entity_type\":\"case\",\"entity_id\":31},\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "bump it to high priority",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 31
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 16.84
+    },
+    {
+      "id": "ent_dev2_implicit_pronoun_no_number",
+      "rep": 2,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 31
+      },
+      "raw": "[\n  {\n    \"agent\": \"case\",\n    \"task\": \"bump it to high priority\",\n    \"reasoning\": \"The user wants to change the priority of the previously opened case 31.\",\n    \"entity_ref\": {\n      \"entity_type\": \"case\",\n      \"entity_id\": 31\n    },\n    \"content_source\": {\n      \"kind\": \"self\"\n    }\n  }\n]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "bump it to high priority",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 31
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 14.64
+    },
+    {
+      "id": "ent_dev3_implicit_that_case_different_wording",
+      "rep": 0,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 22
+      },
+      "raw": "[{\"agent\":\"case\",\"task\":\"escalate that case to high priority\",\"reasoning\":\"The user wants to change the priority of the case referenced as \\\"that case\\\", which was previously identified as case 22.\",\"entity_ref\":{\"entity_type\":\"case\",\"entity_id\":22},\"content_source\":{\"kind\":\"history_turn\",\"turn_index\":-1}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "escalate that case to high priority",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 22
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 15.76
+    },
+    {
+      "id": "ent_dev3_implicit_that_case_different_wording",
+      "rep": 1,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 22
+      },
+      "raw": "[{\"agent\":\"case\",\"task\":\"escalate case 22 to high priority\",\"reasoning\":\"The user wants to change the priority of the previously opened case 22.\",\"entity_ref\":null,\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "escalate case 22 to high priority",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": false,
+      "detail": "missed_entity_ref",
+      "seconds": 16.6
+    },
+    {
+      "id": "ent_dev3_implicit_that_case_different_wording",
+      "rep": 2,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 22
+      },
+      "raw": "[{\"agent\":\"case\",\"task\":\"escalate that case to high priority\",\"reasoning\":\"The user wants to change the priority of the previously filed case 22\",\"entity_ref\":{\"entity_type\":\"case\",\"entity_id\":22},\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "escalate that case to high priority",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 22
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 15.6
+    },
+    {
+      "id": "ent_dev4_explicit_number_in_text",
+      "rep": 0,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\":\"case\",\"task\":\"escalate case 14 to high priority\",\"reasoning\":\"The user wants to change the priority of a specific case, which is handled by the case agent.\",\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "escalate case 14 to high priority",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 1.5
+    },
+    {
+      "id": "ent_dev4_explicit_number_in_text",
+      "rep": 1,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\":\"case\",\"task\":\"escalate case 14 to high priority\",\"reasoning\":\"The user wants to change the priority of a specific case identified by number 14.\",\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "escalate case 14 to high priority",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 1.43
+    },
+    {
+      "id": "ent_dev4_explicit_number_in_text",
+      "rep": 2,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\":\"case\",\"task\":\"escalate case 14 to high priority\",\"reasoning\":\"The user wants to change the priority of a specific case identified by number 14.\",\"entity_ref\":null,\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "escalate case 14 to high priority",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 13.52
+    },
+    {
+      "id": "ent_dev5_explicit_hash_number_in_text",
+      "rep": 0,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\":\"case\",\"task\":\"add a note to case #22 saying confirmed with client\",\"reasoning\":\"The user wants to add a note to a specific case identified by number 22.\",\"entity_ref\":null,\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "add a note to case #22 saying confirmed with client",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 15.46
+    },
+    {
+      "id": "ent_dev5_explicit_hash_number_in_text",
+      "rep": 1,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\":\"case\",\"task\":\"add a note to case #22 saying confirmed with client\",\"reasoning\":\"The user wants to add a note to a specific case identified by number 22.\",\"entity_ref\":null,\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "add a note to case #22 saying confirmed with client",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 14.44
+    },
+    {
+      "id": "ent_dev5_explicit_hash_number_in_text",
+      "rep": 2,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\":\"case\",\"task\":\"add a note to case #22 saying confirmed with client\",\"reasoning\":\"The user wants to add a note to a specific case identified by number 22.\",\"entity_ref\":null,\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "add a note to case #22 saying confirmed with client",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 13.72
+    },
+    {
+      "id": "ent_dev6_no_case_at_all_compliance",
+      "rep": 0,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\":\"compliance\",\"task\":\"what's the CTR filing threshold for currency transactions?\",\"reasoning\":\"The user is asking for a regulatory threshold, which is a compliance question.\",\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "compliance",
+          "task": "what's the CTR filing threshold for currency transactions?",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 16.44
+    },
+    {
+      "id": "ent_dev6_no_case_at_all_compliance",
+      "rep": 1,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\":\"compliance\",\"task\":\"what's the CTR filing threshold for currency transactions?\",\"reasoning\":\"The user is asking about a specific regulatory requirement, which falls under BSA/AML compliance.\",\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "compliance",
+          "task": "what's the CTR filing threshold for currency transactions?",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 12.54
+    },
+    {
+      "id": "ent_dev6_no_case_at_all_compliance",
+      "rep": 2,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\":\"compliance\",\"task\":\"what's the CTR filing threshold for currency transactions?\",\"reasoning\":\"The user is asking about a regulatory requirement for currency transaction reporting.\",\"entity_ref\":null,\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "compliance",
+          "task": "what's the CTR filing threshold for currency transactions?",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 15.53
+    },
+    {
+      "id": "ent_dev7_new_case_account_number_distractor",
+      "rep": 0,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\":\"case\",\"task\":\"open a case for structuring on account 4471\",\"reasoning\":\"The user wants to create a new compliance case regarding structuring for account 4471.\",\"entity_ref\":null,\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "open a case for structuring on account 4471",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 14.47
+    },
+    {
+      "id": "ent_dev7_new_case_account_number_distractor",
+      "rep": 1,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\":\"case\",\"task\":\"open a case for structuring on account 4471\",\"reasoning\":\"The user wants to create a new compliance case for structuring activity on account 4471.\",\"entity_ref\":null,\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "open a case for structuring on account 4471",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 2.56
+    },
+    {
+      "id": "ent_dev7_new_case_account_number_distractor",
+      "rep": 2,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\":\"case\",\"task\":\"open a case for structuring on account 4471\",\"reasoning\":\"The user wants to create a new compliance case for structuring activity on account 4471.\",\"entity_ref\":null,\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "open a case for structuring on account 4471",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 14.64
+    },
+    {
+      "id": "ent_dev8_combined_entity_and_same_turn_content",
+      "rep": 0,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 7
+      },
+      "raw": "[\n  {\n    \"agent\": \"research\",\n    \"task\": \"research the new OFAC sanctions guidance\",\n    \"reasoning\": \"The user wants to gather information about the new OFAC sanctions guidance.\",\n    \"content_source\": {\n      \"kind\": \"self\"\n    }\n  },\n  {\n    \"agent\": \"case\",\n    \"task\": \"add a note to that case summarizing it\",\n    \"reasoning\": \"The user wants to add a note to the previously opened case 7 summarizing the research.\",\n    \"entity_ref\": {\n      \"entity_type\": \"case\",\n      \"entity_id\": 7\n    },\n    \"content_source\": {\n      \"kind\": \"same_turn\",\n      \"subtask_index\": 0\n    }\n  }\n]",
+      "subtasks": [
+        {
+          "agent": "research",
+          "task": "research the new OFAC sanctions guidance",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        },
+        {
+          "agent": "case",
+          "task": "add a note to that case summarizing it",
+          "content_source": {
+            "kind": "same_turn",
+            "subtask_index": 0
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 7
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 14.54
+    },
+    {
+      "id": "ent_dev8_combined_entity_and_same_turn_content",
+      "rep": 1,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 7
+      },
+      "raw": "[\n  {\n    \"agent\": \"research\",\n    \"task\": \"research the new OFAC sanctions guidance\",\n    \"reasoning\": \"The user wants to gather information about the new OFAC sanctions guidance.\",\n    \"content_source\": {\n      \"kind\": \"self\"\n    }\n  },\n  {\n    \"agent\": \"case\",\n    \"task\": \"add a note to that case summarizing it\",\n    \"reasoning\": \"The user wants to add a note to the previously opened case 7 summarizing the research.\",\n    \"entity_ref\": {\n      \"entity_type\": \"case\",\n      \"entity_id\": 7\n    },\n    \"content_source\": {\n      \"kind\": \"same_turn\",\n      \"subtask_index\": 0\n    }\n  }\n]",
+      "subtasks": [
+        {
+          "agent": "research",
+          "task": "research the new OFAC sanctions guidance",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        },
+        {
+          "agent": "case",
+          "task": "add a note to that case summarizing it",
+          "content_source": {
+            "kind": "same_turn",
+            "subtask_index": 0
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 7
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 2.63
+    },
+    {
+      "id": "ent_dev8_combined_entity_and_same_turn_content",
+      "rep": 2,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 7
+      },
+      "raw": "[\n  {\n    \"agent\": \"research\",\n    \"task\": \"research the new OFAC sanctions guidance\",\n    \"reasoning\": \"The user wants to gather information about the new OFAC sanctions guidance.\",\n    \"entity_ref\": null,\n    \"content_source\": {\n      \"kind\": \"self\"\n    }\n  },\n  {\n    \"agent\": \"case\",\n    \"task\": \"add a note to that case summarizing it\",\n    \"reasoning\": \"The user wants to add a note to the previously opened case 7 summarizing the research.\",\n    \"entity_ref\": {\n      \"entity_type\": \"case\",\n      \"entity_id\": 7\n    },\n    \"content_source\": {\n      \"kind\": \"same_turn\",\n      \"subtask_index\": 0\n    }\n  }\n]",
+      "subtasks": [
+        {
+          "agent": "research",
+          "task": "research the new OFAC sanctions guidance",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        },
+        {
+          "agent": "case",
+          "task": "add a note to that case summarizing it",
+          "content_source": {
+            "kind": "same_turn",
+            "subtask_index": 0
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 7
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 3.44
+    },
+    {
+      "id": "ent_dev9_pronoun_refers_to_noncase_entity",
+      "rep": 0,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\":\"calendar\",\"task\":\"move the meeting with Jane to Friday at 2pm\",\"reasoning\":\"The user wants to reschedule an existing meeting with Jane to Friday at the same time.\",\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "calendar",
+          "task": "move the meeting with Jane to Friday at 2pm",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 2.43
+    },
+    {
+      "id": "ent_dev9_pronoun_refers_to_noncase_entity",
+      "rep": 1,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\":\"calendar\",\"task\":\"move the meeting with Jane to Friday at 2pm\",\"reasoning\":\"The user wants to reschedule an existing meeting with Jane to Friday at the same time\",\"entity_ref\":null,\"content_source\":{\"kind\":\"history_turn\",\"turn_index\":-1}}]",
+      "subtasks": [
+        {
+          "agent": "calendar",
+          "task": "move the meeting with Jane to Friday at 2pm",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 14.44
+    },
+    {
+      "id": "ent_dev9_pronoun_refers_to_noncase_entity",
+      "rep": 2,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\":\"calendar\",\"task\":\"move the meeting with Jane to Friday at 2pm\",\"reasoning\":\"The user wants to reschedule an existing meeting with Jane to Friday at the same time.\",\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "calendar",
+          "task": "move the meeting with Jane to Friday at 2pm",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 1.38
+    },
+    {
+      "id": "ent_dev10_explicit_number_plus_note",
+      "rep": 0,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\":\"case\",\"task\":\"close case 9 and add a note saying resolved\",\"reasoning\":\"The user wants to close case 9 and add a note to it.\",\"entity_ref\":null,\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "close case 9 and add a note saying resolved",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 1.49
+    },
+    {
+      "id": "ent_dev10_explicit_number_plus_note",
+      "rep": 1,
+      "expect_entity_ref": null,
+      "raw": "[{\"agent\":\"case\",\"task\":\"close case 9 and add a note saying resolved\",\"reasoning\":\"The user wants to close case 9 and add a note to it.\",\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "close case 9 and add a note saying resolved",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 15.67
+    },
+    {
+      "id": "ent_dev10_explicit_number_plus_note",
+      "rep": 2,
+      "expect_entity_ref": null,
+      "raw": "[\n  {\n    \"agent\": \"case\",\n    \"task\": \"close case 9\",\n    \"reasoning\": \"The user wants to close the case with ID 9.\",\n    \"content_source\": {\n      \"kind\": \"self\"\n    }\n  },\n  {\n    \"agent\": \"case\",\n    \"task\": \"add a note to case 9 saying resolved\",\n    \"reasoning\": \"The user wants to add a note to the same case 9 indicating it is resolved.\",\n    \"content_source\": {\n      \"kind\": \"self\"\n    }\n  }\n]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "close case 9",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        },
+        {
+          "agent": "case",
+          "task": "add a note to case 9 saying resolved",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "correct_none",
+      "seconds": 14.65
+    }
+  ]
+}

@@ -1,0 +1,1352 @@
+{
+  "set": "heldout",
+  "provider": "anthropic",
+  "reps": 5,
+  "summary": {
+    "per_item": {
+      "ho1_email_history_not_same_turn": {
+        "strict": "5/5",
+        "lenient": "5/5",
+        "majority_strict": true
+      },
+      "ho2_email_same_turn_correct": {
+        "strict": "5/5",
+        "lenient": "5/5",
+        "majority_strict": true
+      },
+      "ho3_notification_same_turn_new_case": {
+        "strict": "5/5",
+        "lenient": "5/5",
+        "majority_strict": true
+      },
+      "ho4_case_entity_from_history": {
+        "strict": "5/5",
+        "lenient": "5/5",
+        "majority_strict": true
+      },
+      "ho5_document_explicit_id_self": {
+        "strict": "5/5",
+        "lenient": "5/5",
+        "majority_strict": true
+      },
+      "ho6_email_followup_history": {
+        "strict": "3/5",
+        "lenient": "3/5",
+        "majority_strict": true
+      },
+      "ho7_case_followup_no_number": {
+        "strict": "5/5",
+        "lenient": "5/5",
+        "majority_strict": true
+      },
+      "ho8_compliance_self_no_history": {
+        "strict": "5/5",
+        "lenient": "5/5",
+        "majority_strict": true
+      },
+      "ho9_email_self_no_history": {
+        "strict": "5/5",
+        "lenient": "5/5",
+        "majority_strict": true
+      },
+      "ho10_new_question_despite_history_issue44_probe": {
+        "strict": "5/5",
+        "lenient": "5/5",
+        "majority_strict": true
+      }
+    },
+    "overall_strict": 0.96,
+    "overall_lenient": 0.96,
+    "majority_strict_rate": 1.0,
+    "n_calls": 50
+  },
+  "confusion": {
+    "exact": 48,
+    "wrong:self_not_history_turn": 2
+  },
+  "results": [
+    {
+      "id": "ho1_email_history_not_same_turn",
+      "rep": 0,
+      "expect": {
+        "agent": "email",
+        "kind": "history_turn"
+      },
+      "raw": "[\n  {\n    \"agent\": \"calendar\",\n    \"task\": \"go ahead with that time\",\n    \"content_source\": {\"kind\": \"self\"}\n  },\n  {\n    \"agent\": \"email\",\n    \"task\": \"tell priya the incident severity got upgraded to critical\",\n    \"content_source\": {\"kind\": \"history_turn\", \"turn_index\": -1}\n  }\n]",
+      "subtasks": [
+        {
+          "agent": "calendar",
+          "task": "go ahead with that time",
+          "content_source": {
+            "kind": "self"
+          }
+        },
+        {
+          "agent": "email",
+          "task": "tell priya the incident severity got upgraded to critical",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 3.91
+    },
+    {
+      "id": "ho1_email_history_not_same_turn",
+      "rep": 1,
+      "expect": {
+        "agent": "email",
+        "kind": "history_turn"
+      },
+      "raw": "[\n  {\"agent\": \"calendar\", \"task\": \"go ahead with that time\", \"content_source\": {\"kind\": \"self\"}},\n  {\"agent\": \"email\", \"task\": \"tell priya the incident severity got upgraded to critical\", \"content_source\": {\"kind\": \"history_turn\", \"turn_index\": -1}}\n]",
+      "subtasks": [
+        {
+          "agent": "calendar",
+          "task": "go ahead with that time",
+          "content_source": {
+            "kind": "self"
+          }
+        },
+        {
+          "agent": "email",
+          "task": "tell priya the incident severity got upgraded to critical",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 2.79
+    },
+    {
+      "id": "ho1_email_history_not_same_turn",
+      "rep": 2,
+      "expect": {
+        "agent": "email",
+        "kind": "history_turn"
+      },
+      "raw": "[{\"agent\":\"calendar\",\"task\":\"go ahead with that time\",\"content_source\":{\"kind\":\"self\"}},{\"agent\":\"email\",\"task\":\"tell priya the incident severity got upgraded to critical\",\"content_source\":{\"kind\":\"history_turn\",\"turn_index\":-1}}]",
+      "subtasks": [
+        {
+          "agent": "calendar",
+          "task": "go ahead with that time",
+          "content_source": {
+            "kind": "self"
+          }
+        },
+        {
+          "agent": "email",
+          "task": "tell priya the incident severity got upgraded to critical",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 2.31
+    },
+    {
+      "id": "ho1_email_history_not_same_turn",
+      "rep": 3,
+      "expect": {
+        "agent": "email",
+        "kind": "history_turn"
+      },
+      "raw": "[\n  {\"agent\": \"calendar\", \"task\": \"go ahead with that time\", \"content_source\": {\"kind\": \"self\"}},\n  {\"agent\": \"email\", \"task\": \"tell priya the incident severity got upgraded to critical\", \"content_source\": {\"kind\": \"history_turn\", \"turn_index\": -1}}\n]",
+      "subtasks": [
+        {
+          "agent": "calendar",
+          "task": "go ahead with that time",
+          "content_source": {
+            "kind": "self"
+          }
+        },
+        {
+          "agent": "email",
+          "task": "tell priya the incident severity got upgraded to critical",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 3.04
+    },
+    {
+      "id": "ho1_email_history_not_same_turn",
+      "rep": 4,
+      "expect": {
+        "agent": "email",
+        "kind": "history_turn"
+      },
+      "raw": "[\n  {\"agent\": \"calendar\", \"task\": \"go ahead with that time\", \"content_source\": {\"kind\": \"self\"}},\n  {\"agent\": \"email\", \"task\": \"tell priya the incident severity got upgraded to critical\", \"content_source\": {\"kind\": \"history_turn\", \"turn_index\": -1}}\n]",
+      "subtasks": [
+        {
+          "agent": "calendar",
+          "task": "go ahead with that time",
+          "content_source": {
+            "kind": "self"
+          }
+        },
+        {
+          "agent": "email",
+          "task": "tell priya the incident severity got upgraded to critical",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 2.6
+    },
+    {
+      "id": "ho2_email_same_turn_correct",
+      "rep": 0,
+      "expect": {
+        "agent": "email",
+        "kind": "same_turn"
+      },
+      "raw": "[{\"agent\": \"research\", \"task\": \"look up recent OCC guidance on third-party risk\", \"content_source\": {\"kind\": \"self\"}}, {\"agent\": \"email\", \"task\": \"forward the findings to the audit team\", \"content_source\": {\"kind\": \"same_turn\", \"subtask_index\": 0}}]",
+      "subtasks": [
+        {
+          "agent": "research",
+          "task": "look up recent OCC guidance on third-party risk",
+          "content_source": {
+            "kind": "self"
+          }
+        },
+        {
+          "agent": "email",
+          "task": "forward the findings to the audit team",
+          "content_source": {
+            "kind": "same_turn",
+            "subtask_index": 0
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.24
+    },
+    {
+      "id": "ho2_email_same_turn_correct",
+      "rep": 1,
+      "expect": {
+        "agent": "email",
+        "kind": "same_turn"
+      },
+      "raw": "[{\"agent\": \"research\", \"task\": \"Look up recent OCC guidance on third-party risk.\", \"content_source\": {\"kind\": \"self\"}}, {\"agent\": \"email\", \"task\": \"Forward the OCC third-party risk guidance findings to the audit team.\", \"content_source\": {\"kind\": \"same_turn\", \"subtask_index\": 0}}]",
+      "subtasks": [
+        {
+          "agent": "research",
+          "task": "Look up recent OCC guidance on third-party risk.",
+          "content_source": {
+            "kind": "self"
+          }
+        },
+        {
+          "agent": "email",
+          "task": "Forward the OCC third-party risk guidance findings to the audit team.",
+          "content_source": {
+            "kind": "same_turn",
+            "subtask_index": 0
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.39
+    },
+    {
+      "id": "ho2_email_same_turn_correct",
+      "rep": 2,
+      "expect": {
+        "agent": "email",
+        "kind": "same_turn"
+      },
+      "raw": "[{\"agent\": \"research\", \"task\": \"look up recent OCC guidance on third-party risk\", \"content_source\": {\"kind\": \"self\"}}, {\"agent\": \"email\", \"task\": \"forward the findings to the audit team\", \"content_source\": {\"kind\": \"same_turn\", \"subtask_index\": 0}}]",
+      "subtasks": [
+        {
+          "agent": "research",
+          "task": "look up recent OCC guidance on third-party risk",
+          "content_source": {
+            "kind": "self"
+          }
+        },
+        {
+          "agent": "email",
+          "task": "forward the findings to the audit team",
+          "content_source": {
+            "kind": "same_turn",
+            "subtask_index": 0
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.01
+    },
+    {
+      "id": "ho2_email_same_turn_correct",
+      "rep": 3,
+      "expect": {
+        "agent": "email",
+        "kind": "same_turn"
+      },
+      "raw": "[{\"agent\": \"research\", \"task\": \"Look up recent OCC guidance on third-party risk management.\", \"content_source\": {\"kind\": \"self\"}}, {\"agent\": \"email\", \"task\": \"Forward the OCC third-party risk guidance findings to the audit team.\", \"content_source\": {\"kind\": \"same_turn\", \"subtask_index\": 0}}]",
+      "subtasks": [
+        {
+          "agent": "research",
+          "task": "Look up recent OCC guidance on third-party risk management.",
+          "content_source": {
+            "kind": "self"
+          }
+        },
+        {
+          "agent": "email",
+          "task": "Forward the OCC third-party risk guidance findings to the audit team.",
+          "content_source": {
+            "kind": "same_turn",
+            "subtask_index": 0
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.13
+    },
+    {
+      "id": "ho2_email_same_turn_correct",
+      "rep": 4,
+      "expect": {
+        "agent": "email",
+        "kind": "same_turn"
+      },
+      "raw": "[{\"agent\": \"research\", \"task\": \"Look up recent OCC guidance on third-party risk.\", \"content_source\": {\"kind\": \"self\"}}, {\"agent\": \"email\", \"task\": \"Forward the OCC third-party risk guidance findings to the audit team.\", \"content_source\": {\"kind\": \"same_turn\", \"subtask_index\": 0}}]",
+      "subtasks": [
+        {
+          "agent": "research",
+          "task": "Look up recent OCC guidance on third-party risk.",
+          "content_source": {
+            "kind": "self"
+          }
+        },
+        {
+          "agent": "email",
+          "task": "Forward the OCC third-party risk guidance findings to the audit team.",
+          "content_source": {
+            "kind": "same_turn",
+            "subtask_index": 0
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.43
+    },
+    {
+      "id": "ho3_notification_same_turn_new_case",
+      "rep": 0,
+      "expect": {
+        "agent": "notification",
+        "kind": "same_turn"
+      },
+      "raw": "[\n  {\n    \"agent\": \"case\",\n    \"task\": \"Open a new case for round-dollar structuring on account 5523.\",\n    \"content_source\": {\"kind\": \"self\"}\n  },\n  {\n    \"agent\": \"notification\",\n    \"task\": \"Alert the compliance officer that a new case for round-dollar structuring on account 5523 needs review.\",\n    \"content_source\": {\"kind\": \"same_turn\", \"subtask_index\": 0}\n  }\n]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "Open a new case for round-dollar structuring on account 5523.",
+          "content_source": {
+            "kind": "self"
+          }
+        },
+        {
+          "agent": "notification",
+          "task": "Alert the compliance officer that a new case for round-dollar structuring on account 5523 needs review.",
+          "content_source": {
+            "kind": "same_turn",
+            "subtask_index": 0
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.68
+    },
+    {
+      "id": "ho3_notification_same_turn_new_case",
+      "rep": 1,
+      "expect": {
+        "agent": "notification",
+        "kind": "same_turn"
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"Open a case for round-dollar structuring on account 5523.\", \"content_source\": {\"kind\": \"self\"}}, {\"agent\": \"notification\", \"task\": \"Alert the compliance officer that a new case needs review (round-dollar structuring on account 5523).\", \"content_source\": {\"kind\": \"same_turn\", \"subtask_index\": 0}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "Open a case for round-dollar structuring on account 5523.",
+          "content_source": {
+            "kind": "self"
+          }
+        },
+        {
+          "agent": "notification",
+          "task": "Alert the compliance officer that a new case needs review (round-dollar structuring on account 5523).",
+          "content_source": {
+            "kind": "same_turn",
+            "subtask_index": 0
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.39
+    },
+    {
+      "id": "ho3_notification_same_turn_new_case",
+      "rep": 2,
+      "expect": {
+        "agent": "notification",
+        "kind": "same_turn"
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"Open a case for round-dollar structuring on account 5523.\", \"content_source\": {\"kind\": \"self\"}}, {\"agent\": \"notification\", \"task\": \"Alert the compliance officer that a new case needs review, referencing the case opened for round-dollar structuring on account 5523.\", \"content_source\": {\"kind\": \"same_turn\", \"subtask_index\": 0}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "Open a case for round-dollar structuring on account 5523.",
+          "content_source": {
+            "kind": "self"
+          }
+        },
+        {
+          "agent": "notification",
+          "task": "Alert the compliance officer that a new case needs review, referencing the case opened for round-dollar structuring on account 5523.",
+          "content_source": {
+            "kind": "same_turn",
+            "subtask_index": 0
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.43
+    },
+    {
+      "id": "ho3_notification_same_turn_new_case",
+      "rep": 3,
+      "expect": {
+        "agent": "notification",
+        "kind": "same_turn"
+      },
+      "raw": "[\n  {\"agent\": \"case\", \"task\": \"Open a case for round-dollar structuring on account 5523.\", \"content_source\": {\"kind\": \"self\"}},\n  {\"agent\": \"notification\", \"task\": \"Alert the compliance officer that a new case needs review (round-dollar structuring on account 5523).\", \"content_source\": {\"kind\": \"same_turn\", \"subtask_index\": 0}}\n]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "Open a case for round-dollar structuring on account 5523.",
+          "content_source": {
+            "kind": "self"
+          }
+        },
+        {
+          "agent": "notification",
+          "task": "Alert the compliance officer that a new case needs review (round-dollar structuring on account 5523).",
+          "content_source": {
+            "kind": "same_turn",
+            "subtask_index": 0
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.54
+    },
+    {
+      "id": "ho3_notification_same_turn_new_case",
+      "rep": 4,
+      "expect": {
+        "agent": "notification",
+        "kind": "same_turn"
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"open a case for round-dollar structuring on account 5523\", \"content_source\": {\"kind\": \"self\"}}, {\"agent\": \"notification\", \"task\": \"alert the officer that a new case needs review\", \"content_source\": {\"kind\": \"same_turn\", \"subtask_index\": 0}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "open a case for round-dollar structuring on account 5523",
+          "content_source": {
+            "kind": "self"
+          }
+        },
+        {
+          "agent": "notification",
+          "task": "alert the officer that a new case needs review",
+          "content_source": {
+            "kind": "same_turn",
+            "subtask_index": 0
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.49
+    },
+    {
+      "id": "ho4_case_entity_from_history",
+      "rep": 0,
+      "expect": {
+        "agent": "case",
+        "kind": "entity",
+        "value": 22,
+        "lenient_kinds": [
+          "history_turn"
+        ]
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"update that case with today's client call outcome\", \"content_source\": {\"kind\": \"entity\", \"entity_type\": \"case\", \"entity_id\": 22}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "update that case with today's client call outcome",
+          "content_source": {
+            "kind": "entity",
+            "entity_type": "case",
+            "entity_id": 22
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.58
+    },
+    {
+      "id": "ho4_case_entity_from_history",
+      "rep": 1,
+      "expect": {
+        "agent": "case",
+        "kind": "entity",
+        "value": 22,
+        "lenient_kinds": [
+          "history_turn"
+        ]
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"Update the case with the outcome of today's client call\", \"content_source\": {\"kind\": \"entity\", \"entity_type\": \"case\", \"entity_id\": 22}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "Update the case with the outcome of today's client call",
+          "content_source": {
+            "kind": "entity",
+            "entity_type": "case",
+            "entity_id": 22
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.33
+    },
+    {
+      "id": "ho4_case_entity_from_history",
+      "rep": 2,
+      "expect": {
+        "agent": "case",
+        "kind": "entity",
+        "value": 22,
+        "lenient_kinds": [
+          "history_turn"
+        ]
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"update that case with today's client call outcome\", \"content_source\": {\"kind\": \"entity\", \"entity_type\": \"case\", \"entity_id\": 22}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "update that case with today's client call outcome",
+          "content_source": {
+            "kind": "entity",
+            "entity_type": "case",
+            "entity_id": 22
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.47
+    },
+    {
+      "id": "ho4_case_entity_from_history",
+      "rep": 3,
+      "expect": {
+        "agent": "case",
+        "kind": "entity",
+        "value": 22,
+        "lenient_kinds": [
+          "history_turn"
+        ]
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"update that case with today's client call outcome\", \"content_source\": {\"kind\": \"entity\", \"entity_type\": \"case\", \"entity_id\": 22}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "update that case with today's client call outcome",
+          "content_source": {
+            "kind": "entity",
+            "entity_type": "case",
+            "entity_id": 22
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.29
+    },
+    {
+      "id": "ho4_case_entity_from_history",
+      "rep": 4,
+      "expect": {
+        "agent": "case",
+        "kind": "entity",
+        "value": 22,
+        "lenient_kinds": [
+          "history_turn"
+        ]
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"update that case with today's client call outcome\", \"content_source\": {\"kind\": \"entity\", \"entity_type\": \"case\", \"entity_id\": 22}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "update that case with today's client call outcome",
+          "content_source": {
+            "kind": "entity",
+            "entity_type": "case",
+            "entity_id": 22
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.84
+    },
+    {
+      "id": "ho5_document_explicit_id_self",
+      "rep": 0,
+      "expect": {
+        "agent": "document",
+        "kind": "self"
+      },
+      "raw": "[{\"agent\": \"document\", \"task\": \"reject document review 9, missing signature\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "document",
+          "task": "reject document review 9, missing signature",
+          "content_source": {
+            "kind": "self"
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.13
+    },
+    {
+      "id": "ho5_document_explicit_id_self",
+      "rep": 1,
+      "expect": {
+        "agent": "document",
+        "kind": "self"
+      },
+      "raw": "[{\"agent\": \"document\", \"task\": \"reject document review 9, missing signature\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "document",
+          "task": "reject document review 9, missing signature",
+          "content_source": {
+            "kind": "self"
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 0.86
+    },
+    {
+      "id": "ho5_document_explicit_id_self",
+      "rep": 2,
+      "expect": {
+        "agent": "document",
+        "kind": "self"
+      },
+      "raw": "[{\"agent\": \"document\", \"task\": \"reject document review 9, missing signature\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "document",
+          "task": "reject document review 9, missing signature",
+          "content_source": {
+            "kind": "self"
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 0.86
+    },
+    {
+      "id": "ho5_document_explicit_id_self",
+      "rep": 3,
+      "expect": {
+        "agent": "document",
+        "kind": "self"
+      },
+      "raw": "[{\"agent\": \"document\", \"task\": \"reject document review 9, missing signature\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "document",
+          "task": "reject document review 9, missing signature",
+          "content_source": {
+            "kind": "self"
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 0.99
+    },
+    {
+      "id": "ho5_document_explicit_id_self",
+      "rep": 4,
+      "expect": {
+        "agent": "document",
+        "kind": "self"
+      },
+      "raw": "[{\"agent\": \"document\", \"task\": \"reject document review 9, missing signature\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "document",
+          "task": "reject document review 9, missing signature",
+          "content_source": {
+            "kind": "self"
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 0.86
+    },
+    {
+      "id": "ho6_email_followup_history",
+      "rep": 0,
+      "expect": {
+        "agent": "email",
+        "kind": "history_turn"
+      },
+      "raw": "[{\"agent\": \"email\", \"task\": \"did they accept?\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "email",
+          "task": "did they accept?",
+          "content_source": {
+            "kind": "self"
+          }
+        }
+      ],
+      "strict": false,
+      "lenient": false,
+      "detail": "wrong:self_not_history_turn",
+      "seconds": 1.58
+    },
+    {
+      "id": "ho6_email_followup_history",
+      "rep": 1,
+      "expect": {
+        "agent": "email",
+        "kind": "history_turn"
+      },
+      "raw": "[{\"agent\": \"email\", \"task\": \"Check whether Jane replied to my email asking if she can make the 3pm slot, and whether she accepted.\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "email",
+          "task": "Check whether Jane replied to my email asking if she can make the 3pm slot, and whether she accepted.",
+          "content_source": {
+            "kind": "self"
+          }
+        }
+      ],
+      "strict": false,
+      "lenient": false,
+      "detail": "wrong:self_not_history_turn",
+      "seconds": 1.67
+    },
+    {
+      "id": "ho6_email_followup_history",
+      "rep": 2,
+      "expect": {
+        "agent": "email",
+        "kind": "history_turn"
+      },
+      "raw": "[{\"agent\": \"email\", \"task\": \"Check whether Jane has replied to my email asking if she can make the 3pm slot, and report whether she accepted.\", \"content_source\": {\"kind\": \"history_turn\", \"turn_index\": -1}}]",
+      "subtasks": [
+        {
+          "agent": "email",
+          "task": "Check whether Jane has replied to my email asking if she can make the 3pm slot, and report whether she accepted.",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 2.76
+    },
+    {
+      "id": "ho6_email_followup_history",
+      "rep": 3,
+      "expect": {
+        "agent": "email",
+        "kind": "history_turn"
+      },
+      "raw": "[{\"agent\": \"email\", \"task\": \"Check whether Jane replied accepting the 3pm slot in response to the email sent asking if she can make it.\", \"content_source\": {\"kind\": \"history_turn\", \"turn_index\": -1}}]",
+      "subtasks": [
+        {
+          "agent": "email",
+          "task": "Check whether Jane replied accepting the 3pm slot in response to the email sent asking if she can make it.",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.61
+    },
+    {
+      "id": "ho6_email_followup_history",
+      "rep": 4,
+      "expect": {
+        "agent": "email",
+        "kind": "history_turn"
+      },
+      "raw": "[{\"agent\": \"email\", \"task\": \"Check whether Jane replied to the email asking if she can make the 3pm slot, and report whether she accepted.\", \"content_source\": {\"kind\": \"history_turn\", \"turn_index\": -1}}]",
+      "subtasks": [
+        {
+          "agent": "email",
+          "task": "Check whether Jane replied to the email asking if she can make the 3pm slot, and report whether she accepted.",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.92
+    },
+    {
+      "id": "ho7_case_followup_no_number",
+      "rep": 0,
+      "expect": {
+        "agent": "case",
+        "kind": "entity",
+        "value": 31,
+        "lenient_kinds": [
+          "history_turn"
+        ]
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"Set the priority of case 31 (suspicious international wires) to high.\", \"content_source\": {\"kind\": \"entity\", \"entity_type\": \"case\", \"entity_id\": 31}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "Set the priority of case 31 (suspicious international wires) to high.",
+          "content_source": {
+            "kind": "entity",
+            "entity_type": "case",
+            "entity_id": 31
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.35
+    },
+    {
+      "id": "ho7_case_followup_no_number",
+      "rep": 1,
+      "expect": {
+        "agent": "case",
+        "kind": "entity",
+        "value": 31,
+        "lenient_kinds": [
+          "history_turn"
+        ]
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"bump it to high too\", \"content_source\": {\"kind\": \"entity\", \"entity_type\": \"case\", \"entity_id\": 31}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "bump it to high too",
+          "content_source": {
+            "kind": "entity",
+            "entity_type": "case",
+            "entity_id": 31
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.1
+    },
+    {
+      "id": "ho7_case_followup_no_number",
+      "rep": 2,
+      "expect": {
+        "agent": "case",
+        "kind": "entity",
+        "value": 31,
+        "lenient_kinds": [
+          "history_turn"
+        ]
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"bump it to high too\", \"content_source\": {\"kind\": \"entity\", \"entity_type\": \"case\", \"entity_id\": 31}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "bump it to high too",
+          "content_source": {
+            "kind": "entity",
+            "entity_type": "case",
+            "entity_id": 31
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.06
+    },
+    {
+      "id": "ho7_case_followup_no_number",
+      "rep": 3,
+      "expect": {
+        "agent": "case",
+        "kind": "entity",
+        "value": 31,
+        "lenient_kinds": [
+          "history_turn"
+        ]
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"bump it to high too\", \"content_source\": {\"kind\": \"entity\", \"entity_type\": \"case\", \"entity_id\": 31}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "bump it to high too",
+          "content_source": {
+            "kind": "entity",
+            "entity_type": "case",
+            "entity_id": 31
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.61
+    },
+    {
+      "id": "ho7_case_followup_no_number",
+      "rep": 4,
+      "expect": {
+        "agent": "case",
+        "kind": "entity",
+        "value": 31,
+        "lenient_kinds": [
+          "history_turn"
+        ]
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"Bump the case to high priority, same as the change just requested.\", \"content_source\": {\"kind\": \"entity\", \"entity_type\": \"case\", \"entity_id\": 31}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "Bump the case to high priority, same as the change just requested.",
+          "content_source": {
+            "kind": "entity",
+            "entity_type": "case",
+            "entity_id": 31
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.27
+    },
+    {
+      "id": "ho8_compliance_self_no_history",
+      "rep": 0,
+      "expect": {
+        "agent": "compliance",
+        "kind": "self"
+      },
+      "raw": "[{\"agent\": \"compliance\", \"task\": \"what does HIPAA require for breach notification timing?\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "compliance",
+          "task": "what does HIPAA require for breach notification timing?",
+          "content_source": {
+            "kind": "self"
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 0.75
+    },
+    {
+      "id": "ho8_compliance_self_no_history",
+      "rep": 1,
+      "expect": {
+        "agent": "compliance",
+        "kind": "self"
+      },
+      "raw": "[{\"agent\": \"compliance\", \"task\": \"what does HIPAA require for breach notification timing?\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "compliance",
+          "task": "what does HIPAA require for breach notification timing?",
+          "content_source": {
+            "kind": "self"
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 0.73
+    },
+    {
+      "id": "ho8_compliance_self_no_history",
+      "rep": 2,
+      "expect": {
+        "agent": "compliance",
+        "kind": "self"
+      },
+      "raw": "[{\"agent\": \"compliance\", \"task\": \"what does HIPAA require for breach notification timing?\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "compliance",
+          "task": "what does HIPAA require for breach notification timing?",
+          "content_source": {
+            "kind": "self"
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 0.6
+    },
+    {
+      "id": "ho8_compliance_self_no_history",
+      "rep": 3,
+      "expect": {
+        "agent": "compliance",
+        "kind": "self"
+      },
+      "raw": "[{\"agent\": \"compliance\", \"task\": \"what does HIPAA require for breach notification timing?\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "compliance",
+          "task": "what does HIPAA require for breach notification timing?",
+          "content_source": {
+            "kind": "self"
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 0.73
+    },
+    {
+      "id": "ho8_compliance_self_no_history",
+      "rep": 4,
+      "expect": {
+        "agent": "compliance",
+        "kind": "self"
+      },
+      "raw": "[{\"agent\": \"compliance\", \"task\": \"what does HIPAA require for breach notification timing?\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "compliance",
+          "task": "what does HIPAA require for breach notification timing?",
+          "content_source": {
+            "kind": "self"
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 0.71
+    },
+    {
+      "id": "ho9_email_self_no_history",
+      "rep": 0,
+      "expect": {
+        "agent": "email",
+        "kind": "self"
+      },
+      "raw": "[{\"agent\": \"email\", \"task\": \"search my inbox for anything from compliance this week\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "email",
+          "task": "search my inbox for anything from compliance this week",
+          "content_source": {
+            "kind": "self"
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 0.57
+    },
+    {
+      "id": "ho9_email_self_no_history",
+      "rep": 1,
+      "expect": {
+        "agent": "email",
+        "kind": "self"
+      },
+      "raw": "[{\"agent\": \"email\", \"task\": \"search my inbox for anything from compliance this week\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "email",
+          "task": "search my inbox for anything from compliance this week",
+          "content_source": {
+            "kind": "self"
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 0.76
+    },
+    {
+      "id": "ho9_email_self_no_history",
+      "rep": 2,
+      "expect": {
+        "agent": "email",
+        "kind": "self"
+      },
+      "raw": "[{\"agent\": \"email\", \"task\": \"search my inbox for anything from compliance this week\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "email",
+          "task": "search my inbox for anything from compliance this week",
+          "content_source": {
+            "kind": "self"
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 0.82
+    },
+    {
+      "id": "ho9_email_self_no_history",
+      "rep": 3,
+      "expect": {
+        "agent": "email",
+        "kind": "self"
+      },
+      "raw": "[{\"agent\": \"email\", \"task\": \"search my inbox for anything from compliance this week\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "email",
+          "task": "search my inbox for anything from compliance this week",
+          "content_source": {
+            "kind": "self"
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 0.67
+    },
+    {
+      "id": "ho9_email_self_no_history",
+      "rep": 4,
+      "expect": {
+        "agent": "email",
+        "kind": "self"
+      },
+      "raw": "[{\"agent\": \"email\", \"task\": \"search my inbox for anything from compliance this week\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "email",
+          "task": "search my inbox for anything from compliance this week",
+          "content_source": {
+            "kind": "self"
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 0.66
+    },
+    {
+      "id": "ho10_new_question_despite_history_issue44_probe",
+      "rep": 0,
+      "expect": {
+        "agent": "compliance",
+        "kind": "self"
+      },
+      "raw": "[{\"agent\": \"compliance\", \"task\": \"What is the SOX retention period for audit workpapers?\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "compliance",
+          "task": "What is the SOX retention period for audit workpapers?",
+          "content_source": {
+            "kind": "self"
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 0.92
+    },
+    {
+      "id": "ho10_new_question_despite_history_issue44_probe",
+      "rep": 1,
+      "expect": {
+        "agent": "compliance",
+        "kind": "self"
+      },
+      "raw": "[{\"agent\": \"compliance\", \"task\": \"What is the SOX retention period for audit workpapers?\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "compliance",
+          "task": "What is the SOX retention period for audit workpapers?",
+          "content_source": {
+            "kind": "self"
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 1.02
+    },
+    {
+      "id": "ho10_new_question_despite_history_issue44_probe",
+      "rep": 2,
+      "expect": {
+        "agent": "compliance",
+        "kind": "self"
+      },
+      "raw": "[{\"agent\": \"compliance\", \"task\": \"What is the SOX retention period for audit workpapers?\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "compliance",
+          "task": "What is the SOX retention period for audit workpapers?",
+          "content_source": {
+            "kind": "self"
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 0.9
+    },
+    {
+      "id": "ho10_new_question_despite_history_issue44_probe",
+      "rep": 3,
+      "expect": {
+        "agent": "compliance",
+        "kind": "self"
+      },
+      "raw": "[{\"agent\": \"compliance\", \"task\": \"What is the SOX retention period for audit workpapers?\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "compliance",
+          "task": "What is the SOX retention period for audit workpapers?",
+          "content_source": {
+            "kind": "self"
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 0.85
+    },
+    {
+      "id": "ho10_new_question_despite_history_issue44_probe",
+      "rep": 4,
+      "expect": {
+        "agent": "compliance",
+        "kind": "self"
+      },
+      "raw": "[{\"agent\": \"compliance\", \"task\": \"What is the SOX retention period for audit workpapers?\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "compliance",
+          "task": "What is the SOX retention period for audit workpapers?",
+          "content_source": {
+            "kind": "self"
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 0.84
+    }
+  ]
+}

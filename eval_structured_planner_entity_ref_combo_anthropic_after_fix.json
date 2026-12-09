@@ -1,0 +1,372 @@
+{
+  "target": "combo",
+  "provider": "anthropic",
+  "reps": 3,
+  "summary": {
+    "per_item": {
+      "combo1_case_and_research_same_history_turn": {
+        "hit_rate": "3/3",
+        "majority_hit": true
+      },
+      "combo2_case_and_research_plus_notify": {
+        "hit_rate": "3/3",
+        "majority_hit": true
+      },
+      "combo3_different_wording": {
+        "hit_rate": "3/3",
+        "majority_hit": true
+      },
+      "combo4_control_no_content_needed": {
+        "hit_rate": "3/3",
+        "majority_hit": true
+      }
+    },
+    "overall": 1.0,
+    "majority_hit_rate": 1.0,
+    "n_calls": 12
+  },
+  "confusion": {
+    "exact": 12
+  },
+  "results": [
+    {
+      "id": "combo1_case_and_research_same_history_turn",
+      "rep": 0,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 5
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"Add a note to that case summarizing the research findings\", \"reasoning\": \"The user refers to 'that case' which was case 5 opened in the previous turn, so the case id must be resolved from conversation and the note content comes from the research done in that earlier turn.\", \"entity_ref\": {\"entity_type\": \"case\", \"entity_id\": 5}, \"content_source\": {\"kind\": \"history_turn\", \"turn_index\": -1}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "Add a note to that case summarizing the research findings",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 5
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 2.89
+    },
+    {
+      "id": "combo1_case_and_research_same_history_turn",
+      "rep": 1,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 5
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"Add a note to that case summarizing the research findings\", \"reasoning\": \"The request refers to the case opened in the previous turn (case 5) by a pronoun, so the case id must be resolved via entity_ref, and the research findings to summarize come from the prior turn's research, so content_source is history_turn -1.\", \"entity_ref\": {\"entity_type\": \"case\", \"entity_id\": 5}, \"content_source\": {\"kind\": \"history_turn\", \"turn_index\": -1}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "Add a note to that case summarizing the research findings",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 5
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 1.15
+    },
+    {
+      "id": "combo1_case_and_research_same_history_turn",
+      "rep": 2,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 5
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"Add a note to that case summarizing the research findings\", \"reasoning\": \"The request refers to 'that case' which was case 5 opened in the prior turn, so it needs entity_ref resolved from conversation, and the research findings come from the prior turn's research, so content_source points to history_turn -1.\", \"entity_ref\": {\"entity_type\": \"case\", \"entity_id\": 5}, \"content_source\": {\"kind\": \"history_turn\", \"turn_index\": -1}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "Add a note to that case summarizing the research findings",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 5
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 1.11
+    },
+    {
+      "id": "combo2_case_and_research_plus_notify",
+      "rep": 0,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 9
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"update that case with the research summary on FinCEN crypto guidance (exchanges must file SARs for mixing-service-linked transactions)\", \"reasoning\": \"\\\"That case\\\" refers to case 9, opened in the previous turn, and the research summary comes from the FinCEN crypto guidance finding in that same earlier turn, so both the case and its content must be resolved from history.\", \"entity_ref\": {\"entity_type\": \"case\", \"entity_id\": 9}, \"content_source\": {\"kind\": \"history_turn\", \"turn_index\": -1}}, {\"agent\": \"notification\", \"task\": \"notify the compliance officer that the crypto mixing exposure case is medium severity\", \"reasoning\": \"The notification concerns the severity the user has just stated, which is given directly in this request, so no outside content or case id needs to be pulled in.\", \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "update that case with the research summary on FinCEN crypto guidance (exchanges must file SARs for mixing-service-linked transactions)",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 9
+          }
+        },
+        {
+          "agent": "notification",
+          "task": "notify the compliance officer that the crypto mixing exposure case is medium severity",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 3.07
+    },
+    {
+      "id": "combo2_case_and_research_plus_notify",
+      "rep": 1,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 9
+      },
+      "raw": "[\n  {\"agent\": \"case\", \"task\": \"Update that case with the research summary: exchanges must file SARs for mixing-service-linked transactions, per FinCEN crypto guidance.\", \"reasoning\": \"\\\"That case\\\" refers to case 9, opened in the previous turn, and the research summary comes from the FinCEN guidance answer in that same earlier turn, so both the case reference and the content come from history.\", \"entity_ref\": {\"entity_type\": \"case\", \"entity_id\": 9}, \"content_source\": {\"kind\": \"history_turn\", \"turn_index\": -1}},\n  {\"agent\": \"notification\", \"task\": \"Notify the compliance officer that the crypto mixing exposure case is medium severity.\", \"reasoning\": \"\\\"That case\\\" refers to case 9 from the previous turn, and the severity rating is given directly in this request, so no outside content is needed.\", \"entity_ref\": {\"entity_type\": \"case\", \"entity_id\": 9}, \"content_source\": {\"kind\": \"self\"}}\n]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "Update that case with the research summary: exchanges must file SARs for mixing-service-linked transactions, per FinCEN crypto guidance.",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 9
+          }
+        },
+        {
+          "agent": "notification",
+          "task": "Notify the compliance officer that the crypto mixing exposure case is medium severity.",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 9
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 5.27
+    },
+    {
+      "id": "combo2_case_and_research_plus_notify",
+      "rep": 2,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 9
+      },
+      "raw": "[\n  {\"agent\": \"case\", \"task\": \"Update that case with the research summary.\", \"reasoning\": \"\\\"That case\\\" refers to case 9, opened in the previous turn, and the research summary comes from the FinCEN crypto guidance answer in that same earlier turn, so both the case reference and the content are resolved from conversation history.\", \"entity_ref\": {\"entity_type\": \"case\", \"entity_id\": 9}, \"content_source\": {\"kind\": \"history_turn\", \"turn_index\": -1}},\n  {\"agent\": \"notification\", \"task\": \"Notify the compliance officer that the case is medium severity.\", \"reasoning\": \"\\\"That case\\\" again refers to case 9 from the previous turn, and the severity level is stated in this request, so no outside content is needed.\", \"entity_ref\": {\"entity_type\": \"case\", \"entity_id\": 9}, \"content_source\": {\"kind\": \"self\"}}\n]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "Update that case with the research summary.",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 9
+          }
+        },
+        {
+          "agent": "notification",
+          "task": "Notify the compliance officer that the case is medium severity.",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 9
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 3.77
+    },
+    {
+      "id": "combo3_different_wording",
+      "rep": 0,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 17
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"Add the OFAC sanctions guidance research from the previous turn to the notes of that case.\", \"reasoning\": \"\\\"That case\\\" refers to case 17, which was filed in the previous turn, and the OFAC research being referenced was also produced in that turn, so both the entity and the content come from conversation history rather than this request's text.\", \"entity_ref\": {\"entity_type\": \"case\", \"entity_id\": 17}, \"content_source\": {\"kind\": \"history_turn\", \"turn_index\": -1}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "Add the OFAC sanctions guidance research from the previous turn to the notes of that case.",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 17
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 2.82
+    },
+    {
+      "id": "combo3_different_wording",
+      "rep": 1,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 17
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"Add the OFAC sanctions guidance research from the previous turn as a note on that case.\", \"reasoning\": \"\\\"That case\\\" refers to case 17, which was opened in the previous turn, and the OFAC research content also comes from that same earlier turn, so the case needs an entity_ref and the note text needs a history_turn content_source.\", \"entity_ref\": {\"entity_type\": \"case\", \"entity_id\": 17}, \"content_source\": {\"kind\": \"history_turn\", \"turn_index\": -1}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "Add the OFAC sanctions guidance research from the previous turn as a note on that case.",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 17
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 3.18
+    },
+    {
+      "id": "combo3_different_wording",
+      "rep": 2,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 17
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"Add the OFAC sanctions guidance research to the notes of that case.\", \"reasoning\": \"The request refers to 'that case', which is case 17 opened in the previous turn, and the OFAC research content came from the earlier turn's research request, so both the entity and the content come from conversation history.\", \"entity_ref\": {\"entity_type\": \"case\", \"entity_id\": 17}, \"content_source\": {\"kind\": \"history_turn\", \"turn_index\": -1}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "Add the OFAC sanctions guidance research to the notes of that case.",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 17
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 2.32
+    },
+    {
+      "id": "combo4_control_no_content_needed",
+      "rep": 0,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 11
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"add a note to that case saying the client was contacted\", \"reasoning\": \"The request refers to 'that case' which was case 11 opened in the previous turn, not a number written in this request, so entity_ref must resolve it; no outside content is needed since the note text is in the request itself.\", \"entity_ref\": {\"entity_type\": \"case\", \"entity_id\": 11}, \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "add a note to that case saying the client was contacted",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 11
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 1.0
+    },
+    {
+      "id": "combo4_control_no_content_needed",
+      "rep": 1,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 11
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"Add a note saying the client was contacted.\", \"reasoning\": \"\\\"That case\\\" refers to case 11, opened in the previous turn, so the case id must be resolved from conversation and passed as an entity_ref rather than written into the task; the note text is fully given in this request.\", \"entity_ref\": {\"entity_type\": \"case\", \"entity_id\": 11}, \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "Add a note saying the client was contacted.",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 11
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 1.89
+    },
+    {
+      "id": "combo4_control_no_content_needed",
+      "rep": 2,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 11
+      },
+      "raw": "[{\"agent\": \"case\", \"task\": \"Add a note to that case saying the client was contacted.\", \"reasoning\": \"The user refers to \\\"that case\\\", which the prior turn opened as case 11, so the subtask concerns case 11 and needs only the note text already in the request.\", \"entity_ref\": {\"entity_type\": \"case\", \"entity_id\": 11}, \"content_source\": {\"kind\": \"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "Add a note to that case saying the client was contacted.",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 11
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 1.39
+    }
+  ]
+}

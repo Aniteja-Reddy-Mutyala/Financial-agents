@@ -1120,6 +1120,35 @@ def test_email_summary_step_is_skipped_when_compliance_found_nothing():
     assert "NOT carried out" in result.answer and "nothing" in result.answer
 
 
+def test_long_report_with_a_buried_limitation_is_not_treated_as_found_nothing():
+    from orchestrator_agent import _is_empty_answer
+
+    report = (
+        "FinCEN issued guidance on convertible virtual currency mixing, describing red flags and "
+        "reporting expectations for covered institutions. " * 3
+        + "These sources describe the rule history, but they do not themselves answer the mixing question."
+    )
+    assert not _is_empty_answer(report)
+
+
+def test_short_or_leading_found_nothing_answers_are_still_empty():
+    from orchestrator_agent import _is_empty_answer
+
+    assert _is_empty_answer("I couldn't find a specific deadline in the regulatory text.")
+    assert _is_empty_answer("No relevant information was found. " + "Filler sentence about the search. " * 20)
+
+
+def test_case_step_still_runs_after_a_research_report_that_mentions_a_limitation():
+    plan = "research: research FinCEN mixing guidance\ncase: open a case and attach the research findings"
+    llm = _FakeChatSummarizer(replies=[plan, "VALID", "composed"])
+    report = "FinCEN guidance details. " * 20 + "The sources do not answer the mixing question directly."
+    case = _FakeDomainAgent("Opened case #1")
+    OrchestratorGraph(llm=llm, agents={"research": _FakeDomainAgent(report), "case": case}).handle(
+        "research FinCEN mixing guidance and open a case with the findings"
+    )
+    assert len(case.calls) == 1
+
+
 def test_case_id_attribute_is_preferred_over_answer_regex():
     from types import SimpleNamespace
     from orchestrator_agent import _with_case_number

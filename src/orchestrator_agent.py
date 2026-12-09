@@ -65,10 +65,13 @@ from groq_llm import GroqSummarizer, GroqUnavailable
 from openai_llm import OpenAISummarizer, OpenAIUnavailable
 from anthropic_llm import AnthropicSummarizer, AnthropicUnavailable
 from document_agent import DocumentAgentGraph
+from help_agent import HelpAgent
 from notification_agent import NotificationAgentGraph
 from orchestrator_prompts import COMPOSER_SYSTEM_PROMPT, MAX_HISTORY_TURNS, build_composer_message
 from planner_agent import NONE_AGENT, PLANNER_FALLBACK_NOTE, PlannerGraph, case_ids_in_history, default_planner_llm, roster_phrase
 from research_agent import ResearchAgentGraph
+from subtask_schema import order_by_same_turn, resolve_subtask_task
+from subtask_schema import structured_plan_enabled as _structured_plan_enabled
 from verifier_agent import VerifierGraph
 
 Chatter = Union[BedrockSummarizer, GroqSummarizer, OpenAISummarizer, AnthropicSummarizer]
@@ -251,7 +254,7 @@ STATUS_SKIPPED = "skipped"
 # wrongly running a dependent action, e.g. a notification claiming a case
 # was opened when it wasn't, costs more than wrongly skipping one, which
 # the answer names so the user can re-ask). See GitHub issue #20.
-INDEPENDENT_AGENTS = frozenset({"compliance", "research"})
+INDEPENDENT_AGENTS = frozenset({"compliance", "research", "help"})
 
 # Issue #31: independence is also decided per subtask, not only per agent. A
 # pure lookup ("what did that email to Sam say?", "show what's open") with no
@@ -344,8 +347,14 @@ _NO_ANSWER = re.compile(
 )
 
 
+_EMPTY_ANSWER_HEAD_CHARS = 200
+
+
 def _is_empty_answer(answer: str) -> bool:
-    return bool(_NO_ANSWER.search(answer or ""))
+    # A genuine "found nothing" answer says so up front; a long report that
+    # merely mentions a limitation deep inside ("they do not answer X") has
+    # content to forward (live: this skipped a case step after a full research report).
+    return bool(_NO_ANSWER.search((answer or "")[:_EMPTY_ANSWER_HEAD_CHARS]))
 
 
 def _nothing_to_send(task: str, earlier_results: list, agent: str = "") -> bool:
@@ -451,17 +460,47 @@ def _accepts_kwarg(agent, name: str) -> bool:
         return False
 
 
+_HISTORY_CONTENT_MARKER = "[prior turn's result]"
+
+
+def _structured_case_entity_fallback(subtask: dict, task: str, history) -> str:
+    """Code-level safety net for one measured Planner failure under the
+    structured schema: a case subtask whose content resolved from a history
+    turn but whose entity_ref came back None (10/11 live failures when that
+    case was opened indirectly in the prior turn) reaches the case agent with
+    no usable id. Attach the most recent case id an earlier answer names,
+    exactly like _with_case_number does. Deliberately narrow: case agent
+    only, entity_ref absent, content actually resolved from history, and no
+    explicit case number already in the task."""
+    if subtask["agent"] != "case" or subtask.get("entity_ref"):
+        return task
+    if _HISTORY_CONTENT_MARKER not in task or _CASE_NUMBER.search(subtask["task"]):
+        return task
+    ids = case_ids_in_history(history)
+    if not ids:
+        return task
+    head, _, tail = task.partition(f"\n\n{_HISTORY_CONTENT_MARKER}")
+    return f"{head} (regarding case {ids[0]})\n\n{_HISTORY_CONTENT_MARKER}{tail}"
+
+
 def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dict:
     results = []
     trace = list(state.get("trace", []))
     earlier: list = []
-    ordered = order_subtasks(state["subtasks"])
-    if ordered != state["subtasks"]:
-        trace.append("[Orchestrator] moved an email subtask after the steps whose output it uses")
+    structured = _structured_plan_enabled()
+    if structured:
+        # Schema-driven order guarantee (no regex): a same_turn subtask runs
+        # after its source; same_turn indices are remapped to the new order.
+        ordered, notes = order_by_same_turn(state["subtasks"])
+        trace.extend(f"[Orchestrator] {note}" for note in notes)
+    else:
+        ordered = order_subtasks(state["subtasks"])
+        if ordered != state["subtasks"]:
+            trace.append("[Orchestrator] moved an email subtask after the steps whose output it uses")
     single = len(state["subtasks"]) == 1
     has_history = bool(state.get("history"))
     blocker = None  # first earlier subtask that failed/was rejected
-    for subtask in ordered:
+    for idx, subtask in enumerate(ordered):
         if blocker is not None and not _is_independent(subtask):
             reason = f"the earlier {blocker['agent']} step {blocker['status']}"
             results.append({
@@ -482,7 +521,15 @@ def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dic
             trace.append(f"[Orchestrator] skipped {subtask['agent']} subtask: earlier step returned no usable result")
             continue
         agent = agents[subtask["agent"]]
-        if single and has_history and _is_referential(state["query"]):
+        if (
+            structured and single
+            and (subtask.get("entity_ref") or (subtask.get("content_source") or {}).get("kind", "self") != "self")
+        ):
+            # The planner stated an explicit reference; the raw query alone would drop it.
+            task = resolve_subtask_task(subtask, idx, results, state.get("history"))
+            task = _structured_case_entity_fallback(subtask, task, state.get("history"))
+            trace.append("[Orchestrator] single-subtask structured plan; resolved entity_ref/content_source")
+        elif single and has_history and _is_referential(state["query"]):
             # Follow-up in a conversation: the planner resolved the reference.
             task = subtask["task"]
             trace.append("[Orchestrator] follow-up message; dispatching the planner's context-resolved task")
@@ -495,6 +542,13 @@ def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dic
             # to that (see edit-orchestrator-agent). The planner text is
             # still used for routing and shown to the composer/trace.
             task = state["query"]
+        elif structured:
+            # Phase 1: the Planner already stated where this subtask's
+            # content comes from (content_source) — resolve exactly that,
+            # instead of _with_context/_with_case_number/_with_history_answer
+            # guessing it from pronouns (see subtask_schema.py).
+            task = resolve_subtask_task(subtask, idx, results, state.get("history"))
+            task = _structured_case_entity_fallback(subtask, task, state.get("history"))
         else:
             base = subtask["task"]
             # Issue #69: a vague pronoun ("book that... and email sam that it
@@ -743,6 +797,7 @@ class OrchestratorGraph:
             "case": CaseAgentGraph(llm=_llm_for("case")),
             "notification": NotificationAgentGraph(llm=_llm_for("notification")),
             "document": DocumentAgentGraph(llm=_llm_for("document")),
+            "help": HelpAgent(llm=self.llm),
         }
         # Same reasoning applies to the planner: build it with this
         # orchestrator's own llm (not PlannerGraph's own _default_llm())

@@ -1,0 +1,262 @@
+"""Phase 1 (see the branch's exploration notes): a structured subtask schema
+for the top-level Planner, explored as an alternative to
+orchestrator_agent.py's free-text reference-resolution regexes
+(_is_vague/_refers_to_result/_with_context/_with_case_number/
+_with_history_answer/... — see edit-orchestrator-agent). Wired into
+planner_agent.plan_node/orchestrator_agent.dispatch_node behind the
+structured_plan_enabled() flag below — OFF by default, so today's behavior
+is unchanged unless USE_STRUCTURED_PLAN is set. Also exercised directly by
+tests/test_subtask_schema.py.
+
+The core idea: instead of asking the Planner LLM for free-text subtasks and
+then having code GUESS where a vague task's content comes from (a pronoun
+pointing at a same-turn subtask? a fact from a prior conversation turn? an
+explicit id already in the text?), the Planner is asked to STATE that
+explicitly per subtask as a `content_source`, and code only resolves and
+validates what the Planner already named — "guarantees in code, hints go in
+prompts" (CLAUDE.md), applied to reference resolution instead of just date
+arithmetic.
+
+content_source kinds:
+  - {"kind": "self"} - subtask is self-contained, nothing to attach (default).
+  - {"kind": "same_turn", "subtask_index": int} - the result of an earlier
+    subtask in THIS turn's plan (0-based index into the plan).
+  - {"kind": "history_turn", "turn_index": int} - a specific prior
+    conversation turn's answer (negative index, Python-style: -1 = most
+    recent turn).
+  - {"kind": "entity", "entity_type": "case", "entity_id": int} - legacy
+    single-field way to carry an explicit record reference; superseded by
+    the separate `entity_ref` field below for new plans, kept here so an
+    older-shaped reply still resolves.
+
+`entity_ref` (optional, SEPARATE from and combinable with content_source):
+  {"entity_type": "case", "entity_id": int} - this subtask refers to a
+  specific case by number, independent of where its CONTENT comes from.
+  Added after the Phase 1 live check found that "add a note to that case
+  summarizing the research" needs BOTH an entity to resolve ("that case")
+  AND a content source ("the research", from history) at once — the
+  original one-of-four-kinds content_source couldn't express both, so it
+  fell back to dumping a whole prior-turn answer blob and left the case
+  agent's own prose id-extraction (issue #73) to fail on it. With
+  `entity_ref` set, resolve_subtask_task appends an explicit "(regarding
+  case N)" the same way the old _with_case_number regex did, AND still
+  resolves content_source on top — so the receiving agent is never left to
+  infer the id from unstructured text.
+
+Any field the Planner gets wrong or omits is repaired to {"kind": "self"}
+(content_source) / None (entity_ref) in _repair_content_source/
+_repair_entity_ref, not dropped or raised — the subtask still dispatches
+("self-contained but maybe missing context" is a less bad failure than a
+dispatch that errors)."""
+import json
+import os
+import re
+
+from agent_common import STATUS_OK
+
+VALID_KINDS = frozenset({"self", "same_turn", "history_turn", "entity"})
+_RESULT_CHARS = 1500
+_FENCE = re.compile(r"^```(?:json)?\s*|\s*```$", re.MULTILINE)
+
+
+def structured_plan_enabled() -> bool:
+    """USE_STRUCTURED_PLAN=1 (or true/yes/on) switches plan_node/dispatch_node
+    to this schema-based path. Default OFF: unset or any other value keeps
+    today's free-text PLANNER_SYSTEM_PROMPT + regex-resolution behavior
+    byte-for-byte unchanged (see edit-orchestrator-agent, edit-planner-agent)."""
+    return (os.environ.get("USE_STRUCTURED_PLAN") or "").strip().lower() in ("1", "true", "yes", "on")
+
+
+def _repair_content_source(raw) -> dict:
+    """Validate/normalize whatever the Planner LLM put in content_source.
+    Anything malformed or out of the known shapes becomes {"kind": "self"}
+    rather than raising or silently keeping bad data."""
+    if not isinstance(raw, dict):
+        return {"kind": "self"}
+    kind = raw.get("kind")
+    if kind not in VALID_KINDS:
+        return {"kind": "self"}
+    if kind == "same_turn":
+        idx = raw.get("subtask_index")
+        if not isinstance(idx, int) or isinstance(idx, bool) or idx < 0:
+            return {"kind": "self"}
+        return {"kind": "same_turn", "subtask_index": idx}
+    if kind == "history_turn":
+        idx = raw.get("turn_index", -1)
+        if not isinstance(idx, int) or isinstance(idx, bool):
+            return {"kind": "self"}
+        return {"kind": "history_turn", "turn_index": idx}
+    if kind == "entity":
+        etype = raw.get("entity_type")
+        eid = raw.get("entity_id")
+        if etype != "case" or isinstance(eid, bool) or not isinstance(eid, (int, str)) or not str(eid).strip().isdigit():
+            return {"kind": "self"}
+        return {"kind": "entity", "entity_type": "case", "entity_id": int(str(eid).strip())}
+    return {"kind": "self"}
+
+
+def _repair_entity_ref(raw):
+    """Validate/normalize entity_ref. Anything malformed or absent becomes
+    None (no entity reference), same "repair, don't drop the subtask"
+    principle as _repair_content_source."""
+    if not isinstance(raw, dict):
+        return None
+    etype = raw.get("entity_type")
+    eid = raw.get("entity_id")
+    if etype != "case" or isinstance(eid, bool) or not isinstance(eid, (int, str)) or not str(eid).strip().isdigit():
+        return None
+    return {"entity_type": "case", "entity_id": int(str(eid).strip())}
+
+
+def parse_structured_plan(raw: str, available_agents):
+    """Parse the Planner's JSON-array reply into [{"agent", "task",
+    "content_source"}, ...]. Returns ([], reason) on total failure (bad
+    JSON, not a list, no valid entries) so the caller can fall back to the
+    existing keyword/DEFAULT_AGENT fallback — same contract as plan_node's
+    existing handling of a malformed free-text plan."""
+    if not isinstance(raw, str):
+        return [], "not_a_string"
+    text = _FENCE.sub("", raw).strip()
+    try:
+        data = json.loads(text)
+    except (json.JSONDecodeError, TypeError, ValueError) as exc:
+        return [], f"json_parse_error: {exc}"
+    if not isinstance(data, list):
+        return [], "not_a_json_array"
+
+    subtasks = []
+    for item in data:
+        if not isinstance(item, dict):
+            continue
+        agent = str(item.get("agent", "")).strip().lower()
+        task = str(item.get("task", "")).strip()
+        if agent == "none":
+            return [{"agent": "none", "task": task or "not a request for any available agent", "content_source": {"kind": "self"}, "entity_ref": None}], None
+        if agent not in available_agents or not task:
+            continue
+        subtasks.append({
+            "agent": agent,
+            "task": task,
+            "content_source": _repair_content_source(item.get("content_source")),
+            "entity_ref": _repair_entity_ref(item.get("entity_ref")),
+        })
+    if not subtasks:
+        return [], "no_valid_subtasks"
+    return subtasks, None
+
+
+def resolve_subtask_task(subtask: dict, index: int, same_turn_results: list, history: list) -> str:
+    """Code-enforced content resolution for one subtask: entity_ref (if any)
+    and content_source (already validated by _repair_entity_ref/
+    _repair_content_source) are resolved TOGETHER, not one-or-the-other —
+    "add a note to that case summarizing the research" needs both which
+    case (entity_ref) and what content (content_source), and the receiving
+    agent must see both explicitly rather than inferring the id from a
+    content blob (see this module's docstring / issue #73). The entity
+    suffix goes on first, before any content block, same positioning as the
+    old _with_case_number regex helper ("passive suffixes before the
+    appended result blocks so they never land inside the last block's
+    text"). Returns the task text unchanged (plus any entity suffix) for
+    "self", or for any content reference that doesn't actually resolve
+    (out-of-range index, earlier step not ok, empty history) — the same
+    "safe no-op on an unresolvable reference" behaviour the regex helpers
+    already have, just driven by explicit fields instead of a pronoun
+    guess."""
+    task = subtask["task"]
+    entity_ref = subtask.get("entity_ref")
+    if entity_ref and entity_ref.get("entity_type") == "case":
+        task = f"{task} (regarding case {entity_ref['entity_id']})"
+
+    source = subtask.get("content_source") or {"kind": "self"}
+    kind = source.get("kind", "self")
+
+    if kind == "same_turn":
+        idx = source.get("subtask_index")
+        if idx is None or idx >= index or idx < 0 or idx >= len(same_turn_results):
+            return task
+        ref = same_turn_results[idx]
+        if ref.get("status") != STATUS_OK or not ref.get("answer"):
+            return task
+        return f"{task}\n\n[result of step {idx}, {ref['agent']}]\n{ref['answer'][:_RESULT_CHARS]}"
+
+    if kind == "history_turn":
+        if not history:
+            return task
+        idx = source.get("turn_index", -1)
+        try:
+            turn = history[idx]
+        except IndexError:
+            return task
+        answer = str(turn.get("answer", "")).strip()
+        if not answer:
+            return task
+        return f"{task}\n\n[prior turn's result]\n{answer[:_RESULT_CHARS]}"
+
+    if kind == "entity" and not entity_ref and source.get("entity_type") == "case":
+        # Legacy single-field path (no separate entity_ref given).
+        return f"{task} (regarding case {source['entity_id']})"
+
+    return task
+
+
+def _same_turn_dep(subtask: dict, count: int):
+    """The in-range, non-self same_turn dependency index of `subtask`'s
+    content_source, or None when it has none or the reference is unusable."""
+    source = subtask.get("content_source")
+    if not isinstance(source, dict) or source.get("kind") != "same_turn":
+        return None
+    dep = source.get("subtask_index")
+    if not isinstance(dep, int) or isinstance(dep, bool) or dep < 0 or dep >= count:
+        return None
+    return dep
+
+
+def order_by_same_turn(subtasks: list):
+    """Code-level order guarantee for the structured path: a subtask whose
+    content_source is same_turn must run after the subtask it points at.
+    Stable topological order (Kahn, always taking the lowest original index
+    that is ready), so a plan that is already correct comes back unchanged
+    and independent subtasks keep their relative order.
+
+    Index design: `resolve_subtask_task` reads `results[subtask_index]` where
+    results is in DISPATCH order, so every in-range same_turn index is
+    REMAPPED to the referenced subtask's new position (on copies; inputs are
+    never mutated). Unusable references (non-int, bool, negative,
+    out-of-range, self) create no ordering edge and are left as the planner
+    wrote them, except a self reference, which is remapped to its own new
+    position so it can never point at a different subtask. Subtasks stuck in
+    a cycle are appended in original order (fail open).
+
+    Returns (ordered, notes): notes is empty when nothing changed."""
+    n = len(subtasks)
+    if n < 2:
+        return subtasks, []
+    deps = {}
+    for i, s in enumerate(subtasks):
+        d = _same_turn_dep(s, n)
+        if d is not None and d != i:
+            deps[i] = d
+    order, placed = [], set()
+    while len(order) < n:
+        ready = next((i for i in range(n) if i not in placed and (i not in deps or deps[i] in placed)), None)
+        if ready is None:
+            break
+        order.append(ready)
+        placed.add(ready)
+    notes = []
+    leftover = [i for i in range(n) if i not in placed]
+    if leftover:
+        notes.append(f"same_turn dependency cycle among subtasks {leftover}; kept the planner's order for them")
+        order.extend(leftover)
+    if order == list(range(n)):
+        return subtasks, notes
+    new_pos = {orig: pos for pos, orig in enumerate(order)}
+    out = []
+    for orig in order:
+        s = subtasks[orig]
+        dep = _same_turn_dep(s, n)
+        if dep is not None:
+            s = {**s, "content_source": {**s["content_source"], "subtask_index": new_pos[dep]}}
+        out.append(s)
+    notes.append(f"reordered subtasks {order} so same_turn sources run first")
+    return out, notes

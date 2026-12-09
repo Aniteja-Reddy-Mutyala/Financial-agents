@@ -1,0 +1,537 @@
+{
+  "set": "dev",
+  "provider": "groq",
+  "reps": 3,
+  "summary": {
+    "per_item": {
+      "dev1_email_history_not_same_turn": {
+        "strict": "0/3",
+        "lenient": "0/3",
+        "majority_strict": false
+      },
+      "dev2_email_same_turn_correct": {
+        "strict": "0/3",
+        "lenient": "0/3",
+        "majority_strict": false
+      },
+      "dev3_notification_same_turn_new_case": {
+        "strict": "0/3",
+        "lenient": "0/3",
+        "majority_strict": false
+      },
+      "dev4_case_entity_from_history": {
+        "strict": "0/3",
+        "lenient": "0/3",
+        "majority_strict": false
+      },
+      "dev5_case_explicit_id_self": {
+        "strict": "0/3",
+        "lenient": "0/3",
+        "majority_strict": false
+      },
+      "dev6_document_followup_history": {
+        "strict": "0/3",
+        "lenient": "0/3",
+        "majority_strict": false
+      },
+      "dev7_calendar_followup_history": {
+        "strict": "0/3",
+        "lenient": "0/3",
+        "majority_strict": false
+      },
+      "dev8_compliance_self_no_history": {
+        "strict": "1/3",
+        "lenient": "1/3",
+        "majority_strict": false
+      },
+      "dev9_calendar_self_no_history": {
+        "strict": "0/3",
+        "lenient": "0/3",
+        "majority_strict": false
+      },
+      "dev10_notification_history_from_case_close": {
+        "strict": "0/3",
+        "lenient": "0/3",
+        "majority_strict": false
+      }
+    },
+    "overall_strict": 0.03333333333333333,
+    "overall_lenient": 0.03333333333333333,
+    "majority_strict_rate": 0.0,
+    "n_calls": 30
+  },
+  "confusion": {
+    "wrong:self_not_history_turn": 1,
+    "llm_error:GroqUnavailable": 28,
+    "exact": 1
+  },
+  "results": [
+    {
+      "id": "dev1_email_history_not_same_turn",
+      "rep": 0,
+      "expect": {
+        "agent": "email",
+        "kind": "history_turn"
+      },
+      "raw": "[{\"agent\":\"calendar\",\"task\":\"lock in the 2pm slot with Jane\",\"content_source\":{\"kind\":\"self\"}},{\"agent\":\"email\",\"task\":\"let Sam know the budget got approved\",\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "calendar",
+          "task": "lock in the 2pm slot with Jane",
+          "content_source": {
+            "kind": "self"
+          }
+        },
+        {
+          "agent": "email",
+          "task": "let Sam know the budget got approved",
+          "content_source": {
+            "kind": "self"
+          }
+        }
+      ],
+      "strict": false,
+      "lenient": false,
+      "detail": "wrong:self_not_history_turn",
+      "seconds": 0.62
+    },
+    {
+      "id": "dev1_email_history_not_same_turn",
+      "rep": 1,
+      "expect": {
+        "agent": "email",
+        "kind": "history_turn"
+      },
+      "raw": null,
+      "subtasks": [],
+      "strict": false,
+      "lenient": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.44
+    },
+    {
+      "id": "dev1_email_history_not_same_turn",
+      "rep": 2,
+      "expect": {
+        "agent": "email",
+        "kind": "history_turn"
+      },
+      "raw": null,
+      "subtasks": [],
+      "strict": false,
+      "lenient": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.62
+    },
+    {
+      "id": "dev2_email_same_turn_correct",
+      "rep": 0,
+      "expect": {
+        "agent": "email",
+        "kind": "same_turn"
+      },
+      "raw": null,
+      "subtasks": [],
+      "strict": false,
+      "lenient": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.68
+    },
+    {
+      "id": "dev2_email_same_turn_correct",
+      "rep": 1,
+      "expect": {
+        "agent": "email",
+        "kind": "same_turn"
+      },
+      "raw": null,
+      "subtasks": [],
+      "strict": false,
+      "lenient": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.41
+    },
+    {
+      "id": "dev2_email_same_turn_correct",
+      "rep": 2,
+      "expect": {
+        "agent": "email",
+        "kind": "same_turn"
+      },
+      "raw": null,
+      "subtasks": [],
+      "strict": false,
+      "lenient": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.69
+    },
+    {
+      "id": "dev3_notification_same_turn_new_case",
+      "rep": 0,
+      "expect": {
+        "agent": "notification",
+        "kind": "same_turn"
+      },
+      "raw": null,
+      "subtasks": [],
+      "strict": false,
+      "lenient": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.34
+    },
+    {
+      "id": "dev3_notification_same_turn_new_case",
+      "rep": 1,
+      "expect": {
+        "agent": "notification",
+        "kind": "same_turn"
+      },
+      "raw": null,
+      "subtasks": [],
+      "strict": false,
+      "lenient": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.39
+    },
+    {
+      "id": "dev3_notification_same_turn_new_case",
+      "rep": 2,
+      "expect": {
+        "agent": "notification",
+        "kind": "same_turn"
+      },
+      "raw": null,
+      "subtasks": [],
+      "strict": false,
+      "lenient": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.63
+    },
+    {
+      "id": "dev4_case_entity_from_history",
+      "rep": 0,
+      "expect": {
+        "agent": "case",
+        "kind": "entity",
+        "value": 14,
+        "lenient_kinds": [
+          "history_turn"
+        ]
+      },
+      "raw": null,
+      "subtasks": [],
+      "strict": false,
+      "lenient": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.57
+    },
+    {
+      "id": "dev4_case_entity_from_history",
+      "rep": 1,
+      "expect": {
+        "agent": "case",
+        "kind": "entity",
+        "value": 14,
+        "lenient_kinds": [
+          "history_turn"
+        ]
+      },
+      "raw": null,
+      "subtasks": [],
+      "strict": false,
+      "lenient": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.65
+    },
+    {
+      "id": "dev4_case_entity_from_history",
+      "rep": 2,
+      "expect": {
+        "agent": "case",
+        "kind": "entity",
+        "value": 14,
+        "lenient_kinds": [
+          "history_turn"
+        ]
+      },
+      "raw": null,
+      "subtasks": [],
+      "strict": false,
+      "lenient": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.4
+    },
+    {
+      "id": "dev5_case_explicit_id_self",
+      "rep": 0,
+      "expect": {
+        "agent": "case",
+        "kind": "self",
+        "value": 14,
+        "lenient_kinds": [
+          "entity"
+        ]
+      },
+      "raw": null,
+      "subtasks": [],
+      "strict": false,
+      "lenient": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.55
+    },
+    {
+      "id": "dev5_case_explicit_id_self",
+      "rep": 1,
+      "expect": {
+        "agent": "case",
+        "kind": "self",
+        "value": 14,
+        "lenient_kinds": [
+          "entity"
+        ]
+      },
+      "raw": null,
+      "subtasks": [],
+      "strict": false,
+      "lenient": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.42
+    },
+    {
+      "id": "dev5_case_explicit_id_self",
+      "rep": 2,
+      "expect": {
+        "agent": "case",
+        "kind": "self",
+        "value": 14,
+        "lenient_kinds": [
+          "entity"
+        ]
+      },
+      "raw": null,
+      "subtasks": [],
+      "strict": false,
+      "lenient": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.64
+    },
+    {
+      "id": "dev6_document_followup_history",
+      "rep": 0,
+      "expect": {
+        "agent": "document",
+        "kind": "history_turn"
+      },
+      "raw": null,
+      "subtasks": [],
+      "strict": false,
+      "lenient": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.23
+    },
+    {
+      "id": "dev6_document_followup_history",
+      "rep": 1,
+      "expect": {
+        "agent": "document",
+        "kind": "history_turn"
+      },
+      "raw": null,
+      "subtasks": [],
+      "strict": false,
+      "lenient": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.5
+    },
+    {
+      "id": "dev6_document_followup_history",
+      "rep": 2,
+      "expect": {
+        "agent": "document",
+        "kind": "history_turn"
+      },
+      "raw": null,
+      "subtasks": [],
+      "strict": false,
+      "lenient": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.49
+    },
+    {
+      "id": "dev7_calendar_followup_history",
+      "rep": 0,
+      "expect": {
+        "agent": "calendar",
+        "kind": "history_turn"
+      },
+      "raw": null,
+      "subtasks": [],
+      "strict": false,
+      "lenient": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.55
+    },
+    {
+      "id": "dev7_calendar_followup_history",
+      "rep": 1,
+      "expect": {
+        "agent": "calendar",
+        "kind": "history_turn"
+      },
+      "raw": null,
+      "subtasks": [],
+      "strict": false,
+      "lenient": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.43
+    },
+    {
+      "id": "dev7_calendar_followup_history",
+      "rep": 2,
+      "expect": {
+        "agent": "calendar",
+        "kind": "history_turn"
+      },
+      "raw": null,
+      "subtasks": [],
+      "strict": false,
+      "lenient": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.43
+    },
+    {
+      "id": "dev8_compliance_self_no_history",
+      "rep": 0,
+      "expect": {
+        "agent": "compliance",
+        "kind": "self"
+      },
+      "raw": "[{\"agent\":\"compliance\",\"task\":\"what's the CTR filing threshold for currency transactions?\",\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "compliance",
+          "task": "what's the CTR filing threshold for currency transactions?",
+          "content_source": {
+            "kind": "self"
+          }
+        }
+      ],
+      "strict": true,
+      "lenient": true,
+      "detail": "exact",
+      "seconds": 103.02
+    },
+    {
+      "id": "dev8_compliance_self_no_history",
+      "rep": 1,
+      "expect": {
+        "agent": "compliance",
+        "kind": "self"
+      },
+      "raw": null,
+      "subtasks": [],
+      "strict": false,
+      "lenient": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.74
+    },
+    {
+      "id": "dev8_compliance_self_no_history",
+      "rep": 2,
+      "expect": {
+        "agent": "compliance",
+        "kind": "self"
+      },
+      "raw": null,
+      "subtasks": [],
+      "strict": false,
+      "lenient": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.75
+    },
+    {
+      "id": "dev9_calendar_self_no_history",
+      "rep": 0,
+      "expect": {
+        "agent": "calendar",
+        "kind": "self"
+      },
+      "raw": null,
+      "subtasks": [],
+      "strict": false,
+      "lenient": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.62
+    },
+    {
+      "id": "dev9_calendar_self_no_history",
+      "rep": 1,
+      "expect": {
+        "agent": "calendar",
+        "kind": "self"
+      },
+      "raw": null,
+      "subtasks": [],
+      "strict": false,
+      "lenient": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.56
+    },
+    {
+      "id": "dev9_calendar_self_no_history",
+      "rep": 2,
+      "expect": {
+        "agent": "calendar",
+        "kind": "self"
+      },
+      "raw": null,
+      "subtasks": [],
+      "strict": false,
+      "lenient": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.68
+    },
+    {
+      "id": "dev10_notification_history_from_case_close",
+      "rep": 0,
+      "expect": {
+        "agent": "notification",
+        "kind": "history_turn"
+      },
+      "raw": null,
+      "subtasks": [],
+      "strict": false,
+      "lenient": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.57
+    },
+    {
+      "id": "dev10_notification_history_from_case_close",
+      "rep": 1,
+      "expect": {
+        "agent": "notification",
+        "kind": "history_turn"
+      },
+      "raw": null,
+      "subtasks": [],
+      "strict": false,
+      "lenient": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.4
+    },
+    {
+      "id": "dev10_notification_history_from_case_close",
+      "rep": 2,
+      "expect": {
+        "agent": "notification",
+        "kind": "history_turn"
+      },
+      "raw": null,
+      "subtasks": [],
+      "strict": false,
+      "lenient": false,
+      "detail": "llm_error:GroqUnavailable",
+      "seconds": 7.35
+    }
+  ]
+}

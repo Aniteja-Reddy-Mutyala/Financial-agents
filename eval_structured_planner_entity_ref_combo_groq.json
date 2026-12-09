@@ -1,0 +1,354 @@
+{
+  "target": "combo",
+  "provider": "groq",
+  "reps": 3,
+  "summary": {
+    "per_item": {
+      "combo1_case_and_research_same_history_turn": {
+        "hit_rate": "1/3",
+        "majority_hit": false
+      },
+      "combo2_case_and_research_plus_notify": {
+        "hit_rate": "2/3",
+        "majority_hit": true
+      },
+      "combo3_different_wording": {
+        "hit_rate": "0/3",
+        "majority_hit": false
+      },
+      "combo4_control_no_content_needed": {
+        "hit_rate": "3/3",
+        "majority_hit": true
+      }
+    },
+    "overall": 0.5,
+    "majority_hit_rate": 0.5,
+    "n_calls": 12
+  },
+  "confusion": {
+    "missed_entity_ref": 2,
+    "agent_missing": 4,
+    "exact": 6
+  },
+  "results": [
+    {
+      "id": "combo1_case_and_research_same_history_turn",
+      "rep": 0,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 5
+      },
+      "raw": "[\n  {\n    \"agent\": \"case\",\n    \"task\": \"add a note to case 5 summarizing the research findings\",\n    \"reasoning\": \"The user wants to add a note to the specific case opened earlier, case 5, using the research findings from the previous assistant turn.\",\n    \"content_source\": {\n      \"kind\": \"history_turn\",\n      \"turn_index\": -1\n    }\n  }\n]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "add a note to case 5 summarizing the research findings",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": false,
+      "detail": "missed_entity_ref",
+      "seconds": 0.7
+    },
+    {
+      "id": "combo1_case_and_research_same_history_turn",
+      "rep": 1,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 5
+      },
+      "raw": "[\n  {\n    \"agent\": \"document\",\n    \"task\": \"add a note to case 5 summarizing the research findings\",\n    \"reasoning\": \"The user wants to add a note to the previously opened case 5, using the research findings from the assistant's last turn.\",\n    \"entity_ref\": {\n      \"entity_type\": \"case\",\n      \"entity_id\": 5\n    },\n    \"content_source\": {\n      \"kind\": \"history_turn\",\n      \"turn_index\": -1\n    }\n  }\n]",
+      "subtasks": [
+        {
+          "agent": "document",
+          "task": "add a note to case 5 summarizing the research findings",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 5
+          }
+        }
+      ],
+      "hit": false,
+      "detail": "agent_missing",
+      "seconds": 0.48
+    },
+    {
+      "id": "combo1_case_and_research_same_history_turn",
+      "rep": 2,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 5
+      },
+      "raw": "[{\"agent\":\"case\",\"task\":\"add a note to that case summarizing the research findings\",\"reasoning\":\"The user wants to add a note to the previously opened case 5, referencing research findings from the prior assistant turn.\",\"entity_ref\":{\"entity_type\":\"case\",\"entity_id\":5},\"content_source\":{\"kind\":\"history_turn\",\"turn_index\":-1}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "add a note to that case summarizing the research findings",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 5
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 0.57
+    },
+    {
+      "id": "combo2_case_and_research_plus_notify",
+      "rep": 0,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 9
+      },
+      "raw": "[{\"agent\":\"case\",\"task\":\"update that case with the research summary\",\"reasoning\":\"The user wants to add the research summary from the previous assistant turn to the case opened earlier.\",\"entity_ref\":{\"entity_type\":\"case\",\"entity_id\":9},\"content_source\":{\"kind\":\"history_turn\",\"turn_index\":-1}},{\"agent\":\"notification\",\"task\":\"notify the officer that it's medium severity\",\"reasoning\":\"The user requests to notify the officer about the case severity.\",\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "update that case with the research summary",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 9
+          }
+        },
+        {
+          "agent": "notification",
+          "task": "notify the officer that it's medium severity",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 0.79
+    },
+    {
+      "id": "combo2_case_and_research_plus_notify",
+      "rep": 1,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 9
+      },
+      "raw": "[{\"agent\":\"case\",\"task\":\"update case 9 with the research summary\",\"reasoning\":\"The user wants to add the research summary from the previous assistant turn to case 9.\",\"entity_ref\":null,\"content_source\":{\"kind\":\"history_turn\",\"turn_index\":-1}},{\"agent\":\"notification\",\"task\":\"notify the officer that it's medium severity\",\"reasoning\":\"The user requests to notify the officer about the case severity.\",\"entity_ref\":null,\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "update case 9 with the research summary",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          },
+          "entity_ref": null
+        },
+        {
+          "agent": "notification",
+          "task": "notify the officer that it's medium severity",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": false,
+      "detail": "missed_entity_ref",
+      "seconds": 0.54
+    },
+    {
+      "id": "combo2_case_and_research_plus_notify",
+      "rep": 2,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 9
+      },
+      "raw": "[\n  {\n    \"agent\": \"case\",\n    \"task\": \"update that case with the research summary\",\n    \"reasoning\": \"The user wants to add the research summary from the previous turn to the case opened earlier.\",\n    \"entity_ref\": {\n      \"entity_type\": \"case\",\n      \"entity_id\": 9\n    },\n    \"content_source\": {\n      \"kind\": \"history_turn\",\n      \"turn_index\": -1\n    }\n  },\n  {\n    \"agent\": \"notification\",\n    \"task\": \"notify the officer that it's medium severity\",\n    \"reasoning\": \"The user requests a notification to the officer about the case severity.\",\n    \"content_source\": {\n      \"kind\": \"self\"\n    }\n  }\n]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "update that case with the research summary",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 9
+          }
+        },
+        {
+          "agent": "notification",
+          "task": "notify the officer that it's medium severity",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 0.52
+    },
+    {
+      "id": "combo3_different_wording",
+      "rep": 0,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 17
+      },
+      "raw": "[{\"agent\":\"document\",\"task\":\"add a note to case 17 with the OFAC research\",\"reasoning\":\"The user wants to attach the previously obtained OFAC research to case 17's notes.\",\"entity_ref\":null,\"content_source\":{\"kind\":\"history_turn\",\"turn_index\":-1}}]",
+      "subtasks": [
+        {
+          "agent": "document",
+          "task": "add a note to case 17 with the OFAC research",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": false,
+      "detail": "agent_missing",
+      "seconds": 0.37
+    },
+    {
+      "id": "combo3_different_wording",
+      "rep": 1,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 17
+      },
+      "raw": "[{\"agent\":\"document\",\"task\":\"add a note to case 17 with the OFAC research\",\"reasoning\":\"The user wants to attach the OFAC research to case 17\",\"entity_ref\":null,\"content_source\":{\"kind\":\"history_turn\",\"turn_index\":-1}}]",
+      "subtasks": [
+        {
+          "agent": "document",
+          "task": "add a note to case 17 with the OFAC research",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": false,
+      "detail": "agent_missing",
+      "seconds": 0.38
+    },
+    {
+      "id": "combo3_different_wording",
+      "rep": 2,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 17
+      },
+      "raw": "[{\"agent\":\"document\",\"task\":\"add a note to case 17 with the OFAC research\",\"reasoning\":\"The user wants to add the OFAC research to the notes of case 17.\",\"entity_ref\":null,\"content_source\":{\"kind\":\"history_turn\",\"turn_index\":-1}}]",
+      "subtasks": [
+        {
+          "agent": "document",
+          "task": "add a note to case 17 with the OFAC research",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          },
+          "entity_ref": null
+        }
+      ],
+      "hit": false,
+      "detail": "agent_missing",
+      "seconds": 0.46
+    },
+    {
+      "id": "combo4_control_no_content_needed",
+      "rep": 0,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 11
+      },
+      "raw": "[{\"agent\":\"case\",\"task\":\"add a note to that case saying the client was contacted\",\"reasoning\":\"The user wants to add a note to the previously opened case 11.\",\"entity_ref\":{\"entity_type\":\"case\",\"entity_id\":11},\"content_source\":{\"kind\":\"history_turn\",\"turn_index\":-1}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "add a note to that case saying the client was contacted",
+          "content_source": {
+            "kind": "history_turn",
+            "turn_index": -1
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 11
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 0.45
+    },
+    {
+      "id": "combo4_control_no_content_needed",
+      "rep": 1,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 11
+      },
+      "raw": "[{\"agent\":\"case\",\"task\":\"add a note to that case saying the client was contacted\",\"reasoning\":\"The user wants to add a note to the previously opened case 11.\",\"entity_ref\":{\"entity_type\":\"case\",\"entity_id\":11},\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "add a note to that case saying the client was contacted",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 11
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 6.5
+    },
+    {
+      "id": "combo4_control_no_content_needed",
+      "rep": 2,
+      "expect_entity_ref": {
+        "entity_type": "case",
+        "entity_id": 11
+      },
+      "raw": "[{\"agent\":\"case\",\"task\":\"add a note to that case saying the client was contacted\",\"reasoning\":\"The user wants to add a note to the previously opened case 11.\",\"entity_ref\":{\"entity_type\":\"case\",\"entity_id\":11},\"content_source\":{\"kind\":\"self\"}}]",
+      "subtasks": [
+        {
+          "agent": "case",
+          "task": "add a note to that case saying the client was contacted",
+          "content_source": {
+            "kind": "self"
+          },
+          "entity_ref": {
+            "entity_type": "case",
+            "entity_id": 11
+          }
+        }
+      ],
+      "hit": true,
+      "detail": "exact",
+      "seconds": 2.8
+    }
+  ]
+}
