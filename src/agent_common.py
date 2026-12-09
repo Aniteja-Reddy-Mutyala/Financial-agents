@@ -252,6 +252,22 @@ _PROSE_PLACEHOLDER = re.compile(
 )
 
 
+def cut_at_boundary(text: str, limit: int) -> str:
+    """`text` cut to at most `limit` chars at a clean boundary: never inside a
+    word (so never inside a URL), preferring a line or sentence end in the
+    back half. Text already within the limit is returned unchanged."""
+    text = text or ""
+    if len(text) <= limit:
+        return text
+    head = text[:limit]
+    if not text[limit].isspace():  # the limit lands inside a token: drop it
+        head = head.rsplit(None, 1)[0] if len(head.split()) > 1 else ""
+    ends = [m.end() for m in re.finditer(r"[.!?](?=\s)|\n", head)]
+    if ends and ends[-1] >= limit // 2:
+        head = head[: ends[-1]]
+    return head.rstrip()
+
+
 def strip_prose_placeholders(text: str) -> str:
     """Remove unfilled "[Your Name]"-style placeholders from model prose."""
     if not text:
