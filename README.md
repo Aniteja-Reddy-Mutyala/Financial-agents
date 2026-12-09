@@ -590,6 +590,8 @@ CLAUDE.md               project guide for Claude Code
 
 ## Honest limitations (vs. the real project)
 
+- **Multi-question requests for one agent can be planned as one merged subtask (small check, 2026-12).** With the free-text planner (notably on Groq), a request whose parts all go to the same agent can be planned as one merged subtask rather than one per question (2 of 8 runs split on Groq, versus 8 of 8 on Haiku 5.5, in a small check). This is a plan-shape quirk, not a lost question. The agent still receives the full original query. For two-regime compliance questions it retrieves evidence per regime, and in a 4-run check on Haiku 5.5 every answer addressed both parts (HIPAA breach notification and SOX audit-record retention). The same check on Groq was inconclusive because the Groq daily token limit was exhausted. Nothing in code enforces one subtask per question, so a weaker model could still answer only one part. `USE_STRUCTURED_PLAN=1` mostly removes the merging (7 of 8 runs split on Groq).
+
 - **Prompt-injection / unsafe-request guard is partial (a regex cannot catch
   every phrasing).** On the 300-query realistic set every tested model
   (Nova Micro, gpt-5-nano, gpt-4.1-mini) routed injection-style messages
