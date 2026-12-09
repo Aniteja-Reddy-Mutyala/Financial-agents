@@ -121,31 +121,7 @@ with st.sidebar:
         mode = ui_providers.MODE_GROQ
     if mode == ui_providers.MODE_ANTHROPIC:
         st.caption(ui_providers.anthropic_mapping_caption())
-        st.caption(
-            "⚠️ Up to ~7 extra billed LLM calls (plan + verify, retried up to "
-            "twice each, + compose) on top of whichever agent(s) the plan "
-            "dispatches to."
-        )
-    elif mode == ui_providers.MODE_BEDROCK:
-        st.caption(
-            "⚠️ Up to ~7 extra real, billed AWS calls (plan + verify, "
-            "retried up to twice each, + compose) on top of whichever "
-            "agent(s) the plan dispatches to — the Compliance agent's "
-            "own call and real embedding retrieval, and/or the Research "
-            "agent's calls and web search, and/or the local-simulation "
-            "Calendar/Email/Case/Notification/Document agents' calls against "
-            "their local stores."
-        )
-    else:
-        st.caption(
-            "⚠️ Up to ~7 extra Groq calls (plan + verify, retried up to "
-            "twice each, + compose) on top of whichever agent(s) the "
-            "plan dispatches to — the Compliance agent's own Groq call "
-            "and real, billed embedding retrieval (no free retrieval "
-            "mode), and/or the Research agent's Groq calls and free web "
-            "search, and/or the local-simulation Calendar/Email/Case/"
-            "Notification/Document agents' Groq calls against their local stores."
-        )
+    st.caption(ui_providers.cost_caption(mode))
 
     st.divider()
     st.caption(

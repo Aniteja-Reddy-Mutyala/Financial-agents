@@ -63,3 +63,13 @@ def test_anthropic_available(monkeypatch):
 
 def test_labels_cover_modes():
     assert set(up.MODE_LABELS) == {up.MODE_GROQ, up.MODE_BEDROCK, up.MODE_ANTHROPIC}
+
+
+def test_cost_caption_names_the_provider_in_use():
+    anth = up.cost_caption(up.MODE_ANTHROPIC)
+    assert "Anthropic" in anth and "Groq" not in anth and "Bedrock" in anth
+    bed = up.cost_caption(up.MODE_BEDROCK)
+    assert "AWS" in bed and "Groq" not in bed
+    grq = up.cost_caption(up.MODE_GROQ)
+    assert "Groq" in grq
+    assert up.cost_caption("nonsense") == grq
