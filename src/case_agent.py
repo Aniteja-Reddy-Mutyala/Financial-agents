@@ -179,6 +179,7 @@ def parse_request_node(state: CaseState, *, llm: Chatter) -> dict:
     if direct:
         trace = _log(state, "CaseOrchestrator", f"lookup of case {direct['record_id']} read in code -> {direct}")
         return {"parsed": direct, "trace": trace}
+    missing_open_title = False
     try:
         raw = llm.chat(PARSE_REQUEST_SYSTEM_PROMPT, build_parse_request_message(state["request"]))
         parsed = json.loads(raw)
@@ -186,6 +187,7 @@ def parse_request_node(state: CaseState, *, llm: Chatter) -> dict:
         if intent not in VALID_INTENTS:
             raise ValueError(f"malformed parse result: {parsed!r}")
         if intent == "open" and not (parsed.get("title") or "").strip():
+            missing_open_title = True
             raise ValueError(f"'open' request had no title: {parsed!r}")
         if intent == "update":
             try:
@@ -204,6 +206,8 @@ def parse_request_node(state: CaseState, *, llm: Chatter) -> dict:
         # itself failed" and "it returned something we can't act on."
         if not wants_count(state["request"]):
             parsed = {"intent": "unavailable", "error": str(exc)}
+            if missing_open_title:
+                parsed["open_without_title"] = True
             trace = _log(state, "CaseOrchestrator", f"parse failed ({exc})")
             return {"parsed": parsed, "trace": trace}
         # "How many cases in total?" is answerable in code even when the parse failed (#59).
@@ -275,6 +279,15 @@ def parse_error_node(state: CaseState) -> dict:
     error = state["parsed"].get("error", "unknown")
     # The raw parse error (it can embed the whole parsed dict) goes to the
     # trace only, not the user-facing answer.
+    if state["parsed"].get("open_without_title"):
+        # A how-to like "how can I add a case" parses as open with no title:
+        # guide the user instead of sounding like an error.
+        answer = (
+            "To add a case, tell me a title (and optionally a priority and domain), e.g. "
+            "'open a high priority BSA case for structuring on account 1234'."
+        )
+        trace = _log(state, "CaseSummarizer", f"parse error ({error}) — open without title, guidance answer")
+        return {"answer": answer, "status": STATUS_FAILED, "trace": trace}
     answer = (
         "I couldn't understand that case request well enough to act on it. "
         "Could you rephrase it — a title for a new case, or a case number and "

@@ -90,12 +90,16 @@ def test_open_defaults_priority_to_medium_and_unknown_domain_to_other(store):
     assert result.result["opened_case"]["domain"] == "other"
 
 
-def test_open_without_title_uses_static_fallback(store):
+def test_open_without_title_gives_guidance_not_generic_error(store):
     agent = CaseAgentGraph(llm=_FakeChatSummarizer(replies=[_parse_reply("open", title="  ")]), case_store=store)
 
-    result = agent.handle("open a case")
+    result = agent.handle("how can i add a case")
 
-    assert "couldn't understand" in result.answer
+    assert result.answer.startswith("To add a case, tell me a title")
+    assert "couldn't understand" not in result.answer
+    assert "{" not in result.answer and "intent" not in result.answer
+    assert any("parse error (" in line and "no title" in line for line in result.trace)
+    assert result.status == "failed"
     assert store.list_cases() == []
 
 
