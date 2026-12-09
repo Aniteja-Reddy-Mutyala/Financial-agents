@@ -463,6 +463,42 @@ def _accepts_kwarg(agent, name: str) -> bool:
 _HISTORY_CONTENT_MARKER = "[prior turn's result]"
 
 
+_NEW_CASE_WORDS = re.compile(r"\b(?:open|create|new)\b", re.I)
+
+
+def _with_history_case(task: str, history) -> str:
+    """A one-subtask case request about "the case" (no number) gets the most
+    recent case id from history, same suffix as _with_case_number. Opening a
+    new case is left alone."""
+    if _CASE_NUMBER.search(task) or _NEW_CASE_WORDS.search(task):
+        return task
+    if not (_REFERS_TO_CASE.search(task) and re.search(r"\b(?:case|ticket)\b", task, re.I)):
+        return task
+    ids = case_ids_in_history(history)
+    return f"{task} (regarding case {ids[0]})" if ids else task
+
+
+def history_entry(query: str, result) -> dict:
+    """The chat-history entry a UI stores for one finished turn. Adds an
+    optional `case_id` (the last ok case-agent result's id) so a later "the
+    case" resolves from structured data, not from whether the composed answer
+    happened to mention the number. Old entries without it keep working."""
+    entry = {
+        "query": query,
+        "answer": getattr(result, "answer", ""),
+        "subtasks": getattr(result, "subtasks", []),
+        "trace": getattr(result, "trace", []),
+    }
+    for r in reversed(getattr(result, "subtask_results", None) or []):
+        if not isinstance(r, dict):
+            continue
+        cid = r.get("case_id")
+        if r.get("agent") == "case" and r.get("status") == STATUS_OK and isinstance(cid, int):
+            entry["case_id"] = cid
+            break
+    return entry
+
+
 def _structured_case_entity_fallback(subtask: dict, task: str, history) -> str:
     """Code-level safety net for one measured Planner failure under the
     structured schema: a case subtask whose content resolved from a history
@@ -564,6 +600,8 @@ def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dic
             # never land inside the last block's text.
             task = _with_context(base, context_earlier) + _with_case_number(base, results, state.get("history"))[len(base):]
             task += _with_results(base, results, subtask["agent"], state.get("history"))[len(base):]
+        if single and subtask["agent"] == "case" and has_history:
+            task = _with_history_case(task, state.get("history"))
         try:
             kwargs = {"read_only": True} if subtask.get("read_only") else {}
             if _accepts_kwarg(agent, "original_query"):
