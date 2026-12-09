@@ -10,7 +10,10 @@ PARSE_REQUEST_SYSTEM_PROMPT = (
     "JSON object (no markdown, no commentary) with these keys:\n"
     '- "intent": one of "open" (create a new case), "update" (change '
     'an existing case\'s status/priority or add a note), "search", '
-    '"list", or "none" if the request is not clearly one of those '
+    '"list", "help" (a question about HOW to use the case tracker or '
+    'what it can do, e.g. "how can i add a case", "what can you do with '
+    'cases" — a request that actually asks for an action is NOT help), '
+    'or "none" if the request is not clearly one of those '
     "(gibberish, punctuation only, a greeting, or something unrelated) "
     "— never guess an intent for a request that doesn't ask for one.\n"
     '- "case_id": the integer id of the case for an "update" request '

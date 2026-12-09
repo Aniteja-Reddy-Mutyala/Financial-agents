@@ -19,6 +19,7 @@ Graph shape:
     parse_request --[update]--> update_case --[ok]---> synthesize --> END
     parse_request --[search]--> search_cases -[ok]---> synthesize --> END
     parse_request --[list]----> list_cases --[ok]---> synthesize --> END
+    parse_request --[help]----> help --> END   (fixed usage text, no LLM/store)
     parse_request --[parse failed / unknown intent]--> parse_error --> END
     (any case-touching node, on a corrupted/unreadable store) --[store error]--> store_error --> END
 
@@ -82,7 +83,7 @@ ChatterUnavailable = (BedrockUnavailable, GroqUnavailable, OpenAIUnavailable, An
 # never crash .handle(). Same convention as email_agent.py.
 StoreUnavailable = (OSError, json.JSONDecodeError, CaseStoreError)
 
-VALID_INTENTS = {"open", "update", "search", "list"}
+VALID_INTENTS = {"open", "update", "search", "list", "help"}
 
 # How many cases a list/search reply shows. The store is asked for everything
 # so the reply can say "showing N of M" instead of silently dropping the rest.
@@ -295,6 +296,24 @@ def parse_error_node(state: CaseState) -> dict:
     )
     trace = _log(state, "CaseSummarizer", f"parse error ({error}) — static fallback answer")
     return {"answer": answer, "status": STATUS_FAILED, "trace": trace}
+
+
+HELP_ANSWER = (
+    "Here is what I can do with cases:\n"
+    "  - Open a case: give a title, optionally a priority and domain, e.g. "
+    "'open a high priority BSA case for structuring on account 1234'.\n"
+    "  - Update a case: name the case number and what to change, e.g. "
+    "'escalate case 3 and note it was referred to the compliance officer'.\n"
+    "  - Search cases: e.g. 'search cases for structuring'.\n"
+    "  - List cases: e.g. 'list open cases'.\n"
+    + _LOCAL_NOTE
+)
+
+
+def help_node(state: CaseState) -> dict:
+    """A how-to question: fixed usage text from code. No LLM call, no store access."""
+    trace = _log(state, "CaseSummarizer", "help intent — fixed usage answer (no LLM call, no store access)")
+    return {"answer": HELP_ANSWER, "status": STATUS_OK, "trace": trace}
 
 
 def store_error_node(state: CaseState) -> dict:
@@ -513,6 +532,7 @@ class CaseAgentGraph:
         graph.add_node("parse_request", lambda s: parse_request_node(s, llm=self.llm))
         graph.add_node("parse_error", parse_error_node)
         graph.add_node("store_error", store_error_node)
+        graph.add_node("help", help_node)
         graph.add_node("open", lambda s: open_case_node(s, case_store=self.case_store))
         graph.add_node("update", lambda s: update_case_node(s, case_store=self.case_store))
         graph.add_node("search", lambda s: search_cases_node(s, case_store=self.case_store))
@@ -523,10 +543,11 @@ class CaseAgentGraph:
         graph.add_conditional_edges(
             "parse_request",
             route_after_parse,
-            {"open": "open", "update": "update", "search": "search", "list": "list", "parse_error": "parse_error"},
+            {"open": "open", "update": "update", "search": "search", "list": "list", "help": "help", "parse_error": "parse_error"},
         )
         graph.add_edge("parse_error", END)
         graph.add_edge("store_error", END)
+        graph.add_edge("help", END)
         for node in ("open", "update", "search", "list"):
             graph.add_conditional_edges(
                 node, route_after_store_op, {"synthesize": "synthesize", "store_error": "store_error"}

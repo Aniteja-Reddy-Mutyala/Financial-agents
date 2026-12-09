@@ -265,6 +265,52 @@ def test_none_intent_and_hidden_raw_error_case(store):
     assert '"none"' in fake_llm.calls[0]["system_prompt"]
 
 
+# --- Help intent -------------------------------------------------------------
+
+
+@pytest.mark.parametrize("query", ["How can i add a case", "what can you do with cases"])
+def test_help_intent_returns_usage_message_without_llm_or_store(store, query):
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("help")])
+    agent = CaseAgentGraph(llm=fake_llm, case_store=store)
+
+    result = agent.handle(query)
+
+    assert result.status == "ok"
+    for word in ("Open a case", "Update a case", "Search cases", "List cases"):
+        assert word in result.answer
+    assert "open a high priority BSA case for structuring on account 1234" in result.answer
+    assert "couldn't understand" not in result.answer
+    assert len(fake_llm.calls) == 1  # parse only, no synthesize call
+    assert store.list_cases() == []
+    assert result.case_id is None
+
+
+def test_help_never_touches_the_store(tmp_path):
+    class _ExplodingStore:
+        def __getattr__(self, name):
+            raise AssertionError(f"store.{name} touched on help")
+
+    agent = CaseAgentGraph(llm=_FakeChatSummarizer(replies=[_parse_reply("help")]), case_store=_ExplodingStore())
+    assert agent.handle("how do I open a case").status == "ok"
+
+
+def test_parse_prompt_names_help_and_every_valid_intent():
+    from case_agent import VALID_INTENTS
+    from case_prompts import PARSE_REQUEST_SYSTEM_PROMPT
+
+    assert '"help"' in PARSE_REQUEST_SYSTEM_PROMPT
+    for intent in VALID_INTENTS:
+        assert f'"{intent}"' in PARSE_REQUEST_SYSTEM_PROMPT
+
+
+@pytest.mark.parametrize("text", ["asdf", "hello", "???"])
+def test_none_intent_still_gets_generic_reply_not_help(store, text):
+    agent = CaseAgentGraph(llm=_FakeChatSummarizer(replies=[json.dumps({"intent": "none"})]), case_store=store)
+    result = agent.handle(text)
+    assert "couldn't understand" in result.answer
+    assert result.status == "failed"
+
+
 # --- Synthesize failure ------------------------------------------------------
 
 
