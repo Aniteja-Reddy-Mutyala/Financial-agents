@@ -197,3 +197,66 @@ def resolve_subtask_task(subtask: dict, index: int, same_turn_results: list, his
         return f"{task} (regarding case {source['entity_id']})"
 
     return task
+
+
+def _same_turn_dep(subtask: dict, count: int):
+    """The in-range, non-self same_turn dependency index of `subtask`'s
+    content_source, or None when it has none or the reference is unusable."""
+    source = subtask.get("content_source")
+    if not isinstance(source, dict) or source.get("kind") != "same_turn":
+        return None
+    dep = source.get("subtask_index")
+    if not isinstance(dep, int) or isinstance(dep, bool) or dep < 0 or dep >= count:
+        return None
+    return dep
+
+
+def order_by_same_turn(subtasks: list):
+    """Code-level order guarantee for the structured path: a subtask whose
+    content_source is same_turn must run after the subtask it points at.
+    Stable topological order (Kahn, always taking the lowest original index
+    that is ready), so a plan that is already correct comes back unchanged
+    and independent subtasks keep their relative order.
+
+    Index design: `resolve_subtask_task` reads `results[subtask_index]` where
+    results is in DISPATCH order, so every in-range same_turn index is
+    REMAPPED to the referenced subtask's new position (on copies; inputs are
+    never mutated). Unusable references (non-int, bool, negative,
+    out-of-range, self) create no ordering edge and are left as the planner
+    wrote them, except a self reference, which is remapped to its own new
+    position so it can never point at a different subtask. Subtasks stuck in
+    a cycle are appended in original order (fail open).
+
+    Returns (ordered, notes): notes is empty when nothing changed."""
+    n = len(subtasks)
+    if n < 2:
+        return subtasks, []
+    deps = {}
+    for i, s in enumerate(subtasks):
+        d = _same_turn_dep(s, n)
+        if d is not None and d != i:
+            deps[i] = d
+    order, placed = [], set()
+    while len(order) < n:
+        ready = next((i for i in range(n) if i not in placed and (i not in deps or deps[i] in placed)), None)
+        if ready is None:
+            break
+        order.append(ready)
+        placed.add(ready)
+    notes = []
+    leftover = [i for i in range(n) if i not in placed]
+    if leftover:
+        notes.append(f"same_turn dependency cycle among subtasks {leftover}; kept the planner's order for them")
+        order.extend(leftover)
+    if order == list(range(n)):
+        return subtasks, notes
+    new_pos = {orig: pos for pos, orig in enumerate(order)}
+    out = []
+    for orig in order:
+        s = subtasks[orig]
+        dep = _same_turn_dep(s, n)
+        if dep is not None:
+            s = {**s, "content_source": {**s["content_source"], "subtask_index": new_pos[dep]}}
+        out.append(s)
+    notes.append(f"reordered subtasks {order} so same_turn sources run first")
+    return out, notes

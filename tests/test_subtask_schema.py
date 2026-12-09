@@ -199,3 +199,51 @@ def test_none_agent_short_circuits_like_the_free_text_parser():
     )
     assert error is None
     assert subtasks == [{"agent": "none", "task": "just a greeting", "content_source": {"kind": "self"}, "entity_ref": None}]
+
+
+# --- order_by_same_turn -------------------------------------------------
+
+import pytest
+
+from subtask_schema import order_by_same_turn
+
+
+def _st(agent, idx=None, **extra):
+    cs = {"kind": "self"} if idx is None else {"kind": "same_turn", "subtask_index": idx}
+    return {"agent": agent, "task": f"{agent} task", "content_source": cs, "entity_ref": None, **extra}
+
+
+def test_order_already_correct_plan_is_unchanged():
+    plan = [_st("research"), _st("email", 0)]
+    out, notes = order_by_same_turn(plan)
+    assert out is plan and notes == []
+
+
+def test_order_moves_dependent_after_source_and_remaps_index():
+    plan = [_st("email", 1), _st("research")]
+    out, notes = order_by_same_turn(plan)
+    assert [s["agent"] for s in out] == ["research", "email"]
+    assert out[1]["content_source"] == {"kind": "same_turn", "subtask_index": 0}
+    assert plan[0]["content_source"]["subtask_index"] == 1  # input not mutated
+    assert notes
+
+
+def test_order_remap_with_three_subtasks_and_independent_stay_stable():
+    plan = [_st("email", 2), _st("calendar"), _st("research")]
+    out, _ = order_by_same_turn(plan)
+    assert [s["agent"] for s in out] == ["calendar", "research", "email"]
+    assert out[2]["content_source"]["subtask_index"] == 1
+
+
+def test_order_cycle_fails_open_without_raising():
+    plan = [_st("email", 1), _st("research", 0), _st("calendar")]
+    out, notes = order_by_same_turn(plan)
+    assert [s["agent"] for s in out] == ["calendar", "email", "research"]
+    assert any("cycle" in n for n in notes)
+
+
+@pytest.mark.parametrize("bad", [0, 9, -1, "1", None, True, 1.5])
+def test_order_self_or_unusable_reference_keeps_order(bad):
+    plan = [_st("research"), _st("email", bad)]
+    out, _ = order_by_same_turn(plan)
+    assert [s["agent"] for s in out] == ["research", "email"]

@@ -314,3 +314,64 @@ def test_single_subtask_without_references_still_dispatches_raw_query():
     orch.handle(query, history=[{"query": "hi", "answer": "hello"}])
 
     assert case.calls == [query]
+
+
+def test_structured_plan_email_before_research_is_reordered_and_still_gets_the_text():
+    fake_llm = _FakeChatSummarizer(replies=[
+        _plan([
+            {"agent": "email", "task": "send a summary of that to legal", "content_source": {"kind": "same_turn", "subtask_index": 1}},
+            {"agent": "research", "task": "research the GDPR breach notification rules", "content_source": {"kind": "self"}},
+        ]),
+        "VALID",
+        "composed",
+    ])
+    research = _FakeDomainAgent(answer="GDPR requires notification within 72 hours.")
+    email = _FakeDomainAgent(answer="sent")
+    orch = OrchestratorGraph(llm=fake_llm, agents={"research": research, "email": email})
+
+    result = orch.handle("email legal a summary of the GDPR breach notification rules after researching them")
+
+    assert len(research.calls) == 1 and len(email.calls) == 1
+    assert "GDPR requires notification within 72 hours." in email.calls[0]
+    assert "[result of step 0, research]" in email.calls[0]  # index remapped
+    assert any("reordered subtasks" in line for line in result.trace)
+
+
+def test_structured_plan_already_ordered_has_no_reorder_trace():
+    fake_llm = _FakeChatSummarizer(replies=[
+        _plan([
+            {"agent": "research", "task": "research the GDPR rules", "content_source": {"kind": "self"}},
+            {"agent": "email", "task": "send a summary of that to legal", "content_source": {"kind": "same_turn", "subtask_index": 0}},
+        ]),
+        "VALID",
+        "composed",
+    ])
+    orch = OrchestratorGraph(llm=fake_llm, agents={"research": _FakeDomainAgent("r"), "email": _FakeDomainAgent("e")})
+    result = orch.handle("research the GDPR rules and send a summary to legal")
+    assert not any("reordered" in line or "cycle" in line for line in result.trace)
+
+
+def test_dispatch_cycle_and_out_of_range_do_not_raise():
+    from orchestrator_agent import dispatch_node
+
+    def _sub(agent, idx):
+        return {"agent": agent, "task": f"{agent} task", "content_source": {"kind": "same_turn", "subtask_index": idx}, "entity_ref": None}
+
+    agents = {"research": _FakeDomainAgent("r"), "email": _FakeDomainAgent("e"), "calendar": _FakeDomainAgent("c")}
+    state = {"query": "q", "subtasks": [_sub("email", 1), _sub("research", 0), _sub("calendar", 99)], "trace": []}
+    out = dispatch_node(state, agents=agents)
+    assert [r["agent"] for r in out["subtask_results"]] == ["calendar", "email", "research"]
+    assert any("cycle" in line for line in out["trace"])
+
+
+def test_flag_off_path_does_not_use_same_turn_reorder(monkeypatch):
+    monkeypatch.setenv("USE_STRUCTURED_PLAN", "0")
+    import orchestrator_agent
+
+    def boom(_):
+        raise AssertionError("order_by_same_turn must not run with the flag off")
+
+    monkeypatch.setattr(orchestrator_agent, "order_by_same_turn", boom)
+    fake_llm = _FakeChatSummarizer(replies=["research: research GDPR rules", "VALID"])
+    result = OrchestratorGraph(llm=fake_llm, agents={"research": _FakeDomainAgent("r")}).handle("research GDPR rules")
+    assert result.answer

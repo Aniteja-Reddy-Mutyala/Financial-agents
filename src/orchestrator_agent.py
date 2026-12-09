@@ -69,7 +69,7 @@ from notification_agent import NotificationAgentGraph
 from orchestrator_prompts import COMPOSER_SYSTEM_PROMPT, MAX_HISTORY_TURNS, build_composer_message
 from planner_agent import NONE_AGENT, PLANNER_FALLBACK_NOTE, PlannerGraph, case_ids_in_history, default_planner_llm, roster_phrase
 from research_agent import ResearchAgentGraph
-from subtask_schema import resolve_subtask_task
+from subtask_schema import order_by_same_turn, resolve_subtask_task
 from subtask_schema import structured_plan_enabled as _structured_plan_enabled
 from verifier_agent import VerifierGraph
 
@@ -488,14 +488,10 @@ def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dic
     earlier: list = []
     structured = _structured_plan_enabled()
     if structured:
-        # A structured subtask's same_turn content_source names a fixed
-        # index into the Planner's own output array; reordering here would
-        # make that index ambiguous (it isn't recomputed on reorder). The
-        # Planner is asked to write dependent subtasks after what they
-        # depend on, so this reordering isn't needed under this path —
-        # see Phase 2 notes on whether order_subtasks is still needed on
-        # top of the schema for some other reason.
-        ordered = state["subtasks"]
+        # Schema-driven order guarantee (no regex): a same_turn subtask runs
+        # after its source; same_turn indices are remapped to the new order.
+        ordered, notes = order_by_same_turn(state["subtasks"])
+        trace.extend(f"[Orchestrator] {note}" for note in notes)
     else:
         ordered = order_subtasks(state["subtasks"])
         if ordered != state["subtasks"]:
