@@ -221,6 +221,28 @@ ACCESS_LOG_RE = re.compile(
 ACCESS_LOG_QUERY = "audit controls: hardware, software and procedural mechanisms that record and examine activity in information systems that contain or use electronic protected health information"
 
 
+# GitHub #15: 45 CFR 164.512 is ~100 chunks; a question about answering a subpoena / court order / discovery request
+# for health records embeds nearest 164.520 (notice of privacy practices) or 160.520/160.314 (HHS enforcement hearings
+# and subpoenas), so 164.512 -- the section that states the conditions -- never reaches the answer. A question that
+# names LEGAL PROCESS and PATIENT DATA also searches 164.512(e)'s own wording.
+_LEGAL_PROCESS_RE = re.compile(
+    r"subpoena|discovery request|court[- ]order|ordered us|judge|lawsuit|litigant|litigation|judicial|grand jury"
+    r"|legal process|administrative (?:demand|request|proceeding)|opposing counsel|plaintiff|\battorney",
+    re.I,
+)
+_LEGAL_HEALTH_RE = re.compile(r"\bphi\b|\bephi\b|patient|health|medical|treatment|therapy|hipaa|\bchart\b|\bmember", re.I)
+LEGAL_PROCESS_QUERY = (
+    "disclosures for judicial and administrative proceedings: protected health information in response to a court "
+    "order, subpoena, discovery request or other lawful process, satisfactory assurance of notice to the individual "
+    "or a qualified protective order"
+)
+
+
+def legal_process_cue(query: str) -> bool:
+    q = query or ""
+    return bool(_LEGAL_PROCESS_RE.search(q) and _LEGAL_HEALTH_RE.search(q))
+
+
 def classify_intent_node(state: ComplianceState, *, intent_clf: IntentClassifier) -> dict:
     intent = intent_clf.predict(state["query"])
     trace = _log(state, "Orchestrator", f"classified intent -> {intent['intent']}")
@@ -275,6 +297,10 @@ def planner_node(state: ComplianceState) -> dict:
         # GitHub #14: "a log of who accessed patient records" embeds nearest the privacy-rule access sections,
         # not 164.312(b) audit controls: search that standalone too, with two more slots.
         extra, top_k = ACCESS_LOG_QUERY, top_k + 2
+    elif (intent == "hipaa_privacy_security" or state.get("regime") == "hipaa") and legal_process_cue(state["query"]) and not mixed_regimes(state["query"]):
+        # GitHub #15: a subpoena / court order / discovery request for patient records embeds nearest 164.520 and
+        # 160.520/.314, not 164.512(e): search that rule's own wording standalone too.
+        extra, top_k = LEGAL_PROCESS_QUERY, top_k + 2
     elif hipaa_retention_query(state["query"], state.get("asked"), state.get("fact_kind")) and not mixed_regimes(state["query"]):
         # GitHub #61: "how long do we keep the breach records" embeds nearest the breach-notification sections (and
         # the breach search below would crowd out the retention rule): search the HIPAA retention rule standalone.

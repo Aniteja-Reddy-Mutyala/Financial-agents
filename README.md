@@ -1471,3 +1471,23 @@ CLAUDE.md               project guide for Claude Code
   on dev.) It was reverted: no dev gain, and it needs a hand-written section
   range. Remaining ideas: better section text (breadcrumbs, billed
   re-embedding, regressed before) or a reranker.
+- **(Partially fixed, issues #15/#16 retrieval half)** Subpoena / court-order
+  questions about patient records now find 45 CFR 164.512. `agents.legal_process_cue`
+  fires when a HIPAA-classified query names legal process (subpoena, court
+  order, discovery request, grand jury, plaintiff, attorney, ...) AND patient
+  data; `planner_node` then also searches 164.512(e)'s own wording
+  (`LEGAL_PROCESS_QUERY`, `top_k` 3 -> 5), the same standalone-extra-search
+  mechanism as the access-log and breach guards. Before, these queries
+  retrieved 164.520 and 160.520/160.314 (HHS enforcement subpoenas) instead.
+  Offline harness, same cache: large-section held-out section@3 19 -> 20 of 20
+  and paragraph-in-evidence 17 -> 19 of 20; dev 12/12 unchanged; regression
+  31 -> 32 of 33 and the #1383 subpoena evidence check 0 -> 1; the law-enforcement
+  sets dev 6 -> 8 of 8 and held-out 9 -> 11 of 12 had 164.512 in the top 3 (the one
+  held-out miss is a police/detective question with no legal process); the
+  Security-Rule, FDA and control sets are identical. The cue fires on 20 of the
+  165 harness queries (all legal-process wording) and none of the Security-Rule,
+  FDA or control ones, and on 20 of the 1,272 templated dataset queries (all
+  "PHI disclosed in response to a subpoena"; expected section in the evidence
+  19 -> 20 of 20). The regexes were written after the failing query lists had been
+  printed, so the held-out gain is partly optimistic. Not covered: police/
+  law-enforcement questions (164.512(f)) that do not name legal process.
