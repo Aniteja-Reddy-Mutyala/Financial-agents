@@ -7,6 +7,7 @@ relevance. Mirrors test_agents_integration.py's pattern.
 import pytest
 
 from research_agent import ResearchAgentGraph, _default_llm
+from bedrock_llm import BedrockUnavailable
 from web_search import WebSearchUnavailable
 
 
@@ -470,4 +471,45 @@ def test_no_scope_note_when_sources_cover_qualifier():
 def test_derive_search_query_strips_apology_and_search_on_web_tail():
     q = derive_search_query("Ok sorry, only the GDPR fines for banks then, please search on web")
     assert q == "GDPR fines for banks"
+
+
+# --- #68: figures the model adds from its own memory are flagged in code -----
+
+_FINE_SNIPPET = [{"title": "GDPR fines", "url": "https://x.example/fines", "snippet": "Up to 10 million euros or 2% for Article 83(4) violations. 3,461 actions."}]
+
+
+def _gdpr_answer(text):
+    searcher = _FakeWebSearcher({"GDPR fines": _FINE_SNIPPET})
+    return ResearchAgentGraph(llm=_FakeChatSummarizer(text), web_searcher=searcher).handle(query="GDPR fines").answer
+
+
+def test_figure_not_in_any_source_is_flagged():
+    answer = _gdpr_answer("Fines reach 10 million euros (https://x.example/fines). Breach notice is due in 72 hours under Article 33.")
+    assert "Source check" in answer and "33" in answer.split("Source check")[1] and "72" in answer.split("Source check")[1]
+    assert "10" not in answer.split("Source check")[1].split("not as findings")[0]
+
+
+def test_figures_from_sources_query_and_list_markers_are_not_flagged():
+    answer = _gdpr_answer("1. Up to 10 million euros or 2% (Article 83(4)).\n2. The tracker lists 3461 actions.")
+    assert "Source check" not in answer
+
+
+def test_one_digit_counts_and_zero_padded_date_parts_are_not_flagged():
+    answer = _gdpr_answer("I found 5 results and 3 sources; one is dated 2021-01. Fines reach 10 million euros.")
+    assert "Source check" in answer and "2021" in answer.split("Source check")[1]
+    assert "01" not in answer.split("Source check")[1]
+    assert " 5" not in answer.split("Source check")[1] and " 3" not in answer.split("Source check")[1]
+
+
+def test_synthesis_prompt_forbids_background_knowledge():
+    from research_prompts import RESEARCH_SYNTHESIS_SYSTEM_PROMPT
+
+    assert "background knowledge" in RESEARCH_SYNTHESIS_SYSTEM_PROMPT and "Use ONLY" in RESEARCH_SYNTHESIS_SYSTEM_PROMPT
+
+
+def test_source_check_not_added_to_the_template_fallback():
+    searcher = _FakeWebSearcher({"GDPR fines": _FINE_SNIPPET})
+    llm = _FailingChatSummarizer(BedrockUnavailable("down"))
+    answer = ResearchAgentGraph(llm=llm, web_searcher=searcher).handle(query="GDPR fines").answer
+    assert "Source check" not in answer and "Raw web search results" in answer
 
