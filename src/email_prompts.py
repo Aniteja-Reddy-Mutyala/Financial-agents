@@ -6,15 +6,22 @@ other agents.
 """
 import json
 
+from agent_common import context_block
+
 PARSE_REQUEST_SYSTEM_PROMPT = (
     "You read a user's email-related request and return ONLY a JSON "
     "object (no markdown, no commentary) with these keys:\n"
+    '- "earlier_email": the exact words in the request that point at an '
+    'email already mentioned ("that last one", "the second one", "that '
+    'email"), otherwise "".\n'
     '- "intent": one of "send", "search", "list", or "none" if the '
     "request is not clearly one of those (gibberish, punctuation only, "
     "a greeting, or something unrelated) — never guess an intent for a "
     "request that doesn't ask for one.\n"
     '- "to": the recipient\'s name/email for a "send" request, '
-    'otherwise "".\n'
+    'otherwise "". If an "Earlier conversation" is given and the request '
+    'replies to or follows up on an email in it ("reply to that one"), '
+    "the recipient's address exactly as it is written there.\n"
     '- "subject": a short subject line for a "send" request (invent a '
     'reasonable one if none was given), otherwise "".\n'
     '- "supplied_content": for a "send" request, the words copied exactly '
@@ -28,11 +35,13 @@ PARSE_REQUEST_SYSTEM_PROMPT = (
     "add nothing they didn't say, and never leave placeholders like "
     "'[Your Name]' (omit the signature name instead), otherwise \"\".\n"
     '- "query": the 1-3 key content words to search for in a "search" '
-    "request (e.g. 'SAR backlog'), not the whole sentence, otherwise "
-    '"".\n'
+    "request (e.g. 'SAR backlog'), not the whole sentence and never a "
+    'pointer like "that last one", otherwise "".\n'
     '- "party": for a "search" about a specific person or address, that '
     "address or name copied exactly as the user wrote it (e.g. "
-    "'sam.test@example.com'), otherwise \"\".\n"
+    "'sam.test@example.com'); if the request points at an earlier email "
+    'and an "Earlier conversation" is given, the person it names there; '
+    "otherwise \"\".\n"
     '- "direction": with a party, "from" if the user wants mail from them, '
     '"to" if mail to them, "either" if both or unclear, otherwise "".\n'
     '- "folder": "inbox" or "sent" — which folder the request concerns '
@@ -44,8 +53,8 @@ PARSE_REQUEST_SYSTEM_PROMPT = (
 )
 
 
-def build_parse_request_message(request: str) -> str:
-    return f"User request: {request}\n\nReturn the JSON object described above."
+def build_parse_request_message(request: str, context: str = "") -> str:
+    return f"{context_block(context)}User request: {request}\n\nReturn the JSON object described above."
 
 
 EMAIL_SYNTHESIS_SYSTEM_PROMPT = (
@@ -56,13 +65,18 @@ EMAIL_SYNTHESIS_SYSTEM_PROMPT = (
     "raw JSON. Always end with one short line noting this is a local "
     "demo mailbox, not a connected real email account — nothing is "
     "actually delivered. Never invent an email, sender, or detail not "
-    "present in the data you're given."
+    "present in the data you're given. If the user's request asks about "
+    'one particular email (e.g. "the last one", "what did it say"), '
+    "answer about that email directly, quoting what its body says. The "
+    "emails are listed newest first, so \"the last one\" or \"the latest\" "
+    "means the FIRST email in the list, the most recent one."
 )
 
 
-def build_synthesis_message(parsed: dict, result: dict) -> str:
+def build_synthesis_message(parsed: dict, result: dict, request: str = "") -> str:
+    asked = f"User request: {request}\n" if request else ""
     return (
-        f"Parsed request: {json.dumps(parsed)}\n"
+        f"{asked}Parsed request: {json.dumps(parsed)}\n"
         f"Mailbox result: {json.dumps(result)}\n\n"
         "Write the reply described above."
     )

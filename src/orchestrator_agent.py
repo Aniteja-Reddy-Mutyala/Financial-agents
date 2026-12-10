@@ -491,6 +491,22 @@ def _accepts_kwarg(agent, name: str) -> bool:
         return False
 
 
+_EARLIER_TURN_CHARS = 1200
+
+
+def _context_text(history, earlier_tasks) -> str:
+    """Plain text an agent may use to resolve a follow-up: the most recent chat
+    turn, then the user's own earlier parts of this same message."""
+    lines = []
+    if history:
+        last = history[-1]
+        answer = cut_at_boundary(str(last.get("answer", "")).strip(), _EARLIER_TURN_CHARS)
+        lines += [f"User: {str(last.get('query', '')).strip()}", f"Assistant: {answer}"]
+    if earlier_tasks:
+        lines.append("Earlier in this same message the user also asked: " + "; ".join(t[:_CONTEXT_CHARS] for t in earlier_tasks))
+    return "\n".join(lines)
+
+
 _HISTORY_CONTENT_MARKER = "[prior turn's result]"
 
 
@@ -645,6 +661,14 @@ def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dic
             task = _with_history_case(task, state.get("history"))
         try:
             kwargs = {"read_only": True} if subtask.get("read_only") else {}
+            if _accepts_kwarg(agent, "context"):
+                # #30: the calendar/email agents get the one earlier turn (and the
+                # user's own earlier parts of this message) as text so a follow-up
+                # ("the second meeting", "reply to that one", "that last one") can be
+                # resolved by their own parse, which checks anything it takes from it.
+                context = _context_text(state.get("history"), earlier)
+                if context:
+                    kwargs["context"] = context
             if _accepts_kwarg(agent, "original_query"):
                 # The user's own words, for agents that guard a state change on
                 # them (document sign-off, #54): the planner may have rewritten

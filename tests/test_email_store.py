@@ -146,3 +146,17 @@ def test_search_by_party_and_direction(tmp_path):
     assert [e["subject"] for e in store.search_emails("", party="sam@x.com", direction="to")] == ["A"]
     assert [e["subject"] for e in store.search_emails("", party="SAM@x.com", direction="from")] == ["B"]
     assert store.search_emails("", party="") == []
+
+
+def test_same_second_emails_list_newest_first(tmp_path):
+    # Timestamps have one-second resolution; the later id must come first (#30).
+    store = EmailStore(tmp_path / "emails.json")
+    store.create_email("sent", "jane@example.com", "me@example.com", "First", "a")
+    store.create_email("sent", "jane@example.com", "me@example.com", "Second", "b")
+    emails = store._read()
+    for e in emails:
+        e["timestamp"] = "2026-01-01T10:00:00"
+    store._write(emails)
+
+    assert [e["subject"] for e in store.list_emails("sent")] == ["Second", "First"]
+    assert [e["subject"] for e in store.search_emails("", party="jane")] == ["Second", "First"]

@@ -1271,6 +1271,57 @@ def test_original_query_is_passed_only_to_agents_that_declare_it():
     assert doc.calls == ["approve document review 1"]
 
 
+# --- #30: calendar/email agents get the earlier turn as `context` -----------------
+
+
+class _ContextAgent(_FakeDomainAgent):
+    def __init__(self):
+        super().__init__()
+        self.contexts = []
+
+    def handle(self, query, context=""):
+        self.contexts.append(context)
+        return super().handle(query)
+
+
+def _plan_orch(plan, agents):
+    from planner_agent import PlannerGraph
+
+    planner = PlannerGraph(llm=_FakeChatSummarizer(replies=plan), available_agents=list(agents))
+    return OrchestratorGraph(llm=_FakeChatSummarizer(replies="VALID"), agents=agents, planner=planner)
+
+
+def test_agent_declaring_context_gets_the_last_turn_and_others_do_not():
+    cal, comp = _ContextAgent(), _FakeDomainAgent()
+    history = [
+        {"query": "older question", "answer": "older answer", "subtasks": []},
+        {"query": "whats on my calendar tomorrow", "answer": "Standup 09:00; Vendor review 10:30 with Priya", "subtasks": [{"agent": "calendar", "task": "x"}]},
+    ]
+    orch = _plan_orch("calendar: who is the second meeting with", {"calendar": cal, "compliance": comp})
+
+    orch.handle("Who is the second meeting with and what time?", history=history)
+
+    assert cal.contexts == ["User: whats on my calendar tomorrow\nAssistant: Standup 09:00; Vendor review 10:30 with Priya"]
+    assert comp.calls == []  # a plain .handle(query) agent is never handed the extra argument
+
+
+def test_no_history_and_first_subtask_means_no_context_argument():
+    em = _ContextAgent()
+    orch = _plan_orch("email: show me the emails to Jane", {"email": em})
+    orch.handle("show me the emails to Jane")
+    assert em.contexts == [""]
+
+
+def test_a_later_subtask_gets_the_users_earlier_parts_of_the_same_message_as_context():
+    em = _ContextAgent()
+    orch = _plan_orch("email: show me the emails to Jane\nemail: what did that last one say exactly?", {"email": em})
+
+    orch.handle("show me the emails to Jane. what did that last one say exactly?")
+
+    assert em.contexts[0] == ""
+    assert em.contexts[1] == "Earlier in this same message the user also asked: show me the emails to Jane"
+
+
 # --- planner LLM outage is surfaced, not silent (GitHub issue #57) ----------
 
 

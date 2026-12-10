@@ -79,7 +79,7 @@ class EmailStore:
         if folder not in VALID_FOLDERS:
             raise EmailStoreError(f"unknown folder {folder!r} — expected one of {sorted(VALID_FOLDERS)}")
         emails = [e for e in self._read() if e["folder"] == folder]
-        emails.sort(key=lambda e: e["timestamp"], reverse=True)
+        emails.sort(key=lambda e: (e["timestamp"], e["id"]), reverse=True)  # id breaks same-second ties (#30)
         return emails[:limit]
 
     def search_emails(self, query: str, folder: str = None, limit: int = 10, party: str = "", direction: str = "either") -> list:
@@ -116,7 +116,7 @@ class EmailStore:
             and _party_ok(e)
             and (not query or query in e["subject"].lower() or query in e["body"].lower())
         ]
-        emails.sort(key=lambda e: e["timestamp"], reverse=True)
+        emails.sort(key=lambda e: (e["timestamp"], e["id"]), reverse=True)  # id breaks same-second ties (#30)
         return emails[:limit]
 
 

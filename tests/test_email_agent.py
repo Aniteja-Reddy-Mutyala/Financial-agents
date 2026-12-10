@@ -173,7 +173,8 @@ def test_send_with_no_recipient_uses_static_fallback(store):
 
     result = agent.handle("send an email about the Q3 numbers")
 
-    assert "couldn't understand" in result.answer
+    # #30: a send with no recipient asks who, instead of the generic "rephrase".
+    assert "Who should I send this to" in result.answer and "rephrase" not in result.answer
     assert store.list_emails("sent") == []
 
 
@@ -714,3 +715,135 @@ def test_attached_results_still_win_over_bare_followup(store):
         "(do not invent other content):\n[compliance result]\nSAR is due in 30 days."
     )
     assert "SAR is due in 30 days." in _body(store, reply, req)
+
+
+# --- #30: follow-ups. The agent is given one earlier turn as `context` -----------
+
+CONTEXT = "User: find my email to Jane about the Q3 numbers\nAssistant: One email to jane@example.com, subject 'Q3 numbers'."
+
+
+def _typed_reply(**fields):
+    base = {"intent": "search", "to": "", "subject": "", "body": "", "query": "", "party": "", "direction": "either", "folder": "inbox"}
+    return json.dumps({**base, **fields})
+
+
+def test_context_is_put_in_the_parse_prompt_only_when_given(store):
+    fake = _FakeChatSummarizer(replies=[_typed_reply(intent="list"), "ok", _typed_reply(intent="list"), "ok"])
+    agent = EmailAgentGraph(llm=fake, email_store=store)
+    agent.handle("list my inbox")
+    agent.handle("list my inbox", context=CONTEXT)
+    assert "Earlier conversation" not in fake.calls[0]["user_message"]
+    assert CONTEXT in fake.calls[2]["user_message"]
+
+
+def test_reply_takes_its_recipient_from_the_earlier_turn(store):
+    reply = _typed_reply(intent="send", to="jane@example.com", subject="Re: Q3 numbers", supplied_content="actually thursday EOD not friday", body="Actually Thursday EOD, not Friday.")
+    agent = EmailAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "Sent."]), email_store=store)
+
+    result = agent.handle("reply to that one, say actually thursday EOD not friday", context=CONTEXT)
+
+    assert result.result["sent_email"]["to"] == "jane@example.com"
+    assert [e["to"] for e in store.list_emails("sent")] == ["jane@example.com"]
+
+
+def test_recipient_in_neither_the_request_nor_the_earlier_turn_sends_nothing(store):
+    reply = _typed_reply(intent="send", to="boss@example.com", subject="Re: Q3", body="Thursday.")
+    agent = EmailAgentGraph(llm=_FakeChatSummarizer(replies=[reply]), email_store=store)
+
+    result = agent.handle("reply to that one, say thursday", context=CONTEXT)
+
+    assert result.status == "failed" and store.list_emails("sent") == []
+    assert "neither the request nor the earlier conversation" in result.parsed["error"]
+
+
+def test_a_name_in_the_request_expanded_to_an_address_still_counts_with_context(store):
+    reply = _typed_reply(intent="send", to="sam@example.com", subject="Hi", supplied_content="the call moved", body="The call moved.")
+    agent = EmailAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "Sent."]), email_store=store)
+
+    result = agent.handle("email Sam that the call moved", context=CONTEXT)
+
+    assert result.result["sent_email"]["to"] == "sam@example.com"
+
+
+def test_without_context_the_recipient_is_not_checked_as_before(store):
+    reply = _typed_reply(intent="send", to="whoever@example.com", subject="Hi", supplied_content="hello", body="Hello.")
+    agent = EmailAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "Sent."]), email_store=store)
+
+    assert agent.handle("email someone hello").result["sent_email"]["to"] == "whoever@example.com"
+
+
+def test_party_for_a_pointer_request_may_come_from_the_earlier_turn(store):
+    store.create_email("sent", "jane@example.com", "me@example.com", "Q3 numbers", "ready Friday")
+    reply = _typed_reply(earlier_email="that last one", query="last one", party="jane@example.com", direction="to")
+    agent = EmailAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "It said ready Friday."]), email_store=store)
+
+    result = agent.handle("what did that last one say exactly?", context=CONTEXT)
+
+    assert result.parsed["party"] == "jane@example.com" and result.parsed["query"] == ""
+    assert [e["subject"] for e in result.result["emails"]] == ["Q3 numbers"]
+
+
+def test_party_in_neither_the_request_nor_the_earlier_turn_is_dropped(store):
+    store.create_email("sent", "zed@example.com", "me@example.com", "Hello", "x")
+    reply = _typed_reply(query="Hello", party="zed@example.com", direction="to", folder="sent")
+    agent = EmailAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "ok"]), email_store=store)
+
+    assert agent.handle("search my sent mail for Hello", context=CONTEXT).parsed["party"] == ""
+
+
+def test_a_pointer_that_is_not_in_the_request_is_ignored_and_malformed_ones_do_not_raise(store):
+    store.create_email("sent", "jane@example.com", "me@example.com", "Q3 numbers", "x")
+    for bad in ("the moon", ["that one"], 5, None):
+        reply = _typed_reply(earlier_email=bad, query="last one", party="jane@example.com", direction="to")
+        result = EmailAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "ok"]), email_store=store).handle(
+            "show the emails to jane@example.com, last one"
+        )
+        assert result.parsed["query"] == "last one" and "earlier_email" not in result.parsed
+
+
+def test_party_search_naming_the_inbox_but_mail_to_someone_else_looks_in_both_folders(store):
+    store.create_email("sent", "jane@example.com", "me@example.com", "Q3 numbers", "x")
+    reply = _typed_reply(party="Jane", direction="to", folder="inbox")
+    result = EmailAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "ok"]), email_store=store).handle("search my inbox for emails to Jane")
+
+    assert result.parsed["folder"] == "all" and len(result.result["emails"]) == 1
+
+
+def test_party_search_in_the_inbox_for_mail_from_someone_stays_in_the_inbox(store):
+    store.create_email("sent", "jane@example.com", "me@example.com", "Sent one", "x")
+    reply = _typed_reply(party="Jane", direction="from", folder="inbox")
+    result = EmailAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "ok"]), email_store=store).handle("search my inbox for emails from Jane")
+
+    assert result.parsed["folder"] == "inbox" and result.result["emails"] == []
+
+
+def test_unnamed_folder_search_that_finds_nothing_in_the_default_inbox_tries_both(store):
+    # Nova Micro left "Jane" in the query with no party and the default folder.
+    store.create_email("sent", "jane@example.com", "me@example.com", "Audit prep agenda", "Hi Jane, the agenda")
+    store.create_email("inbox", "me@example.com", "ops@example.com", "Patching", "Saturday")
+    result = EmailAgentGraph(llm=_FakeChatSummarizer(replies=[_typed_reply(query="Jane"), "ok"]), email_store=store).handle("show me the emails to Jane")
+
+    assert result.result["folder"] == "all" and [e["subject"] for e in result.result["emails"]] == ["Audit prep agenda"]
+
+
+def test_unnamed_folder_search_with_inbox_hits_stays_in_the_inbox(store):
+    store.create_email("sent", "x@example.com", "me@example.com", "Patching plan", "Saturday")
+    store.create_email("inbox", "me@example.com", "ops@example.com", "Patching", "Saturday")
+    result = EmailAgentGraph(llm=_FakeChatSummarizer(replies=[_typed_reply(query="Patching"), "ok"]), email_store=store).handle("find the patching email")
+
+    assert result.result["folder"] == "inbox" and len(result.result["emails"]) == 1
+
+
+def test_named_inbox_search_that_finds_nothing_does_not_widen(store):
+    store.create_email("sent", "jane@example.com", "me@example.com", "Audit prep agenda", "Hi Jane")
+    result = EmailAgentGraph(llm=_FakeChatSummarizer(replies=[_typed_reply(query="Jane"), "ok"]), email_store=store).handle("search my inbox for Jane")
+
+    assert result.result["folder"] == "inbox" and result.result["emails"] == []
+
+
+def test_synthesis_gets_the_users_request(store):
+    store.create_email("sent", "jane@example.com", "me@example.com", "Q3 numbers", "ready Friday")
+    fake = _FakeChatSummarizer(replies=[_typed_reply(party="Jane", direction="to"), "ok"])
+    EmailAgentGraph(llm=fake, email_store=store).handle("show me the emails to Jane. what did the last one say?")
+
+    assert "User request: show me the emails to Jane. what did the last one say?" in fake.calls[1]["user_message"]

@@ -40,7 +40,7 @@ from typing import List, Optional, TypedDict, Union
 
 from langgraph.graph import END, StateGraph
 
-from agent_common import STATUS_FAILED, STATUS_OK
+from agent_common import STATUS_FAILED, STATUS_OK, quote_in
 from claim_guards import calendar_answer_matches_result, fix_event_count
 from agent_common import default_llm as _default_llm
 from agent_common import get_langfuse_handler as _get_langfuse_handler
@@ -324,6 +324,7 @@ def _with_topic(title: str, request: str) -> str:
 
 class CalendarState(TypedDict, total=False):
     request: str
+    context: str  # the one earlier chat turn, plain text (#30); "" when none
     today: str
     parsed: dict
     result: dict
@@ -364,7 +365,8 @@ def parse_request_node(state: CalendarState, *, llm: Chatter) -> dict:
         # misleading mis-parse ("from X to Y" read as a time range).
         return _unsupported(state, "unsupported_action", "cancelling or rescheduling is not supported")
     try:
-        raw = llm.chat(PARSE_REQUEST_SYSTEM_PROMPT, build_parse_request_message(state["request"], state["today"]))
+        context = state.get("context") or ""
+        raw = llm.chat(PARSE_REQUEST_SYSTEM_PROMPT, build_parse_request_message(state["request"], state["today"], context))
         parsed = json.loads(raw)
         if parsed.get("intent") in ("cancel", "reschedule", "modify"):
             return _unsupported(state, "unsupported_action", "cancelling or rescheduling is not supported")
@@ -374,6 +376,11 @@ def parse_request_node(state: CalendarState, *, llm: Chatter) -> dict:
         # against today's real date happens here, in code, not inside
         # the model's own (measured-unreliable) date arithmetic.
         phrase = parsed.pop("date_phrase")
+        earlier, existing = parsed.pop("earlier_date", ""), parsed.pop("existing_event", "")
+        if quote_in(earlier, context) and not quote_in(phrase, state["request"]):
+            # #30: "the second meeting" names no day; the day was in the turn before.
+            # Trusted only when those words really are in that turn.
+            phrase = earlier
         if _WEEK_PHRASE_RE.fullmatch(str(phrase).strip().lower()) and "week" not in state["request"].lower():
             raise ValueError(f"date phrase {phrase!r} is not supported by the request")
         dates = resolve_date_phrases(phrase, state["today"])
@@ -432,9 +439,11 @@ def parse_request_node(state: CalendarState, *, llm: Chatter) -> dict:
     if (
         parsed["intent"] == "check_availability"
         and not parsed["start_time"]
-        and _LIST_PHRASE_RE.search(state["request"])
+        and (_LIST_PHRASE_RE.search(state["request"]) or quote_in(existing, state["request"]))
         and not _AVAILABILITY_PHRASE_RE.search(state["request"])
     ):
+        # #30: a question about a meeting already on the calendar ("who is the
+        # second meeting with") is not an availability check, whatever the parse said.
         parsed["intent"] = "list_events"
 
     problem = None
@@ -650,7 +659,7 @@ def _template_draft(state: CalendarState) -> str:
 
 def synthesize_node(state: CalendarState, *, llm: Chatter) -> dict:
     try:
-        answer = llm.chat(CALENDAR_SYNTHESIS_SYSTEM_PROMPT, build_synthesis_message(state["parsed"], state["result"]))
+        answer = llm.chat(CALENDAR_SYNTHESIS_SYSTEM_PROMPT, build_synthesis_message(state["parsed"], state["result"], state["request"]))
         trace = _log(state, "CalendarSummarizer", f"generated via {llm.model_id}")
         if not calendar_answer_matches_result(answer, state["result"], json.dumps(state.get("parsed", {}), default=str)):
             # Code guarantee (#48): a reply contradicting the store outcome is replaced by the template.
@@ -712,12 +721,14 @@ class CalendarAgentGraph:
         graph.add_edge("synthesize", END)
         return graph.compile()
 
-    def handle(self, request: str, today: Optional[str] = None) -> SimpleNamespace:
+    def handle(self, request: str, today: Optional[str] = None, context: str = "") -> SimpleNamespace:
+        """`context` is the one earlier chat turn as plain text (#30), used only
+        to resolve what a follow-up refers to; nothing is stored."""
         today = today or _date.today().isoformat()
         with _traced_invocation(
             self.langfuse_handler, "CalendarAgentGraph", ["calendar"], {"request": request, "today": today}
         ) as (config, set_answer):
-            final_state = self.app.invoke({"request": request, "today": today, "trace": []}, config=config)
+            final_state = self.app.invoke({"request": request, "today": today, "context": context or "", "trace": []}, config=config)
             set_answer(final_state.get("answer"))
         return SimpleNamespace(**{"status": STATUS_OK, **final_state})
 
