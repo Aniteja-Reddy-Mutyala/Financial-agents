@@ -39,7 +39,7 @@ from bedrock_embeddings import BedrockEmbeddingUnavailable
 from bedrock_llm import BedrockSummarizer, BedrockUnavailable
 from claim_guards import ASKS_DURATION, strip_unretrieved_citations, unsupported_durations
 from classifier import IntentClassifier
-from regime_scope import BREACH_Q, REGIMES, anchor_intent, breach_cue, drop_breach_notice_hits, filter_hits, implied_regime, mixed_regimes, mixed_sub_queries, not_covered_reply, query_regime, statute_alias
+from regime_scope import BREACH_Q, REGIMES, anchor_intent, breach_cue, drop_breach_notice_hits, filter_hits, implied_regime, mixed_regimes, mixed_sub_queries, names_a_regime, not_covered_reply, query_regime, statute_alias
 from groq_llm import GroqSummarizer, GroqUnavailable
 from openai_llm import OpenAISummarizer, OpenAIUnavailable
 from anthropic_llm import AnthropicSummarizer, AnthropicUnavailable
@@ -425,7 +425,21 @@ def route_after_classify(state: ComplianceState) -> str:
     q = state["query"].strip()
     if ACK_RE.match(q):
         return "chitchat"
+    if _out_of_scope_labels(q) and not names_a_regime(q):
+        return "out_of_scope"  # GitHub #35: only a framework this KB does not cover is named: no retrieval, no BSA answer
     return "clarify" if is_context_free_followup(q) else "plan"
+
+
+def out_of_scope_node(state: ComplianceState) -> dict:
+    trace = _log(state, "Orchestrator", "question is only about a framework outside the knowledge base -> static scope reply, no retrieval, no LLM call")
+    answer = ("I don't have grounded regulatory evidence for this. If you have a BSA/AML, FDA Part 11, HIPAA or SOX question, "
+              "please ask it on its own; otherwise recommend routing this to a human compliance officer.")
+    return {
+        "answer": _with_notice(state, answer),
+        "evidence": [],
+        "verification": {"grounded": False, "citations": [], "reason": "out-of-scope framework"},
+        "trace": trace,
+    }
 
 
 def structuring_check_node(state: ComplianceState, *, llm) -> dict:
@@ -643,10 +657,12 @@ class ComplianceAgentGraph:
         graph.add_node("escalate", lambda s: escalate_node(s, llm=self.llm))
 
         graph.set_entry_point("classify_intent")
-        graph.add_conditional_edges("classify_intent", route_after_classify, {"plan": "structuring_check", "chitchat": "chitchat", "clarify": "clarify"})
+        graph.add_conditional_edges("classify_intent", route_after_classify, {"plan": "structuring_check", "chitchat": "chitchat", "clarify": "clarify", "out_of_scope": "out_of_scope"})
         graph.add_edge("structuring_check", "plan")
         graph.add_edge("chitchat", END)
         graph.add_edge("clarify", END)
+        graph.add_node("out_of_scope", out_of_scope_node)
+        graph.add_edge("out_of_scope", END)
         graph.add_edge("plan", "retrieve")
         graph.add_edge("retrieve", "verify")
         graph.add_conditional_edges(
