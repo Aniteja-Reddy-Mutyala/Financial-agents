@@ -328,6 +328,41 @@ def _scope_note(state: ResearchState) -> str:
     )
 
 
+_NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
+
+
+def _numbers(text: str) -> set:
+    return {m.rstrip(",").replace(",", "") for m in _NUMBER.findall(text or "")}
+
+
+def _unsourced_note(answer: str, state: ResearchState) -> str:
+    """#68: figures in the report (fine amounts, article/section numbers, day
+    counts) that appear in no retrieved title, snippet or URL and not in the
+    user's own message. Computed in code from the search results, so a number
+    the model added from its own memory is always flagged, with or without a
+    disclaimer of its own. Covers the report body only (not the closing note)."""
+    results = state.get("search_results", {})
+    corpus = " ".join(
+        f"{r.get('title', '')} {r.get('snippet', '')} {r.get('url', '')}"
+        for rs in results.values() for r in rs
+    )
+    known = _numbers(corpus) | _numbers(state.get("query", "")) | _numbers(" ".join(state.get("topics", [])))
+    known |= _numbers(state.get("document_text", ""))
+    body = re.sub(r"(?m)^\s*\d+[.)]\s+", "", answer or "")  # "1. " list markers are not figures
+    # One-digit numbers ("5 results", "3 sources") and zero-padded date parts
+    # ("01") are the report's own counting, not sourced facts, so they are skipped.
+    extra = sorted(
+        (n for n in _numbers(body) - known if len(n) > 1 and not n.startswith("0")), key=lambda n: (len(n), n)
+    )
+    if not extra:
+        return ""
+    return (
+        "\n\nSource check: the number(s) " + ", ".join(extra[:8])
+        + " in this report do not appear in any retrieved source, so treat them as unsourced, "
+        "not as findings from the search."
+    )
+
+
 _SCOPE_IGNORE = frozenset(
     "only then sorry search web online internet google summary overview latest current "
     "please tell give list find show some also just really actually".split()
@@ -382,7 +417,8 @@ def synthesize_node(state: ResearchState, *, llm: Chatter, fallback=None) -> dic
     user_message = build_synthesis_message(state.get("document_text", ""), topics, search_results)
     try:
         answer = llm.chat(RESEARCH_SYNTHESIS_SYSTEM_PROMPT, user_message)
-        answer = repair_truncated(answer) + _scope_note(state)
+        answer = repair_truncated(answer)
+        answer = answer + _unsourced_note(answer, state) + _scope_note(state)
         trace = _log(state, "ResearchSummarizer", f"generated via {llm.model_id}")
     except ChatterUnavailable as exc:
         answer = _template_draft(state)
