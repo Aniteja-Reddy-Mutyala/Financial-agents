@@ -831,13 +831,14 @@ def _compose(state: OrchestratorState, *, llm: Chatter) -> dict:
 
 
 
-# Agents that run short, structured local-simulation tasks and default to
-# Amazon Nova Micro when the shared provider is Anthropic (LLM_PROVIDER=
-# anthropic): calendar, case and notification. Email and document stay on the
-# shared llm (Haiku): on the 150-query v2 set Nova Micro scored 83% / 88%
-# there against 97% / 100% for Haiku (docs/SIMULATION_AGENTS_MODEL_COMPARISON.md).
-# Compliance and research also stay on the shared llm: the structuring guard,
-# intent check and answer fix were measured on Claude Haiku 5.5
+# The agents SUBAGENT_PROVIDER applies to when it is set explicitly: calendar,
+# case and notification (short, structured local-simulation tasks; Nova Micro
+# via SUBAGENT_PROVIDER=bedrock measured well on them, see
+# docs/SIMULATION_AGENTS_MODEL_COMPARISON.md). By default every agent uses the
+# shared llm (Haiku under LLM_PROVIDER=anthropic); the Nova Micro default of
+# 2026-12-07 was reverted on 2026-12-10 at the user's request. Email, document,
+# compliance and research never move: Nova Micro was clearly worse on email/
+# document, and the compliance guards were measured on Claude Haiku 5.5
 # (docs/REASONING_LEVELS_REPORT.md).
 SIMULATION_AGENTS = ("calendar", "case", "notification")
 
@@ -864,21 +865,17 @@ def default_subagent_llm(shared, explicit=False):
     """The LLM the simulation agents use when the Orchestrator was not given
     an explicit `llm=` (`explicit` True returns `shared` untouched).
 
-    SUBAGENT_PROVIDER: bedrock | groq | openai | anthropic picks one;
-    "same" keeps `shared`. Unset = auto: Amazon Nova Micro (Bedrock) when
-    LLM_PROVIDER=anthropic, otherwise `shared` (today's behaviour). Any
+    SUBAGENT_PROVIDER: bedrock | groq | openai | anthropic picks one (explicit
+    opt-in, e.g. bedrock = Amazon Nova Micro); "same" keeps `shared`. Unset =
+    `shared` for every provider. Any
     construction failure falls back to `shared`; Bedrock without AWS
     credentials fails at call time, which each agent already turns into its
     templated answer (never raises out of .handle())."""
     if explicit:
         return shared
     choice = (os.environ.get("SUBAGENT_PROVIDER") or "").strip().lower()
-    if choice in ("same", "shared", "off"):
+    if not choice or choice in ("same", "shared", "off"):
         return shared
-    if not choice:
-        if (os.environ.get("LLM_PROVIDER") or "").strip().lower() != "anthropic":
-            return shared
-        choice = "bedrock"
     try:
         if choice == "bedrock":
             from bedrock_llm import BedrockSummarizer as cls

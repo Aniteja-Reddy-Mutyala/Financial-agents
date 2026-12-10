@@ -2,17 +2,17 @@
 imports, so it is testable offline.
 
 "anthropic" builds the Orchestrator exactly as LLM_PROVIDER=anthropic does
-(no explicit llm=, so orchestrator_agent.default_subagent_llm puts
-calendar/case/notification on Nova Micro and default_planner_llm keeps the
-Planner on Haiku). The mapping itself lives in orchestrator_agent; this
-module only reads its constants for the caption.
+(no explicit llm=: every agent shares the Haiku llm, and
+default_planner_llm keeps the Planner on Haiku). SUBAGENT_PROVIDER, if set
+in the environment, still moves calendar/case/notification (see
+orchestrator_agent.default_subagent_llm); the caption mentions it.
 """
 import importlib.util
 import os
 
 from anthropic_llm import DEFAULT_MODEL_ID as ANTHROPIC_MODEL
 from bedrock_llm import DEFAULT_MODEL_ID as BEDROCK_MODEL
-from orchestrator_agent import OrchestratorGraph, SIMULATION_AGENTS
+from orchestrator_agent import OrchestratorGraph
 
 MODE_GROQ = "groq"
 MODE_BEDROCK = "bedrock"
@@ -21,7 +21,7 @@ MODE_ANTHROPIC = "anthropic"
 MODE_LABELS = {
     MODE_GROQ: "Groq (open-weight, default)",
     MODE_BEDROCK: "Amazon Bedrock (Nova Micro)",
-    MODE_ANTHROPIC: "Anthropic Haiku (calendar/case/notification on Nova Micro)",
+    MODE_ANTHROPIC: "Anthropic Haiku (all agents)",
 }
 
 
@@ -31,11 +31,12 @@ def anthropic_available() -> bool:
 
 
 def anthropic_mapping_caption() -> str:
-    nova = ", ".join(SIMULATION_AGENTS)
     return (
-        f"{ANTHROPIC_MODEL} (billed Anthropic API): planner, verifier, composer, "
-        f"compliance, research, email, document. {BEDROCK_MODEL} (Bedrock): {nova}. "
-        "Compliance retrieval is always billed Bedrock embeddings."
+        f"{ANTHROPIC_MODEL} (billed Anthropic API): planner, verifier, composer "
+        "and every agent (compliance, research, calendar, email, case, "
+        "notification, document). Compliance retrieval is always billed "
+        "Bedrock embeddings. Setting SUBAGENT_PROVIDER=bedrock in the server "
+        f"environment moves calendar/case/notification to {BEDROCK_MODEL}."
     )
 
 
@@ -51,9 +52,9 @@ def cost_caption(mode: str) -> str:
     if mode == MODE_ANTHROPIC:
         return (
             "⚠️ Up to ~7 extra billed Anthropic calls" + _COST_TAIL
-            + " — the Compliance, Research, Email and Document agents' "
-            "Anthropic calls, and Calendar/Case/Notification calls on Bedrock "
-            "(Nova Micro); Compliance retrieval is real, billed Bedrock embeddings."
+            + " — every agent's calls (Compliance, Research, Calendar, Email, "
+            "Case, Notification, Document) are billed Anthropic calls too; "
+            "Compliance retrieval is real, billed Bedrock embeddings."
         )
     if mode == MODE_BEDROCK:
         return (

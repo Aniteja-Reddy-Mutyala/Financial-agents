@@ -65,10 +65,10 @@ just build a new agent inline in the response-handling code.
 
 Since the Anthropic option landed, the sidebar is a single radio
 (`ui_providers.MODE_LABELS`): Groq (default), Bedrock, or "Anthropic Haiku
-(calendar/case/notification on Nova Micro)". The Anthropic mode builds the
+(all agents)". The Anthropic mode builds the
 Orchestrator exactly like `LLM_PROVIDER=anthropic` (env set only during
 construction, so `default_subagent_llm`/`default_planner_llm` apply the
-mapping; don't duplicate it in the UI) and falls back to Groq with a warning
+mapping, now all agents on Haiku unless `SUBAGENT_PROVIDER` is set; don't duplicate it in the UI) and falls back to Groq with a warning
 when `ANTHROPIC_API_KEY` or the `anthropic` package is missing. The older
 text below describes the Bedrock/Groq pair: it builds either `None` (→
 `OrchestratorGraph`'s own `_default_llm()`, Bedrock) or a
