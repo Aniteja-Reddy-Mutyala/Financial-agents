@@ -386,6 +386,9 @@ def parse_request_node(state: EmailState, *, llm: Chatter) -> dict:
             # "inbox" may be only the parse's default, not something the user
             # said: if the inbox has nothing, search_emails_node tries both (#30).
             parsed["folder_defaulted"] = not named and parsed["folder"] == "inbox"
+            # "who sent the last one?" with no person named: the user points at an
+            # email already shown, so a keyword search for "sent" is the wrong tool.
+            parsed["earlier_pointer"] = pointer
     if parsed["intent"] == "send":
         parsed["body"] = _grounded_body(
             parsed["body"], parsed["to"], state["request"], parsed.get("supplied_content"), parsed.get("subject", "")
@@ -453,7 +456,13 @@ def search_emails_node(state: EmailState, *, email_store: EmailStore) -> dict:
         args = (parsed["query"], state.get("request", ""))
         extra = (parsed.get("party", ""), parsed.get("direction", "either"))
         emails = _search_with_fallback(email_store, *args, None if folder == "all" else folder, *extra)
-        if not emails and parsed.get("folder_defaulted"):
+        if not emails and parsed.get("earlier_pointer"):
+            # The words that matched nothing are not what the user is after; show the
+            # newest mail so the reply can answer about "the last one" (#106).
+            folder = "sent" if folder == "sent" else "inbox"
+            emails = email_store.list_emails(folder=folder)
+            parsed = {**parsed, "query": ""}
+        elif not emails and parsed.get("folder_defaulted"):
             # Nova Micro often leaves a name in `query` with no `party` and the
             # default folder "inbox"; the mail the user means is in sent (#30).
             emails = _search_with_fallback(email_store, *args, None, *extra)
@@ -465,6 +474,8 @@ def search_emails_node(state: EmailState, *, email_store: EmailStore) -> dict:
     label = parsed["query"] or parsed.get("party", "")
     trace = _log(state, "EmailRetriever", f"found {len(emails)} email(s) matching {label!r}")
     result = {"query": parsed["query"], "folder": folder, "emails": emails}
+    if parsed.get("earlier_pointer") and not parsed["query"]:
+        result.pop("query")  # a plain listing of the folder, not a keyword search
     if parsed.get("party"):
         result["party"], result["direction"] = parsed["party"], parsed["direction"]
     return {"result": result, "trace": trace}

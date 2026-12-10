@@ -954,3 +954,37 @@ def test_case_number_in_reply_is_not_rewritten_by_id_guard(store):
     reply = "Notification #31 logged about case #19."
     agent = NotificationAgentGraph(llm=_FakeChatSummarizer(replies=[parse, reply]), notification_store=store)
     assert agent.handle("x").answer == reply
+
+
+# --- #106: "acknowledge it" resolves its id from the earlier turn ----------------
+
+NOTE_CONTEXT = "User: notify the CCO about the structuring pattern on case 1\nAssistant: Notification logged: #3 to the Chief Compliance Officer about case 1."
+
+
+def _ack(store, reply, request="acknowledge it", context=NOTE_CONTEXT):
+    for _ in range(3):
+        store.create_notification("Structuring pattern", "x", "high", "Chief Compliance Officer")
+    fake = _FakeChatSummarizer(replies=[reply, "Acknowledged."])
+    return NotificationAgentGraph(llm=fake, notification_store=store).handle(request, context=context), fake
+
+
+def test_acknowledge_it_takes_the_id_the_earlier_turn_named(store):
+    result, fake = _ack(store, _parse_reply("acknowledge", notification_id=3))
+    assert store.get_notification(3)["status"] == "acknowledged"
+    assert "Earlier conversation" in fake.calls[0]["user_message"]
+
+
+def test_an_id_the_earlier_turn_never_named_acknowledges_nothing(store):
+    result, _ = _ack(store, _parse_reply("acknowledge", notification_id=2))
+    assert result.status == "failed" and all(n["status"] == "sent" for n in store.list_notifications())
+
+
+def test_a_case_number_is_not_taken_for_a_notification_id(store):
+    result, _ = _ack(store, _parse_reply("acknowledge", notification_id=1), context="Assistant: Opened case #1 for structuring.")
+    assert result.status == "failed" and all(n["status"] == "sent" for n in store.list_notifications())
+
+
+def test_without_context_the_acknowledge_id_is_not_checked_as_before(store):
+    result, fake = _ack(store, _parse_reply("acknowledge", notification_id=2), request="acknowledge notification 2", context="")
+    assert store.get_notification(2)["status"] == "acknowledged"
+    assert "Earlier conversation" not in fake.calls[0]["user_message"]

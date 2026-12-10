@@ -847,3 +847,35 @@ def test_synthesis_gets_the_users_request(store):
     EmailAgentGraph(llm=fake, email_store=store).handle("show me the emails to Jane. what did the last one say?")
 
     assert "User request: show me the emails to Jane. what did the last one say?" in fake.calls[1]["user_message"]
+
+
+# --- #106: "who sent the last one?" points at an email already shown ----------
+
+
+def test_pointer_with_no_party_and_an_empty_search_lists_the_newest_mail(store):
+    store.create_email("inbox", "me@example.com", "ops@example.com", "Patch window", "Saturday night.")
+    store.create_email("inbox", "me@example.com", "dan@example.com", "Lunch?", "Thursday?")
+    reply = _typed_reply(earlier_email="the last one", query="sent")
+    fake = _FakeChatSummarizer(replies=[reply, "The last one is from dan@example.com."])
+    result = EmailAgentGraph(llm=fake, email_store=store).handle(
+        "who sent the last one?", context="Earlier in this same message the user also asked: show me my inbox"
+    )
+
+    assert [e["subject"] for e in result.result["emails"]] == ["Lunch?", "Patch window"]
+    assert "query" not in result.result and result.result["folder"] == "inbox"
+    assert "no emails" not in result.answer.lower()
+
+
+def test_pointer_not_in_the_request_does_not_trigger_the_listing(store):
+    store.create_email("inbox", "me@example.com", "dan@example.com", "Lunch?", "Thursday?")
+    reply = _typed_reply(earlier_email="the moon", query="zzzz")
+    result = EmailAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "none found"]), email_store=store).handle("find zzzz")
+    assert result.result["emails"] == []
+
+
+def test_a_search_with_a_pointer_that_finds_mail_is_left_alone(store):
+    store.create_email("inbox", "me@example.com", "dan@example.com", "Lunch?", "Thursday?")
+    store.create_email("inbox", "me@example.com", "ops@example.com", "Patch window", "Saturday.")
+    reply = _typed_reply(earlier_email="the last one", query="Patch")
+    result = EmailAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "ok"]), email_store=store).handle("show the last one about Patch")
+    assert [e["subject"] for e in result.result["emails"]] == ["Patch window"]

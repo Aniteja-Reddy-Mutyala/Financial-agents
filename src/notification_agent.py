@@ -44,7 +44,7 @@ from typing import List, Optional, TypedDict, Union
 
 from langgraph.graph import END, StateGraph
 
-from agent_common import STATUS_FAILED, STATUS_OK, STATUS_REJECTED
+from agent_common import STATUS_FAILED, STATUS_OK, STATUS_REJECTED, context_block
 from agent_common import default_llm as _default_llm
 from agent_common import get_langfuse_handler as _get_langfuse_handler
 from agent_common import log_step as _log
@@ -178,6 +178,7 @@ def _derive_case_id(request: str) -> Optional[int]:
 
 class NotificationState(TypedDict, total=False):
     request: str
+    context: str
     parsed: dict
     result: dict
     answer: str
@@ -216,13 +217,20 @@ def _lookup_parse(request: str) -> Optional[dict]:
     }
 
 
+def _notification_ids_in(text: str) -> set:
+    """Notification numbers a text names: "notification 3", "#3" (not "case #3")."""
+    ids = set(named_ids(text or "", "notification"))
+    ids |= {int(m) for m in re.findall(r"(?<!case )(?<!case)#\s*(\d+)", text or "", re.I)}
+    return ids
+
+
 def parse_request_node(state: NotificationState, *, llm: Chatter) -> dict:
     direct = _lookup_parse(state["request"])
     if direct:
         trace = _log(state, "NotificationOrchestrator", f"lookup of notification {direct['record_id']} read in code -> {direct}")
         return {"parsed": direct, "trace": trace}
     try:
-        raw = llm.chat(PARSE_REQUEST_SYSTEM_PROMPT, build_parse_request_message(state["request"]))
+        raw = llm.chat(PARSE_REQUEST_SYSTEM_PROMPT, build_parse_request_message(state["request"], state.get("context") or ""))
         parsed = json.loads(raw)
         intent = parsed.get("intent")
         if intent not in VALID_INTENTS:
@@ -234,6 +242,9 @@ def parse_request_node(state: NotificationState, *, llm: Chatter) -> dict:
                 parsed["notification_id"] = int(parsed.get("notification_id"))
             except (TypeError, ValueError):
                 raise ValueError(f"'acknowledge' request named no notification id: {parsed!r}")
+            if state.get("context") and parsed["notification_id"] not in _notification_ids_in(state["request"]) | _notification_ids_in(state["context"]):
+                # #106: an id read from the earlier turn must be a notification number that turn really named.
+                raise ValueError(f"notification id {parsed['notification_id']} is in neither the request nor the earlier conversation")
     except (BedrockUnavailable, GroqUnavailable, OpenAIUnavailable, AnthropicUnavailable, ValueError, json.JSONDecodeError, AttributeError) as exc:
         # Nothing structured to route on — covers both "the LLM call
         # itself failed" and "it returned something we can't act on."
@@ -658,11 +669,13 @@ class NotificationAgentGraph:
         graph.add_edge("synthesize", END)
         return graph.compile()
 
-    def handle(self, request: str) -> SimpleNamespace:
+    def handle(self, request: str, context: str = "") -> SimpleNamespace:
+        """`context` is the earlier chat turn as plain text (#106), used only to
+        resolve which notification "acknowledge it" means; nothing is stored."""
         with _traced_invocation(
             self.langfuse_handler, "NotificationAgentGraph", ["notification"], {"request": request}
         ) as (config, set_answer):
-            final_state = self.app.invoke({"request": request, "trace": []}, config=config)
+            final_state = self.app.invoke({"request": request, "context": context or "", "trace": []}, config=config)
             set_answer(final_state.get("answer"))
         return SimpleNamespace(**{"status": STATUS_OK, **final_state})
 
