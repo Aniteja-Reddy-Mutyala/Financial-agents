@@ -52,6 +52,7 @@ import json
 import os
 import re
 
+import scope_parts
 from agent_common import STATUS_OK, cut_at_boundary
 
 VALID_KINDS = frozenset({"self", "same_turn", "history_turn", "entity"})
@@ -146,30 +147,45 @@ def validated_fact_kind(subtask, user_text):
     return None
 
 
-def parse_structured_plan(raw: str, available_agents):
+def parse_structured_plan(raw: str, available_agents, query: str = ""):
+    """(subtasks, error) view of `parse_structured_plan_ex` (see there)."""
+    subtasks, error, _declined = parse_structured_plan_ex(raw, available_agents, query)
+    return subtasks, error
+
+
+def parse_structured_plan_ex(raw: str, available_agents, query: str = ""):
     """Parse the Planner's JSON-array reply into [{"agent", "task",
-    "content_source"}, ...]. Returns ([], reason) on total failure (bad
+    "content_source"}, ...]. Returns ([], reason, []) on total failure (bad
     JSON, not a list, no valid entries) so the caller can fall back to the
     existing keyword/DEFAULT_AGENT fallback — same contract as plan_node's
-    existing handling of a malformed free-text plan."""
+    existing handling of a malformed free-text plan.
+
+    Issue #35: a `none` element may carry `quote` (exact words of the user's
+    message `query`) and `none_kind` (scope_parts.NONE_KINDS). When every none
+    element is typed and its quote validates, none no longer swallows the plan:
+    real subtasks are kept and the validated out-of-scope quotes come back as the
+    third value (`declined`). An untyped/unvalidated none keeps the old rule (the
+    none plan wins). A sole typed none plan carries `none_kind`/`quote`."""
     if not isinstance(raw, str):
-        return [], "not_a_string"
+        return [], "not_a_string", []
     text = _FENCE.sub("", raw).strip()
     try:
         data = json.loads(text)
     except (json.JSONDecodeError, TypeError, ValueError) as exc:
-        return [], f"json_parse_error: {exc}"
+        return [], f"json_parse_error: {exc}", []
     if not isinstance(data, list):
-        return [], "not_a_json_array"
+        return [], "not_a_json_array", []
 
     subtasks = []
+    none_parts = []
     for item in data:
         if not isinstance(item, dict):
             continue
         agent = str(item.get("agent", "")).strip().lower()
         task = str(item.get("task", "")).strip()
         if agent == "none":
-            return [{"agent": "none", "task": task or "not a request for any available agent", "content_source": {"kind": "self"}, "entity_ref": None}], None
+            none_parts.append(scope_parts.repair_none_part(item.get("none_kind"), item.get("quote"), task, query))
+            continue
         if agent not in available_agents or not task:
             continue
         subtasks.append({
@@ -179,9 +195,12 @@ def parse_structured_plan(raw: str, available_agents):
             "entity_ref": _repair_entity_ref(item.get("entity_ref")),
             **(_repair_fact(item) if agent == "compliance" else {}),
         })
+    if none_parts and (not subtasks or not scope_parts.typed(none_parts)):
+        none_plan = {**scope_parts.none_plan_task(none_parts), "content_source": {"kind": "self"}, "entity_ref": None}
+        return [none_plan], None, []
     if not subtasks:
-        return [], "no_valid_subtasks"
-    return subtasks, None
+        return [], "no_valid_subtasks", []
+    return subtasks, None, scope_parts.declined_parts(none_parts)
 
 
 def resolve_subtask_task(subtask: dict, index: int, same_turn_results: list, history: list) -> str:
