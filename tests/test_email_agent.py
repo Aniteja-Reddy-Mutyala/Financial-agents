@@ -593,3 +593,70 @@ def test_previous_answer_lead_in_is_not_carried_into_the_body():
     out = _scrub_boilerplate(text)
     assert "Regarding your request" not in out and "Case 4 is open." in out and "$10,000" in out
     assert "Here's a complete overview" not in _scrub_boilerplate("Here's a complete overview:\nThe rule.")
+
+
+# --- Issue #33 (reopened): "from or to <address>" searches by party ---------
+
+
+def _party_reply(party, direction="either", query="", folder="inbox"):
+    return json.dumps({
+        "intent": "search", "to": "", "subject": "", "body": "", "query": query,
+        "party": party, "direction": direction, "folder": folder,
+    })
+
+
+def test_from_or_to_address_searches_both_folders_by_address(store):
+    store.create_email("sent", "sam.test@example.com", "me@example.com", "Quarterly review", "done")
+    store.create_email("inbox", "me@example.com", "sam.test@example.com", "Re: Quarterly review", "thanks")
+    store.create_email("sent", "other@example.com", "me@example.com", "Unrelated", "x")
+    fake_llm = _FakeChatSummarizer(replies=[_party_reply("sam.test@example.com"), "Found two."])
+    agent = EmailAgentGraph(llm=fake_llm, email_store=store)
+
+    result = agent.handle("any emails from or to sam.test@example.com?")
+
+    assert result.result["folder"] == "all"
+    assert {e["subject"] for e in result.result["emails"]} == {"Quarterly review", "Re: Quarterly review"}
+
+
+def test_party_not_in_request_is_dropped(store):
+    store.create_email("sent", "sam.test@example.com", "me@example.com", "Hello", "x")
+    reply = _party_reply("sam.test@example.com", query="Hello")
+    fake_llm = _FakeChatSummarizer(replies=[reply, "ok"])
+    agent = EmailAgentGraph(llm=fake_llm, email_store=store)
+
+    result = agent.handle("search my sent mail for Hello")
+
+    assert result.parsed["party"] == ""
+    assert result.result["folder"] == "sent"
+
+
+def test_party_query_echo_is_cleared_and_direction_respected(store):
+    store.create_email("sent", "sam.test@example.com", "me@example.com", "Hello", "x")
+    store.create_email("inbox", "me@example.com", "sam.test@example.com", "Hi back", "y")
+    reply = _party_reply("sam.test@example.com", direction="to", query="sam.test@example.com")
+    fake_llm = _FakeChatSummarizer(replies=[reply, "ok"])
+    agent = EmailAgentGraph(llm=fake_llm, email_store=store)
+
+    result = agent.handle("emails to sam.test@example.com")
+
+    assert result.parsed["query"] == ""
+    assert [e["subject"] for e in result.result["emails"]] == ["Hello"]
+
+
+def test_party_with_explicit_folder_keeps_folder(store):
+    store.create_email("inbox", "me@example.com", "sam.test@example.com", "Hi back", "y")
+    fake_llm = _FakeChatSummarizer(replies=[_party_reply("sam.test@example.com", "from"), "ok"])
+    agent = EmailAgentGraph(llm=fake_llm, email_store=store)
+
+    result = agent.handle("anything in my inbox from sam.test@example.com")
+
+    assert result.result["folder"] == "inbox"
+    assert len(result.result["emails"]) == 1
+
+
+def test_missing_party_fields_degrade_to_old_behavior(store):
+    store.create_email("sent", "jane@example.com", "me@example.com", "Q3 SAR backlog", "x")
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("search", query="SAR backlog", folder="sent"), "ok"])
+    agent = EmailAgentGraph(llm=fake_llm, email_store=store)
+
+    assert len(agent.handle("search my sent mail for SAR backlog").result["emails"]) == 1

@@ -82,22 +82,39 @@ class EmailStore:
         emails.sort(key=lambda e: e["timestamp"], reverse=True)
         return emails[:limit]
 
-    def search_emails(self, query: str, folder: str = None, limit: int = 10) -> list:
+    def search_emails(self, query: str, folder: str = None, limit: int = 10, party: str = "", direction: str = "either") -> list:
         """Emails (optionally restricted to `folder`) whose subject or
         body contains `query` (case-insensitive substring match), most
         recent first, up to `limit`. An empty/whitespace-only `query`
         matches nothing — never "everything" — since that's rarely
-        what a user asking to "search" actually wants."""
+        what a user asking to "search" actually wants. Exception: a
+        `party` (an address or name, matched case-insensitively against
+        the "from" field, the "to" field, or either per `direction` =
+        "from" | "to" | "either") is itself a search criterion, so an
+        empty `query` with a `party` returns that person's mail."""
         if folder is not None and folder not in VALID_FOLDERS:
             raise EmailStoreError(f"unknown folder {folder!r} — expected one of {sorted(VALID_FOLDERS)}")
         query = query.strip().lower()
-        if not query:
+        party = (party or "").strip().lower()
+        if not query and not party:
             return []
+
+        def _party_ok(e) -> bool:
+            if not party:
+                return True
+            sender, rcpt = e["from"].lower(), e["to"].lower()
+            if direction == "from":
+                return party in sender
+            if direction == "to":
+                return party in rcpt
+            return party in sender or party in rcpt
+
         emails = [
             e
             for e in self._read()
             if (folder is None or e["folder"] == folder)
-            and (query in e["subject"].lower() or query in e["body"].lower())
+            and _party_ok(e)
+            and (not query or query in e["subject"].lower() or query in e["body"].lower())
         ]
         emails.sort(key=lambda e: e["timestamp"], reverse=True)
         return emails[:limit]
