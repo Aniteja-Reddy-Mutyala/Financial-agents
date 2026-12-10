@@ -184,12 +184,26 @@ def _own_request_text(request) -> str:
     return text.split(' ("it" refers', 1)[0].split(" (regarding case", 1)[0]
 
 
-def _has_decision(text: str) -> bool:
+_CLAUSE_SPLIT = re.compile(r"[,;.?!]+|\s+(?:and|then|also|plus)\s+|\s+&\s+", re.I)
+
+
+def _clause_has_decision(text: str) -> bool:
     if not _DECISION_CUE.search(text):
         return False
     if _QUESTION_SHAPED.search(text) and not _POLITE_REQUEST.search(text):
         return False
     return True
+
+
+def _has_decision(text: str) -> bool:
+    if _clause_has_decision(text):
+        return True
+    # A compound request ("approve review 1, and what's the status of it") is judged
+    # per clause: the status question in one clause must not swallow an explicit
+    # decision in another (#45). A lone question ("has review 1 been approved?")
+    # is a single clause and still never counts.
+    clauses = [c for c in _CLAUSE_SPLIT.split(text or "") if c and c.strip()]
+    return len(clauses) > 1 and any(_clause_has_decision(c) for c in clauses)
 
 
 def _explicit_sign_off(request, original_query=None) -> bool:

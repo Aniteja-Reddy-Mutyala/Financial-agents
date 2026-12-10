@@ -642,3 +642,34 @@ def test_referential_question_resolves_even_when_the_parse_llm_is_down(store):
     assert [d["id"] for d in r.result["documents"]] == [2]
     assert "pending" in r.answer
     assert store.get_document(2)["status"] == "pending"
+
+
+# --- #45: an explicit decision plus a status question in one message ---------
+
+
+@pytest.mark.parametrize("text,decision,final", [
+    ("approve review 1, and what's the status of it", "approved", "approved"),
+    ("Approve document 1 and tell me whether it was approved?", "approved", "approved"),
+    ("reject review 1, then what is the status of review 1?", "rejected", "rejected"),
+    ("please approve review 1 and what's its status", "approved", "approved"),
+])
+def test_decision_plus_status_question_still_applies_the_decision(store, text, decision, final):
+    store.submit_document("Q3 HIPAA access log")
+    fake = _Fake([_parse("sign_off", document_id=1, decision=decision), "done"])
+    DocumentAgentGraph(llm=fake, store=store).handle(text, original_query=text)
+    assert store.get_document(1)["status"] == final
+
+
+@pytest.mark.parametrize("text", [
+    "what's the status of review 1",
+    "has review 1 been approved?",
+    "is review 1 approved, and what's the status of it",
+    "should I approve review 1, and what's the status",
+    "has review 1 been approved or rejected, and what is the status of it?",
+])
+@pytest.mark.parametrize("decision", ["approved", "rejected"])
+def test_pure_status_questions_never_sign_off_even_with_compound_shape(store, text, decision):
+    store.submit_document("Q3 HIPAA access log")
+    fake = _Fake([_parse("sign_off", document_id=1, decision=decision), "pending"])
+    DocumentAgentGraph(llm=fake, store=store).handle(text, original_query=text)
+    assert store.get_document(1)["status"] == "pending"
