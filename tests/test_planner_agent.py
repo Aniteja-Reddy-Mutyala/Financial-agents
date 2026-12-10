@@ -886,3 +886,66 @@ def test_information_question_about_a_control_is_not_refused():
     q = "What are the rules for deleting audit logs under SOX?"
     result = PlannerGraph(llm=_FakeChatSummarizer(replies="compliance: what are the SOX rules for deleting audit logs")).handle(q)
     assert [s["agent"] for s in result.subtasks] == ["compliance"]
+
+
+# --- #30/#55: a bare untyped `none` gets one second opinion from the typed JSON prompt ---
+
+import json as _json  # noqa: E402
+
+from bedrock_llm import BedrockUnavailable  # noqa: E402
+
+
+class _Seq:
+    model_id = "fake"
+
+    def __init__(self, *replies):
+        self.replies, self.calls = list(replies), []
+
+    def chat(self, system_prompt, user_message):
+        self.calls.append(user_message)
+        r = self.replies.pop(0)
+        if isinstance(r, Exception):
+            raise r
+        return r
+
+
+_Q = "show me the emails to Jane. what did that last one say exactly?"
+_EMAIL_JSON = _json.dumps([{"agent": "email", "task": "show the emails to Jane", "content_source": {"kind": "self"}},
+                           {"agent": "email", "task": "what the last one said", "content_source": {"kind": "self"}}])
+
+
+def _plan30(llm, query=_Q):
+    return PlannerGraph(llm=llm, available_agents=["compliance", "email"]).handle(query)
+
+
+def test_untyped_none_gets_a_typed_second_opinion_that_can_route():
+    llm = _Seq("none: unrelated", _EMAIL_JSON)
+    r = _plan30(llm)
+    assert [s["agent"] for s in r.subtasks] == ["email", "email"]
+    assert all(set(s) == {"agent", "task"} for s in r.subtasks)  # schema-only keys are not leaked
+    assert len(llm.calls) == 2
+
+
+def test_typed_none_and_real_plans_make_no_second_call():
+    llm = _Seq("none: greeting_or_thanks | hi | just a greeting")
+    r = _plan30(llm, "hi")
+    assert r.subtasks[0]["none_kind"] == "greeting_or_thanks" and len(llm.calls) == 1
+    llm = _Seq("email: show emails to Jane")
+    assert _plan30(llm).subtasks[0]["agent"] == "email" and len(llm.calls) == 1
+
+
+def test_second_opinion_none_or_garbage_or_failure_keeps_the_original_plan30():
+    for second in ('[{"agent": "none", "task": "x"}]', "not json", "[]", BedrockUnavailable("down"), RuntimeError("boom")):
+        r = _plan30(_Seq("none: unrelated", second))
+        assert [s["agent"] for s in r.subtasks] == ["none"]
+
+
+def test_wordless_message_makes_no_second_call():
+    llm = _Seq("none: just punctuation", _EMAIL_JSON)
+    assert _plan30(llm, "!!!").subtasks[0]["agent"] == "none" and len(llm.calls) == 1
+
+
+def test_second_opinion_that_is_a_validated_off_topic_none_replaces_the_bare_none():
+    typed = _json.dumps([{"agent": "none", "quote": "the weather today", "none_kind": "out_of_scope", "task": "off topic"}])
+    r = _plan30(_Seq("none: unrelated", typed), "what is the weather today")
+    assert r.subtasks[0].get("none_kind") == "out_of_scope"

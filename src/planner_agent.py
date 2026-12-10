@@ -602,6 +602,34 @@ def _format_plan(subtasks: list) -> str:
     return "\n".join(f"{s['agent']}: {s['task']}" for s in subtasks)
 
 
+def _untyped_none_only(subtasks: list) -> bool:
+    """A plan that is one bare `none` the model did not back with a validated
+    kind + exact quote (so it is neither a greeting, an off-topic part nor an
+    about-the-assistant question)."""
+    return len(subtasks) == 1 and subtasks[0]["agent"] == NONE_AGENT and not subtasks[0].get("none_kind")
+
+
+_HAS_WORDS = re.compile(r"[A-Za-z]{2}")
+
+
+def _second_opinion(llm, query, feedback, history, available_agents, subtasks, declined):
+    """Issue #30/#55: Nova Micro's free-text plan answers a bare, unexplained
+    `none` for a real mailbox/calendar request ("show me the emails to Jane. what
+    did that last one say exactly?", 4/4). When the plan is exactly that, ask once
+    more with the typed JSON prompt, whose none elements must quote the user's own
+    words. Only a parsed, non-none result replaces the original; any failure,
+    malformed reply or another none keeps the original plan. Never raises."""
+    try:
+        raw = llm.chat(STRUCTURED_PLANNER_SYSTEM_PROMPT, build_structured_planner_message(query, feedback, history))
+        second, err, second_declined = parse_structured_plan_ex(raw, available_agents, query)
+    except Exception:  # LLM down or anything odd: keep the original plan
+        return subtasks, declined
+    if err or not second or (_is_none_only(second) and _untyped_none_only(second)):
+        return subtasks, declined
+    plain = [{k: v for k, v in s.items() if k not in ("content_source", "entity_ref", "reasoning")} for s in second]
+    return plain, second_declined
+
+
 def plan_node(state: PlannerState, *, llm: Chatter, available_agents, feedback: str = "", history=None) -> dict:
     query = state["query"]
     planner_failed = False
@@ -625,6 +653,8 @@ def plan_node(state: PlannerState, *, llm: Chatter, available_agents, feedback: 
         try:
             raw = llm.chat(PLANNER_SYSTEM_PROMPT, build_planner_message(query, feedback, history))
             subtasks, declined = _parse_plan_ex(raw, available_agents, query)
+            if _untyped_none_only(subtasks) and _HAS_WORDS.search(query):  # "!!!" has nothing to route: no extra call
+                subtasks, declined = _second_opinion(llm, query, feedback, history, available_agents, subtasks, declined)
         except ChatterUnavailable:
             planner_failed = True
             subtasks = _keyword_fallback_plan(query, available_agents)
