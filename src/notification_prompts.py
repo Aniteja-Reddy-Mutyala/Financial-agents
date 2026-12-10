@@ -5,6 +5,8 @@ BedrockSummarizer/GroqSummarizer's generic .chat() method.
 """
 import json
 
+from agent_common import context_block
+
 PARSE_REQUEST_SYSTEM_PROMPT = (
     "You read a user's compliance notification/escalation request and "
     "return ONLY a JSON object (no markdown, no commentary) with these "
@@ -16,7 +18,9 @@ PARSE_REQUEST_SYSTEM_PROMPT = (
     "greeting, or something unrelated to notifications) — never guess "
     '"list" for a request that doesn\'t ask for one.\n'
     '- "notification_id": the integer id of the notification for an '
-    '"acknowledge" request (e.g. "notification 3", "#3"), otherwise '
+    '"acknowledge" request (e.g. "notification 3", "#3"); if the request '
+    'only points at one ("acknowledge it") and an "Earlier conversation" '
+    "is given, the notification number written there; otherwise "
     "null.\n"
     '- "subject": a short subject line for a "send" request (invent a '
     'reasonable one from what was described), otherwise "".\n'
@@ -45,8 +49,8 @@ PARSE_REQUEST_SYSTEM_PROMPT = (
 )
 
 
-def build_parse_request_message(request: str) -> str:
-    return f"User request: {request}\n\nReturn the JSON object described above."
+def build_parse_request_message(request: str, context: str = "") -> str:
+    return f"{context_block(context)}User request: {request}\n\nReturn the JSON object described above."
 
 
 NOTIFICATION_SYNTHESIS_SYSTEM_PROMPT = (
