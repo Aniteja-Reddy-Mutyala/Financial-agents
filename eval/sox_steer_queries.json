@@ -1,0 +1,51 @@
+{
+  "_note": "GitHub #41: SOX questions that never say 'SOX'. Written BEFORE any change. dev = screen set, heldout = confirm set (not looked at while building), other = non-SOX questions that share vocabulary (audit, certify, retain, complaint, internal control) and must NOT be steered to SOX. 'gold' = acceptable sections for the SOX sets; for 'other', 'regime' is the CFR title prefix the answer must stay in.",
+  "dev": [
+    {"q": "What must the CEO and CFO certify in each quarterly report filed with the SEC?", "gold": ["17 CFR 240.13a-14", "17 CFR 240.15d-14"]},
+    {"q": "Does management have to assess internal control over financial reporting every year?", "gold": ["17 CFR 229.308", "17 CFR 240.13a-15"]},
+    {"q": "What is a material weakness in internal control and who has to disclose it?", "gold": ["17 CFR 229.308", "17 CFR 240.13a-15"]},
+    {"q": "What does the audit committee of a listed company need to do about complaints on accounting matters?", "gold": ["17 CFR 240.10A-3"]},
+    {"q": "How long must our outside auditor keep audit workpapers?", "gold": ["17 CFR 210.2-06"]},
+    {"q": "Can an employee be fired for reporting securities fraud at a public company?", "gold": ["29 CFR 1980.100", "29 CFR 1980.102", "29 CFR 1980.103"]},
+    {"q": "Do public companies need disclosure controls and procedures?", "gold": ["17 CFR 240.13a-15"]},
+    {"q": "Do the members of a listed company's audit committee need to be independent directors?", "gold": ["17 CFR 240.10A-3"]},
+    {"q": "What framework must management use to evaluate the company's controls over financial reporting?", "gold": ["17 CFR 229.308", "17 CFR 240.13a-15"]},
+    {"q": "Does the principal financial officer have to sign the annual report certification?", "gold": ["17 CFR 240.13a-14", "17 CFR 240.15d-14"]},
+    {"q": "How soon after retaliation must a whistleblower at a public company file a complaint with OSHA?", "gold": ["29 CFR 1980.103"]},
+    {"q": "Must the auditor's attestation report on internal controls be included in the annual report?", "gold": ["17 CFR 229.308"]},
+    {"q": "What should an annual report say about changes in internal control during the last quarter?", "gold": ["17 CFR 240.13a-15", "17 CFR 229.308"]},
+    {"q": "Are listed companies required to have a way for employees to raise anonymous concerns about accounting?", "gold": ["17 CFR 240.10A-3"]},
+    {"q": "How many years must an audit firm retain review records after concluding the review?", "gold": ["17 CFR 210.2-06"]}
+  ],
+  "heldout": [
+    {"q": "Officers sign off on quarterly filings, so what exactly are they attesting to?", "gold": ["17 CFR 240.13a-14", "17 CFR 240.15d-14"]},
+    {"q": "What is required in management's report on controls over financial reporting in the 10-K?", "gold": ["17 CFR 229.308", "17 CFR 240.13a-15"]},
+    {"q": "Does a listed company's audit committee have to be independent of management?", "gold": ["17 CFR 240.10A-3"]},
+    {"q": "How long do auditors have to hold on to their working papers?", "gold": ["17 CFR 210.2-06"]},
+    {"q": "An employee reported accounting fraud and was retaliated against; what is the deadline to complain?", "gold": ["29 CFR 1980.103"]},
+    {"q": "Does the CFO personally certify that the financial statements fairly present the company's condition?", "gold": ["17 CFR 240.13a-14", "17 CFR 240.15d-14"]},
+    {"q": "What is the difference between a significant deficiency and a material weakness in financial reporting controls?", "gold": ["17 CFR 229.308", "17 CFR 240.13a-15"]},
+    {"q": "Is an attestation on internal control by the external auditor required for the annual report?", "gold": ["17 CFR 229.308"]},
+    {"q": "What are the quarterly evaluation requirements for disclosure controls?", "gold": ["17 CFR 240.13a-15"]},
+    {"q": "Can the company fire an employee who raised concerns about its books?", "gold": ["29 CFR 1980.100", "29 CFR 1980.102", "29 CFR 1980.103"]},
+    {"q": "What records must the independent accountant keep from an audit and for how long?", "gold": ["17 CFR 210.2-06"]},
+    {"q": "Who is responsible for establishing and maintaining adequate internal control over financial reporting at a public company?", "gold": ["17 CFR 240.13a-15", "17 CFR 229.308"]},
+    {"q": "Do officers have to tell the auditors and the audit committee about fraud involving management?", "gold": ["17 CFR 240.13a-14", "17 CFR 240.15d-14"]},
+    {"q": "How must the audit committee receive and keep complaints about questionable accounting?", "gold": ["17 CFR 240.10A-3"]},
+    {"q": "Are smaller reporting companies exempt from the auditor attestation of internal controls?", "gold": ["17 CFR 229.308"]}
+  ],
+  "other": [
+    {"q": "Does the bank's board have to approve the AML program?", "regime": "31 CFR"},
+    {"q": "How long must we retain the supporting documentation for a suspicious activity report?", "regime": "31 CFR"},
+    {"q": "What audit trail requirements apply to electronic records in a clinical trial?", "regime": "21 CFR"},
+    {"q": "What internal controls must a covered entity have over who can access patient records?", "regime": "45 CFR"},
+    {"q": "Who has to be designated as the compliance officer under the anti-money-laundering rules?", "regime": "31 CFR"},
+    {"q": "Must a hospital keep its privacy policies and documentation for six years?", "regime": "45 CFR"},
+    {"q": "What does the independent audit of a bank's AML program have to cover?", "regime": "31 CFR"},
+    {"q": "What does an electronic signature certification to the agency have to say?", "regime": "21 CFR"},
+    {"q": "Can a covered entity retaliate against a patient who files a privacy complaint?", "regime": "45 CFR"},
+    {"q": "Who at the bank must certify that records of funds transfers are kept and for how long?", "regime": "31 CFR"},
+    {"q": "How must a company retain and protect electronic records so they can be inspected by the FDA?", "regime": "21 CFR"},
+    {"q": "Who must sign off on the risk assessment of our systems that hold patient data?", "regime": "45 CFR"}
+  ]
+}

@@ -39,7 +39,7 @@ from bedrock_embeddings import BedrockEmbeddingUnavailable
 from bedrock_llm import BedrockSummarizer, BedrockUnavailable
 from claim_guards import ASKS_DURATION, strip_unretrieved_citations, unsupported_durations
 from classifier import IntentClassifier
-from regime_scope import BREACH_Q, REGIMES, anchor_intent, breach_cue, drop_breach_notice_hits, filter_hits, mixed_regimes, mixed_sub_queries, not_covered_reply, query_regime, statute_alias
+from regime_scope import BREACH_Q, REGIMES, anchor_intent, breach_cue, drop_breach_notice_hits, filter_hits, implied_regime, mixed_regimes, mixed_sub_queries, not_covered_reply, query_regime, statute_alias
 from groq_llm import GroqSummarizer, GroqUnavailable
 from openai_llm import OpenAISummarizer, OpenAIUnavailable
 from anthropic_llm import AnthropicSummarizer, AnthropicUnavailable
@@ -197,7 +197,7 @@ def strip_invented_context(query: str, answer: str) -> str:
 _PRONOUN_RE = re.compile(r"\b(?:them|those|these|it|that one|the same|that|this|they|their)\b", re.I)
 _DOMAIN_WORD_RE = re.compile(
     r"\b(?:sars?|ctrs?|bsa|aml|hipaa|phi|fda|sox|sarbanes|bank|banks|patient|patients|cash|currency|transactions?|deposits?|"
-    r"audits?|signatures?|electronic|records?|reports?|reporting|filing|filings|files?|disclos\w*|privacy|security|"
+    r"audits?|auditors?|accountants?|work-?papers?|signatures?|electronic|records?|reports?|reporting|filing|filings|files?|disclos\w*|privacy|security|"
     r"controls?|regulations?|cfr|laundering|suspicious|fincen|part 11|compliance|gdpr|ccpa)\b|\d",
     re.I,
 )
@@ -343,6 +343,19 @@ def _retrieve(state: ComplianceState, *, retriever: Retriever) -> dict:
         top_k *= 2  # the filter below drops other regimes' hits; keep the final cut at the planned size
     try:
         raw_hits = retriever.search(state["query"], top_k=top_k, **bias)
+        implied = None if regime or mixed_regimes(state["query"]) else implied_regime(raw_hits, MIN_SCORE)
+        if implied:
+            # GitHub #41: no regime named, but the best raw match is a SOX section: treat it as a SOX question (anchor
+            # the label, drop other regimes' sections, honest not-covered note) instead of padding it with whatever
+            # BSA label the small classifier guessed.
+            label = anchor_intent(implied, state["intent"]["intent"])
+            plan = {**state["plan"], "retrieval_query": f"{state['query']} {IntentClassifier.describe(label)}", "prefer": tuple(REGIMES[implied].get("also", ())) + (REGIMES[implied]["prefix"],), "demote": (),
+                    "extra_query": (statute_alias(state["query"], implied) or ("",))[0], "top_k": top_k}
+            out = _retrieve({**state, "regime": implied, "plan": plan}, retriever=retriever)
+            out["regime"] = implied
+            out["intent"] = {**state["intent"], "intent": label, "description": IntentClassifier.describe(label), "has_signal": True}
+            out["trace"] = _log({"trace": out["trace"]}, "Retriever", f"best match is a {REGIMES[implied]['label']} section; treated as a {REGIMES[implied]['label']} question")
+            return out
         extra = state["plan"].get("extra_query")
         extra_hits = retriever.search(extra, top_k=top_k, **bias) if extra else []
         if retrieval_query == state["query"] and not extra:
@@ -490,7 +503,7 @@ def summarizer_node(state: ComplianceState, *, llm: Summarizer) -> dict:
     evidence = _unique_evidence(state)
     # Deterministic amount-vs-threshold fact + section clarifications, passed
     # via the intent description so the .summarize() interface is unchanged.
-    hints = _answer_hints(state["query"], state["intent"].get("intent"), [e["source_id"] for e in evidence], state.get("asked"), state.get("fact_kind"))
+    hints = _answer_hints(state["query"], state["intent"].get("intent"), [e["source_id"] for e in evidence], state.get("asked"), state.get("fact_kind"), state.get("regime"))
     intent_description = state["intent"]["description"] + (f"\n{hints}" if hints else "")
     try:
         llm_answer = llm.summarize(
