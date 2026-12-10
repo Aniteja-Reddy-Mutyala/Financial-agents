@@ -330,10 +330,17 @@ _REFERS_TO_CASE = re.compile(
 )
 
 
-def _with_case_number(task: str, earlier_results: list, history=None) -> str:
+# Issue #73: the Planner rewrites "that case" into a descriptive phrase, so a
+# case-agent subtask that is not opening/listing a case still needs the id.
+_CASE_LOOKUP_OR_LIST = re.compile(r"\b(?:open|create|new|list|search|find|cases)\b", re.IGNORECASE)
+
+
+def _with_case_number(task: str, earlier_results: list, history=None, agent: str = "") -> str:
     # A digit alone is not a case id ("case number 5521" is an account number);
     # only an explicit "case N" / "#N" means the task already names its case.
-    if _CASE_NUMBER.search(task) or not _REFERS_TO_CASE.search(task):
+    if _CASE_NUMBER.search(task):
+        return task
+    if not _REFERS_TO_CASE.search(task) and not (agent == "case" and not _CASE_LOOKUP_OR_LIST.search(task)):
         return task
     for r in reversed(earlier_results):
         if r["agent"] == "case" and r.get("status") == STATUS_OK:
@@ -342,7 +349,7 @@ def _with_case_number(task: str, earlier_results: list, history=None) -> str:
             m = _CASE_NUMBER.search(r.get("answer", ""))
             if m:
                 return f"{task} (regarding case {m.group(1) or m.group(2)})"
-    ids = case_ids_in_history(history) if re.search(r"\b(?:case|ticket)\b", task, re.I) else []
+    ids = case_ids_in_history(history) if (agent == "case" or re.search(r"\b(?:case|ticket)\b", task, re.I)) else []
     if ids:
         return f"{task} (regarding case {ids[0]})"
     return task
@@ -483,7 +490,9 @@ def _with_history_case(task: str, history) -> str:
     new case is left alone."""
     if _CASE_NUMBER.search(task) or _NEW_CASE_WORDS.search(task):
         return task
-    if not (_REFERS_TO_CASE.search(task) and re.search(r"\b(?:case|ticket)\b", task, re.I)):
+    # Issue #73: the user's own wording needn't say "the case" ("make the
+    # structuring investigation high priority"); only list/search is left alone.
+    if _CASE_LOOKUP_OR_LIST.search(task):
         return task
     ids = case_ids_in_history(history)
     return f"{task} (regarding case {ids[0]})" if ids else task
@@ -614,7 +623,7 @@ def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dic
             context_earlier = [] if history_fact else earlier
             # Passive suffixes go before the appended result blocks so they
             # never land inside the last block's text.
-            task = _with_context(base, context_earlier) + _with_case_number(base, results, state.get("history"))[len(base):]
+            task = _with_context(base, context_earlier) + _with_case_number(base, results, state.get("history"), subtask["agent"])[len(base):]
             task += _with_results(base, results, subtask["agent"], state.get("history"))[len(base):]
         if single and subtask["agent"] == "case" and has_history:
             task = _with_history_case(task, state.get("history"))
