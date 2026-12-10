@@ -161,4 +161,6 @@ LIVE_SPEND_CAP_USD=0.30 python3 eval/run_simulation_agents_eval.py --set eval/si
 ```
 Offline label check: `python3 -m pytest tests/test_eval_simulation_agents.py`.
 
-Decision (2026-12-07): based on the v2 results, the Orchestrator now defaults only calendar, case and notification to Nova Micro when LLM_PROVIDER=anthropic; email and document stay on the shared llm (Haiku). `SUBAGENT_PROVIDER` applies to those three only; `SUBAGENT_PROVIDER=same` keeps all five on the shared llm.
+Decision (2026-12-07, superseded below): based on the v2 results, the Orchestrator now defaults only calendar, case and notification to Nova Micro when LLM_PROVIDER=anthropic; email and document stay on the shared llm (Haiku). `SUBAGENT_PROVIDER` applies to those three only; `SUBAGENT_PROVIDER=same` keeps all five on the shared llm.
+
+Decision (2026-12-10, supersedes the one above): at the user's request the default was reverted to the shared Haiku llm. With `LLM_PROVIDER=anthropic` all seven agents (calendar, case and notification included) now use the shared llm; `default_subagent_llm` returns it whenever `SUBAGENT_PROVIDER` is unset. `SUBAGENT_PROVIDER=bedrock|groq|openai|anthropic` stays as an explicit opt-in that moves calendar, case and notification only (so Nova Micro is one env var away); `same` is still valid. The measurements above are unchanged. Cost implication: those three agents are now billed Anthropic calls instead of Nova Micro (roughly 5x more per query at the figures in section 1, still cents per hundred queries).

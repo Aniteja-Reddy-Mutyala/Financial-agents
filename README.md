@@ -164,6 +164,14 @@ To use a bigger Amazon model (e.g. for harder questions), change
 final answer to Groq instead, set `LLM_PROVIDER=groq` (needs
 `GROQ_API_KEY`) — no code change needed.
 
+With `LLM_PROVIDER=anthropic` (billed Anthropic API, Haiku) the Orchestrator
+now gives **every** agent the shared Haiku llm, including calendar, case and
+notification. Cost note: those three agents are now billed Anthropic calls
+instead of Nova Micro (cents per hundred queries; see
+`docs/SIMULATION_AGENTS_MODEL_COMPARISON.md`). To put just those three back on
+Nova Micro, set `SUBAGENT_PROVIDER=bedrock` (also `groq|openai|anthropic`;
+`same` is the default behaviour).
+
 ## Observability (Langfuse)
 
 Every agent (`ComplianceAgentGraph`, `ResearchAgentGraph`,

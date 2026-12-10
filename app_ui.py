@@ -106,7 +106,7 @@ with st.sidebar:
             "Groq = open-weight model (needs GROQ_API_KEY; nothing auto-loads "
             ".env, source it before `streamlit run`). Bedrock = Amazon Nova "
             "Micro. Anthropic = Haiku via the billed Anthropic API (needs "
-            "ANTHROPIC_API_KEY), with calendar/case/notification on Nova Micro. "
+            "ANTHROPIC_API_KEY) for every agent. "
             "If a key is missing or a call fails, each step falls back to its "
             "own templated answer rather than crashing. The Compliance "
             "agent's retrieval is always a real, billed Bedrock embedding "
