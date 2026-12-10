@@ -1,0 +1,148 @@
+"""Issue #35: typed "none" parts of a plan (greetings/thanks and off-topic parts).
+
+The Planner used to say only "none" for a message with no agent to run, and
+"none" swallowed the whole plan, so "hi" read like an error and a mixed message
+("GDPR fines, and also a pasta recipe") lost its legitimate half. Now the
+Planner states, per none part, an exact QUOTE of the user's words (written
+first) and a KIND (`greeting_or_thanks` | `out_of_scope`). This module only
+VALIDATES what the Planner said; the shared rules for both planner paths
+(free-text and USE_STRUCTURED_PLAN) live here:
+
+  - a typed part counts only when its kind is known AND its quote is really in
+    the user's own message (whitespace/case-insensitive substring);
+  - a typed (validated) none part never removes a real subtask: the in-scope
+    half is always dispatched, the off-topic half is declined politely;
+  - an untyped, malformed or invented-quote none part keeps today's behaviour
+    (the none plan wins, the user is asked to rephrase). Nothing here raises.
+"""
+import re
+
+GREETING = "greeting_or_thanks"
+OUT_OF_SCOPE = "out_of_scope"
+NONE_KINDS = frozenset({GREETING, OUT_OF_SCOPE})
+
+# A greeting-only reply is trusted only when the quoted words are most of the
+# message, so a planner that quotes "hi" out of "hi, what is the CTR limit?"
+# cannot make the reply swallow the question.
+MIN_GREETING_COVERAGE = 0.7
+
+GREETING_REPLY_TEMPLATE = (
+    "Hello, happy to help. I can help with {roster} requests. What would you like to do?"
+)
+
+
+def _norm(text) -> str:
+    return " ".join(str(text or "").casefold().split())
+
+
+def _alnum_len(text) -> int:
+    return len(re.sub(r"[\W_]+", "", str(text or ""), flags=re.UNICODE))
+
+
+def repair_none_part(kind, quote, reason, user_text) -> dict:
+    """{"kind", "quote", "reason"} for one none part. `kind` is None unless it is
+    a known kind AND `quote` is a substring of `user_text`; the quote is then the
+    user's own text (taken from the message, not the model's copy). Never raises."""
+    try:
+        kind = str(kind or "").strip().lower()
+        quote = " ".join(str(quote or "").split())
+        part = {"kind": None, "quote": "", "reason": str(reason or "").strip()}
+        if kind in NONE_KINDS and quote and _norm(quote) in _norm(user_text):
+            part["kind"] = kind
+            part["quote"] = quote
+        return part
+    except Exception:
+        return {"kind": None, "quote": "", "reason": ""}
+
+
+def typed(parts) -> bool:
+    """True when every none part is typed+validated (so none may not swallow real subtasks)."""
+    return bool(parts) and all(p.get("kind") in NONE_KINDS for p in parts)
+
+
+def declined_parts(parts) -> list:
+    """The validated out-of-scope parts, as [{"quote": str}], for the decline note."""
+    return [{"quote": p["quote"]} for p in parts if p.get("kind") == OUT_OF_SCOPE and p.get("quote")]
+
+
+def none_plan_task(parts, fallback_reason: str = "") -> dict:
+    """The sole-none subtask for these parts. Carries `none_kind`/`quote` only
+    when the plan is a validated greeting (the quotes cover most of the message
+    is checked by `greeting_covers`, at the point of use), else a plain none."""
+    reason = next((p["reason"] for p in parts if p.get("reason")), "") or fallback_reason or "not a request for any available agent"
+    task = {"agent": "none", "task": reason}
+    kinds = {p.get("kind") for p in parts}
+    if kinds == {GREETING}:
+        task["none_kind"] = GREETING
+        task["quote"] = " ".join(p["quote"] for p in parts)
+    elif kinds == {OUT_OF_SCOPE}:
+        task["none_kind"] = OUT_OF_SCOPE
+        task["quote"] = " ".join(p["quote"] for p in parts)
+    return task
+
+
+def greeting_covers(subtask, user_text) -> bool:
+    """True when this none subtask is a validated greeting whose quote is at least
+    MIN_GREETING_COVERAGE of the user's message (letters and digits)."""
+    try:
+        if subtask.get("none_kind") != GREETING:
+            return False
+        total = _alnum_len(user_text)
+        return total > 0 and _alnum_len(subtask.get("quote")) / total >= MIN_GREETING_COVERAGE
+    except Exception:
+        return False
+
+
+def greeting_reply(roster: str) -> str:
+    return GREETING_REPLY_TEMPLATE.format(roster=roster)
+
+
+def decline_note(parts) -> str:
+    """Polite note appended to an answer that covered the rest of the request."""
+    quotes = [p["quote"] for p in parts if p.get("quote")]
+    if not quotes:
+        return ""
+    listed = "; ".join(f'"{q}"' for q in quotes)
+    return f"I can't help with this part of your request, it is outside what this assistant covers: {listed}."
+
+
+def declined_only_reply(parts, roster: str) -> str:
+    """Reply when the whole message is off-topic (a validated out-of-scope quote)."""
+    quotes = [p["quote"] for p in parts if p.get("quote")]
+    listed = "; ".join(f'"{q}"' for q in quotes)
+    return f"I can't help with that ({listed}), it is outside what this assistant covers. I can help with {roster} requests."
+
+
+def part_is_declined(part: str, declined) -> bool:
+    """True when `part` (a clause of the user's message) is, or sits inside, a declined quote."""
+    p = _norm(part)
+    return bool(p) and any(_norm(d.get("quote")) and (_norm(d["quote"]) in p or p in _norm(d["quote"])) for d in declined or [])
+
+
+DECLINED_MARKER = "(an off-topic part, already declined separately; it needs no agent)"
+
+
+def mark_declined(query: str, declined) -> str:
+    """`query` with each declined quote replaced by DECLINED_MARKER (whitespace/case-
+    insensitive), so a reviewer of the plan knows that part is accounted for and does
+    not ask for it to be routed. If a quote cannot be found verbatim the query is
+    returned as it was. Never raises."""
+    try:
+        out = query
+        for d in declined or []:
+            words = str(d.get("quote") or "").split()
+            if words:
+                out = re.sub(r"\s+".join(re.escape(w) for w in words), lambda _m: DECLINED_MARKER, out, count=1, flags=re.IGNORECASE)
+        return " ".join(out.split()) or query
+    except Exception:
+        return query
+
+
+def append_note(answer: str, note: str) -> str:
+    """Append `note` to `answer`, but ahead of a trailing "Citations:" footer when there
+    is one (the Streamlit page cuts everything after the last "\\n\\nCitations:" for a
+    single-agent answer, which would silently drop a note placed after it)."""
+    head, sep, tail = str(answer).rpartition("\n\nCitations:")
+    if sep:
+        return f"{head}\n\n{note}{sep}{tail}"
+    return f"{answer}\n\n{note}"

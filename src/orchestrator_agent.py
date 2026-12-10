@@ -68,6 +68,7 @@ from document_agent import DocumentAgentGraph
 from help_agent import HelpAgent
 from notification_agent import NotificationAgentGraph
 from orchestrator_prompts import COMPOSER_SYSTEM_PROMPT, MAX_HISTORY_TURNS, build_composer_message, clean_history
+import scope_parts
 from planner_agent import NONE_AGENT, PLANNER_FALLBACK_NOTE, PlannerGraph, case_ids_in_history, default_planner_llm, roster_phrase
 from research_agent import ResearchAgentGraph
 from subtask_schema import order_by_same_turn, resolve_subtask_task, validated_fact_kind
@@ -87,6 +88,7 @@ class OrchestratorState(TypedDict, total=False):
     query: str
     history: list  # recent [{"query": str, "answer": str}, ...] turns, oldest first
     subtasks: list  # [{"agent": str, "task": str}, ...]
+    declined: list  # [{"quote": str}, ...] validated off-topic parts of a mixed message (issue #35)
     subtask_results: list  # same, plus {"answer": str, "trace": list}
     used_fallback: bool
     planner_failed: bool  # planner LLM call failed; routing was a keyword fallback (issue #57)
@@ -160,11 +162,13 @@ def planner_dispatch_node(state: OrchestratorState, *, planner: PlannerGraph) ->
     )
     trace = list(state.get("trace", []))
     trace.extend(result.trace)
-    return {"subtasks": result.subtasks, "used_fallback": result.used_fallback, "planner_failed": getattr(result, "planner_failed", False), "trace": trace}
+    return {"subtasks": result.subtasks, "declined": getattr(result, "declined", []), "used_fallback": result.used_fallback, "planner_failed": getattr(result, "planner_failed", False), "trace": trace}
 
 
 def verify_dispatch_node(state: OrchestratorState, *, verifier: VerifierGraph) -> dict:
-    result = verifier.handle(state["query"], state["subtasks"], history=state.get("history"))
+    # A declined off-topic part is accounted for, so the Verifier must not reject the plan for "dropping" it.
+    query = scope_parts.mark_declined(state["query"], state.get("declined") or [])
+    result = verifier.handle(query, state["subtasks"], history=state.get("history"))
     trace = list(state.get("trace", []))
     trace.extend(result.trace)
     return {"valid": result.valid, "verifier_feedback": result.feedback, "trace": trace}
@@ -215,6 +219,13 @@ def clarify_node(state: OrchestratorState, *, available_agents) -> dict:
     if state.get("planner_failed", False):
         trace = _log(state, "Orchestrator", "planner LLM unavailable and routing ambiguous; asking user to retry, no dispatch")
         return {"answer": "My request-routing step is temporarily unavailable, and I can't safely tell which part of your request to run without it. Please try again in a moment, or rephrase it as one request at a time.", "trace": trace}
+    sole = (state.get("subtasks") or [{}])[0]
+    if scope_parts.greeting_covers(sole, state.get("query", "")):
+        trace = _log(state, "Orchestrator", "greeting/thanks only; friendly reply, no dispatch")
+        return {"answer": scope_parts.greeting_reply(roster_phrase(available_agents)), "trace": trace}
+    if sole.get("none_kind") == scope_parts.OUT_OF_SCOPE and sole.get("quote"):
+        trace = _log(state, "Orchestrator", "whole message is off-topic; polite decline, no dispatch")
+        return {"answer": scope_parts.declined_only_reply([{"quote": sole["quote"]}], roster_phrase(available_agents)), "trace": trace}
     answer = (
         "I'm not sure that's something I can help with here. I can help with "
         f"{roster_phrase(available_agents)} requests — could you rephrase?"
@@ -569,6 +580,11 @@ def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dic
             # Follow-up in a conversation: the planner resolved the reference.
             task = subtask["task"]
             trace.append("[Orchestrator] follow-up message; dispatching the planner's context-resolved task")
+        elif single and state.get("declined"):
+            # Issue #35: part of the message was declined as off-topic, so the original
+            # query is NOT the whole request; hand the agent only the planner's in-scope part.
+            task = subtask["task"]
+            trace.append("[Orchestrator] off-topic part declined; dispatching the planner's in-scope task, not the original query")
         elif single:
             # A one-subtask plan IS the whole request, so hand the agent
             # the user's own words, not the planner's paraphrase: the
@@ -723,10 +739,14 @@ def compose_node(state: OrchestratorState, *, llm: Chatter) -> dict:
     out = {**out, "answer": answer}
     if state.get("planner_failed", False):
         out = {**out, "answer": f"{out['answer']}\n\n{PLANNER_FALLBACK_NOTE}"}
+    decline = scope_parts.decline_note(state.get("declined") or [])
+    if decline:
+        out = {**out, "answer": scope_parts.append_note(out["answer"], decline)}
     gap = case_notification_gap_note(state.get("query", ""), state.get("subtasks", []), state.get("subtask_results", []))
     if gap:
         out = {**out, "answer": f"{out['answer']}\n\n{gap}"}
     missing = _uncovered_parts(state.get("query", ""), state.get("subtasks", []))
+    missing = [m for m in missing if not scope_parts.part_is_declined(m, state.get("declined") or [])]
     if missing:
         note = "Parts of your request that the plan may not have covered (ask again if something is missing):\n" + "\n".join(f"- {m}" for m in missing)
         out = {**out, "answer": f"{out['answer']}\n\n{note}"}

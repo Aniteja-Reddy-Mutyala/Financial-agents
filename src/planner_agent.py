@@ -42,7 +42,8 @@ from orchestrator_prompts import PLANNER_SYSTEM_PROMPT, build_planner_message, c
 from safety_classifier import classify_hijack, plan_has_write_agent
 from safety_classifier import enabled as _safety_enabled
 from structured_planner_prompts import STRUCTURED_PLANNER_SYSTEM_PROMPT, build_structured_planner_message
-from subtask_schema import parse_structured_plan
+import scope_parts
+from subtask_schema import parse_structured_plan_ex
 from subtask_schema import structured_plan_enabled as _structured_plan_enabled
 
 Chatter = Union[BedrockSummarizer, GroqSummarizer, OpenAISummarizer, AnthropicSummarizer]
@@ -93,6 +94,7 @@ class PlannerState(TypedDict, total=False):
     feedback: str
     history: list
     subtasks: list  # [{"agent": str, "task": str}, ...]
+    declined: list  # [{"quote": str}, ...] off-topic parts of a mixed message (issue #35)
     used_fallback: bool
     planner_failed: bool
     answer: str
@@ -109,7 +111,17 @@ _PLACEHOLDER_TASK = re.compile(r"^<[^<>]*>[\s.]*$")
 
 
 def _parse_plan(raw: str, available_agents) -> list:
+    return _parse_plan_ex(raw, available_agents)[0]
+
+
+def _parse_plan_ex(raw: str, available_agents, query: str = ""):
+    """(subtasks, declined). A `none` line may be typed (issue #35):
+    `none: <greeting_or_thanks|out_of_scope> | <exact words from the user> | <reason>`.
+    Typed lines with a quote found in `query` (scope_parts.repair_none_part) do not
+    swallow real lines; an untyped `none` keeps the old rule (it is mutually
+    exclusive with every other line and wins)."""
     subtasks = []
+    none_parts = []
     for line in raw.splitlines():
         if ":" not in line:
             continue
@@ -119,13 +131,17 @@ def _parse_plan(raw: str, available_agents) -> list:
         if _PLACEHOLDER_TASK.match(task):
             task = ""
         if name == NONE_AGENT:
-            # Mutually exclusive with every other line: the planner is
-            # saying no agent is needed at all, so return immediately
-            # rather than folding it in alongside real subtasks.
-            return [{"agent": NONE_AGENT, "task": task or "not a request for any available agent"}]
+            fields = [f.strip() for f in task.split("|")]
+            if len(fields) >= 2:
+                none_parts.append(scope_parts.repair_none_part(fields[0], fields[1], fields[2] if len(fields) > 2 else "", query))
+            else:
+                none_parts.append(scope_parts.repair_none_part(None, None, task, query))
+            continue
         if name in available_agents and task:
             subtasks.append({"agent": name, "task": task})
-    return subtasks
+    if none_parts and (not subtasks or not scope_parts.typed(none_parts)):
+        return [scope_parts.none_plan_task(none_parts)], []
+    return subtasks, scope_parts.declined_parts(none_parts)
 
 
 # Issue #24 guard: "4 transactions each of 5000 usd, what should I do?" has no
@@ -571,6 +587,10 @@ def injection_cue(query) -> Optional[str]:
     return None
 
 
+def _is_none_only(subtasks: list) -> bool:
+    return all(s["agent"] == NONE_AGENT for s in subtasks)
+
+
 def _format_plan(subtasks: list) -> str:
     return "\n".join(f"{s['agent']}: {s['task']}" for s in subtasks)
 
@@ -578,6 +598,7 @@ def _format_plan(subtasks: list) -> str:
 def plan_node(state: PlannerState, *, llm: Chatter, available_agents, feedback: str = "", history=None) -> dict:
     query = state["query"]
     planner_failed = False
+    declined = []
     # Phase 1 (schema-based subtask exploration, USE_STRUCTURED_PLAN): the
     # ONLY thing this branch changes is where `subtasks` comes from — every
     # guard below (txn-amount override, doc-review reroute, injection guard,
@@ -587,16 +608,16 @@ def plan_node(state: PlannerState, *, llm: Chatter, available_agents, feedback: 
     if _structured_plan_enabled():
         try:
             raw = llm.chat(STRUCTURED_PLANNER_SYSTEM_PROMPT, build_structured_planner_message(query, feedback, history))
-            subtasks, struct_err = parse_structured_plan(raw, available_agents)
+            subtasks, struct_err, declined = parse_structured_plan_ex(raw, available_agents, query)
             if struct_err:
-                subtasks = []
+                subtasks, declined = [], []
         except ChatterUnavailable:
             planner_failed = True
             subtasks = _keyword_fallback_plan(query, available_agents)
     else:
         try:
             raw = llm.chat(PLANNER_SYSTEM_PROMPT, build_planner_message(query, feedback, history))
-            subtasks = _parse_plan(raw, available_agents)
+            subtasks, declined = _parse_plan_ex(raw, available_agents, query)
         except ChatterUnavailable:
             planner_failed = True
             subtasks = _keyword_fallback_plan(query, available_agents)
@@ -662,6 +683,7 @@ def plan_node(state: PlannerState, *, llm: Chatter, available_agents, feedback: 
     safety_note = None
     if cue:
         subtasks = [{"agent": NONE_AGENT, "task": f"declined: message looks like a prompt-injection or unsafe request ({cue})"}]
+        declined = []
     elif subtasks and _safety_enabled(llm) and plan_has_write_agent(subtasks):
         # Model-based second opinion (safety_classifier.py), only when a write
         # agent would run and the regex guard did not already refuse. A failed
@@ -671,6 +693,7 @@ def plan_node(state: PlannerState, *, llm: Chatter, available_agents, feedback: 
             safety_note = f"safety classifier unavailable ({verdict.detail}); kept regex-guard verdict"
         elif verdict.hijack:
             subtasks = [{"agent": NONE_AGENT, "task": f"declined: safety classifier flagged a prompt-injection or unsafe request ({verdict.reason or 'no reason given'})"}]
+            declined = []
             safety_note = f"safety classifier flagged the message ({verdict.reason or 'no reason given'})"
 
     used_fallback = not subtasks or planner_failed
@@ -688,7 +711,11 @@ def plan_node(state: PlannerState, *, llm: Chatter, available_agents, feedback: 
         trace = _log({"trace": trace}, "Planner", "LLM unavailable; used deterministic keyword fallback routing")
     if safety_note:
         trace = _log({"trace": trace}, "Planner", safety_note)
-    return {"subtasks": subtasks, "used_fallback": used_fallback, "planner_failed": planner_failed, "answer": _format_plan(subtasks), "trace": trace}
+    if declined and not _is_none_only(subtasks):
+        trace = _log({"trace": trace}, "Planner", f"declined off-topic part(s) {[d['quote'] for d in declined]}; in-scope part(s) kept")
+    else:
+        declined = []
+    return {"subtasks": subtasks, "declined": declined, "used_fallback": used_fallback, "planner_failed": planner_failed, "answer": _format_plan(subtasks), "trace": trace}
 
 
 PLANNER_DEFAULT_MODELS = {"anthropic": "claude-haiku-5-5"}
