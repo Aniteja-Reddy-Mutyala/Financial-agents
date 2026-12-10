@@ -835,3 +835,55 @@ def test_count_of_one_gets_singular_noun(store):
 
 def test_zero_events_says_no(store):
     assert "You have no events" in _list_answer(store, 0, "You have three events today.")
+
+
+# --- Issue #65: "this week" / "next week" resolve to Monday..Sunday in code --
+
+
+@pytest.mark.parametrize(
+    "today,phrase,first,last",
+    [
+        ("2026-12-09", "this week", "2026-12-07", "2026-12-13"),  # Wednesday
+        ("2026-12-07", "this week", "2026-12-07", "2026-12-13"),  # Monday: week starts today
+        ("2026-12-13", "this week", "2026-12-07", "2026-12-13"),  # Sunday: still that week
+        ("2026-12-09", "next week", "2026-12-14", "2026-12-20"),
+        ("2026-12-13", "next week", "2026-12-14", "2026-12-20"),  # Sunday -> the coming Monday
+        ("2026-12-31", "this week", "2026-12-28", "2027-01-03"),  # crosses the year end
+    ],
+)
+def test_week_phrases_resolve_monday_to_sunday(today, phrase, first, last):
+    from calendar_agent import resolve_date_phrases
+
+    dates = resolve_date_phrases(phrase, today)
+    assert len(dates) == 7 and dates[0] == first and dates[-1] == last
+
+
+def test_list_this_week_lists_every_day(store):
+    store.create_event("2026-12-08", "10:00", "10:30", "Standup")
+    store.create_event("2026-12-11", "15:00", "16:00", "Review")
+    store.create_event("2026-12-15", "09:00", "09:30", "Next week thing")
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("list_events", date_phrase="this week", start_time=""), "ok"])
+    r = CalendarAgentGraph(llm=fake_llm, calendar_store=store).handle("wut meetings i got this week", today="2026-12-09")
+    days = r.result["days"]
+    assert [d["date"] for d in days][0] == "2026-12-07" and len(days) == 7
+    titles = [e["title"] for d in days for e in d["events"]]
+    assert titles == ["Standup", "Review"]
+
+
+def test_week_phrase_not_in_request_is_rejected(store):
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("list_events", date_phrase="this week", start_time="")])
+    r = CalendarAgentGraph(llm=fake_llm, calendar_store=store).handle("what's on my calendar", today="2026-12-09")
+    assert r.parsed["intent"] == "unavailable"
+
+
+def test_single_day_lookup_unchanged_by_week_support(store):
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("list_events", date_phrase="2026-12-08", start_time=""), "ok"])
+    r = CalendarAgentGraph(llm=fake_llm, calendar_store=store).handle("what's on dec 8", today="2026-12-09")
+    assert "days" not in r.result and r.result["date"] == "2026-12-08"
+
+
+def test_schedule_for_a_week_is_not_booked(store):
+    fake_llm = _FakeChatSummarizer(replies=[_parse_reply("schedule", date_phrase="next week")])
+    r = CalendarAgentGraph(llm=fake_llm, calendar_store=store).handle("book a call with Jane next week at 2pm", today="2026-12-09")
+    assert r.parsed["intent"] == "unavailable"
+    assert store.list_events("2026-12-14") == []

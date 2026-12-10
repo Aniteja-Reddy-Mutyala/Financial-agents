@@ -29,7 +29,7 @@ PARSE_REQUEST_SYSTEM_PROMPT = (
     '- "date_phrase": the exact word(s) in the request that refer to a '
     'date, lowercased — e.g. "today", "tomorrow", "next tuesday", '
     '"this friday", several days joined by "and" (e.g. "thursday and '
-    'friday"), an explicit month and day exactly as written (e.g. "monday december 7", "dec 7"), or an explicit "YYYY-MM-DD" if the user gave one in '
+    'friday"), a whole week as "this week" or "next week", an explicit month and day exactly as written (e.g. "monday december 7", "dec 7"), or an explicit "YYYY-MM-DD" if the user gave one in '
     "that exact form. Do NOT calculate an actual calendar date yourself "
     "— just extract the phrase as written. Required for every intent; "
     'if the request names no date at all, use "today".\n'

@@ -199,12 +199,29 @@ def _resolve_month_day(phrase: str, today_date: _date) -> Optional[str]:
     return d.isoformat()
 
 
+_WEEK_PHRASE_RE = re.compile(r"(?:(this|current|the|next|coming|following)\s+)?week")
+
+
+def week_dates(which: str, today: str) -> List[str]:
+    """Monday..Sunday ISO dates of this week (the one containing `today`) or
+    next week, computed in code (#65). "this week" includes days already past:
+    a listing of the whole week, Monday to Sunday."""
+    today_date = datetime.strptime(today, "%Y-%m-%d").date()
+    monday = today_date - timedelta(days=today_date.weekday())
+    if which in ("next", "coming", "following"):
+        monday += timedelta(days=7)
+    return [(monday + timedelta(days=i)).isoformat() for i in range(7)]
+
+
 def resolve_date_phrases(phrase: str, today: str) -> List[str]:
     """Like resolve_date_phrase but accepts a list ("thursday and friday",
     "mon, wed"), returning de-duplicated ISO dates in order. Common
     abbreviations (tmrw, thurs, ...) are normalised first. Any one
     unresolvable part raises ValueError."""
     lowered = phrase.strip().lower()
+    week = _WEEK_PHRASE_RE.fullmatch(lowered)
+    if week:
+        return week_dates(week.group(1) or "this", today)
     if re.search(r"\b(?:" + _MONTH_ALT + r")\b", lowered):
         # "monday, december 7" must not be split on its comma into two dates.
         try:
@@ -356,7 +373,10 @@ def parse_request_node(state: CalendarState, *, llm: Chatter) -> dict:
         # The LLM only extracts the date phrase verbatim — resolving it
         # against today's real date happens here, in code, not inside
         # the model's own (measured-unreliable) date arithmetic.
-        dates = resolve_date_phrases(parsed.pop("date_phrase"), state["today"])
+        phrase = parsed.pop("date_phrase")
+        if _WEEK_PHRASE_RE.fullmatch(str(phrase).strip().lower()) and "week" not in state["request"].lower():
+            raise ValueError(f"date phrase {phrase!r} is not supported by the request")
+        dates = resolve_date_phrases(phrase, state["today"])
         parsed["date"] = dates[0]
         if len(dates) > 1:
             parsed["dates"] = dates
