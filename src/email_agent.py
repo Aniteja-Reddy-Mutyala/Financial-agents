@@ -34,7 +34,7 @@ from typing import List, Optional, TypedDict, Union
 
 from langgraph.graph import END, StateGraph
 
-from agent_common import STATUS_FAILED, STATUS_OK
+from agent_common import STATUS_FAILED, STATUS_OK, quote_in
 from agent_common import default_llm as _default_llm
 from agent_common import get_langfuse_handler as _get_langfuse_handler
 from agent_common import log_step as _log
@@ -68,6 +68,7 @@ DEMO_FROM_ADDRESS = "me@example.com"
 
 class EmailState(TypedDict, total=False):
     request: str
+    context: str  # the one earlier chat turn, plain text (#30); "" when none
     parsed: dict
     result: dict
     answer: str
@@ -125,14 +126,15 @@ def _keywords(text: str) -> List[str]:
     return out
 
 
-def _validated_party(parsed: dict, request: str) -> tuple:
+def _validated_party(parsed: dict, request: str, context: str = "") -> tuple:
     """(party, direction) for a search about a person/address (#33). The
-    parse's `party` is only kept if the user's own words contain it - a
-    party the request doesn't support is dropped, never searched. A
-    missing/odd direction means either."""
+    parse's `party` is only kept if the user's own words contain it (or, for a
+    follow-up, the earlier turn the agent was given, #30) - a party the text
+    doesn't support is dropped, never searched. A missing/odd direction means
+    either."""
     party = parsed.get("party")
     party = party.strip() if isinstance(party, str) else ""
-    if not party or party.lower() not in request.lower():
+    if not party or not quote_in(party, request, context):
         return "", "either"
     direction = parsed.get("direction")
     return party, direction if direction in ("from", "to") else "either"
@@ -316,14 +318,25 @@ def _polish_body(body: str, to: str) -> str:
 # --- Node functions ---------------------------------------------------------
 
 
+def _recipient_supported(to, request: str, context: str) -> bool:
+    """#30: with an earlier turn in the prompt, a recipient must be words the
+    user or that turn actually wrote (an address, or just its name part)."""
+    to = to if isinstance(to, str) else ""
+    return quote_in(to, request, context) or quote_in(to.split("@")[0], request, context)
+
+
 def parse_request_node(state: EmailState, *, llm: Chatter) -> dict:
+    context = state.get("context") or ""
     try:
-        raw = llm.chat(PARSE_REQUEST_SYSTEM_PROMPT, build_parse_request_message(state["request"]))
+        raw = llm.chat(PARSE_REQUEST_SYSTEM_PROMPT, build_parse_request_message(state["request"], context))
         parsed = json.loads(raw)
         if parsed.get("intent") not in VALID_INTENTS:
             raise ValueError(f"malformed parse result: {parsed!r}")
         if parsed["intent"] == "send" and not parsed.get("to"):
-            raise ValueError(f"'send' request named no recipient: {parsed!r}")
+            parsed = {"intent": "unavailable", "kind": "missing_recipient", "error": f"'send' request named no recipient: {parsed!r}"}
+            return {"parsed": parsed, "trace": _log(state, "EmailOrchestrator", f"parse failed ({parsed['error']})")}
+        if parsed["intent"] == "send" and context and not _recipient_supported(parsed["to"], state["request"], context):
+            raise ValueError(f"recipient {parsed['to']!r} is in neither the request nor the earlier conversation")
     except (BedrockUnavailable, GroqUnavailable, OpenAIUnavailable, AnthropicUnavailable, ValueError, json.JSONDecodeError) as exc:
         # Nothing structured to route on — covers both "the LLM call
         # itself failed" and "it returned something we can't act on."
@@ -333,6 +346,10 @@ def parse_request_node(state: EmailState, *, llm: Chatter) -> dict:
         trace = _log(state, "EmailOrchestrator", f"parse failed ({exc})")
         return {"parsed": parsed, "trace": trace}
 
+    # #30: words of the request that point at an email already shown. Only the
+    # request's own words count as a pointer.
+    pointer = parsed.pop("earlier_email", "")
+    pointer = pointer.strip() if isinstance(pointer, str) and quote_in(pointer, state["request"]) else ""
     parsed.setdefault("to", "")
     parsed.setdefault("subject", "")
     parsed.setdefault("body", "")
@@ -342,7 +359,13 @@ def parse_request_node(state: EmailState, *, llm: Chatter) -> dict:
     if parsed["intent"] in ("search", "list"):
         parsed["folder"] = _infer_folder(state["request"], parsed["folder"])
     if parsed["intent"] == "search":
-        parsed["party"], parsed["direction"] = _validated_party(parsed, state["request"])
+        parsed["party"], parsed["direction"] = _validated_party(parsed, state["request"], context)
+        req = state["request"]
+        if pointer and parsed["party"]:
+            q = parsed["query"].strip().lower()
+            if q and (q in pointer.lower() or pointer.lower() in q):
+                parsed["query"] = ""  # "that last one" points at an email, it is not a search word
+        named = _SENT_FOLDER_CUE.search(req) or _INBOX_CUE.search(req) or _SENT_CUE.search(req)
         if parsed["party"]:
             q = parsed["query"].strip().lower()
             if q and (q in parsed["party"].lower() or parsed["party"].lower() in q):
@@ -350,12 +373,19 @@ def parse_request_node(state: EmailState, *, llm: Chatter) -> dict:
             # A search about a person/address spans both folders unless the
             # user named one ("from X" alone means received; "from or to X"
             # means either) - folder is "all" (#33).
-            req = state["request"]
-            named = _SENT_FOLDER_CUE.search(req) or _INBOX_CUE.search(req) or _SENT_CUE.search(req)
             if not named:
                 parsed["folder"] = "all"
-        elif not parsed["query"].strip():
-            parsed["query"] = " ".join(_keywords(state["request"]))
+            elif parsed["folder"] == "inbox" and parsed["direction"] == "to":
+                # The inbox only holds mail addressed to the user, so mail "to"
+                # someone else can never be there (#30: a rewritten "search my
+                # inbox for emails to Jane" found nothing).
+                parsed["folder"] = "all"
+        else:
+            if not parsed["query"].strip():
+                parsed["query"] = " ".join(_keywords(state["request"]))
+            # "inbox" may be only the parse's default, not something the user
+            # said: if the inbox has nothing, search_emails_node tries both (#30).
+            parsed["folder_defaulted"] = not named and parsed["folder"] == "inbox"
     if parsed["intent"] == "send":
         parsed["body"] = _grounded_body(
             parsed["body"], parsed["to"], state["request"], parsed.get("supplied_content"), parsed.get("subject", "")
@@ -374,10 +404,13 @@ def route_after_parse(state: EmailState) -> str:
 def parse_error_node(state: EmailState) -> dict:
     error = state["parsed"].get("error", "unknown")
     # The raw parse error goes to the trace only, not the user-facing answer.
-    answer = (
-        "I couldn't understand that email request well enough to act on it. "
-        "Could you rephrase it, naming a recipient for a send request?"
-    )
+    if state["parsed"].get("kind") == "missing_recipient":
+        answer = "Who should I send this to? Tell me the recipient's name or email address and I'll send it."
+    else:
+        answer = (
+            "I couldn't understand that email request well enough to act on it. "
+            "Could you rephrase it, naming a recipient for a send request?"
+        )
     trace = _log(state, "EmailSummarizer", f"parse error ({error}) — static fallback answer")
     return {"answer": answer, "status": STATUS_FAILED, "trace": trace}
 
@@ -415,21 +448,23 @@ def send_email_node(state: EmailState, *, email_store: EmailStore) -> dict:
 
 def search_emails_node(state: EmailState, *, email_store: EmailStore) -> dict:
     parsed = state["parsed"]
+    folder = parsed["folder"]
     try:
-        emails = _search_with_fallback(
-            email_store,
-            parsed["query"],
-            state.get("request", ""),
-            None if parsed["folder"] == "all" else parsed["folder"],
-            parsed.get("party", ""),
-            parsed.get("direction", "either"),
-        )
+        args = (parsed["query"], state.get("request", ""))
+        extra = (parsed.get("party", ""), parsed.get("direction", "either"))
+        emails = _search_with_fallback(email_store, *args, None if folder == "all" else folder, *extra)
+        if not emails and parsed.get("folder_defaulted"):
+            # Nova Micro often leaves a name in `query` with no `party` and the
+            # default folder "inbox"; the mail the user means is in sent (#30).
+            emails = _search_with_fallback(email_store, *args, None, *extra)
+            if emails:
+                folder = "all"
     except StoreUnavailable as exc:
         trace = _log(state, "EmailRetriever", f"mailbox store unavailable ({exc})")
         return {"result": {"error": str(exc)}, "trace": trace}
     label = parsed["query"] or parsed.get("party", "")
     trace = _log(state, "EmailRetriever", f"found {len(emails)} email(s) matching {label!r}")
-    result = {"query": parsed["query"], "folder": parsed["folder"], "emails": emails}
+    result = {"query": parsed["query"], "folder": folder, "emails": emails}
     if parsed.get("party"):
         result["party"], result["direction"] = parsed["party"], parsed["direction"]
     return {"result": result, "trace": trace}
@@ -489,7 +524,7 @@ def _faithful_subject(answer: str, subject: str) -> str:
 
 def synthesize_node(state: EmailState, *, llm: Chatter) -> dict:
     try:
-        answer = llm.chat(EMAIL_SYNTHESIS_SYSTEM_PROMPT, build_synthesis_message(state["parsed"], state["result"]))
+        answer = llm.chat(EMAIL_SYNTHESIS_SYSTEM_PROMPT, build_synthesis_message(state["parsed"], state["result"], state["request"]))
         trace = _log(state, "EmailSummarizer", f"generated via {llm.model_id}")
         answer = _strip_prose_placeholders(answer)
         sent = state["result"].get("sent_email")
@@ -535,11 +570,13 @@ class EmailAgentGraph:
         graph.add_edge("synthesize", END)
         return graph.compile()
 
-    def handle(self, request: str) -> SimpleNamespace:
+    def handle(self, request: str, context: str = "") -> SimpleNamespace:
+        """`context` is the one earlier chat turn as plain text (#30), used only
+        to resolve what a follow-up refers to; nothing is stored."""
         with _traced_invocation(
             self.langfuse_handler, "EmailAgentGraph", ["email"], {"request": request}
         ) as (config, set_answer):
-            final_state = self.app.invoke({"request": request, "trace": []}, config=config)
+            final_state = self.app.invoke({"request": request, "context": context or "", "trace": []}, config=config)
             set_answer(final_state.get("answer"))
         return SimpleNamespace(**{"status": STATUS_OK, **final_state})
 

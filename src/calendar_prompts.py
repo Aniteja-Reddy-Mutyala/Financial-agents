@@ -6,6 +6,8 @@ research_prompts.py/orchestrator_prompts.py.
 """
 import json
 
+from agent_common import context_block
+
 # `today` is injected by the caller (CalendarAgentGraph.handle's `today`
 # param, defaulting to the real date) and passed through to the model
 # for context, but NOT for it to do date arithmetic with — this
@@ -17,6 +19,14 @@ import json
 PARSE_REQUEST_SYSTEM_PROMPT = (
     "You read a user's calendar-related request and return ONLY a JSON "
     "object (no markdown, no commentary) with these keys:\n"
+    '- "existing_event": the exact words in the request that point at a '
+    'meeting that is already on the calendar ("the second meeting", '
+    '"my 3pm", "that one"), otherwise "".\n'
+    '- "earlier_date": only when an "Earlier conversation" is given AND '
+    "the request names no date of its own but clearly continues it (e.g. "
+    '"the second meeting" after a list for tomorrow): the date words '
+    'copied exactly from the earlier conversation (e.g. "tomorrow"); '
+    'otherwise "".\n'
     '- "intent": one of "schedule", "check_availability", "list_events", '
     'or "none" if the request is not clearly one of those (gibberish, '
     "punctuation only, a greeting, or something unrelated) — never guess "
@@ -50,8 +60,11 @@ PARSE_REQUEST_SYSTEM_PROMPT = (
 )
 
 
-def build_parse_request_message(request: str, today: str) -> str:
-    return f"Today's date: {today}\nUser request: {request}\n\nReturn the JSON object described above."
+def build_parse_request_message(request: str, today: str, context: str = "") -> str:
+    return (
+        f"{context_block(context)}Today's date: {today}\nUser request: {request}\n\n"
+        "Return the JSON object described above."
+    )
 
 
 CALENDAR_SYNTHESIS_SYSTEM_PROMPT = (
@@ -63,13 +76,16 @@ CALENDAR_SYNTHESIS_SYSTEM_PROMPT = (
     "times are present, mention them. Always end with one short line "
     "noting this is a local demo calendar, not a connected real one. "
     "Never invent an event, time, or attendee not present in the data "
-    "you're given."
+    "you're given. If the user's request asks about one particular event "
+    '(e.g. "the second meeting", "who is it with"), answer that directly '
+    "from the events in the data, counting them in the order given."
 )
 
 
-def build_synthesis_message(parsed: dict, result: dict) -> str:
+def build_synthesis_message(parsed: dict, result: dict, request: str = "") -> str:
+    asked = f"User request: {request}\n" if request else ""
     return (
-        f"Parsed request: {json.dumps(parsed)}\n"
+        f"{asked}Parsed request: {json.dumps(parsed)}\n"
         f"Calendar lookup result: {json.dumps(result)}\n\n"
         "Write the reply described above."
     )

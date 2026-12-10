@@ -291,3 +291,24 @@ def strip_count_claims(answer: str) -> str:
     cleaned = _SHOWING_BARE.sub("", _SHOWING_PAREN.sub("", answer))
     cleaned = re.sub(r"[ \t]+\n", "\n", cleaned)
     return re.sub(r"\n{3,}", "\n\n", cleaned).strip()
+
+
+# Issue #30: a follow-up ("reply to that one", "the second meeting") only makes
+# sense with the turn before it. The Orchestrator hands the calendar/email
+# agents that one earlier turn as plain text (`context`); the agent's own parse
+# may use it, but only through a field whose quoted words are checked in code
+# against the text (`quote_in`), so context can never invent a value.
+def context_block(context) -> str:
+    """The earlier turn as a prompt block, or "" when there is none."""
+    text = context.strip() if isinstance(context, str) else ""
+    if not text:
+        return ""
+    return f"Earlier conversation (only for resolving what the request refers to):\n{text}\n\n"
+
+
+def quote_in(quote, *texts) -> bool:
+    """True if `quote` (non-empty) is a substring of any of `texts`, ignoring
+    case and whitespace differences. Never raises."""
+    norm = lambda s: " ".join(str(s or "").casefold().split())  # noqa: E731
+    q = norm(quote)
+    return bool(q) and any(q in norm(t) for t in texts)

@@ -887,3 +887,81 @@ def test_schedule_for_a_week_is_not_booked(store):
     r = CalendarAgentGraph(llm=fake_llm, calendar_store=store).handle("book a call with Jane next week at 2pm", today="2026-12-09")
     assert r.parsed["intent"] == "unavailable"
     assert store.list_events("2026-12-14") == []
+
+
+# --- #30: follow-ups. The agent is given one earlier turn as `context` ------------
+
+CONTEXT = "User: what's on my calendar tomorrow\nAssistant: Tomorrow: 09:00 Standup with Dan, 10:30 Vendor review with Priya."
+TOMORROW = "2026-12-01"
+
+
+def _follow_reply(intent="check_availability", date_phrase="today", existing_event="", earlier_date="", start_time=""):
+    return json.dumps({
+        "existing_event": existing_event, "earlier_date": earlier_date, "intent": intent,
+        "date_phrase": date_phrase, "start_time": start_time, "duration_minutes": 0, "title": "", "attendees": [],
+    })
+
+
+def _seed_tomorrow(store):
+    store.create_event(TOMORROW, "09:00", "09:30", "Standup", ["Dan"])
+    store.create_event(TOMORROW, "10:30", "11:00", "Vendor review", ["Priya"])
+
+
+def test_the_second_meeting_with_no_date_uses_the_day_from_the_earlier_turn(store):
+    _seed_tomorrow(store)
+    reply = _follow_reply(existing_event="the second meeting", earlier_date="tomorrow")
+    fake = _FakeChatSummarizer(replies=[reply, "The second one is Vendor review with Priya at 10:30."])
+    r = CalendarAgentGraph(llm=fake, calendar_store=store).handle("Who is the second meeting with and what time?", today=TODAY, context=CONTEXT)
+
+    assert r.parsed["intent"] == "list_events" and r.parsed["date"] == TOMORROW
+    assert [e["title"] for e in r.result["events"]] == ["Standup", "Vendor review"]
+    assert CONTEXT in fake.calls[0]["user_message"]
+    assert "User request: Who is the second meeting with and what time?" in fake.calls[1]["user_message"]
+
+
+def test_earlier_date_whose_words_are_not_in_the_earlier_turn_is_ignored(store):
+    reply = _follow_reply(existing_event="the second meeting", earlier_date="next friday")
+    r = CalendarAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "ok"]), calendar_store=store).handle(
+        "who is the second meeting with", today=TODAY, context=CONTEXT
+    )
+    assert r.parsed["date"] == TODAY
+
+
+def test_a_date_the_request_names_itself_beats_the_earlier_turn(store):
+    reply = _follow_reply(intent="list_events", date_phrase="today", earlier_date="tomorrow")
+    r = CalendarAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "ok"]), calendar_store=store).handle(
+        "what is on my calendar today", today=TODAY, context=CONTEXT
+    )
+    assert r.parsed["date"] == TODAY
+
+
+def test_earlier_date_is_not_used_without_context(store):
+    reply = _follow_reply(intent="list_events", earlier_date="tomorrow")
+    r = CalendarAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "ok"]), calendar_store=store).handle("what is on my calendar", today=TODAY)
+    assert r.parsed["date"] == TODAY
+
+
+def test_a_question_about_an_existing_meeting_is_a_lookup_not_an_availability_check(store):
+    store.create_event(TODAY, "10:30", "11:00", "Vendor review", ["Priya"])
+    reply = _follow_reply(existing_event="the second meeting")
+    r = CalendarAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "ok"]), calendar_store=store).handle("who is the second meeting with", today=TODAY)
+    assert r.parsed["intent"] == "list_events" and "suggested_slots" not in r.result
+
+
+def test_existing_event_words_not_in_the_request_do_not_change_the_intent(store):
+    reply = _follow_reply(existing_event="the second meeting")
+    r = CalendarAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "ok"]), calendar_store=store).handle("do I have time to meet", today=TODAY)
+    assert r.parsed["intent"] == "check_availability"
+
+
+def test_availability_wording_keeps_an_availability_check_even_with_an_existing_event(store):
+    reply = _follow_reply(existing_event="my 3pm")
+    r = CalendarAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "ok"]), calendar_store=store).handle("am I free after my 3pm", today=TODAY)
+    assert r.parsed["intent"] == "check_availability"
+
+
+@pytest.mark.parametrize("bad", [["the second meeting"], 7, None, {"a": 1}])
+def test_malformed_follow_up_fields_do_not_raise(store, bad):
+    reply = _follow_reply(intent="list_events", existing_event=bad, earlier_date=bad)
+    r = CalendarAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "ok"]), calendar_store=store).handle("what is on my calendar", today=TODAY, context=CONTEXT)
+    assert r.parsed["intent"] == "list_events" and r.parsed["date"] == TODAY

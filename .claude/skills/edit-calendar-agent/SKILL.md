@@ -230,3 +230,18 @@ network dependency the way `ddgs` was for Research), so it doesn't need
 its own `RUN_LIVE_*` gate — if one is
 ever added, it should reuse `RUN_LIVE_BEDROCK_TESTS` for that reason,
 not invent a third gate for the same boundary.
+
+## Follow-ups and `context` (issue #30)
+
+`CalendarAgentGraph.handle(request, today=None, context="")` takes the one
+earlier chat turn as plain text (the Orchestrator passes it only to agents
+that declare `context`). Two typed parse fields, both checked in code:
+`earlier_date` (date words copied from the earlier turn) is used only when
+those words are really in the context and the model's own `date_phrase` is
+not in the request; `existing_event` (the request's words pointing at a
+meeting already on the calendar, e.g. "the second meeting") turns a
+no-time `check_availability` into `list_events` when it is a substring of
+the request and the request has no free/available/busy wording. The
+synthesis call also gets the user's request, so "who is the second meeting
+with" is answered about that event. Without context the new fields change
+nothing except that second rule.

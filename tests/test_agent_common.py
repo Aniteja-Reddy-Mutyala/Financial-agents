@@ -239,3 +239,24 @@ def test_strip_prose_placeholders_removes_your_name_but_keeps_links_and_citation
     text = "See [FinCEN guidance](https://fincen.gov) and note [1]."
     assert strip_prose_placeholders(text) == text
     assert strip_prose_placeholders("") == ""
+
+
+# --- #30: earlier-turn context helpers -----------------------------------------
+
+
+def test_quote_in_ignores_case_and_whitespace_and_never_raises():
+    from agent_common import quote_in
+
+    assert quote_in("The  Second\nMeeting", "who is the second meeting with")
+    assert not quote_in("", "anything") and not quote_in("   ", "anything")
+    assert not quote_in("tomorrow", "today only", "next week")
+    assert quote_in("tomorrow", "x", "see you TOMORROW")
+    assert quote_in(None, "x") is False  # non-strings never raise
+    quote_in(["tomorrow"], "tomorrow")
+
+
+def test_context_block_is_empty_without_context():
+    from agent_common import context_block
+
+    assert context_block("") == "" and context_block(None) == "" and context_block("   ") == ""
+    assert context_block("User: hi\nAssistant: hello").startswith("Earlier conversation")

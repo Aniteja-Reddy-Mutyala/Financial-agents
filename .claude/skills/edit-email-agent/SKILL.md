@@ -150,3 +150,22 @@ live-network test file exists for this agent: its only live boundary
 is the same Bedrock/Groq LLM call the other agents already make, so it
 doesn't need its own `RUN_LIVE_*` gate — reuse `RUN_LIVE_BEDROCK_TESTS`
 if one is ever added, same reasoning as `edit-calendar-agent`.
+
+## Follow-ups and `context` (issue #30)
+
+`EmailAgentGraph.handle(request, context="")` takes the one earlier chat
+turn (plus, for a later subtask, the user's own earlier parts of the same
+message) as plain text; the Orchestrator passes it only to agents that
+declare `context`. The parse may use it, but only through fields checked
+in code: a send `to` must be words from the request or the earlier turn
+(its name part counts); `party` likewise; `earlier_email` (the words that
+point at an earlier email, e.g. "that last one") must be a substring of
+the request, and then a `query` that only echoes it is cleared. A send
+with no recipient now asks "Who should I send this to?" (kind
+`missing_recipient`) instead of the generic rephrase message. A search that
+names no folder and finds nothing in the default inbox is retried across
+both folders (`folder_defaulted`); a party search for mail "to" someone
+with the inbox named is widened to both (the inbox only holds mail to the
+user). The store sorts same-second mail by id so "newest first" is true.
+The synthesis prompt now also gets the user's request, so "what did the
+last one say" is answered about the first (newest) email.
