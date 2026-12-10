@@ -340,15 +340,28 @@ def _with_case_number(task: str, earlier_results: list, history=None, agent: str
     # only an explicit "case N" / "#N" means the task already names its case.
     if _CASE_NUMBER.search(task):
         return task
-    if not _REFERS_TO_CASE.search(task) and not (agent == "case" and not _CASE_LOOKUP_OR_LIST.search(task)):
+    # The Planner often rewrites "notify the officer about it" into a description
+    # ("...about the high priority case for the wire transfers on account 7781"):
+    # no pronoun and no number. A notification that still says "case" and follows a
+    # case step that opened/updated one (structured case_id) is about that case.
+    same_turn_only = (
+        agent == "notification"
+        and not _REFERS_TO_CASE.search(task)
+        and bool(re.search(r"\b(?:case|ticket)\b", task, re.I))
+    )
+    if not _REFERS_TO_CASE.search(task) and not same_turn_only and not (agent == "case" and not _CASE_LOOKUP_OR_LIST.search(task)):
         return task
     for r in reversed(earlier_results):
         if r["agent"] == "case" and r.get("status") == STATUS_OK:
             if r.get("case_id") is not None:
                 return f"{task} (regarding case {r['case_id']})"
+            if same_turn_only:
+                continue
             m = _CASE_NUMBER.search(r.get("answer", ""))
             if m:
                 return f"{task} (regarding case {m.group(1) or m.group(2)})"
+    if same_turn_only:
+        return task
     ids = case_ids_in_history(history) if (agent == "case" or re.search(r"\b(?:case|ticket)\b", task, re.I)) else []
     if ids:
         return f"{task} (regarding case {ids[0]})"
@@ -610,6 +623,9 @@ def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dic
             # guessing it from pronouns (see subtask_schema.py).
             task = resolve_subtask_task(subtask, idx, results, state.get("history"))
             task = _structured_case_entity_fallback(subtask, task, state.get("history"))
+            if subtask["agent"] == "notification" and "(regarding case" not in task:
+                # The planner marks this link "self" about half the time (measured live).
+                task += _with_case_number(subtask["task"], results, None, "notification")[len(subtask["task"]):]
         else:
             base = subtask["task"]
             # Issue #69: a vague pronoun ("book that... and email sam that it

@@ -57,6 +57,7 @@ from agent_common import STATUS_OK, cut_at_boundary
 
 VALID_KINDS = frozenset({"self", "same_turn", "history_turn", "entity"})
 _RESULT_CHARS = 1500
+_CASE_NUMBER_IN_TASK = re.compile(r"\b(?:case|ticket)\s*#?\s*\d+|#\s*\d+", re.IGNORECASE)
 _FENCE = re.compile(r"^```(?:json)?\s*|\s*```$", re.MULTILINE)
 
 
@@ -242,6 +243,18 @@ def resolve_subtask_task(subtask: dict, index: int, same_turn_results: list, his
         ref = same_turn_results[idx]
         if ref.get("status") != STATUS_OK or not ref.get("answer"):
             return task
+        # The planner named the case step as this subtask's source, and that step
+        # returned the id of the case it opened/updated as data: pass it on, unless
+        # the task already names a case (explicitly or via entity_ref).
+        cid = ref.get("case_id")
+        if (
+            ref.get("agent") == "case"
+            and isinstance(cid, int)
+            and not isinstance(cid, bool)
+            and not entity_ref
+            and not _CASE_NUMBER_IN_TASK.search(subtask["task"])
+        ):
+            task = f"{task} (regarding case {cid})"
         return f"{task}\n\n[result of step {idx}, {ref['agent']}]\n{cut_at_boundary(ref['answer'], _RESULT_CHARS)}"
 
     if kind == "history_turn":
