@@ -1417,4 +1417,16 @@ CLAUDE.md               project guide for Claude Code
   7/20 queries missing at least one, 2 get none); #1383 still ranks 164.512
   outside the top 3; 2 of 20 held-out large-section queries miss the section
   entirely. A cross-encoder rerank (the remaining untried idea) needs billed
-  model calls per query and was not attempted.
+  model calls per query and was not attempted. **Not shipped (later
+  candidate, no billed calls):** "rule-family fill": when any top-3 hit is a
+  Security-Rule section (45 CFR 164.302-164.318), replace up to two of the
+  lowest non-family hits with the next family sections from the top 12. On
+  the current cache (queries whose padding changed since are skipped for
+  every variant): dev Security-Rule recall@3 0.733 -> 0.733 (no change, so it
+  failed the dev screen), held-out 0.877 -> 0.895 (one more query gets any
+  of its sections, same 14/19 fully right), paragraph-evidence and regress
+  sets identical. (Every gold section outside the top 3 is inside the raw
+  top 12, so the sections are findable, but this reordering did not help
+  on dev.) It was reverted: no dev gain, and it needs a hand-written section
+  range. Remaining ideas: better section text (breadcrumbs, billed
+  re-embedding, regressed before) or a reranker.
