@@ -1487,3 +1487,50 @@ def test_explicit_agents_dict_is_used_exactly_as_given_no_fallback_added():
     research = _FakeDomainAgent()
     orch = OrchestratorGraph(llm=_FakeChatSummarizer(), agents={"compliance": _FakeDomainAgent(), "research": research})
     assert orch.agents["research"] is research and not hasattr(research, "fallback")
+
+
+# Issue #73: the Planner rewrites "that case" into a descriptive phrase.
+_HIST73 = [{"query": "open a case", "answer": "Opened case #4 for structuring."}]
+
+
+def test_case_subtask_with_rewritten_phrase_gets_the_history_case_id():
+    from orchestrator_agent import _with_case_number
+
+    t = "make the structuring investigation high priority"
+    assert _with_case_number(t, [], _HIST73, "case") == f"{t} (regarding case 4)"
+    # non-case agents are not affected
+    assert _with_case_number(t, [], _HIST73, "email") == t
+
+
+def test_case_subtask_with_explicit_number_or_open_is_unchanged():
+    from orchestrator_agent import _with_case_number
+
+    for t in ("update case 2 to high priority", "open a case for structuring on account 1234", "list cases for structuring"):
+        assert _with_case_number(t, [], _HIST73, "case") == t
+
+
+def test_case_subtask_without_history_is_unchanged():
+    from orchestrator_agent import _with_case_number
+
+    t = "make the structuring investigation high priority"
+    assert _with_case_number(t, [], None, "case") == t
+    assert _with_case_number(t, [], [], "case") == t
+    assert _with_case_number(t, [], "garbage", "case") == t
+
+
+def test_case_subtask_rewritten_phrase_uses_same_turn_case_result_id():
+    from orchestrator_agent import _with_case_number
+
+    earlier = [{"agent": "case", "status": "ok", "answer": "Opened case #9", "case_id": 9}]
+    t = "raise the structuring investigation to high priority"
+    assert _with_case_number(t, earlier, _HIST73, "case").endswith("(regarding case 9)")
+
+
+def test_single_case_request_with_rewritten_wording_gets_history_case_id():
+    from orchestrator_agent import _with_history_case
+
+    q = "make the structuring investigation high priority"
+    assert _with_history_case(q, _HIST73) == f"{q} (regarding case 4)"
+    assert _with_history_case(q, None) == q
+    for same in ("update case 2 to high priority", "open a new case for a lost laptop", "list cases about structuring"):
+        assert _with_history_case(same, _HIST73) == same
