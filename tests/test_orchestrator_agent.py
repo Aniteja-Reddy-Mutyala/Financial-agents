@@ -1432,3 +1432,58 @@ def test_opening_a_new_case_is_not_given_the_history_case_id(monkeypatch):
     orch = OrchestratorGraph(llm=_FakeChatSummarizer(replies=["case: open a new case for account 99", "VALID"]), agents={"case": case})
     orch.handle("open a new case for account 99", history=[{"query": "q", "answer": "a", "case_id": 7}])
     assert "regarding case" not in case.calls[0]
+
+
+# --- #37: research falls back to the compliance KB when the web comes back empty ---
+
+
+def _kb_agent(verification, answer="21 CFR 11.10(e): audit trail documents are retained."):
+    from types import SimpleNamespace
+
+    class _KB:
+        def handle(self, query):
+            return SimpleNamespace(answer=answer, verification=verification, trace=[])
+
+    return _KB()
+
+
+def test_kb_fallback_returns_a_grounded_answer_only():
+    from orchestrator_agent import kb_fallback_for_research
+
+    assert "11.10(e)" in kb_fallback_for_research(_kb_agent({"grounded": True}))("part 11 audit trails")
+    for bad in ({"grounded": False}, None, {}):
+        assert kb_fallback_for_research(_kb_agent(bad))("part 11 audit trails") is None
+    assert kb_fallback_for_research(_kb_agent({"grounded": True}, answer="  "))("q") is None
+    assert kb_fallback_for_research(_kb_agent({"grounded": True}, answer=None))("q") is None
+
+
+def test_kb_fallback_never_raises():
+    from orchestrator_agent import kb_fallback_for_research
+
+    class _Boom:
+        def handle(self, query):
+            raise RuntimeError("retriever down")
+
+    assert kb_fallback_for_research(_Boom())("q") is None
+
+
+def test_default_research_agent_gets_the_kb_fallback_wired_to_the_default_compliance_agent(monkeypatch):
+    import orchestrator_agent
+
+    class _Stub:
+        def __init__(self, llm=None):
+            self.llm = llm
+
+    for name in ("ComplianceAgentGraph", "ResearchAgentGraph", "CalendarAgentGraph", "EmailAgentGraph",
+                 "CaseAgentGraph", "NotificationAgentGraph", "DocumentAgentGraph"):
+        monkeypatch.setattr(orchestrator_agent, name, _Stub)
+    orch = OrchestratorGraph(llm=_FakeChatSummarizer())
+    assert callable(orch.agents["research"].fallback)
+    orch.agents["compliance"].handle = _kb_agent({"grounded": True}).handle  # must call the orchestrator's own compliance agent
+    assert "11.10(e)" in orch.agents["research"].fallback("part 11 audit trails")
+
+
+def test_explicit_agents_dict_is_used_exactly_as_given_no_fallback_added():
+    research = _FakeDomainAgent()
+    orch = OrchestratorGraph(llm=_FakeChatSummarizer(), agents={"compliance": _FakeDomainAgent(), "research": research})
+    assert orch.agents["research"] is research and not hasattr(research, "fallback")

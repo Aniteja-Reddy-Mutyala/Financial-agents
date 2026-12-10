@@ -793,6 +793,24 @@ def _compose(state: OrchestratorState, *, llm: Chatter) -> dict:
 SIMULATION_AGENTS = ("calendar", "case", "notification")
 
 
+def kb_fallback_for_research(compliance):
+    """Issue #37: `fallback(query) -> str | None` for ResearchAgentGraph, used only
+    when web search found nothing for every topic. Asks the compliance agent and
+    returns its answer ONLY when that answer is grounded in the knowledge base
+    (verification.grounded); an ungrounded/escalated reply, a failure or anything
+    that is not a string degrades to None (the plain "Searched as ..." message).
+    Never raises."""
+    def fallback(query):
+        try:
+            result = compliance.handle(query)
+            grounded = bool((getattr(result, "verification", None) or {}).get("grounded"))
+            answer = getattr(result, "answer", None)
+            return answer if grounded and isinstance(answer, str) and answer.strip() else None
+        except Exception:
+            return None
+    return fallback
+
+
 def default_subagent_llm(shared, explicit=False):
     """The LLM the simulation agents use when the Orchestrator was not given
     an explicit `llm=` (`explicit` True returns `shared` untouched).
@@ -860,9 +878,15 @@ class OrchestratorGraph:
         def _llm_for(name):
             return sim_llm if name in SIMULATION_AGENTS else self.llm
 
+        default_compliance = None if agents is not None else ComplianceAgentGraph(llm=self.llm)
+        default_research = None
+        if agents is None:
+            default_research = ResearchAgentGraph(llm=self.llm)
+            # Empty web results fall back to the local knowledge base (issue #37).
+            default_research.fallback = kb_fallback_for_research(default_compliance)
         self.agents = agents if agents is not None else {
-            "compliance": ComplianceAgentGraph(llm=self.llm),
-            "research": ResearchAgentGraph(llm=self.llm),
+            "compliance": default_compliance,
+            "research": default_research,
             "calendar": CalendarAgentGraph(llm=_llm_for("calendar")),
             "email": EmailAgentGraph(llm=_llm_for("email")),
             "case": CaseAgentGraph(llm=_llm_for("case")),
