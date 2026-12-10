@@ -1471,3 +1471,23 @@ CLAUDE.md               project guide for Claude Code
   on dev.) It was reverted: no dev gain, and it needs a hand-written section
   range. Remaining ideas: better section text (breadcrumbs, billed
   re-embedding, regressed before) or a reranker.
+- **(Partially fixed, issue #14)** Security-Rule retrieval for ePHI-protection
+  questions. `agents.security_rule_cue` fires when a HIPAA-classified query
+  has a protect/safeguard/security word AND an electronic word AND a health
+  word AND no privacy-rule word (disclose, breach, notify, retain, ...);
+  `planner_node` then adds one standalone search per Security-Rule standard
+  family (administrative / physical / technical wording), each contributing
+  its single best section, with `top_k` 3 -> 5. Same offline harness, same
+  cache: Security-Rule recall@3 dev 0.733 -> 0.800 (full 6 -> 7 of 10),
+  held-out 0.833 -> 0.950 (full 14 -> 19 of 20); every other set unchanged
+  (large-section paragraph evidence 12/12 and 17/20, regression 31/33, FDA
+  and HIPAA law-enforcement sets identical). The cue fires on 13 of the 30
+  `*_s` queries and none of the other 135 harness queries (it also fires on 20 of the 1,272 templated dataset queries, all "PHI transmitted electronically"; their expected sections stay in the evidence 20/20). A first attempt
+  with ONE extra query written as a general Security-Rule sentence lost
+  (held-out 0.833 -> 0.800: it returns 164.306 first and crowds out .310).
+  Still wrong: ePHI questions that do not use an electronic word (for
+  example "what administrative, physical and technical safeguards does
+  HIPAA require?") still miss at least one of the three. The regexes were
+  written after the failing query list had been printed, so the held-out
+  gain is partly optimistic; the cue is deliberately three independent word
+  classes, not a per-query pattern.
