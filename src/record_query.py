@@ -54,6 +54,18 @@ def lookup_id(request: str, noun: str) -> Optional[int]:
 _COUNT_CUE = re.compile(r"\bhow\s+many\b|\b(?:number|count|total)\s+of\b", re.IGNORECASE)
 
 
+_LIST_OR_SEARCH_LEAD = re.compile(r"\s*(?:please\s+)?(?:list|search)\b", re.IGNORECASE)
+
+
+def is_list_or_account_task(task: str) -> bool:
+    """A list/search request, or one that names an account: not about one particular
+    record, so no record number should be attached to it (#55)."""
+    first = (task or "").split("\n", 1)[0]
+    if _WRITE_WORDS.search(first):
+        return False  # a change to one record keeps its id
+    return bool(_LIST_OR_SEARCH_LEAD.match(first)) or bool(identifier_token(first))
+
+
 def wants_count(request: str) -> bool:
     text = (request or "").split("\n", 1)[0]
     return bool(_COUNT_CUE.search(text)) and not _WRITE_WORDS.search(text)
