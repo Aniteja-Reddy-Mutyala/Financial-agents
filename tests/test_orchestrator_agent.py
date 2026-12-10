@@ -9,6 +9,8 @@ test_planner_agent.py now that planner_node/_parse_plan live in their
 own src/planner_agent.py module. Mirrors
 test_agents_integration.py/test_research_agent.py's pattern.
 """
+import json
+
 import pytest
 
 from bedrock_llm import BedrockUnavailable
@@ -1534,3 +1536,67 @@ def test_single_case_request_with_rewritten_wording_gets_history_case_id():
     assert _with_history_case(q, None) == q
     for same in ("update case 2 to high priority", "open a new case for a lost laptop", "list cases about structuring"):
         assert _with_history_case(same, _HIST73) == same
+
+
+# --- #55 leftover (#34): a rewritten notification still gets the new case's id --
+
+_REWRITTEN_NOTIFY = "notify the compliance officer about the high priority case for the wire transfers on account 7781"
+
+
+def test_notification_that_describes_the_case_gets_the_same_turn_case_id():
+    from orchestrator_agent import _with_case_number
+
+    earlier = [{"agent": "case", "status": "ok", "answer": "Opened.", "case_id": 7}]
+    assert _with_case_number(_REWRITTEN_NOTIFY, earlier, None, "notification").endswith("(regarding case 7)")
+
+
+def test_rewritten_notification_case_link_has_limits():
+    from orchestrator_agent import _with_case_number
+
+    ok = [{"agent": "case", "status": "ok", "answer": "Opened case #7", "case_id": 7}]
+    # no word "case"/"ticket": not about a case
+    assert _with_case_number("notify the officer about the wire transfers", ok, None, "notification") == "notify the officer about the wire transfers"
+    # an explicit number in the task wins
+    assert _with_case_number("notify the officer about case 3", ok, None, "notification") == "notify the officer about case 3"
+    # the case step failed, or returned no id (a list): nothing to attach, and the answer text is not scraped
+    assert _with_case_number(_REWRITTEN_NOTIFY, [{**ok[0], "status": "failed"}], None, "notification") == _REWRITTEN_NOTIFY
+    assert _with_case_number(_REWRITTEN_NOTIFY, [{"agent": "case", "status": "ok", "answer": "case #7 listed"}], None, "notification") == _REWRITTEN_NOTIFY
+    # history alone does not link a descriptive notification
+    assert _with_case_number(_REWRITTEN_NOTIFY, [], _HIST73, "notification") == _REWRITTEN_NOTIFY
+    # other agents are untouched
+    assert _with_case_number("email sam about the high priority case for 7781", ok, None, "email") == "email sam about the high priority case for 7781"
+
+
+@pytest.mark.parametrize("structured", [False, True])
+def test_open_and_notify_dispatch_passes_the_new_case_id_even_when_the_planner_drops_the_pronoun(monkeypatch, structured):
+    monkeypatch.setenv("USE_STRUCTURED_PLAN", "1" if structured else "0")
+    open_task = "open a high priority case for the wire transfers on account 7781"
+    if structured:
+        plan = json.dumps([
+            {"agent": "case", "task": open_task},
+            {"agent": "notification", "task": _REWRITTEN_NOTIFY, "content_source": {"kind": "same_turn", "subtask_index": 0}},
+        ])
+    else:
+        plan = f"case: {open_task}\nnotification: {_REWRITTEN_NOTIFY}"
+    notif = _FakeDomainAgent("notified")
+    orch = OrchestratorGraph(
+        llm=_FakeChatSummarizer(replies=[plan, "VALID", "composed"]),
+        agents={"case": _CaseIdAgent(case_id=21), "notification": notif},
+    )
+    orch.handle("open a high priority case for the wire transfers on account 7781 and notify the compliance officer about it")
+    assert "(regarding case 21)" in notif.calls[0]
+
+
+def test_structured_plan_marking_the_notification_self_contained_still_gets_the_case_id(monkeypatch):
+    monkeypatch.setenv("USE_STRUCTURED_PLAN", "1")
+    plan = json.dumps([
+        {"agent": "case", "task": "open a high priority case for the wire transfers on account 7781"},
+        {"agent": "notification", "task": _REWRITTEN_NOTIFY, "content_source": {"kind": "self"}},
+    ])
+    notif = _FakeDomainAgent("notified")
+    orch = OrchestratorGraph(
+        llm=_FakeChatSummarizer(replies=[plan, "VALID", "composed"]),
+        agents={"case": _CaseIdAgent(case_id=21), "notification": notif},
+    )
+    orch.handle("open a high priority case for the wire transfers on account 7781 and notify the compliance officer about it")
+    assert notif.calls[0].endswith("(regarding case 21)")
