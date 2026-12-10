@@ -57,8 +57,7 @@ with st.sidebar:
         index=0,
         help=(
             "Groq needs GROQ_API_KEY; Bedrock = Nova Micro; Anthropic = Haiku "
-            "(needs ANTHROPIC_API_KEY) with calendar/case/notification on Nova "
-            "Micro. The choice is also used by the domain agents this page "
+            "(needs ANTHROPIC_API_KEY) for every agent. The choice is also used by the domain agents this page "
             "builds. Compliance retrieval is always a real, billed Bedrock "
             "embedding call."
         ),

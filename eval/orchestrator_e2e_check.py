@@ -8,7 +8,7 @@ temp dir BEFORE the Orchestrator is built; data/*.json is never touched).
   python3 eval/orchestrator_e2e_check.py --estimate-only
   LLM_PROVIDER=anthropic python3 eval/orchestrator_e2e_check.py [--out report.md]
 
-Live part: ~20 queries, one rep each, billed (Haiku 5.5 + Nova Micro + Titan
+Live part: ~20 queries, one rep each, billed (Haiku 5.5 + Titan
 embeddings); hard spend cap LIVE_SPEND_CAP_USD (default 0.10). Unset LANGFUSE_*
 first. Each query checks: plan agents, the model named in each agent's
 "generated via" trace line, store effect, no exception, latency, retries.
@@ -31,7 +31,7 @@ sys.path.insert(0, str(ROOT / "eval"))
 SPEND_CAP = float(os.environ.get("LIVE_SPEND_CAP_USD", "0.10"))
 NOVA, HAIKU = "amazon.nova-micro-v1:0", "claude-haiku-5-5"
 STORES = ("calendar", "email", "case", "notification", "document")
-EXPECTED_MODEL = {"calendar": "nova", "case": "nova", "notification": "nova", "email": "haiku", "document": "haiku",
+EXPECTED_MODEL = {"calendar": "haiku", "case": "haiku", "notification": "haiku", "email": "haiku", "document": "haiku",
                   "compliance": "haiku", "research": "haiku"}
 
 
@@ -135,7 +135,7 @@ def wiring_check():
         for ag in STORES:
             if o2.agents[ag].llm is not f:
                 problems.append(f"explicit llm= not used by {ag}")
-        # SUBAGENT_PROVIDER=same : simulation agents share the Haiku llm
+        # SUBAGENT_PROVIDER=same (and unset, the default): simulation agents share the Haiku llm
         old = os.environ.get("SUBAGENT_PROVIDER")
         os.environ["SUBAGENT_PROVIDER"] = "same"
         try:
@@ -225,7 +225,7 @@ def run_live(out_path=None):
             exp_fx = {k: {"new": v[0], "changed": v[1]} for k, v in want_fx.items() if v != (0, 0)}
             if fx != exp_fx:
                 notes.append(f"store effect {fx} != {exp_fx}")
-            for pref, kind in (("Calendar", "nova"), ("Case", "nova"), ("Notification", "nova"), ("Email", "haiku"), ("Document", "haiku")):
+            for pref, kind in (("Calendar", "haiku"), ("Case", "haiku"), ("Notification", "haiku"), ("Email", "haiku"), ("Document", "haiku")):
                 for mid in models.get(f"{pref}Summarizer", ()):
                     if model_kind(mid) != kind:
                         notes.append(f"{pref} used {mid}, expected {kind}")
@@ -254,7 +254,7 @@ def to_markdown(wrows, problems, rows, cost):
         out += [f"- {r['n']}. {r['query']}: {' | '.join(r['fallbacks'])}" for r in fb] or ["- none"]
         out.append("\n## Answers (first 260 chars)\n")
         out += [f"{r['n']}. {r['answer']}" for r in rows]
-        out.append(f"\nHaiku spend from API usage: ${cost:.4f} (Nova Micro and Titan embeddings are a few cents at most and not metered here).")
+        out.append(f"\nHaiku spend from API usage: ${cost:.4f} (Titan embeddings are a few cents at most and not metered here).")
     return "\n".join(out)
 
 

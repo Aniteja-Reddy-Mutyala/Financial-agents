@@ -4,7 +4,6 @@ import os
 import pytest
 
 import ui_providers as up
-from orchestrator_agent import SIMULATION_AGENTS
 
 
 @pytest.fixture
@@ -36,10 +35,8 @@ def fake_providers(monkeypatch):
 def test_anthropic_mode_maps_models_and_restores_env(fake_providers):
     orch = up.build_orchestrator(up.MODE_ANTHROPIC)
     assert orch.llm.tag == "anthropic"
-    for name in SIMULATION_AGENTS:
-        assert orch.agents[name].llm.tag == "bedrock"
-    for name in ("compliance", "research", "email", "document"):
-        assert orch.agents[name].llm.tag == "anthropic"
+    for name in ("calendar", "case", "notification", "compliance", "research", "email", "document"):
+        assert orch.agents[name].llm.tag == "anthropic", name
     assert "LLM_PROVIDER" not in os.environ
 
 
@@ -52,8 +49,7 @@ def test_anthropic_mode_restores_previous_env(fake_providers, monkeypatch):
 def test_caption_lists_models_from_constants():
     cap = up.anthropic_mapping_caption()
     assert up.ANTHROPIC_MODEL in cap and up.BEDROCK_MODEL in cap
-    for name in SIMULATION_AGENTS:
-        assert name in cap
+    assert "SUBAGENT_PROVIDER" in cap
 
 
 def test_anthropic_available(monkeypatch):

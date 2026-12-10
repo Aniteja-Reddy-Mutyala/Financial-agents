@@ -15,16 +15,16 @@ Repo for issues: `Aniteja-Reddy-Mutyala/Financial-agents`.
 ## Ground rules (read first — each comes from past regressions)
 
 - **Groq by default.** Leave the sidebar "LLM provider" selector on Groq. Only
-  switch to Bedrock or "Anthropic Haiku (calendar/case/notification on Nova
-  Micro)" if the user asked for it in this invocation (ask once up front if
+  switch to Bedrock or "Anthropic Haiku (all agents)" if the user asked for it in this invocation (ask once up front if
   they hinted at a model comparison). Anthropic mode needs `ANTHROPIC_API_KEY`
   in the server's environment (else the UI warns and uses Groq) and is billed.
   In that mode expect Haiku (`claude-haiku-5-5`) for planner, verifier,
-  composer, compliance, research, email and document, and Nova Micro (Bedrock)
-  for calendar, case and notification (`SUBAGENT_PROVIDER` can override).
+  composer, compliance, research, calendar, email, case, notification and
+  document (since 2026-12-10; `SUBAGENT_PROVIDER=bedrock` is an explicit opt-in
+  that moves calendar/case/notification to Nova Micro).
   Check each bug against this mapping and record which model served the
-  failing agent (trace expander); a calendar/case/notification miss under
-  Nova Micro is not evidence about Haiku. Compliance retrieval is always
+  failing agent (trace expander); a miss under a different model
+  (e.g. Nova Micro via `SUBAGENT_PROVIDER`) is not evidence about Haiku. Compliance retrieval is always
   billed Bedrock embeddings; keep chats short (max ~6 turns each).
 - **The UI writes to real local stores** (`data/*.json`: calendar, email,
   case, notification, document). Run `git status --short data/` before and
