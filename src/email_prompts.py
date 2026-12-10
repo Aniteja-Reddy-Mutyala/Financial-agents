@@ -26,6 +26,11 @@ PARSE_REQUEST_SYSTEM_PROMPT = (
     '- "query": the 1-3 key content words to search for in a "search" '
     "request (e.g. 'SAR backlog'), not the whole sentence, otherwise "
     '"".\n'
+    '- "party": for a "search" about a specific person or address, that '
+    "address or name copied exactly as the user wrote it (e.g. "
+    "'sam.test@example.com'), otherwise \"\".\n"
+    '- "direction": with a party, "from" if the user wants mail from them, '
+    '"to" if mail to them, "either" if both or unclear, otherwise "".\n'
     '- "folder": "inbox" or "sent" — which folder the request concerns '
     '("search"/"list" only; "sent" if the user refers to what THEY sent/wrote, '
     'default "inbox" if not specified).\n'

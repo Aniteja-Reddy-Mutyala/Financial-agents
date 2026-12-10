@@ -136,3 +136,13 @@ def test_corrupted_store_file_raises_jsondecodeerror_on_read(tmp_path):
 
     with pytest.raises(json.JSONDecodeError):
         store.list_emails("inbox")
+
+
+def test_search_by_party_and_direction(tmp_path):
+    store = EmailStore(tmp_path / "e.json")
+    store.create_email("sent", "sam@x.com", "me@example.com", "A", "a")
+    store.create_email("inbox", "me@example.com", "sam@x.com", "B", "b")
+    assert len(store.search_emails("", party="sam@x.com")) == 2
+    assert [e["subject"] for e in store.search_emails("", party="sam@x.com", direction="to")] == ["A"]
+    assert [e["subject"] for e in store.search_emails("", party="SAM@x.com", direction="from")] == ["B"]
+    assert store.search_emails("", party="") == []

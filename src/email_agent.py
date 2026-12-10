@@ -125,20 +125,40 @@ def _keywords(text: str) -> List[str]:
     return out
 
 
-def _search_with_fallback(email_store: EmailStore, query: str, request: str, folder: str) -> list:
+def _validated_party(parsed: dict, request: str) -> tuple:
+    """(party, direction) for a search about a person/address (#33). The
+    parse's `party` is only kept if the user's own words contain it - a
+    party the request doesn't support is dropped, never searched. A
+    missing/odd direction means either."""
+    party = parsed.get("party")
+    party = party.strip() if isinstance(party, str) else ""
+    if not party or party.lower() not in request.lower():
+        return "", "either"
+    direction = parsed.get("direction")
+    return party, direction if direction in ("from", "to") else "either"
+
+
+def _search_with_fallback(
+    email_store: EmailStore, query: str, request: str, folder: Optional[str], party: str = "", direction: str = "either"
+) -> list:
     """Literal query first; on no hits, retry with filler words stripped
     (as a phrase, then every keyword AND-ed independently), so a
-    sentence-shaped query never yields a false 'nothing found'."""
-    emails = email_store.search_emails(query, folder=folder) if query.strip() else []
+    sentence-shaped query never yields a false 'nothing found'. A
+    `party` filter (address/name, #33) applies to every attempt; with a
+    party and no content query, that person's mail is the answer."""
+    pk = {"party": party, "direction": direction}
+    if party and not query.strip():
+        return email_store.search_emails("", folder=folder, **pk)
+    emails = email_store.search_emails(query, folder=folder, **pk) if query.strip() else []
     if emails:
         return emails
-    kws = _keywords(query) or _keywords(request)
+    kws = _keywords(query) or ([] if party else _keywords(request))
     if not kws:
         return []
-    emails = email_store.search_emails(" ".join(kws), folder=folder)
+    emails = email_store.search_emails(" ".join(kws), folder=folder, **pk)
     if emails or len(kws) == 1:
         return emails
-    by_token = [{e["id"]: e for e in email_store.search_emails(k, folder=folder, limit=10_000)} for k in kws]
+    by_token = [{e["id"]: e for e in email_store.search_emails(k, folder=folder, limit=10_000, **pk)} for k in kws]
     common = set(by_token[0]).intersection(*by_token[1:])
     return sorted((by_token[0][i] for i in common), key=lambda e: e["timestamp"], reverse=True)[:10]
 
@@ -302,8 +322,21 @@ def parse_request_node(state: EmailState, *, llm: Chatter) -> dict:
     parsed["folder"] = folder if folder in VALID_FOLDERS else "inbox"
     if parsed["intent"] in ("search", "list"):
         parsed["folder"] = _infer_folder(state["request"], parsed["folder"])
-    if parsed["intent"] == "search" and not parsed["query"].strip():
-        parsed["query"] = " ".join(_keywords(state["request"]))
+    if parsed["intent"] == "search":
+        parsed["party"], parsed["direction"] = _validated_party(parsed, state["request"])
+        if parsed["party"]:
+            q = parsed["query"].strip().lower()
+            if q and (q in parsed["party"].lower() or parsed["party"].lower() in q):
+                parsed["query"] = ""  # the party is not also a content keyword
+            # A search about a person/address spans both folders unless the
+            # user named one ("from X" alone means received; "from or to X"
+            # means either) - folder is "all" (#33).
+            req = state["request"]
+            named = _SENT_FOLDER_CUE.search(req) or _INBOX_CUE.search(req) or _SENT_CUE.search(req)
+            if not named:
+                parsed["folder"] = "all"
+        elif not parsed["query"].strip():
+            parsed["query"] = " ".join(_keywords(state["request"]))
     if parsed["intent"] == "send":
         parsed["body"] = _grounded_body(parsed["body"], parsed["to"], state["request"])
     trace = _log(state, "EmailOrchestrator", f"parsed -> {parsed}")
@@ -362,12 +395,23 @@ def send_email_node(state: EmailState, *, email_store: EmailStore) -> dict:
 def search_emails_node(state: EmailState, *, email_store: EmailStore) -> dict:
     parsed = state["parsed"]
     try:
-        emails = _search_with_fallback(email_store, parsed["query"], state.get("request", ""), parsed["folder"])
+        emails = _search_with_fallback(
+            email_store,
+            parsed["query"],
+            state.get("request", ""),
+            None if parsed["folder"] == "all" else parsed["folder"],
+            parsed.get("party", ""),
+            parsed.get("direction", "either"),
+        )
     except StoreUnavailable as exc:
         trace = _log(state, "EmailRetriever", f"mailbox store unavailable ({exc})")
         return {"result": {"error": str(exc)}, "trace": trace}
-    trace = _log(state, "EmailRetriever", f"found {len(emails)} email(s) matching {parsed['query']!r}")
-    return {"result": {"query": parsed["query"], "folder": parsed["folder"], "emails": emails}, "trace": trace}
+    label = parsed["query"] or parsed.get("party", "")
+    trace = _log(state, "EmailRetriever", f"found {len(emails)} email(s) matching {label!r}")
+    result = {"query": parsed["query"], "folder": parsed["folder"], "emails": emails}
+    if parsed.get("party"):
+        result["party"], result["direction"] = parsed["party"], parsed["direction"]
+    return {"result": result, "trace": trace}
 
 
 def list_emails_node(state: EmailState, *, email_store: EmailStore) -> dict:
@@ -391,10 +435,10 @@ def _template_draft(state: EmailState) -> str:
         e = result["sent_email"]
         lines.append(f"Sent '{e['subject']}' to {e['to']}. Here is exactly what was sent:\n\n{e['body']}")
     elif "emails" in result:
-        folder = result["folder"]
+        folder = "any folder" if result["folder"] == "all" else result["folder"]
         if not result["emails"]:
             if "query" in result:
-                lines.append(f"No emails in {folder} matching '{result['query']}'.")
+                lines.append(f"No emails in {folder} matching '{result['query'] or result.get('party', '')}'.")
             else:
                 lines.append(f"No emails in {folder}.")
         else:
