@@ -121,6 +121,9 @@ _PRIORITY_CUES = {
     "medium": re.compile(r"\b(medium|normal)[- ]?priority\b|\bpriority[: ]+medium\b", re.IGNORECASE),
     "low": re.compile(r"\b(low[- ]?priority|priority[: ]+low)\b", re.IGNORECASE),
 }
+# Any wording that could be naming a priority (looser than the cues above, which pick the
+# level). A model-parsed priority is kept only if the request says something like this (#55).
+_PRIORITY_WORDS = re.compile(r"\b(?:priorit\w*|high\w*|medium|low\w*|urgent|critical|important|severe|serious)\b", re.IGNORECASE)
 _STATUS_CUES = {
     "open": re.compile(r"\b(open|unresolved|outstanding|active)\b", re.IGNORECASE),
     "in_review": re.compile(r"\bin[ _-]review\b", re.IGNORECASE),
@@ -145,6 +148,10 @@ def _lookup_parse(request: str) -> Optional[dict]:
     """A plain "show me case 11" is read in code, with no model call (#59)."""
     case_id = lookup_id(request, CASE_NOUN)
     if case_id is None:
+        return None
+    if identifier_token(request):
+        # "show me the cases on account 5521 (regarding case 1)": the account is the
+        # request, the case number is a stray hint (#55); let the parse search the account.
         return None
     return {
         "intent": "search", "record_id": case_id, "title": "", "description": "", "note": "", "query": "",
@@ -241,8 +248,39 @@ def _ground_update_fields(parsed: dict, request: str) -> list:
     return notes
 
 
+_QUERY_FILLER = {
+    "account", "accounts", "acct", "case", "cases", "ticket", "tickets", "number", "for", "on", "the", "of", "about",
+    "regarding", "related", "to", "all", "any", "and", "with", "existing",
+}
+
+
+def _topic_words(query, token: str) -> str:
+    """What is left of the model's search query once the account and filler words are
+    taken out: the words that would narrow the search beyond the account."""
+    drop = set(re.findall(r"[a-z0-9]+", str(token).lower())) | _QUERY_FILLER
+    return " ".join(w for w in re.findall(r"[a-z0-9]+", str(query or "").lower()) if w not in drop)
+
+
+def _validated_topic(topic, request: str, original_query: str) -> str:
+    """The model's `topic` words, kept only if every word appears in the task AND in the
+    user's own message (so a topic the Planner invented does not narrow a search, #55).
+    Plain text only; anything odd returns ""."""
+    try:
+        words = re.findall(r"[a-z0-9]{3,}", str(topic or "").lower())
+        if not words or len(words) > 4:
+            return ""
+        for text in (request, original_query or request):
+            have = set(re.findall(r"[a-z0-9]+", (text or "").split("\n", 1)[0].lower()))
+            if not all(w in have for w in words):
+                return ""
+        return " ".join(words)
+    except Exception:
+        return ""
+
+
 class CaseState(TypedDict, total=False):
     request: str
+    original_query: str
     parsed: dict
     result: dict
     answer: str
@@ -332,6 +370,9 @@ def parse_request_node(state: CaseState, *, llm: Chatter) -> dict:
             ):
                 # The request names no status at all: "list every case" is every status (#59).
                 derived = "" 
+            if field == "priority" and derived is None and parsed[field] and not _PRIORITY_WORDS.search(state["request"]):
+                # Same for priority: none named means no priority filter (#55).
+                derived = ""
             if derived is not None and (derived or None) != parsed[field]:
                 notes.append(f"{field} filter set to {derived or None!r} from the request wording (model said {parsed[field]!r})")
                 parsed[field] = derived or None
@@ -343,8 +384,12 @@ def parse_request_node(state: CaseState, *, llm: Chatter) -> dict:
             # "list all cases for TEST-ACCT-9999" is a search for that account (#59).
             notes.append(f"identifier {token!r} named in the request; searching for it")
             parsed["intent"] = intent = "search"
-            if token.lower() not in parsed["query"].lower():
-                parsed["query"] = token
+            # The account comes from the request, never from the model's query; a topic
+            # word narrows only if the user said it too (#55: "5521 structuring" hid cases).
+            topic = _validated_topic(_topic_words(parsed["query"], token), state["request"], state.get("original_query") or "")
+            parsed["query"] = f"{token} {topic}".strip()
+            if topic:
+                notes.append(f"topic {topic!r} kept: in the user's own words")
         if parsed["intent"] == "list" and not parsed.get("count_only"):
             labels = [d for d, rx in _DOMAIN_LABELS.items() if rx.search(state["request"])]
             if len(labels) == 1:
@@ -641,11 +686,11 @@ class CaseAgentGraph:
         graph.add_edge("synthesize", END)
         return graph.compile()
 
-    def handle(self, request: str) -> SimpleNamespace:
+    def handle(self, request: str, original_query: Optional[str] = None) -> SimpleNamespace:
         with _traced_invocation(
             self.langfuse_handler, "CaseAgentGraph", ["case"], {"request": request}
         ) as (config, set_answer):
-            final_state = self.app.invoke({"request": request, "trace": []}, config=config)
+            final_state = self.app.invoke({"request": request, "original_query": original_query or "", "trace": []}, config=config)
             set_answer(final_state.get("answer"))
         return SimpleNamespace(**{"status": STATUS_OK, "case_id": _case_id(final_state), **final_state})
 

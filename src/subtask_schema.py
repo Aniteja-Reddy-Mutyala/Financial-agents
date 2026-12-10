@@ -54,6 +54,7 @@ import re
 
 import scope_parts
 from agent_common import STATUS_OK, cut_at_boundary
+from record_query import is_list_or_account_task
 
 VALID_KINDS = frozenset({"self", "same_turn", "history_turn", "entity"})
 _RESULT_CHARS = 1500
@@ -230,7 +231,9 @@ def resolve_subtask_task(subtask: dict, index: int, same_turn_results: list, his
     guess."""
     task = subtask["task"]
     entity_ref = subtask.get("entity_ref")
-    if entity_ref and entity_ref.get("entity_type") == "case":
+    # #55: a case list/search or an account lookup is not about one case; no id is appended.
+    no_case_id = subtask.get("agent") == "case" and is_list_or_account_task(task)
+    if entity_ref and entity_ref.get("entity_type") == "case" and not no_case_id:
         task = f"{task} (regarding case {entity_ref['entity_id']})"
 
     source = subtask.get("content_source") or {"kind": "self"}
@@ -252,6 +255,7 @@ def resolve_subtask_task(subtask: dict, index: int, same_turn_results: list, his
             and isinstance(cid, int)
             and not isinstance(cid, bool)
             and not entity_ref
+            and not no_case_id
             and not _CASE_NUMBER_IN_TASK.search(subtask["task"])
         ):
             task = f"{task} (regarding case {cid})"
@@ -270,7 +274,7 @@ def resolve_subtask_task(subtask: dict, index: int, same_turn_results: list, his
             return task
         return f"{task}\n\n[prior turn's result]\n{cut_at_boundary(answer, _RESULT_CHARS)}"
 
-    if kind == "entity" and not entity_ref and source.get("entity_type") == "case":
+    if kind == "entity" and not entity_ref and source.get("entity_type") == "case" and not no_case_id:
         # Legacy single-field path (no separate entity_ref given).
         return f"{task} (regarding case {source['entity_id']})"
 

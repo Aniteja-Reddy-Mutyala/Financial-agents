@@ -69,6 +69,7 @@ from help_agent import HelpAgent
 from notification_agent import NotificationAgentGraph
 from orchestrator_prompts import COMPOSER_SYSTEM_PROMPT, MAX_HISTORY_TURNS, build_composer_message, clean_history
 import scope_parts
+from record_query import is_list_or_account_task
 from planner_agent import NONE_AGENT, PLANNER_FALLBACK_NOTE, PlannerGraph, case_ids_in_history, default_planner_llm, roster_phrase
 from research_agent import ResearchAgentGraph
 from subtask_schema import order_by_same_turn, resolve_subtask_task, validated_fact_kind
@@ -340,6 +341,9 @@ def _with_case_number(task: str, earlier_results: list, history=None, agent: str
     # only an explicit "case N" / "#N" means the task already names its case.
     if _CASE_NUMBER.search(task):
         return task
+    if agent == "case" and is_list_or_account_task(task):
+        # A list/search or an account lookup is not about one case; a stray id would narrow it (#55).
+        return task
     # The Planner often rewrites "notify the officer about it" into a description
     # ("...about the high priority case for the wire transfers on account 7781"):
     # no pronoun and no number. A notification that still says "case" and follows a
@@ -561,6 +565,8 @@ def _structured_case_entity_fallback(subtask: dict, task: str, history) -> str:
         return task
     if _HISTORY_CONTENT_MARKER not in task or _CASE_NUMBER.search(subtask["task"]):
         return task
+    if is_list_or_account_task(subtask["task"]):
+        return task  # #55: a list/account search is not about one case
     ids = case_ids_in_history(history)
     if not ids:
         return task

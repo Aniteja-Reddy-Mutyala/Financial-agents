@@ -333,6 +333,39 @@ def _repair_case_subtasks(subtasks: list, query: str, history) -> list:
     return out
 
 
+# #55 (M4): "any cases for the same account?" came back as "list open cases for account 5521",
+# and the case agent rightly honours "open" and hides the closed one. A status word the user
+# did not say is a filter the user did not ask for, so it is removed from a case list/search
+# subtask. Judged only on the user's current message, never on history.
+_STATUS_WORDS_IN_QUERY = re.compile(
+    r"\b(?:open|opened|closed?|resolved|unresolved|outstanding|active|escalated|in[ _-]?review|pending|ongoing|current|currently|still|live)\b",
+    re.I,
+)
+_CASE_READ_TASK = re.compile(r"\s*(?:please\s+)?(?:list|search(?:\s+for)?|show|find|look\s*up|get|any|are\s+there|what)\b", re.I)
+_CASE_WRITE_TASK = re.compile(r"\b(?:update|set|change|mark|add|move|re-?open|create|escalate|close|open\s+an?|new\s+case)\b", re.I)
+_PLANNER_STATUS_WORD = re.compile(
+    r"\b(?:open|closed|resolved|unresolved|outstanding|active|escalated|in[ _-]?review)\s+(?=(?:[\w-]+\s+){0,2}(?:cases?|tickets?)\b)",
+    re.I,
+)
+
+
+def _strip_unstated_status(subtasks: list, query: str) -> list:
+    try:
+        if _STATUS_WORDS_IN_QUERY.search(query or ""):
+            return subtasks
+        out = []
+        for s in subtasks:
+            t = s.get("task", "")
+            if s.get("agent") == "case" and _CASE_READ_TASK.match(t) and not _CASE_WRITE_TASK.search(t):
+                new = _PLANNER_STATUS_WORD.sub("", t)
+                if new != t:
+                    s = {**s, "task": new}
+            out.append(s)
+        return out
+    except Exception:
+        return subtasks
+
+
 # #51: "make that case high priority and escalate it" - the planner sometimes
 # keeps the priority clause and drops "escalate" (status stayed open, 0/3 live).
 # When the user asked to escalate (not "escalate to <someone>", which is a
@@ -710,7 +743,7 @@ def plan_node(state: PlannerState, *, llm: Chatter, available_agents, feedback: 
         subtasks = _drop_unrequested_writes(subtasks, query, available_agents)
 
     if subtasks and "case" in available_agents:
-        subtasks = _ensure_case_escalation(_repair_case_subtasks(subtasks, query, history), query)
+        subtasks = _ensure_case_escalation(_strip_unstated_status(_repair_case_subtasks(subtasks, query, history), query), query)
 
     if subtasks and "email" in available_agents:
         subtasks = _add_explanation_step(subtasks, query, available_agents)

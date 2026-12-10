@@ -691,11 +691,14 @@ def test_priority_and_status_derived_from_wording_when_model_returns_none(store,
     assert any("priority filter set to 'high'" in t for t in result.trace)
 
 
-def test_ambiguous_or_absent_wording_keeps_model_parse(store):
+def test_ambiguous_wording_keeps_model_parse_and_absent_wording_drops_it(store):
     store.create_case("hi", priority="high")
     store.create_case("lo", priority="low")
     llm = _FakeChatSummarizer(replies=[_parse_reply("list", priority="low"), "ok"])
     result = CaseAgentGraph(llm=llm, case_store=store).handle("show cases")
+    assert result.result["total"] == 2  # no priority named: the model's guess is not a filter (#55)
+    llm = _FakeChatSummarizer(replies=[_parse_reply("list", priority="low"), "ok"])
+    result = CaseAgentGraph(llm=llm, case_store=store).handle("show the lowest ones")
     assert [c["title"] for c in result.result["cases"]] == ["lo"]
     llm = _FakeChatSummarizer(replies=[_parse_reply("list"), "ok"])
     result = CaseAgentGraph(llm=llm, case_store=store).handle("show high priority or low priority cases")
