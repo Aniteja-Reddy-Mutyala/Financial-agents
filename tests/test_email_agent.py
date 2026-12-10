@@ -879,3 +879,62 @@ def test_a_search_with_a_pointer_that_finds_mail_is_left_alone(store):
     reply = _typed_reply(earlier_email="the last one", query="Patch")
     result = EmailAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "ok"]), email_store=store).handle("show the last one about Patch")
     assert [e["subject"] for e in result.result["emails"]] == ["Patch window"]
+
+
+# --- #106: "that last one" means the last of the person the earlier part named --
+
+
+def _jane_and_dan_mail(store):
+    store.create_email("sent", "jane@example.com", "me@example.com", "Audit prep agenda", "agenda")
+    store.create_email("sent", "jane@example.com", "me@example.com", "Q3 numbers", "reconciliation")
+    store.create_email("inbox", "me@example.com", "dan@example.com", "Lunch?", "Thursday?")
+
+
+def _pointer_search(store, request, context):
+    reply = _typed_reply(earlier_email="that last one", query="last one")  # Nova: no party, default inbox
+    fake = _FakeChatSummarizer(replies=[reply, "ok"])
+    return EmailAgentGraph(llm=fake, email_store=store).handle(request, context=context)
+
+
+def test_that_last_one_is_the_last_of_the_person_the_earlier_part_named(store):
+    _jane_and_dan_mail(store)
+    ctx = "Earlier in this same message the user also asked: show me the emails to Jane"
+    result = _pointer_search(store, "what did that last one say?", ctx)
+
+    assert [e["subject"] for e in result.result["emails"]] == ["Q3 numbers", "Audit prep agenda"]
+    assert result.result["party"] == "jane" and result.result["folder"] == "all"
+
+
+def test_the_person_can_come_from_the_previous_chat_turn_but_not_the_assistant_reply(store):
+    _jane_and_dan_mail(store)
+    ctx = "User: show me the emails to Jane\nAssistant: Here are 2 emails. Dan also wrote."
+    assert _pointer_search(store, "what did that last one say?", ctx).result["emails"][0]["subject"] == "Q3 numbers"
+    only_reply = "User: show me my mail\nAssistant: Jane and Dan both wrote."
+    assert _pointer_search(store, "what did that last one say?", only_reply).result["emails"][0]["subject"] == "Lunch?"
+
+
+def test_two_people_named_earlier_means_no_guess_newest_mail_as_before(store):
+    _jane_and_dan_mail(store)
+    ctx = "Earlier in this same message the user also asked: show me the emails to Jane and from Dan"
+    result = _pointer_search(store, "what did that last one say?", ctx)
+    assert result.result["emails"][0]["subject"] == "Lunch?" and "party" not in result.result
+
+
+def test_a_name_in_the_earlier_part_that_is_not_in_the_mailbox_changes_nothing(store):
+    _jane_and_dan_mail(store)
+    ctx = "Earlier in this same message the user also asked: show me the emails to Zed"
+    assert _pointer_search(store, "what did that last one say?", ctx).result["emails"][0]["subject"] == "Lunch?"
+
+
+def test_second_person_is_resolved_the_same_way(store):
+    _jane_and_dan_mail(store)
+    ctx = "Earlier in this same message the user also asked: show me the emails from Dan"
+    result = _pointer_search(store, "what did that last one say?", ctx)
+    assert [e["subject"] for e in result.result["emails"]] == ["Lunch?"] and result.result["party"] == "dan"
+
+
+def test_context_party_never_raises_on_a_broken_store(store, monkeypatch):
+    monkeypatch.setattr(store, "list_emails", lambda *a, **k: (_ for _ in ()).throw(OSError("boom")))
+    ctx = "User: show me the emails to Jane"
+    result = _pointer_search(store, "what did that last one say?", ctx)
+    assert "error" in result.result and result.answer

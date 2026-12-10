@@ -165,6 +165,25 @@ def _search_with_fallback(
     return sorted((by_token[0][i] for i in common), key=lambda e: e["timestamp"], reverse=True)[:10]
 
 
+def _context_party(email_store: EmailStore, context: str) -> str:
+    """The one person the user's own earlier words name (#106): "show me the
+    emails to Jane, then what did that last one say?" - "that last one" is the
+    last of Jane's mail, not of the whole folder. A person counts only if the
+    first part of a mailbox address (jane@...) appears as a whole word in the
+    user's earlier request (the assistant's reply is not used, it can name
+    anyone). Zero or several people -> "" (no guess)."""
+    asked = " ".join(ln for ln in context.splitlines() if not ln.lstrip().lower().startswith("assistant:"))
+    words = set(re.findall(r"[a-z0-9]+", asked.lower()))
+    names = set()
+    for folder in VALID_FOLDERS:
+        for e in email_store.list_emails(folder=folder, limit=10_000):
+            for addr in (e["from"], e["to"]):
+                name = re.split(r"[._\-+]", addr.split("@")[0].lower())[0]
+                if len(name) >= 3 and name not in _SEARCH_FILLER and name not in _ROLE_LOCALPARTS and name in words:
+                    names.add(name)
+    return names.pop() if len(names) == 1 else ""
+
+
 # Role-style mailboxes ("ceo@...", "info@...") are not a first name, so the
 # greeting must not invent one ("Hi Ceo") (issue #38).
 _ROLE_LOCALPARTS = frozenset(
@@ -459,9 +478,15 @@ def search_emails_node(state: EmailState, *, email_store: EmailStore) -> dict:
         if not emails and parsed.get("earlier_pointer"):
             # The words that matched nothing are not what the user is after; show the
             # newest mail so the reply can answer about "the last one" (#106).
-            folder = "sent" if folder == "sent" else "inbox"
-            emails = email_store.list_emails(folder=folder)
-            parsed = {**parsed, "query": ""}
+            person = _context_party(email_store, state.get("context") or "")
+            if person:
+                # "that last one" after "show me the emails to Jane": the last of her mail.
+                emails = email_store.search_emails("", folder=None, party=person)
+                folder, parsed = "all", {**parsed, "query": "", "party": person, "direction": "either"}
+            else:
+                folder = "sent" if folder == "sent" else "inbox"
+                emails = email_store.list_emails(folder=folder)
+                parsed = {**parsed, "query": ""}
         elif not emails and parsed.get("folder_defaulted"):
             # Nova Micro often leaves a name in `query` with no `party` and the
             # default folder "inbox"; the mail the user means is in sent (#30).
