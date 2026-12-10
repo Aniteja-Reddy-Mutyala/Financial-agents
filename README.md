@@ -748,7 +748,24 @@ CLAUDE.md               project guide for Claude Code
   before settling on the default-regularization one, so treat 89.0% as
   mildly optimistic. The tiny TF-IDF + logistic regression
   model has a ceiling here; further gains likely need embeddings (Titan,
-  billed; not tried). The research
+  billed; not tried). Issue #25 re-measure (offline, cached embeddings):
+  classifier accuracy is 85.0% dev, 90.4% held-out, 92.5% on the fresh
+  sar/info set; the `sar_filing`/`info_sharing` swap is 10 queries across
+  those 336. For each swapped query the real retrieval path was run with
+  the gold label and the predicted label: all 10 change the top-3 order or
+  its third slot (the two intents pad the query with different
+  descriptions), but the key section (31 CFR 1020.320 for a SAR question,
+  1010.540 for an info-sharing question) was in the top 3 under both
+  labels in 9/10; the one loss is "the branch manager thinks a customer
+  is laundering drug money, what happens next", which loses 1020.320 when
+  labelled `info_sharing`. So a swap mostly reorders and rarely drops the
+  key section (1 of 336 queries), and the earlier "a swap only changes a
+  description string" finding largely holds. No classifier or description
+  change was made (a merged description would change retrieval for every
+  SAR/info query and the only labelled retrieval set for them has 11
+  queries); revisit if more swaps are seen to drop the key section. The remaining intent errors that matter more are
+  cross-regime (a SOX question labelled `recordkeeping`/`sar_filing`),
+  which #41 handles from the retrieved evidence instead. The research
   e2e cases can now replay recorded `ddgs` results
   (`WEB_SEARCH_REPLAY=eval/fixtures/ddgs_research_e2e.json`), but live
   research answers remain LLM-non-deterministic.
