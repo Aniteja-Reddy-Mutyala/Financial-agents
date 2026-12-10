@@ -182,3 +182,51 @@ def test_agents_without_the_kwarg_are_not_passed_it():
 
 def test_history_entry_round_trip_is_unaffected():
     assert history_entry("q", SimpleNamespace(answer="a", trace=[]))["query"] == "q"
+
+
+# --- the hint block (answer_hints -> threshold_block -> deadline_facts) must also see the user's own question -------
+
+@pytest.mark.parametrize("task", RESOLVED)
+def test_hint_block_uses_retention_facts_only_when_the_user_asked_retention(task):
+    from answer_hints import answer_hints
+    from threshold_facts import threshold_block
+    for block in (answer_hints(task, "ctr_filing", IDS, ASKED), threshold_block(task, IDS, ASKED)):
+        assert "30 calendar days" not in block and "15 days" not in block
+        assert "five years" in block or "5 years" in block
+
+
+@pytest.mark.parametrize("task", RESOLVED)
+def test_hint_block_without_asked_is_unchanged_and_shows_the_gap(task):
+    from answer_hints import answer_hints
+    for asked in (None, ""):
+        assert "15 days" in answer_hints(task, "ctr_filing", IDS, asked)
+
+
+def test_hint_block_genuine_deadline_question_keeps_its_deadline_facts():
+    from answer_hints import answer_hints
+    asked = "how long do we have to file them"
+    task = "How long does a bank have to file a Suspicious Activity Report after detecting the facts?"
+    assert "30 calendar days" in answer_hints(task, "sar_filing", IDS, asked)
+
+
+def test_hint_block_bare_cases_unchanged():
+    from answer_hints import answer_hints
+    assert "30 calendar days" not in answer_hints("how long do we keep the SAR records", "sar_filing", IDS)
+    assert "30 calendar days" in answer_hints("how long do we have to file a SAR", "sar_filing", IDS)
+
+
+@pytest.mark.parametrize("task", RESOLVED)
+def test_summarizer_node_passes_the_users_question_to_the_hint_block(task):
+    from agents import summarizer_node
+    seen = []
+
+    class _Capture(_LLM):
+        def summarize(self, query, intent_description, evidence):
+            seen.append(intent_description)
+            return "Keep them five years."
+
+    state = _state(task, ASKED)
+    state.update({"evidence": [{"source_id": s, "title": s, "text": KB[s], "score": 0.6, "chunk": 0} for s in IDS],
+                  "verification": {"grounded": True, "citations": IDS}})
+    summarizer_node(state, llm=_Capture())
+    assert "15 days" not in seen[0] and "30 calendar days" not in seen[0]
