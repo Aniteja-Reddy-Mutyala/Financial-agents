@@ -17,6 +17,10 @@ PARSE_REQUEST_SYSTEM_PROMPT = (
     'otherwise "".\n'
     '- "subject": a short subject line for a "send" request (invent a '
     'reasonable one if none was given), otherwise "".\n'
+    '- "supplied_content": for a "send" request, the words copied exactly '
+    "from the request that say what the email should say or ask (e.g. "
+    "'that the call moved to 3pm'); \"none\" if the request only names a "
+    "topic (e.g. 'about the audit results') and gives nothing to say.\n"
     '- "body": the email body for a "send" request, written in the '
     "user's voice and addressed TO the recipient (greeting, second "
     "person 'you', sign-off) - never the user's instruction repeated "
