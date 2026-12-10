@@ -108,6 +108,7 @@ class ComplianceState(TypedDict, total=False):
     intent: dict
     regime: Optional[str]
     regime_dropped: int
+    fact_kind: str  # the Planner's validated retention/deadline/threshold schema field (single source of truth when present)
     asked: str  # the user's own question when `query` is an orchestrator-resolved rewrite of it (single-subtask plans only)
     structuring_flag: bool  # the model-based intent check said YES (src/structuring_intent.py); regex guard is separate
     plan: dict
@@ -274,18 +275,18 @@ def planner_node(state: ComplianceState) -> dict:
         # GitHub #14: "a log of who accessed patient records" embeds nearest the privacy-rule access sections,
         # not 164.312(b) audit controls: search that standalone too, with two more slots.
         extra, top_k = ACCESS_LOG_QUERY, top_k + 2
-    elif hipaa_retention_query(state["query"], state.get("asked")) and not mixed_regimes(state["query"]):
+    elif hipaa_retention_query(state["query"], state.get("asked"), state.get("fact_kind")) and not mixed_regimes(state["query"]):
         # GitHub #61: "how long do we keep the breach records" embeds nearest the breach-notification sections (and
         # the breach search below would crowd out the retention rule): search the HIPAA retention rule standalone.
-        extra, top_k = hipaa_retention_query(state["query"], state.get("asked")), top_k + 2
+        extra, top_k = hipaa_retention_query(state["query"], state.get("asked"), state.get("fact_kind")), top_k + 2
     elif breach_cue(state["query"]) and not mixed_regimes(state["query"]):
         # GitHub #53: "who do we have to tell about 900 patients' records?" embeds nearest 164.404/.410/.406 and
         # misses 164.408 (the HHS notice): search the breach-notification rules standalone too.
         extra = BREACH_Q
-    elif intent in BANK_BSA_INTENTS and bsa_extra_query(state["query"], state.get("asked")):
+    elif intent in BANK_BSA_INTENTS and bsa_extra_query(state["query"], state.get("asked"), state.get("fact_kind")):
         # GitHub #53: "how long to file a currency transaction report" / "how long keep funds-transfer records" embed
         # nowhere near the text that states the period (1010.306(a)(1), 1010.430(d)): search it standalone too.
-        extra, top_k = bsa_extra_query(state["query"], state.get("asked")), top_k + 2
+        extra, top_k = bsa_extra_query(state["query"], state.get("asked"), state.get("fact_kind")), top_k + 2
     prefer, demote = (), ()
     if state["intent"]["has_signal"]:
         prefer = INTENT_DOMAIN_PREFIXES.get(intent, ())
@@ -489,7 +490,7 @@ def summarizer_node(state: ComplianceState, *, llm: Summarizer) -> dict:
     evidence = _unique_evidence(state)
     # Deterministic amount-vs-threshold fact + section clarifications, passed
     # via the intent description so the .summarize() interface is unchanged.
-    hints = _answer_hints(state["query"], state["intent"].get("intent"), [e["source_id"] for e in evidence], state.get("asked"))
+    hints = _answer_hints(state["query"], state["intent"].get("intent"), [e["source_id"] for e in evidence], state.get("asked"), state.get("fact_kind"))
     intent_description = state["intent"]["description"] + (f"\n{hints}" if hints else "")
     try:
         llm_answer = llm.summarize(
@@ -514,7 +515,7 @@ def summarizer_node(state: ComplianceState, *, llm: Summarizer) -> dict:
         # GitHub #40: an answer that contradicts a code-verified dollar threshold gets the verified sentence appended.
         llm_answer = fix_hhs_immediately(llm_answer, state["query"], ids)  # GitHub #53
         llm_answer = fix_misattributed_deadlines(llm_answer, evidence)
-        notes = contradiction_notes(llm_answer, state["query"], ids) + missing_deadline_notes(llm_answer, state["query"], ids, state.get("asked"))
+        notes = contradiction_notes(llm_answer, state["query"], ids) + missing_deadline_notes(llm_answer, state["query"], ids, state.get("asked"), state.get("fact_kind"))
         if notes:
             llm_answer = strip_contradicted_sentences(llm_answer, state["query"], ids)
         if notes:
@@ -642,15 +643,19 @@ class ComplianceAgentGraph:
         graph.add_edge("escalate", END)
         return graph.compile()
 
-    def handle(self, query: str, user_question: Optional[str] = None) -> SimpleNamespace:
+    def handle(self, query: str, user_question: Optional[str] = None, fact_kind: Optional[str] = None) -> SimpleNamespace:
         """`user_question`: the user's own words when `query` is the orchestrator's resolved rewrite of a follow-up;
-        used only to decide retention-vs-deadline (GitHub #64), never for retrieval or the prompt."""
+        used only to decide retention-vs-deadline (GitHub #64), never for retrieval or the prompt.
+        `fact_kind`: the Planner's schema field ("retention"/"deadline"/"threshold"), already validated against the user's
+        words by the orchestrator; when given it replaces that regex decision. Anything else is ignored."""
         with _traced_invocation(
             self.langfuse_handler, "ComplianceAgentGraph", ["compliance"], {"query": query}
         ) as (config, set_answer):
             init = {"query": query, "trace": []}
             if user_question and user_question != query:
                 init["asked"] = str(user_question)
+            if fact_kind in ("retention", "deadline", "threshold"):
+                init["fact_kind"] = fact_kind
             final_state = self.app.invoke(init, config=config)
             set_answer(final_state.get("answer"))
         return SimpleNamespace(**final_state)
