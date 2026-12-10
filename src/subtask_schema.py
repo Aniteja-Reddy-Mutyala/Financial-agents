@@ -178,12 +178,17 @@ def parse_structured_plan_ex(raw: str, available_agents, query: str = ""):
 
     subtasks = []
     none_parts = []
+    about_subtasks = []
     for item in data:
         if not isinstance(item, dict):
             continue
         agent = str(item.get("agent", "")).strip().lower()
         task = str(item.get("task", "")).strip()
         if agent == "none":
+            about = scope_parts.about_assistant_subtask(item.get("none_kind"), item.get("quote"), query, available_agents)
+            if about:
+                about_subtasks.append({**about, "content_source": {"kind": "self"}, "entity_ref": None})
+                continue
             none_parts.append(scope_parts.repair_none_part(item.get("none_kind"), item.get("quote"), task, query))
             continue
         if agent not in available_agents or not task:
@@ -195,6 +200,8 @@ def parse_structured_plan_ex(raw: str, available_agents, query: str = ""):
             "entity_ref": _repair_entity_ref(item.get("entity_ref")),
             **(_repair_fact(item) if agent == "compliance" else {}),
         })
+    if not any(s["agent"] == "help" for s in subtasks):  # issue #89: a real help element wins
+        subtasks += about_subtasks[:1]
     if none_parts and (not subtasks or not scope_parts.typed(none_parts)):
         none_plan = {**scope_parts.none_plan_task(none_parts), "content_source": {"kind": "self"}, "entity_ref": None}
         return [none_plan], None, []

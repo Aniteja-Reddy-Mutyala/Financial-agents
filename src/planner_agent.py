@@ -122,6 +122,7 @@ def _parse_plan_ex(raw: str, available_agents, query: str = ""):
     exclusive with every other line and wins)."""
     subtasks = []
     none_parts = []
+    about_subtasks = []
     for line in raw.splitlines():
         if ":" not in line:
             continue
@@ -132,6 +133,10 @@ def _parse_plan_ex(raw: str, available_agents, query: str = ""):
             task = ""
         if name == NONE_AGENT:
             fields = [f.strip() for f in task.split("|")]
+            about = scope_parts.about_assistant_subtask(fields[0], fields[1] if len(fields) > 1 else "", query, available_agents)
+            if about:
+                about_subtasks.append(about)
+                continue
             if len(fields) >= 2:
                 none_parts.append(scope_parts.repair_none_part(fields[0], fields[1], fields[2] if len(fields) > 2 else "", query))
             else:
@@ -139,6 +144,8 @@ def _parse_plan_ex(raw: str, available_agents, query: str = ""):
             continue
         if name in available_agents and task:
             subtasks.append({"agent": name, "task": task})
+    if not any(s["agent"] == "help" for s in subtasks):  # issue #89: a real help line wins
+        subtasks += about_subtasks[:1]
     if none_parts and (not subtasks or not scope_parts.typed(none_parts)):
         return [scope_parts.none_plan_task(none_parts)], []
     return subtasks, scope_parts.declined_parts(none_parts)

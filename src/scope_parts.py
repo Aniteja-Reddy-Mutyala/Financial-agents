@@ -55,6 +55,29 @@ def repair_none_part(kind, quote, reason, user_text) -> dict:
         return {"kind": None, "quote": "", "reason": ""}
 
 
+# Issue #89: "tell me about yourself" / "who are you" is a question ABOUT this
+# assistant, so it belongs to the Help agent, not to a clarification. A weaker
+# planner filed it under "none". The Planner may now tag such a part as a third
+# none kind, `about_assistant`, with an exact quote; this is not a none part at
+# all once validated: code turns it into a help subtask holding the user's quote.
+ABOUT_ASSISTANT = "about_assistant"
+
+
+def about_assistant_subtask(kind, quote, user_text, available_agents) -> dict | None:
+    """{"agent": "help", "task": <the user's own quote>} when `kind` is
+    about_assistant, the quote is really in `user_text` and the help agent exists;
+    else None (the part then goes through repair_none_part as before). Never raises."""
+    try:
+        if str(kind or "").strip().lower() != ABOUT_ASSISTANT or "help" not in available_agents:
+            return None
+        quote = " ".join(str(quote or "").split())
+        if quote and _norm(quote) in _norm(user_text):
+            return {"agent": "help", "task": quote}
+    except Exception:
+        pass
+    return None
+
+
 def typed(parts) -> bool:
     """True when every none part is typed+validated (so none may not swallow real subtasks)."""
     return bool(parts) and all(p.get("kind") in NONE_KINDS for p in parts)
