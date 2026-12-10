@@ -1,6 +1,6 @@
 ---
 name: ui-bug-hunt
-description: Use when asked to bug-hunt, dogfood, or smoke-test the app through its real Streamlit UI — launches the UI, runs 5 parallel sub agents that each hold 2 human-like multi-turn chats (10 conversations total), collects the bugs they find, checks GitHub for existing issues, and files only the new ones. Invoke with /ui-bug-hunt.
+description: Use when asked to bug-hunt, dogfood, or smoke-test the app through its real Streamlit UI — launches the UI, runs 3 parallel sub agents that each hold 3 human-like multi-turn chats (9 conversations total), collects the bugs they find, checks GitHub for existing issues, and files only the new ones. Invoke with /ui-bug-hunt.
 ---
 
 # UI bug hunt
@@ -54,26 +54,26 @@ Repo for issues: `Aniteja-Reddy-Mutyala/Financial-agents`.
    (step 5 needs it; fetching now lets sub agents avoid re-testing known
    bugs — pass them only titles, as "already known, skip unless you see a new
    variant").
-3. **Launch 5 sub agents in parallel** (one `Agent` call each, same message,
+3. **Launch 3 sub agents in parallel** (one `Agent` call each, same message,
    `run_in_background: true`, no worktree). Give each: the URL
    `http://localhost:8501`, its own focus area, the rules below, and the
    report format. Each agent must open **its own browser tab**
-   (`tabs_create`), not share the fronted one, and run **2 conversations**
+   (`tabs_create`), not share the fronted one, and run **3 conversations**
    of 4–6 turns each, typed into the real chat box.
    Focus areas (vary persona and tone per conversation: terse, typo-ridden,
    polite, impatient, non-native English):
-   1. Compliance Q&A — BSA/AML (CTR/SAR thresholds, structuring, deadlines),
-      FDA Part 11, HIPAA, SOX; dollar amounts; follow-ups with pronouns
-      ("how long do we keep them").
-   2. Calendar + Email — booking, availability, "tmrw", multiple days,
-      reschedule/cancel, send/search/reply, follow-ups on "that one".
-   3. Case + Notification + Document — open/update/search cases, severity
-      wording (FYI vs urgent), notify about a case, document review submit
-      and status, list caps.
-   4. Research + off-topic — web lookups with filler wording, empty results,
-      GDPR/other-out-of-scope regimes, chit-chat ("thanks", "ok"), mixed
-      off-topic asks, prompt-injection-ish text.
-   5. Multi-part orchestrated asks — compound requests across 2–3 agents,
+   1. Compliance + Research + off-topic — compliance Q&A (BSA/AML CTR/SAR
+      thresholds, structuring, deadlines, FDA Part 11, HIPAA, SOX; dollar
+      amounts; follow-ups with pronouns like "how long do we keep them"),
+      web lookups with filler wording, empty results, GDPR/other
+      out-of-scope regimes, chit-chat ("thanks", "ok", "tell me about
+      yourself"), mixed off-topic asks, prompt-injection-ish text.
+   2. Calendar + Email + Case + Notification + Document — booking,
+      availability, "tmrw", multiple days, reschedule/cancel, send/search/
+      reply, follow-ups on "that one"; open/update/search cases, severity
+      wording (FYI vs urgent), notify about a case, document review submit,
+      approve/status and list caps.
+   3. Multi-part orchestrated asks — compound requests across 2–3 agents,
       data flowing between steps ("email Sam the summary"), partial failures,
       parts silently dropped, and rendering (markdown, `$` amounts, long
       answers, citations shown once, routing badge, trace expander).
@@ -94,7 +94,7 @@ Repo for issues: `Aniteja-Reddy-Mutyala/Financial-agents`.
      conversation number.
    - Final message: the full verbatim transcript summary (turn → answer
      snippet) per conversation, then the bug list. Report once.
-4. **Collect** all five reports. Merge duplicates found by several agents.
+4. **Collect** all three reports. Merge duplicates found by several agents.
    Drop anything environmental.
 5. **Check GitHub for existing issues** (main session only). Fetch all issues,
    open and closed, with pagination (`state=all&per_page=100`; skip entries
