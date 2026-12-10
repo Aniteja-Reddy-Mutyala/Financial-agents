@@ -660,3 +660,57 @@ def test_missing_party_fields_degrade_to_old_behavior(store):
     agent = EmailAgentGraph(llm=fake_llm, email_store=store)
 
     assert len(agent.handle("search my sent mail for SAR backlog").result["emails"]) == 1
+
+# --- Issue #60: a topic-only email must not promise results it lacks ---------
+
+
+def _send_reply(body, supplied=None, subject="Audit Results", to="Jane Test"):
+    d = {"intent": "send", "to": to, "subject": subject, "body": body, "query": "", "folder": ""}
+    if supplied is not None:
+        d["supplied_content"] = supplied
+    return json.dumps(d)
+
+
+def _body(store, reply, request):
+    agent = EmailAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "Sent."]), email_store=store)
+    return agent.handle(request).result["sent_email"]["body"]
+
+
+def test_topic_only_request_gets_bare_followup_body(store):
+    reply = _send_reply("Hi Jane,\n\nI wanted to share the latest audit results with you.\n\nBest,", "none")
+    body = _body(store, reply, "email Jane Test about the audit results")
+    assert "share the latest" not in body
+    assert "follow up with you about audit results" in body
+    assert body.startswith("Hi Jane")
+
+
+def test_empty_or_unfound_supplied_content_is_treated_as_none(store):
+    for supplied in ("", "the audit passed", "NONE"):
+        reply = _send_reply("Hi Jane,\n\nHere are the audit results.\n\nBest,", supplied)
+        body = _body(store, reply, "email Jane Test about the audit results")
+        assert "Here are the audit results" not in body
+
+
+def test_supplied_content_quoted_from_request_keeps_body(store):
+    reply = _send_reply("Hi Jane,\n\nThe call moved to 3pm.\n\nBest,", "the call moved to 3pm")
+    body = _body(store, reply, "email Jane Test: the call moved to 3pm, please confirm")
+    assert "The call moved to 3pm." in body
+
+
+def test_missing_supplied_content_field_changes_nothing(store):
+    reply = _send_reply("Hi Jane,\n\nPlease call me.\n\nBest,", None)
+    assert "Please call me." in _body(store, reply, "email Jane Test to call me")
+
+
+def test_non_string_supplied_content_degrades_to_bare_followup(store):
+    reply = _send_reply("Hi Jane,\n\nPlease call me.\n\nBest,", 5)
+    assert "Please call me." not in _body(store, reply, "email Jane Test to call me")
+
+
+def test_attached_results_still_win_over_bare_followup(store):
+    reply = _send_reply("Hi Jane,\n\nx\n\nBest,", "none")
+    req = (
+        "email Jane Test the summary\n\nUse the following earlier result as the content this request refers to "
+        "(do not invent other content):\n[compliance result]\nSAR is due in 30 days."
+    )
+    assert "SAR is due in 30 days." in _body(store, reply, req)

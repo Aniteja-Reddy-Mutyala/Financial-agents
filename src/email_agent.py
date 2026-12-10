@@ -266,7 +266,25 @@ def _wrap(body: str, to: str) -> str:
     return body
 
 
-def _grounded_body(body: str, to: str, request: str) -> str:
+def _bare_followup(body: str, supplied, subject: str, request: str) -> str:
+    """#60: when the user gave an email nothing to say beyond a topic ("email
+    Jane about the audit results"), the body must not promise results, figures
+    or an attachment it does not contain. The parse states, before writing the
+    body, the content the user actually supplied (`supplied_content`: a quote
+    from the request, or "none"). Present but empty/"none"/not found in the
+    user's own words means no content was supplied, so the body is replaced by
+    a bare follow-up line about the subject. A missing field (older parse, other
+    model) or a quote that is really in the request leaves the body alone."""
+    if supplied is None:
+        return body
+    quote = supplied.strip().strip("\"'") if isinstance(supplied, str) else ""
+    if quote and quote.lower() != "none" and quote.lower() in request.lower():
+        return body
+    topic = (subject or "").strip().rstrip(".").lower()
+    return f"I wanted to follow up with you about {topic}." if topic else "I wanted to follow up with you."
+
+
+def _grounded_body(body: str, to: str, request: str, supplied=None, subject: str = "") -> str:
     """The body must carry the real content. Earlier-step results the
     orchestrator attached are the body (a model left them out, wrote
     "[Your Name]", or asked the recipient to supply them); a dictated
@@ -278,6 +296,7 @@ def _grounded_body(body: str, to: str, request: str) -> str:
     stated = _stated_content(task)
     if stated:
         return _wrap(stated, to)
+    body = _bare_followup(body, supplied, subject, request)
     return _polish_body(_scrub_boilerplate(_strip_placeholders(body)), to)
 
 
@@ -338,7 +357,9 @@ def parse_request_node(state: EmailState, *, llm: Chatter) -> dict:
         elif not parsed["query"].strip():
             parsed["query"] = " ".join(_keywords(state["request"]))
     if parsed["intent"] == "send":
-        parsed["body"] = _grounded_body(parsed["body"], parsed["to"], state["request"])
+        parsed["body"] = _grounded_body(
+            parsed["body"], parsed["to"], state["request"], parsed.get("supplied_content"), parsed.get("subject", "")
+        )
     trace = _log(state, "EmailOrchestrator", f"parsed -> {parsed}")
     return {"parsed": parsed, "trace": trace}
 
