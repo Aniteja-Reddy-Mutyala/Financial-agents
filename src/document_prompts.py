@@ -6,7 +6,16 @@ import json
 
 PARSE_REQUEST_SYSTEM_PROMPT = (
     "You read a user's FDA/HIPAA document review request and return ONLY "
-    "a JSON object (no markdown, no commentary) with these keys:\n"
+    "a JSON object (no markdown, no commentary) with these keys, in this order:\n"
+    '- "decision_evidence": copy, word for word, the shortest phrase from '
+    "the user's own message in which the user themself orders an approval or "
+    'rejection (e.g. "approve review 1"). Use "" if the user only asks a '
+    "question about a decision (\"has review 1 been approved?\", \"what's the "
+    'status of review 1", "should I approve review 1") or gives no decision.\n'
+    '- "decision_requested": "approve" or "reject" ONLY if decision_evidence '
+    'is a real order from the user to decide now; otherwise "none". A '
+    "question, a status check or a hypothetical is always \"none\". A message "
+    "can hold both an order and a status question: the order still counts.\n"
     '- "intent": one of "submit" (submit a record/access log for review), '
     '"sign_off" (approve or reject an existing document), "search", '
     '"list", or "none" if the request is not clearly one of those four '
@@ -44,8 +53,15 @@ PARSE_REQUEST_SYSTEM_PROMPT = (
 )
 
 
-def build_parse_request_message(request: str) -> str:
-    return f"User request: {request}\n\nReturn the JSON object described above."
+def build_parse_request_message(request: str, original_query: str = "") -> str:
+    """The text to parse sits in a delimited block. When the Orchestrator rewrote
+    the user's words, the user's own message is a second block and the only place
+    decision_evidence may be quoted from."""
+    blocks = f"<request>\n{request}\n</request>\n"
+    if original_query and original_query.strip() != str(request).strip():
+        blocks += f"<user_message>\n{original_query}\n</user_message>\n"
+        blocks += "Quote decision_evidence only from <user_message>.\n"
+    return blocks + "\nReturn the JSON object described above."
 
 
 DOCUMENT_SYNTHESIS_SYSTEM_PROMPT = (

@@ -184,38 +184,32 @@ def _own_request_text(request) -> str:
     return text.split(' ("it" refers', 1)[0].split(" (regarding case", 1)[0]
 
 
-_CLAUSE_SPLIT = re.compile(r"[,;.?!]+|\s+(?:and|then|also|plus)\s+|\s+&\s+", re.I)
+_BOUNDARY = re.compile(r"[,;.?!]")
+_DECISION_MAP = {"approve": "approved", "reject": "rejected"}
 
 
-def _clause_has_decision(text: str) -> bool:
-    if not _DECISION_CUE.search(text):
-        return False
-    if _QUESTION_SHAPED.search(text) and not _POLITE_REQUEST.search(text):
-        return False
-    return True
-
-
-def _has_decision(text: str) -> bool:
-    if _clause_has_decision(text):
-        return True
-    # A compound request ("approve review 1, and what's the status of it") is judged
-    # per clause: the status question in one clause must not swallow an explicit
-    # decision in another (#45). A lone question ("has review 1 been approved?")
-    # is a single clause and still never counts.
-    clauses = [c for c in _CLAUSE_SPLIT.split(text or "") if c and c.strip()]
-    return len(clauses) > 1 and any(_clause_has_decision(c) for c in clauses)
-
-
-def _explicit_sign_off(request, original_query=None) -> bool:
-    """The dispatched text must carry an explicit decision. When the Orchestrator
-    also hands over the user's own words (`original_query`), those must carry one
-    too: the planner rewrites a follow-up like "is that one done" into the
-    imperative "approve document review 1" (measured 3 of 16 live runs, #54)."""
-    if not _has_decision(_own_request_text(request)):
-        return False
-    if original_query and not _has_decision(_own_request_text(original_query)):
-        return False
-    return True
+def _validated_decision(parsed: dict, request, original_query=None) -> Optional[str]:
+    """The decision the user really ordered, or None (-> read-only). The parse LLM
+    must name it (`decision_requested`) AND quote the user's own words
+    (`decision_evidence`); code accepts it only if that quote is really in what the
+    user typed (`original_query` when the Orchestrator rewrote it), contains a
+    decision word, and is not the tail of a question ("should I approve ...")."""
+    try:
+        decision = _DECISION_MAP.get(str(parsed.get("decision_requested")).strip().lower())
+        evidence = " ".join(str(parsed.get("decision_evidence") or "").split())
+        if not decision or not evidence or not _DECISION_CUE.search(evidence):
+            return None
+        text = " ".join(_own_request_text(original_query or request).split())
+        at = text.lower().find(evidence.lower())
+        if at < 0:
+            return None
+        # The clause up to and including the quote: "should I approve review 1" is a question.
+        head = _BOUNDARY.split(text[: at + len(evidence)])[-1]
+        if _QUESTION_SHAPED.search(head) and not _POLITE_REQUEST.search(head):
+            return None
+        return decision
+    except (AttributeError, TypeError):
+        return None
 
 
 # #52: a status question that only points at a document ("Is it approved yet?",
@@ -317,7 +311,7 @@ def parse_request_node(state: DocumentState, *, llm: Chatter) -> dict:
         trace = _log(state, "DocumentOrchestrator", f"lookup of document {direct['record_id']} read in code -> {direct}")
         return {"parsed": direct, "trace": trace}
     try:
-        raw = llm.chat(PARSE_REQUEST_SYSTEM_PROMPT, build_parse_request_message(state["request"]))
+        raw = llm.chat(PARSE_REQUEST_SYSTEM_PROMPT, build_parse_request_message(state["request"], state.get("original_query") or ""))
         parsed = json.loads(raw)
         intent = parsed.get("intent")
         if intent == "none" and wants_count(state["request"]):
@@ -336,13 +330,15 @@ def parse_request_node(state: DocumentState, *, llm: Chatter) -> dict:
             # Set by the Orchestrator when the planner's status-lookup guard
             # routed here: a status-framed query must never write.
             return _search_fallback(state, f"read-only request parsed as {intent}")
-        if intent == "sign_off" and not _explicit_sign_off(state["request"], state.get("original_query")):
-            original = state.get("original_query")
-            if _STATUS_CUE.search(state["request"] or "") or (original and _has_decision(_own_request_text(state["request"]))):
-                # Either a status question, or the user's own words had no decision
-                # (the dispatched text is a planner rewrite): answer read-only.
-                return _search_fallback(state, "sign_off without an explicit decision in the request (status question)")
-            raise ValueError(f"'sign_off' request had no explicit approve/reject decision: {parsed!r}")
+        if intent == "sign_off":
+            decision = _validated_decision(parsed, state["request"], state.get("original_query"))
+            if decision is None:
+                if _STATUS_CUE.search(state["request"] or "") or _STATUS_CUE.search(state.get("original_query") or ""):
+                    # A status question, or the user's own words ordered no decision
+                    # (the dispatched text is a planner rewrite): answer read-only.
+                    return _search_fallback(state, "sign_off without an explicit decision in the request (status question)")
+                raise ValueError(f"'sign_off' request had no explicit approve/reject decision: {parsed!r}")
+            parsed["decision"] = decision
         # An explicit sign-off that names no id at all ("please sign off the Q3 log as
         # approved") is resolved in sign_off_node against the single matching pending
         # document, or refused; never guessed from the LLM's parse.
