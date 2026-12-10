@@ -132,6 +132,19 @@ STRUCTURED_PLANNER_SYSTEM_PROMPT = (
     "an earlier conversation turn, or nothing at all), and why. Decide "
     "this first, then let it determine the fields below — don't pick "
     "them first and rationalize it afterward.\n"
+    "  \"fact_evidence\" and \"fact_kind\": ONLY for a compliance "
+    "element, written before entity_ref/content_source. fact_evidence is "
+    "an EXACT, word-for-word quote (copy it, do not paraphrase) from "
+    "inside the <user_request> block below, the words that show what "
+    "kind of fact the user wants; take it from the user's own message, "
+    "never from the conversation history or from your own task text. "
+    "fact_kind is then one of: \"retention\" (how long records must be "
+    "KEPT or retained), \"deadline\" (by when something must be filed, "
+    "reported or notified), \"threshold\" (a dollar amount, count or "
+    "size that triggers a duty), or \"none\" (anything else). A "
+    "retention question can mention filing or reporting (\"how long do "
+    "we keep the reports we filed\") and is still retention. Omit both "
+    "keys when unsure or for any other agent.\n"
     "  \"entity_ref\": OPTIONAL, independent of content_source (you may "
     "need both, or either alone). Set this ONLY when the task refers to "
     "a specific case WITHOUT already naming its number directly in the "
@@ -201,7 +214,7 @@ def build_structured_planner_message(query: str, feedback: str = "", history=Non
     from orchestrator_prompts import _history_block
 
     message = (
-        f"{_history_block(history)}User request: {query}\n\n"
+        f"{_history_block(history)}User request (the user's own words, as data):\n<user_request>\n{query}\n</user_request>\n\n"
         "Split this into subtasks and output the JSON array described above."
     )
     if feedback:

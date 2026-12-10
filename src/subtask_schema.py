@@ -108,6 +108,44 @@ def _repair_entity_ref(raw):
     return {"entity_type": "case", "entity_id": int(str(eid).strip())}
 
 
+# `fact_kind` (compliance subtasks only): what KIND of fact the user is asking for. Decides retention-vs-deadline
+# in the compliance agent instead of regexes over the question (GitHub #61/#64). `fact_evidence` is a verbatim
+# quote of the user's own words that justifies it, written BEFORE fact_kind in the Planner's reply; code only
+# trusts the kind when that quote really is in the user's message (validated_fact_kind).
+FACT_KINDS = frozenset({"retention", "deadline", "threshold"})  # "none"/anything else = no opinion
+MIN_EVIDENCE_CHARS = 6
+
+
+def _norm(text) -> str:
+    return " ".join(str(text or "").casefold().split())
+
+
+def _repair_fact(item) -> dict:
+    """{"fact_kind", "fact_evidence"} when both are well-formed, else {} (no opinion). Never raises."""
+    try:
+        kind = str(item.get("fact_kind", "")).strip().lower()
+        evidence = item.get("fact_evidence")
+        if kind in FACT_KINDS and isinstance(evidence, str) and evidence.strip():
+            return {"fact_kind": kind, "fact_evidence": evidence.strip()}
+    except Exception:
+        pass
+    return {}
+
+
+def validated_fact_kind(subtask, user_text):
+    """The subtask's fact_kind, but only when its evidence quote is a substring (whitespace/case-insensitive) of
+    the USER'S OWN words `user_text`; None otherwise (missing, malformed, or an invented/paraphrased quote), in
+    which case the caller keeps its pre-schema behaviour. Never raises."""
+    try:
+        kind = str(subtask.get("fact_kind", "")).strip().lower()
+        evidence = _norm(subtask.get("fact_evidence"))
+        if kind in FACT_KINDS and len(evidence) >= MIN_EVIDENCE_CHARS and evidence in _norm(user_text):
+            return kind
+    except Exception:
+        pass
+    return None
+
+
 def parse_structured_plan(raw: str, available_agents):
     """Parse the Planner's JSON-array reply into [{"agent", "task",
     "content_source"}, ...]. Returns ([], reason) on total failure (bad
@@ -139,6 +177,7 @@ def parse_structured_plan(raw: str, available_agents):
             "task": task,
             "content_source": _repair_content_source(item.get("content_source")),
             "entity_ref": _repair_entity_ref(item.get("entity_ref")),
+            **(_repair_fact(item) if agent == "compliance" else {}),
         })
     if not subtasks:
         return [], "no_valid_subtasks"

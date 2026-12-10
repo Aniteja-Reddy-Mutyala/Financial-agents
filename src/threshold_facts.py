@@ -271,13 +271,13 @@ def threshold_facts(query, source_ids) -> list:
         return []
 
 
-def threshold_block(query, source_ids, asked=None) -> str:
+def threshold_block(query, source_ids, asked=None, fact_kind=None) -> str:
     """The facts as one block starting 'Computed amount check' ('' if none)."""
     facts = threshold_facts(query, source_ids)
     multi = multi_amounts(query)
     note = multi_txn_note(multi, source_ids) if multi else ""
     facts += [note] if note else []
-    facts += deadline_facts(query, source_ids, asked)
+    facts += deadline_facts(query, source_ids, asked, fact_kind)
     s_note = structuring_note(query, source_ids)
     facts += [s_note] if s_note and "1010.314" not in note else []
     if not facts:
@@ -458,11 +458,14 @@ _STRONG_DEADLINE = re.compile(
     r"\bsubmit|\breport (?:it|them|this|within)", re.I)
 
 
-def retention_question(query, asked=None) -> bool:
+def retention_question(query, asked=None, fact_kind=None) -> bool:
     """True when the question asks how long records are kept, not when something is due. `asked` is the user's own
     words when `query` is an agent-resolved rewrite of them (a follow-up resolved by the Planner can pick up "file"
     / "filing" as a time anchor, "how long to keep CTRs after filing"): the user's own question being a retention
-    question settles it (GitHub #64). Never raises."""
+    question settles it (GitHub #64). `fact_kind` is the Planner's schema field, already validated against the
+    user's own words (subtask_schema.validated_fact_kind): when present it replaces the regex decision. Never raises."""
+    if fact_kind in ("retention", "deadline", "threshold"):
+        return fact_kind == "retention"
     try:
         for q in (query, asked):
             q = str(q or "")
@@ -476,13 +479,13 @@ def retention_question(query, asked=None) -> bool:
 HIPAA_RETENTION_QUERY = "a covered entity must retain the documentation required for six years from the date of its creation or the date when it last was in effect, whichever is later"
 
 
-def hipaa_retention_query(query, asked=None) -> str:
+def hipaa_retention_query(query, asked=None, fact_kind=None) -> str:
     """A standalone search for the HIPAA documentation-retention rule (45 CFR 164.530(j)) when a health/breach
     question asks how long records are kept; '' otherwise. A breach-flavoured retention question otherwise
     embeds nearest the breach-notification sections and never retrieves it (GitHub #61). Never raises."""
     try:
         q = str(query or "")
-        if retention_question(q, asked) and re.search(_HEALTH_CTX, q, re.I):
+        if retention_question(q, asked, fact_kind) and re.search(_HEALTH_CTX, q, re.I):
             return HIPAA_RETENTION_QUERY
     except Exception:
         pass
@@ -496,13 +499,13 @@ _DEADLINE_ASK = re.compile(_DEADLINE_CUE, re.I)
 _RETENTION_ASK = re.compile(rf"(?:{_RETENTION_CUE}).*\brecords?\b|\brecords?\b.*(?:{_RETENTION_CUE})", re.I | re.S)
 
 
-def bsa_extra_query(query, asked=None) -> str:
+def bsa_extra_query(query, asked=None, fact_kind=None) -> str:
     """A standalone search for a CTR filing-deadline or BSA record-retention question ('' otherwise): the
     deadline text (1010.306) and the retention text (1010.430) embed nowhere near a question worded
     "how long do we have to file a currency transaction report" (GitHub #53). Never raises."""
     try:
         q = str(query or "")
-        keep = retention_question(q, asked)  # "how long do we keep CTRs" is not a CTR filing-deadline question (#64)
+        keep = retention_question(q, asked, fact_kind)  # "how long do we keep CTRs" is not a CTR filing-deadline question (#64)
         if not keep and _CTR_WORD.search(q) and _DEADLINE_ASK.search(q):
             return CTR_DEADLINE_QUERY
         if not keep and cash_over_ctr(q) and _REPORT_ASK.search(q):  # "$18,000 in cash, when must we report it?" never says CTR
@@ -528,11 +531,11 @@ def cash_over_ctr(query) -> bool:
         return False
 
 
-def deadline_facts(query, source_ids, asked=None) -> list:
+def deadline_facts(query, source_ids, asked=None, fact_kind=None) -> list:
     """Filing-deadline statements for SAR/CTR questions, only when the section was retrieved."""
     try:
         q, ids = str(query or ""), {str(s) for s in (source_ids or [])}
-        pool = RETENTION_FACTS if retention_question(q, asked) else DEADLINE_FACTS + BREACH_FACTS + RETENTION_FACTS
+        pool = RETENTION_FACTS if retention_question(q, asked, fact_kind) else DEADLINE_FACTS + BREACH_FACTS + RETENTION_FACTS
         out = [f.statement for f in pool
                if f.section in ids and not (f.not_applies and f.not_applies.search(q))
                and (f.applies.search(q) or (f.concept == "ctr_deadline" and cash_over_ctr(q)))]
@@ -595,12 +598,12 @@ def contradiction_notes(answer, query, source_ids) -> list:
 _FIGURE_WORDS = {"five": "(?:5|five)", "six": "(?:6|six)"}
 
 
-def missing_deadline_notes(answer, query, source_ids, asked=None) -> list:
+def missing_deadline_notes(answer, query, source_ids, asked=None, fact_kind=None) -> list:
     """Verified deadline statements (SAR 30 days, CTR 15 days, HIPAA breach 60 days) for a deadline question
     whose answer never states the figure. Never raises."""
     try:
         text, notes = str(answer or ""), []
-        facts = deadline_facts(query, source_ids, asked)
+        facts = deadline_facts(query, source_ids, asked, fact_kind)
         for f in DEADLINE_FACTS + BREACH_FACTS + RETENTION_FACTS:
             m = re.search(r"\d+|" + "|".join(_FIGURE_WORDS), f.quote)
             if not m or re.search(rf"\b{_FIGURE_WORDS.get(m.group(0), m.group(0))}\b", text):

@@ -70,7 +70,7 @@ from notification_agent import NotificationAgentGraph
 from orchestrator_prompts import COMPOSER_SYSTEM_PROMPT, MAX_HISTORY_TURNS, build_composer_message, clean_history
 from planner_agent import NONE_AGENT, PLANNER_FALLBACK_NOTE, PlannerGraph, case_ids_in_history, default_planner_llm, roster_phrase
 from research_agent import ResearchAgentGraph
-from subtask_schema import order_by_same_turn, resolve_subtask_task
+from subtask_schema import order_by_same_turn, resolve_subtask_task, validated_fact_kind
 from subtask_schema import structured_plan_enabled as _structured_plan_enabled
 from verifier_agent import VerifierGraph
 
@@ -613,6 +613,15 @@ def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dic
                 # A one-subtask plan IS the user's question: the compliance agent decides retention-vs-deadline
                 # from the user's own words, not the planner's rewrite of a follow-up (GitHub #64).
                 kwargs["user_question"] = state["query"]
+            if _accepts_kwarg(agent, "fact_kind"):
+                # The Planner's schema field, trusted only when its evidence quote is in the user's own words;
+                # otherwise the agent keeps its regex decision (GitHub #61/#64).
+                fact_kind = validated_fact_kind(subtask, state["query"])
+                if fact_kind:
+                    kwargs["fact_kind"] = fact_kind
+                    trace.append(f"[Orchestrator] planner fact_kind={fact_kind} (evidence found in the user's words)")
+                elif subtask.get("fact_kind"):
+                    trace.append("[Orchestrator] ignored planner fact_kind: its evidence is not in the user's words")
             result = agent.handle(task, **kwargs)
         except Exception as exc:  # never let one domain agent's crash escape .handle()
             result = SimpleNamespace(
