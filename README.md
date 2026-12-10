@@ -1098,9 +1098,23 @@ CLAUDE.md               project guide for Claude Code
   (a paraphrased contradiction or an unusual citation format can slip through);
   the SOX 404 -> rule mapping is a two-row hand table; the duration guard only
   covers "how long/how many days" questions and compares numbers, not meaning;
-  the not-covered path depends on the explicit regime word, so "how long are
-  audit workpapers kept?" with no "SOX" is still answered from whatever
-  retrieves; a follow-up with no regime/SAR word ("so is the $5,000 thing
+  a SOX question that never says "SOX" is now recognised from its
+  evidence: when the single best raw-query match is a SOX section (17 CFR
+  or 29 CFR 1980) scoring above the grounding floor, the question is
+  anchored to SOX exactly like a named one (label replaced, other regimes'
+  sections dropped, honest-gap note, not-covered reply when nothing is
+  left). Offline on 30 hand-written unnamed SOX questions (15 dev, 15
+  held-out, `eval/sox_steer_queries.json`, `python3
+  eval/sox_steer_probe.py`): SOX intent 26 -> 30, non-SOX sections in the
+  top 3 8 -> 0, gold section in the top 3 30 -> 29 (one borderline audit-
+  committee question lost its gold section when the other-regime hits were
+  dropped); 0 of 12 non-SOX look-alike questions and 0 of 292 sampled
+  non-SOX dataset queries are steered. This only covers SOX (the one
+  regime with few sections that other regimes crowd); an unnamed BSA, HIPAA
+  or FDA question keeps the classifier's label, and a SOX question whose
+  best raw match is not a SOX section (none of the 30 here, but the
+  sample is small and written by us) is not anchored. The "context-free follow-up" check also stopped treating
+  "auditors"/"workpapers" wording as a missing-context question. A follow-up with no regime/SAR word ("so is the $5,000 thing
   real?") is still context-free; Nova Micro still sometimes drops one part of a
   multi-part question or phrases the HHS timing loosely.
 - **Mixed-regime, HHS-timing and CTR/retention accuracy (GitHub #53).**

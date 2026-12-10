@@ -62,6 +62,23 @@ def query_regime(query):
         return None
 
 
+def implied_regime(hits, min_score):
+    """GitHub #41: the gap-prone regime (SOX) a question belongs to although it never names it.
+
+    The evidence is the typed field: the single best raw-query section is a SOX section (17 CFR / 29 CFR 1980)
+    scoring at least `min_score`. Measured offline: top-1 is SOX for 70/70 SOX questions (30 written for this,
+    40 templated) and for 0 of 292 non-SOX ones. Only gap-prone regimes qualify (a handful of sections, so the
+    other regimes' rules bleed in); BSA/HIPAA/FDA keep their classifier label. Never raises."""
+    try:
+        top = hits[0]
+        for key, r in REGIMES.items():
+            if r.get("gap_prone") and float(top["score"]) >= min_score and str(top["source_id"]).startswith((r["prefix"],) + tuple(r.get("also", ()))):
+                return key
+    except Exception:
+        pass
+    return None
+
+
 def anchor_intent(regime, label):
     """Intent label to use: the classifier's, unless it belongs to a different regime than the one named."""
     try:
@@ -135,10 +152,11 @@ STATUTE_ALIASES = (
 )
 
 
-def statute_alias(query):
-    """(standalone retrieval query, answer note) for a named statute section, else None."""
+def statute_alias(query, regime=None):
+    """(standalone retrieval query, answer note) for a named statute section, else None.
+    `regime` = the regime already decided for this question (named or implied); default: the one the query names."""
     try:
-        regime = query_regime(query)
+        regime = regime or query_regime(query)
         for reg, pat, search, note in STATUTE_ALIASES:
             if regime == reg and pat.search(str(query or "")):
                 return search, note
@@ -147,14 +165,14 @@ def statute_alias(query):
     return None
 
 
-def regime_note(query):
-    """Hint for the answer model when the query names one regime ('' otherwise)."""
-    regime = query_regime(query)
+def regime_note(query, regime=None):
+    """Hint for the answer model when the query names (or, via `regime`, retrieval implied) one regime ('' otherwise)."""
+    regime = regime or query_regime(query)
     if not regime or not REGIMES[regime].get("gap_prone"):
         # Measured (GitHub #40/#41 slice): telling the model to admit gaps made it hedge single-number BSA/HIPAA answers.
         return ""
     r = REGIMES[regime]
-    alias = statute_alias(query)
+    alias = statute_alias(query, regime)
     return (
         f"The question is about {r['label']}; the excerpts are limited to {' and '.join((r['prefix'],) + tuple(r.get('also', ())))}. If they do not "
         "actually address the specific point asked, say plainly that this knowledge base does not cover that "

@@ -97,7 +97,7 @@ def domain_notes(query, source_ids) -> list:
     return notes
 
 
-def answer_hints(query, intent_label, source_ids, asked=None, fact_kind=None) -> str:
+def answer_hints(query, intent_label, source_ids, asked=None, fact_kind=None, regime=None) -> str:
     """All hints joined as one block ('' when there are none). Never raises."""
     try:
         parts = []
@@ -105,7 +105,7 @@ def answer_hints(query, intent_label, source_ids, asked=None, fact_kind=None) ->
         if block:
             parts.append(block)
         parts.extend(f"Clarification: {n}" for n in domain_notes(query, source_ids))
-        note = mixed_note(query) or regime_note(query)  # spans several regimes (GitHub #53) / names one (GitHub #41)
+        note = mixed_note(query) or regime_note(query, regime)  # spans several regimes (GitHub #53) / names one (GitHub #41)
         if note:
             parts.append(f"Clarification: {note}")
         return "\n".join(parts)
