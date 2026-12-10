@@ -96,7 +96,7 @@ def test_refused_signoff_has_fixed_non_success_answer_and_rejected_status(tmp_pa
     store = DocumentStore(tmp_path / "d.json")
     store.submit_document("T")
     store.review_document(1, "approved")
-    parse = json.dumps({"intent": "sign_off", "document_id": 1, "decision": "approved", "notes": "no anomalies"})
+    parse = json.dumps({"intent": "sign_off", "document_id": 1, "decision": "approved", "notes": "no anomalies", "decision_requested": "approve", "decision_evidence": "approve review 1 with note no anomalies"})
     llm = _Fake([parse])  # a second call would IndexError: no synthesis call is made
     r = DocumentAgentGraph(llm=llm, store=store).handle("approve review 1 with note no anomalies")
     assert r.status == "rejected" and r.answer.startswith("I did not sign off")

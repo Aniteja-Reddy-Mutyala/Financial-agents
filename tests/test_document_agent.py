@@ -5,9 +5,30 @@ import json
 
 import pytest
 
-from document_agent import DocumentAgentGraph, _default_llm
+from document_agent import _DECISION_CUE, DocumentAgentGraph, _default_llm
 from document_store import DocumentStore
 from groq_llm import GroqUnavailable
+
+
+def _evidence_from(user_message: str) -> str:
+    """What a well-behaved parse model quotes: the clause from the first decision word,
+    taken from the <user_message> block when there is one, else <request>."""
+    for tag in ("user_message", "request"):
+        if f"<{tag}>" in user_message:
+            text = user_message.split(f"<{tag}>\n", 1)[1].split(f"\n</{tag}>", 1)[0]
+            break
+    else:
+        return ""
+    m = _DECISION_CUE.search(text)
+    if not m:
+        return text.split()[-1] if text.split() else ""
+    return text[m.start():].split("\n")[0].split(",")[0].split("?")[0].strip()
+
+
+def _fill(reply, user_message):
+    if isinstance(reply, str) and "@auto" in reply:
+        return reply.replace("@auto", json.dumps(_evidence_from(user_message))[1:-1])
+    return reply
 
 
 class _Fake:
@@ -20,8 +41,8 @@ class _Fake:
     def chat(self, system_prompt, user_message):
         self.calls.append(user_message)
         if isinstance(self.replies, list):
-            return self.replies[len(self.calls) - 1]
-        return self.replies or "fake synthesized answer"
+            return _fill(self.replies[len(self.calls) - 1], user_message)
+        return _fill(self.replies, user_message) or "fake synthesized answer"
 
 
 class _Failing:
@@ -44,7 +65,7 @@ class _ParseThenFail:
     def chat(self, system_prompt, user_message):
         self.n += 1
         if self.n == 1:
-            return self.parse_reply
+            return _fill(self.parse_reply, user_message)
         raise GroqUnavailable("simulated outage")
 
 
@@ -62,6 +83,10 @@ def _parse(intent, **fields):
         "query": "",
     }
     base.update(fields)
+    if intent == "sign_off" and "decision_requested" not in base:
+        # "@auto": the fake model quotes the user's own decision words (see _evidence_from).
+        base["decision_evidence"] = base.get("decision_evidence", "@auto")
+        base["decision_requested"] = {"approved": "approve", "rejected": "reject"}.get(base["decision"], "none")
     return json.dumps(base)
 
 
@@ -673,3 +698,69 @@ def test_pure_status_questions_never_sign_off_even_with_compound_shape(store, te
     fake = _Fake([_parse("sign_off", document_id=1, decision=decision), "pending"])
     DocumentAgentGraph(llm=fake, store=store).handle(text, original_query=text)
     assert store.get_document(1)["status"] == "pending"
+
+
+# --- #45 schema fix: decision_requested + decision_evidence, validated in code --
+
+
+def _raw(evidence, requested, **extra):
+    return json.dumps({"intent": "sign_off", "document_id": 1, "decision": "approved", "decision_evidence": evidence, "decision_requested": requested, **extra})
+
+
+def _status_after(store, parse, text, original=None):
+    store.submit_document("Q3 HIPAA access log")
+    r = DocumentAgentGraph(llm=_Fake([parse, "ok"]), store=store).handle(text, original_query=original or text)
+    return store.get_document(1)["status"], r
+
+
+def test_valid_evidence_signs_off_in_a_compound_message(store):
+    text = "approve review 1, and what's the status of it"
+    status, _ = _status_after(store, _raw("approve review 1", "approve"), text)
+    assert status == "approved"
+
+
+@pytest.mark.parametrize("parse", [
+    _raw("approve review 1", "none"),  # model said no decision
+    _raw("approve review 1", "maybe"),  # malformed value
+    _raw("approve review 1", None),
+    _raw("", "approve"),  # no evidence
+    _raw("sign it off please", "approve"),  # evidence has no decision word
+    _raw("approve review 7 now", "approve"),  # evidence is not in the user's words
+    _raw(["approve review 1"], "approve"),  # wrong type
+    json.dumps({"intent": "sign_off", "document_id": 1, "decision": "approved"}),  # fields missing
+])
+def test_missing_malformed_or_unsupported_decision_never_signs_off(store, parse):
+    status, r = _status_after(store, parse, "approve review 1, and what's the status of it")
+    assert status == "pending"
+    assert any("read-only search" in t for t in r.trace)
+
+
+@pytest.mark.parametrize("text, quote", [
+    ("should I approve review 1", "approve review 1"),  # quote is the tail of a question
+    ("what happens if I approve review 1", "approve review 1"),
+    ("has review 1 been approved?", "approved"),
+    ("is review 1 signed off as approved?", "as approved"),
+])
+def test_a_quote_taken_from_a_question_never_signs_off(store, text, quote):
+    status, _ = _status_after(store, _raw(quote, "approve"), text)
+    assert status == "pending"
+
+
+def test_evidence_must_come_from_the_users_words_not_the_planner_rewrite(store):
+    status, _ = _status_after(store, _raw("approve document review 1", "approve"), "approve document review 1", original="is that one done")
+    assert status == "pending"
+
+
+def test_decision_is_taken_from_decision_requested_not_the_loose_decision_field(store):
+    store.submit_document("T")
+    DocumentAgentGraph(llm=_Fake([_raw("reject review 1", "reject"), "ok"]), store=store).handle("reject review 1")
+    assert store.get_document(1)["status"] == "rejected"  # decision field said "approved"
+
+
+def test_parse_message_puts_the_request_in_a_delimited_block():
+    from document_prompts import build_parse_request_message
+
+    plain = build_parse_request_message("approve review 1")
+    assert "<request>\napprove review 1\n</request>" in plain and "<user_message>" not in plain
+    rewritten = build_parse_request_message("approve document 1", "is that one done")
+    assert "<user_message>\nis that one done\n</user_message>" in rewritten

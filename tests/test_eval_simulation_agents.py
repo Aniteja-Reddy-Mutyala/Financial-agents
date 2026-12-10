@@ -27,7 +27,17 @@ class Oracle:
 
     def chat(self, system_prompt, user_message):
         if "ONLY a JSON" in system_prompt:
-            return json.dumps(self.parse if self.parse is not None else self.item["oracle"])
+            parse = dict(self.parse if self.parse is not None else self.item["oracle"])
+            if parse.get("intent") == "sign_off" and parse.get("decision"):
+                # The frozen oracle predates the #45 schema fields: a perfect model also quotes
+                # the user's own decision words from the <request> block.
+                from document_agent import _DECISION_CUE
+
+                text = user_message.split("<request>\n", 1)[1].split("\n</request>", 1)[0]
+                m = _DECISION_CUE.search(text)
+                parse["decision_requested"] = "approve" if parse["decision"] == "approved" else "reject"
+                parse["decision_evidence"] = text[m.start():] if m else ""
+            return json.dumps(parse)
         return "Done."
 
 
