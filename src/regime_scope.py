@@ -206,6 +206,15 @@ def mixed_regimes(query):
         return []
 
 
+def names_a_regime(query):
+    """True when the query names, or by content cue is about, any of the four covered regimes."""
+    try:
+        q = str(query or "")
+        return any(r["pattern"].search(q) for r in REGIMES.values()) or any(c.search(q) for c in _CONTENT_CUES.values()) or breach_cue(q)
+    except Exception:
+        return True  # fail open: answer normally
+
+
 def breach_cue(query):
     """True when the query describes a privacy incident involving health data (so breach notification applies)."""
     try:
