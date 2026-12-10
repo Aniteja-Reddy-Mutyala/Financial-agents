@@ -250,3 +250,30 @@ def test_orchestrator_keeps_the_decline_note_when_a_single_compliance_answer_end
     llm = _LLM([_reply(False, [("compliance", "CTR threshold")], [("out_of_scope", QUOTE)]), "VALID"])
     result = OrchestratorGraph(llm=llm, agents=agents).handle(MIXED)
     assert QUOTE in answer_body(result.answer, result.subtasks)
+
+
+# --- Planner contradiction: a declined part that is also dispatched (issue #35) -
+
+
+WORLD = "What is the SAR filing deadline, and who won the world cup?"
+
+
+@BOTH
+def test_a_part_the_planner_declined_and_also_routed_is_not_dispatched(set_flag, structured):
+    set_flag(structured)
+    reply = _reply(structured, [("compliance", "SAR filing deadline"), ("research", "Who won the most recent FIFA World Cup?")],
+                   [("out_of_scope", "who won the world cup?")])
+    out = PlannerGraph(llm=_LLM([reply]), available_agents=["compliance", "research"]).handle(WORLD)
+    assert [s["agent"] for s in out.subtasks] == ["compliance"]
+    assert [d["quote"] for d in out.declined] == ["who won the world cup?"]
+    assert any("dropped" in t for t in out.trace)
+
+
+def test_drop_declared_subtasks_keeps_everything_when_it_would_empty_the_plan_or_match_loosely():
+    subs = [{"agent": "research", "task": "who won the world cup"}]
+    assert scope_parts.drop_declared_subtasks(subs, [{"quote": "who won the world cup"}]) == (subs, [])
+    two = [{"agent": "compliance", "task": "SAR deadline"}, {"agent": "research", "task": "cup winners"}]
+    assert scope_parts.drop_declared_subtasks(two, [{"quote": "who won the world cup"}]) == (two, [])  # words missing
+    assert scope_parts.drop_declared_subtasks(two, [{"quote": "cup"}]) == (two, [])  # one content word only
+    assert scope_parts.drop_declared_subtasks(two, None) == (two, [])
+    assert scope_parts.drop_declared_subtasks(None, [{"quote": "a b"}])[1] == []  # never raises

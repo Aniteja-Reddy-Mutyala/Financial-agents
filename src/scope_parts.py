@@ -169,3 +169,31 @@ def append_note(answer: str, note: str) -> str:
     if sep:
         return f"{head}\n\n{note}{sep}{tail}"
     return f"{answer}\n\n{note}"
+
+
+_STOP = frozenset("a an the of to for on in at by with and or is are was were be do does did what whats who whom how when where which why me my us our you your i it its this that these those please can could would should tell give show find look up about also then".split())
+
+
+def _content_words(text) -> set:
+    return {w for w in re.findall(r"[a-z0-9]+", str(text or "").casefold()) if w not in _STOP}
+
+
+def drop_declared_subtasks(subtasks, declined, none_agent="none"):
+    """Issue #35: a Planner that DECLARES a part as off-topic and also sends the same
+    part to an agent has contradicted itself, and the off-topic part got answered
+    (e.g. "who won the world cup" -> research). Drop each real subtask whose words
+    contain every content word of a declined quote (the quote needs 2+ such words so
+    a one-word quote cannot match broadly). Never removes the last real subtask (an
+    empty plan would fall back to compliance with the whole query). Returns
+    (subtasks, dropped). Never raises."""
+    try:
+        quotes = [w for w in (_content_words(d.get("quote")) for d in declined or []) if len(w) >= 2]
+        real = [s for s in subtasks if s.get("agent") != none_agent]
+        if not quotes or len(real) < 2:
+            return subtasks, []
+        dropped = [s for s in real if any(q <= _content_words(s.get("task")) for q in quotes)]
+        if not dropped or len(dropped) >= len(real):
+            return subtasks, []
+        return [s for s in subtasks if not any(s is d for d in dropped)], dropped
+    except Exception:
+        return subtasks, []
