@@ -489,7 +489,7 @@ def summarizer_node(state: ComplianceState, *, llm: Summarizer) -> dict:
     evidence = _unique_evidence(state)
     # Deterministic amount-vs-threshold fact + section clarifications, passed
     # via the intent description so the .summarize() interface is unchanged.
-    hints = _answer_hints(state["query"], state["intent"].get("intent"), [e["source_id"] for e in evidence])
+    hints = _answer_hints(state["query"], state["intent"].get("intent"), [e["source_id"] for e in evidence], state.get("asked"))
     intent_description = state["intent"]["description"] + (f"\n{hints}" if hints else "")
     try:
         llm_answer = llm.summarize(

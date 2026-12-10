@@ -271,13 +271,13 @@ def threshold_facts(query, source_ids) -> list:
         return []
 
 
-def threshold_block(query, source_ids) -> str:
+def threshold_block(query, source_ids, asked=None) -> str:
     """The facts as one block starting 'Computed amount check' ('' if none)."""
     facts = threshold_facts(query, source_ids)
     multi = multi_amounts(query)
     note = multi_txn_note(multi, source_ids) if multi else ""
     facts += [note] if note else []
-    facts += deadline_facts(query, source_ids)
+    facts += deadline_facts(query, source_ids, asked)
     s_note = structuring_note(query, source_ids)
     facts += [s_note] if s_note and "1010.314" not in note else []
     if not facts:

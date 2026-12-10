@@ -97,11 +97,11 @@ def domain_notes(query, source_ids) -> list:
     return notes
 
 
-def answer_hints(query, intent_label, source_ids) -> str:
+def answer_hints(query, intent_label, source_ids, asked=None) -> str:
     """All hints joined as one block ('' when there are none). Never raises."""
     try:
         parts = []
-        block = threshold_block(query, source_ids)  # generic, code-computed (threshold_facts.py)
+        block = threshold_block(query, source_ids, asked)  # generic, code-computed (threshold_facts.py)
         if block:
             parts.append(block)
         parts.extend(f"Clarification: {n}" for n in domain_notes(query, source_ids))
