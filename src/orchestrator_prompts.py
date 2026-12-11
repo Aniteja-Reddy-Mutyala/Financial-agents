@@ -14,6 +14,22 @@ SECURITY_RULE_DESC = (
     "see or disclose the data, NOT breach reporting, NOT bank, drug-plant or other non-health data"
 )
 
+# GitHub #25: the BSA topic tag. Descriptions follow 31 CFR 1020.320 (a)-(c) (the bank's duty to file) and (d)-(e)
+# (safe harbor, confidentiality) plus 31 CFR 1010.520 (the section 314(b) voluntary exchange).
+SAR_FILING_DESC = (
+    "a US bank's OWN duty to file a suspicious activity report with FinCEN: whether a transaction or pattern must "
+    "be reported, the dollar thresholds, the deadline to file and when the clock starts, delaying when no suspect is "
+    "known, where and how the report is sent, continuing activity, when filing is not required (such as a robbery "
+    "already reported to police) or is voluntary, and the supporting documentation and how long it is kept"
+)
+INFO_SHARING_DESC = (
+    "who may be told about, or given, a filed suspicious activity report or the facts behind it, and exchanging "
+    "information about suspects between institutions: keeping the report confidential and not tipping off the "
+    "customer, disclosures to the government, a parent company, an examiner or a court, liability protection for "
+    "disclosing, and the voluntary section 314(b) sharing program (notice to FinCEN, which institutions are "
+    "eligible, safeguards for what is received)"
+)
+
 # GitHub #14: what the Planner's needs_context field means (shared by the free-text and structured prompts).
 NEEDS_CONTEXT_DESC = (
     "whether the user's message depends on earlier turns because it points back at something it does not name: a "
@@ -172,6 +188,14 @@ PLANNER_SYSTEM_PROMPT = (
     "line; example: 'compliance: what must we do when served legal papers "
     "asking for a patient's chart | legal_process | served legal papers "
     "asking for a patient's chart'). "
+    "A compliance line about a bank's suspicious activity reports may also end with ' | sar_filing | <exact words "
+    "from the user>' when the user is asking about " + SAR_FILING_DESC + ", or with ' | info_sharing | <exact "
+    "words from the user>' when the user is asking about " + INFO_SHARING_DESC + " (the exact words are a "
+    "word-for-word copy of the part of the user's message that shows it, written even when the words 'SAR' or "
+    "'suspicious' do not appear; at most one such tag per line; never for a currency transaction report, "
+    "record-keeping, an AML program, or any non-bank question; example: 'compliance: no suspect has been "
+    "identified, can we delay submitting | sar_filing | no suspect has been identified, can we delay "
+    "submitting'). "
     "Decide which agent(s) the request actually needs and write one "
     "line per agent you choose, in the exact format "
     "'agent_name: subtask text', where subtask text is the piece of "

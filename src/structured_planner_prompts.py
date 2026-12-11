@@ -32,7 +32,7 @@ history) at once, and the original one-of-four content_source kinds could
 only express one — see subtask_schema.py's docstring for the full story.
 """
 
-from orchestrator_prompts import LEGAL_PROCESS_DESC, NEEDS_CONTEXT_DESC, SECURITY_RULE_DESC
+from orchestrator_prompts import INFO_SHARING_DESC, LEGAL_PROCESS_DESC, NEEDS_CONTEXT_DESC, SAR_FILING_DESC, SECURITY_RULE_DESC
 
 
 STRUCTURED_PLANNER_SYSTEM_PROMPT = (
@@ -164,6 +164,15 @@ STRUCTURED_PLANNER_SYSTEM_PROMPT = (
     "of the referring words (never from the conversation history), or "
     "the word \"none\" when the message is self-contained. "
     "needs_context is then \"yes\" or \"no\": " + NEEDS_CONTEXT_DESC + ".\n"
+    "  \"bsa_evidence\" and \"bsa_topic\": ONLY for a compliance element "
+    "about a bank's suspicious activity reports, written together with "
+    "fact_evidence. bsa_evidence is an EXACT, word-for-word quote from "
+    "inside the <user_request> block (never from the conversation "
+    "history) that shows the topic, even when the words \"SAR\" or "
+    "\"suspicious\" do not appear. bsa_topic is then \"sar_filing\" (" + SAR_FILING_DESC + "), \"info_sharing\" (" + INFO_SHARING_DESC + "), or \"other\" "
+    "(anything else, including a currency transaction report, "
+    "record-keeping, an AML program or any non-bank question). Omit both "
+    "keys when unsure or for any other agent.\n"
     "  \"quote\" and \"none_kind\": ONLY for a none element, written "
     "before anything else about it. quote is an EXACT, word-for-word "
     "copy of the words inside the <user_request> block that this none "

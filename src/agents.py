@@ -109,6 +109,7 @@ class ComplianceState(TypedDict, total=False):
     regime: Optional[str]
     regime_dropped: int
     fact_kind: str  # the Planner's validated retention/deadline/threshold schema field (single source of truth when present)
+    bsa_topic: str  # the Planner's validated "sar_filing"/"info_sharing" tag (GitHub #25); may override the classifier
     needs_context: str  # the Planner's validated "no": the message is self-contained, skip the clarify check (GitHub #14)
     asked: str  # the user's own question when `query` is an orchestrator-resolved rewrite of it (single-subtask plans only)
     structuring_flag: bool  # the model-based intent check said YES (src/structuring_intent.py); regex guard is separate
@@ -303,6 +304,25 @@ def legal_process_kind(state) -> bool:
         return False
 
 
+# GitHub #25: which classifier labels the Planner's validated bsa_topic may replace. The small classifier swaps
+# sar_filing/info_sharing on filing-mechanics questions that never say "SAR" and also pulls some to ctr/recordkeeping/
+# aml_program; a plan tagged by the Planner with an evidence quote is the better judge of those two topics.
+BSA_TOPIC_OVERRIDABLE = BANK_BSA_INTENTS
+
+
+def bsa_topic_intent(label: str, topic, regime=None) -> str:
+    """The intent label after the Planner's validated `bsa_topic` ("sar_filing"/"info_sharing", evidence quote already
+    checked against the user's words): the topic replaces the classifier's label only when that label is another bank
+    BSA intent and the query names no OTHER regulation's regime (SOX/HIPAA/FDA; naming BSA/AML/SAR/FinCEN is fine, it
+    is the topic's own regime). Anything else keeps `label`. Never raises."""
+    try:
+        if topic in ("sar_filing", "info_sharing") and regime in (None, "bsa") and label in BSA_TOPIC_OVERRIDABLE:
+            return topic
+    except Exception:
+        pass
+    return label
+
+
 def classify_intent_node(state: ComplianceState, *, intent_clf: IntentClassifier) -> dict:
     intent = intent_clf.predict(state["query"])
     trace = _log(state, "Orchestrator", f"classified intent -> {intent['intent']}")
@@ -313,6 +333,10 @@ def classify_intent_node(state: ComplianceState, *, intent_clf: IntentClassifier
         regime = "hipaa"  # GitHub #14: the Planner's validated schema field says this is the HIPAA Security Rule
     elif legal_process_kind(state):
         regime = "hipaa"  # GitHub #15: ... or a disclosure in response to legal process (45 CFR 164.512(e))
+    topic_label = bsa_topic_intent(intent["intent"], state.get("bsa_topic"), regime)
+    if topic_label != intent["intent"]:
+        trace = _log({"trace": trace}, "Orchestrator", f"planner bsa_topic={topic_label}; intent {intent['intent']} -> {topic_label}")
+        intent = {**intent, "intent": topic_label, "description": IntentClassifier.describe(topic_label), "has_signal": True}
     label = anchor_intent(regime, intent["intent"])
     if label != intent["intent"]:
         trace = _log({"trace": trace}, "Orchestrator", f"query names {REGIMES[regime]['label']}; intent {intent['intent']} -> {label}")
@@ -774,7 +798,7 @@ class ComplianceAgentGraph:
         return graph.compile()
 
     def handle(self, query: str, user_question: Optional[str] = None, fact_kind: Optional[str] = None,
-               needs_context: Optional[str] = None) -> SimpleNamespace:
+               needs_context: Optional[str] = None, bsa_topic: Optional[str] = None) -> SimpleNamespace:
         """`user_question`: the user's own words when `query` is the orchestrator's resolved rewrite of a follow-up;
         used only to decide retention-vs-deadline (GitHub #64), never for retrieval or the prompt.
         `fact_kind`: the Planner's schema field ("retention"/"deadline"/"threshold"), already validated against the user's
@@ -787,6 +811,8 @@ class ComplianceAgentGraph:
                 init["asked"] = str(user_question)
             if fact_kind in ("retention", "deadline", "threshold", "security_rule", "legal_process"):
                 init["fact_kind"] = fact_kind
+            if bsa_topic in ("sar_filing", "info_sharing"):  # GitHub #25: validated by the orchestrator
+                init["bsa_topic"] = bsa_topic
             if needs_context == "no":  # only the safe direction is accepted (it can only skip the clarify route)
                 init["needs_context"] = "no"
             final_state = self.app.invoke(init, config=config)

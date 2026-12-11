@@ -1,0 +1,1559 @@
+{
+ "mode": "field",
+ "structured": false,
+ "reps": 1,
+ "sets": {
+  "dev": [
+   {
+    "q": "A teller noticed a customer breaking a large cash deposit into several smaller ones across branches. Do we have to send a report to FinCEN?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "a teller noticed a customer breaking a large cash deposit into several smaller ones across branches, do we have to file a suspicious activity report with FinCEN",
+    "clf": "sar_filing",
+    "raw_clf": "ctr_filing",
+    "tag": "sar_filing",
+    "claimed": "sar_filing",
+    "evidence": "Do we have to send a report to FinCEN?",
+    "swap": "sar_filing",
+    "wide": "sar_filing",
+    "rep": 0,
+    "label": "sar_filing",
+    "accept": [
+     "sar_filing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "We opened a case on Tuesday. What is the latest date we can submit the report without being late?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "We opened a case on Tuesday. What is the latest date we can submit the report without being late?",
+    "clf": "sar_filing",
+    "raw_clf": "sar_filing",
+    "tag": null,
+    "claimed": null,
+    "evidence": null,
+    "swap": "sar_filing",
+    "wide": "sar_filing",
+    "rep": 0,
+    "label": "sar_filing",
+    "accept": [
+     "sar_filing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "No suspect has been identified yet. Can we postpone submitting and for how long?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "No suspect has been identified yet. Can we postpone submitting and for how long?",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "sar_filing",
+    "claimed": "sar_filing",
+    "evidence": "No suspect has been identified yet. Can we postpone submitting and for how long?",
+    "swap": "sar_filing",
+    "wide": "sar_filing",
+    "rep": 0,
+    "label": "sar_filing",
+    "accept": [
+     "sar_filing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "Is a bank excused from filing when a branch robbery was already reported to the police?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "is a US bank excused from filing a suspicious activity report with FinCEN when a branch robbery was already reported to the police",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "sar_filing",
+    "claimed": "sar_filing",
+    "evidence": "Is a bank excused from filing when a branch robbery was already reported to the police?",
+    "swap": "sar_filing",
+    "wide": "sar_filing",
+    "rep": 0,
+    "label": "sar_filing",
+    "accept": [
+     "sar_filing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "How many years must we hold on to a copy of the suspicious transaction form we submitted?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "How many years must a bank hold on to a copy of a suspicious activity report it submitted to FinCEN, and what supporting documentation must be kept with it?",
+    "clf": "sar_filing",
+    "raw_clf": "sar_filing",
+    "tag": "sar_filing",
+    "claimed": "sar_filing",
+    "evidence": "How many years must we hold on to a copy of the suspicious transaction form we submitted?",
+    "swap": "sar_filing",
+    "wide": "sar_filing",
+    "rep": 0,
+    "label": "sar_filing",
+    "accept": [
+     "sar_filing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "Does the five thousand dollar minimum apply if the transaction was only attempted and never went through?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "Does the five thousand dollar minimum for suspicious activity reporting apply if the transaction was only attempted and never went through?",
+    "clf": "sar_filing",
+    "raw_clf": "sar_filing",
+    "tag": "sar_filing",
+    "claimed": "sar_filing",
+    "evidence": "Does the five thousand dollar minimum apply if the transaction was only attempted and never went through?",
+    "swap": "sar_filing",
+    "wide": "sar_filing",
+    "rep": 0,
+    "label": "sar_filing",
+    "accept": [
+     "sar_filing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "A customer's activity does not fit his stated business and we have no explanation. Is that enough to require a filing?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "A customer's activity does not fit his stated business and we have no explanation. Is that enough to require a filing?",
+    "clf": "sar_filing",
+    "raw_clf": "sar_filing",
+    "tag": "sar_filing",
+    "claimed": "sar_filing",
+    "evidence": "A customer's activity does not fit his stated business and we have no explanation. Is that enough to require a filing?",
+    "swap": "sar_filing",
+    "wide": "sar_filing",
+    "rep": 0,
+    "label": "sar_filing",
+    "accept": [
+     "sar_filing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "If a scheme is still running and needs urgent attention, do we do anything besides submit the form?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "If a scheme is still running and needs urgent attention, do we need to do anything besides submitting the form?",
+    "clf": "sar_filing",
+    "raw_clf": "sar_filing",
+    "tag": null,
+    "claimed": null,
+    "evidence": null,
+    "swap": "sar_filing",
+    "wide": "sar_filing",
+    "rep": 0,
+    "label": "sar_filing",
+    "accept": [
+     "sar_filing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "Where is the completed suspicious activity form sent?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "where is a completed suspicious activity report sent by a bank, who receives it and how it is filed",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "sar_filing",
+    "claimed": "sar_filing",
+    "evidence": "Where is the completed suspicious activity form sent?",
+    "swap": "sar_filing",
+    "wide": "sar_filing",
+    "rep": 0,
+    "label": "sar_filing",
+    "accept": [
+     "sar_filing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "May a bank file on something that does not meet the mandatory test but still looks wrong to us?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "May a bank file a suspicious activity report on activity that does not meet the mandatory reporting threshold but still looks suspicious, i.e. is voluntary SAR filing permitted when mandatory filing criteria are not met?",
+    "clf": "sar_filing",
+    "raw_clf": "sar_filing",
+    "tag": "sar_filing",
+    "claimed": "sar_filing",
+    "evidence": "May a bank file on something that does not meet the mandatory test but still looks wrong to us?",
+    "swap": "sar_filing",
+    "wide": "sar_filing",
+    "rep": 0,
+    "label": "sar_filing",
+    "accept": [
+     "sar_filing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "Our examiner asked whether the stolen securities we reported to the SEC also need a bank report.",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "Under BSA/AML rules, must a bank file a suspicious activity report with FinCEN for stolen securities that were already reported to the SEC?",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "sar_filing",
+    "claimed": "sar_filing",
+    "evidence": "Our examiner asked whether the stolen securities we reported to the SEC also need a bank report",
+    "swap": "sar_filing",
+    "wide": "sar_filing",
+    "rep": 0,
+    "label": "sar_filing",
+    "accept": [
+     "sar_filing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "Which of our supporting records count as filed together with the report, and must we keep them separately labelled?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "Which supporting records count as filed together with a suspicious activity report, and must they be kept separately labelled?",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "sar_filing",
+    "claimed": "sar_filing",
+    "evidence": "Which of our supporting records count as filed together with the report, and must we keep them separately labelled?",
+    "swap": "sar_filing",
+    "wide": "sar_filing",
+    "rep": 0,
+    "label": "sar_filing",
+    "accept": [
+     "sar_filing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "Who decides which kinds of institutions are eligible to take part in the voluntary exchange of money laundering concerns?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "Who decides which kinds of institutions are eligible to take part in the voluntary exchange of money laundering concerns",
+    "clf": "aml_program",
+    "raw_clf": "aml_program",
+    "tag": "info_sharing",
+    "claimed": "info_sharing",
+    "evidence": "Who decides which kinds of institutions are eligible to take part in the voluntary exchange of money laundering concerns",
+    "swap": "aml_program",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "info_sharing",
+    "accept": [
+     "info_sharing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "How long does a notice to FinCEN stay effective before we have to renew it so we can keep trading information with other banks?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "how long does a notice to FinCEN stay effective before it must be renewed so the bank can keep sharing information with other banks under section 314(b)",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "info_sharing",
+    "claimed": "info_sharing",
+    "evidence": "How long does a notice to FinCEN stay effective before we have to renew it so we can keep trading information with other banks?",
+    "swap": "info_sharing",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "info_sharing",
+    "accept": [
+     "info_sharing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "Before we give a peer institution details about a customer, what must we confirm about that peer?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "Before we give a peer institution details about a customer, what must we confirm about that peer?",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "info_sharing",
+    "claimed": "info_sharing",
+    "evidence": "Before we give a peer institution details about a customer, what must we confirm about that peer?",
+    "swap": "info_sharing",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "info_sharing",
+    "accept": [
+     "info_sharing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "Can a trade association of banks pass terrorist financing concerns among its members?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "Can a trade association of banks pass terrorist financing concerns among its members under the BSA/AML rules, including the voluntary section 314(b) information sharing program and the confidentiality rules for suspicious activity reports?",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "info_sharing",
+    "claimed": "info_sharing",
+    "evidence": "Can a trade association of banks pass terrorist financing concerns among its members",
+    "swap": "info_sharing",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "info_sharing",
+    "accept": [
+     "info_sharing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "What keeps the information we receive from another institution under 314(b) from being used for other purposes?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "What keeps the information we receive from another institution under 314(b) from being used for other purposes?",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "info_sharing",
+    "claimed": "info_sharing",
+    "evidence": "What keeps the information we receive from another institution under 314(b) from being used for other purposes?",
+    "swap": "info_sharing",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "info_sharing",
+    "accept": [
+     "info_sharing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "Is it a violation to tell a customer that the bank sent a report about him to the government?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "is it a violation to tell a customer that the bank sent a report about him to the government",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "sar_filing",
+    "claimed": "sar_filing",
+    "evidence": "Is it a violation to tell a customer that the bank sent a report about him to the government",
+    "swap": "sar_filing",
+    "wide": "sar_filing",
+    "rep": 0,
+    "label": "info_sharing",
+    "accept": [
+     "info_sharing",
+     "sar_filing"
+    ],
+    "tier": "boundary"
+   },
+   {
+    "q": "A civil litigant's lawyer subpoenaed our file on a suspicious activity filing. What do we say?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "a civil litigant's lawyer subpoenaed our file on a suspicious activity filing. What do we say?",
+    "clf": "sar_filing",
+    "raw_clf": "sar_filing",
+    "tag": "info_sharing",
+    "claimed": "info_sharing",
+    "evidence": "a civil litigant's lawyer subpoenaed our file on a suspicious activity filing",
+    "swap": "info_sharing",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "info_sharing",
+    "accept": [
+     "info_sharing",
+     "sar_filing"
+    ],
+    "tier": "boundary"
+   },
+   {
+    "q": "Can the bank's parent company see a report we filed on a client?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "can the bank's parent company see a suspicious activity report we filed on a client",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "info_sharing",
+    "claimed": "info_sharing",
+    "evidence": "Can the bank's parent company see a report we filed on a client",
+    "swap": "info_sharing",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "info_sharing",
+    "accept": [
+     "info_sharing",
+     "sar_filing"
+    ],
+    "tier": "boundary"
+   },
+   {
+    "q": "Two banks both saw the same suspicious customer. Can they submit one combined report and swap the underlying documents to do it?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "Can two banks that both observed the same suspicious customer file one combined suspicious activity report and share the underlying documents to do it?",
+    "clf": "info_sharing",
+    "raw_clf": "sar_filing",
+    "tag": "sar_filing",
+    "claimed": "sar_filing",
+    "evidence": "Can they submit one combined report and swap the underlying documents to do it?",
+    "swap": "sar_filing",
+    "wide": "sar_filing",
+    "rep": 0,
+    "label": "sar_filing",
+    "accept": [
+     "sar_filing",
+     "info_sharing"
+    ],
+    "tier": "boundary"
+   },
+   {
+    "q": "Will we be sued if we tell the authorities about a possible violation without the customer's consent?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "Will a company be sued if it reports a possible violation to the authorities without the customer's consent?",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": null,
+    "claimed": null,
+    "evidence": null,
+    "swap": "info_sharing",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "info_sharing",
+    "accept": [
+     "info_sharing",
+     "sar_filing"
+    ],
+    "tier": "boundary"
+   },
+   {
+    "q": "Which agencies can ask us for the paperwork behind a report we filed, and must we hand it over?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "Which agencies can ask a bank for the supporting documentation behind a suspicious activity report it filed, and must the bank hand that documentation over?",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "info_sharing",
+    "claimed": "info_sharing",
+    "evidence": "Which agencies can ask us for the paperwork behind a report we filed, and must we hand it over?",
+    "swap": "info_sharing",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "sar_filing",
+    "accept": [
+     "sar_filing",
+     "info_sharing"
+    ],
+    "tier": "boundary"
+   },
+   {
+    "q": "Do we need to tell FinCEN anything before we start comparing notes with other institutions on a suspected launderer, and do we still file our own report?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "Before comparing notes with other institutions on a suspected launderer, do we need to tell FinCEN anything, and do we still file our own report?",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": null,
+    "claimed": "info_sharing",
+    "evidence": "Before we start comparing notes with other institutions on a suspected launderer, do we need to tell FinCEN anything, and do we still file our own report?",
+    "swap": "info_sharing",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "info_sharing",
+    "accept": [
+     "info_sharing",
+     "sar_filing"
+    ],
+    "tier": "boundary"
+   },
+   {
+    "q": "A former employee's new bank asks why he left. May we mention the suspicious activity report we filed on him?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "May we tell a former employee's new bank why he left, and mention the suspicious activity report we filed on him?",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "info_sharing",
+    "claimed": "info_sharing",
+    "evidence": "May we mention the suspicious activity report we filed on him",
+    "swap": "info_sharing",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "info_sharing",
+    "accept": [
+     "info_sharing",
+     "sar_filing"
+    ],
+    "tier": "boundary"
+   },
+   {
+    "q": "After we spot something suspicious, may we share what we found with a partner bank while the 30-day filing clock runs?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "After we spot something suspicious, may we share what we found with a partner bank while the 30-day filing clock runs?",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "info_sharing",
+    "claimed": "info_sharing",
+    "evidence": "may we share what we found with a partner bank while the 30-day filing clock runs?",
+    "swap": "info_sharing",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "info_sharing",
+    "accept": [
+     "info_sharing",
+     "sar_filing"
+    ],
+    "tier": "boundary"
+   },
+   {
+    "q": "Is our legal department allowed to read a filed SAR in order to advise the board?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "is our legal department allowed to read a filed SAR in order to advise the board",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "info_sharing",
+    "claimed": "info_sharing",
+    "evidence": "is our legal department allowed to read a filed SAR in order to advise the board",
+    "swap": "info_sharing",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "info_sharing",
+    "accept": [
+     "info_sharing",
+     "sar_filing"
+    ],
+    "tier": "boundary"
+   },
+   {
+    "q": "Our branch in another country keeps asking for copies of reports filed here. Can we send them?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "Can we send copies of suspicious activity reports filed by our branch to our branch in another country? Who may be given a filed suspicious activity report or the facts behind it, and is sharing with a foreign branch or affiliate permitted?",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "info_sharing",
+    "claimed": "info_sharing",
+    "evidence": "Our branch in another country keeps asking for copies of reports filed here. Can we send them?",
+    "swap": "info_sharing",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "info_sharing",
+    "accept": [
+     "info_sharing",
+     "sar_filing"
+    ],
+    "tier": "boundary"
+   },
+   {
+    "q": "A government employee posted the existence of one of our filings on social media. Is that allowed?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "A government employee posted the existence of one of our filings on social media. Is that allowed?",
+    "clf": "sox_internal_controls",
+    "raw_clf": "sox_internal_controls",
+    "tag": "info_sharing",
+    "claimed": "info_sharing",
+    "evidence": "A government employee posted the existence of one of our filings on social media. Is that allowed?",
+    "swap": "sox_internal_controls",
+    "wide": "sox_internal_controls",
+    "rep": 0,
+    "label": "info_sharing",
+    "accept": [
+     "info_sharing",
+     "sar_filing"
+    ],
+    "tier": "boundary"
+   },
+   {
+    "q": "If the underlying facts are shared with a peer bank to prepare a report, is the peer also bound by the five-year retention rule?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "If the underlying facts of a suspicious activity report are shared with a peer bank to prepare a report, is the peer also bound by the five-year retention rule?",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "info_sharing",
+    "claimed": "info_sharing",
+    "evidence": "If the underlying facts are shared with a peer bank to prepare a report, is the peer also bound by the five-year retention rule?",
+    "swap": "info_sharing",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "sar_filing",
+    "accept": [
+     "sar_filing",
+     "info_sharing"
+    ],
+    "tier": "boundary"
+   },
+   {
+    "q": "What do we do when a customer asks us directly whether we have ever reported them?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "what must a bank do when a customer asks directly whether the bank has ever reported them in a suspicious activity report",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "info_sharing",
+    "claimed": "info_sharing",
+    "evidence": "when a customer asks us directly whether we have ever reported them",
+    "swap": "info_sharing",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "info_sharing",
+    "accept": [
+     "info_sharing",
+     "sar_filing"
+    ],
+    "tier": "boundary"
+   },
+   {
+    "q": "Does a voluntary disclosure to a government agency of a possible violation that falls below the mandatory test still get liability protection?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "does a voluntary disclosure to a government agency of a possible violation that falls below the mandatory test still get liability protection",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "info_sharing",
+    "claimed": "info_sharing",
+    "evidence": "Does a voluntary disclosure to a government agency of a possible violation that falls below the mandatory test still get liability protection",
+    "swap": "info_sharing",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "sar_filing",
+    "accept": [
+     "sar_filing",
+     "info_sharing"
+    ],
+    "tier": "boundary"
+   }
+  ],
+  "heldout": [
+   {
+    "q": "An account shows round-dollar wires to a country the client has no ties to and he cannot say why. Are we obliged to report it?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "An account shows round-dollar wires to a country the client has no ties to and he cannot say why. Are we obliged to report it?",
+    "clf": "sar_filing",
+    "raw_clf": "sar_filing",
+    "tag": "sar_filing",
+    "claimed": "sar_filing",
+    "evidence": "Are we obliged to report it?",
+    "swap": "sar_filing",
+    "wide": "sar_filing",
+    "rep": 0,
+    "label": "sar_filing",
+    "accept": [
+     "sar_filing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "Thirty days have passed since our fraud team first noticed the pattern. Are we already late?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "Thirty days have passed since our fraud team first noticed the pattern. Are we already late in filing a suspicious activity report with FinCEN, and how is the filing deadline calculated from the date the suspicious activity was first detected?",
+    "clf": "sar_filing",
+    "raw_clf": "sar_filing",
+    "tag": "sar_filing",
+    "claimed": "sar_filing",
+    "evidence": "Thirty days have passed since our fraud team first noticed the pattern. Are we already late?",
+    "swap": "sar_filing",
+    "wide": "sar_filing",
+    "rep": 0,
+    "label": "sar_filing",
+    "accept": [
+     "sar_filing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "Does an aggregate of several smaller transfers reach the dollar floor for a suspicious transaction filing?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "Does an aggregate of several smaller transfers reach the dollar floor for a suspicious transaction filing?",
+    "clf": "sar_filing",
+    "raw_clf": "sar_filing",
+    "tag": "sar_filing",
+    "claimed": "sar_filing",
+    "evidence": "Does an aggregate of several smaller transfers reach the dollar floor for a suspicious transaction filing?",
+    "swap": "sar_filing",
+    "wide": "sar_filing",
+    "rep": 0,
+    "label": "sar_filing",
+    "accept": [
+     "sar_filing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "Is there ever a case where we can skip the report because the theft was already reported to the police?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "Is there ever a case where a bank can skip filing a suspicious activity report with FinCEN because the theft was already reported to the police?",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "sar_filing",
+    "claimed": "sar_filing",
+    "evidence": "Is there ever a case where we can skip the report because the theft was already reported to the police?",
+    "swap": "sar_filing",
+    "wide": "sar_filing",
+    "rep": 0,
+    "label": "sar_filing",
+    "accept": [
+     "sar_filing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "For how long must the original business records behind the report stay on file?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "For how long must the original business records behind a suspicious activity report stay on file?",
+    "clf": "sar_filing",
+    "raw_clf": "recordkeeping",
+    "tag": "sar_filing",
+    "claimed": "sar_filing",
+    "evidence": "For how long must the original business records behind the report stay on file?",
+    "swap": "sar_filing",
+    "wide": "sar_filing",
+    "rep": 0,
+    "label": "sar_filing",
+    "accept": [
+     "sar_filing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "What are the three kinds of suspicion that make a transaction reportable by a bank?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "What are the three kinds of suspicion that make a transaction reportable by a bank?",
+    "clf": "sar_filing",
+    "raw_clf": "sar_filing",
+    "tag": "sar_filing",
+    "claimed": "sar_filing",
+    "evidence": "What are the three kinds of suspicion that make a transaction reportable by a bank?",
+    "swap": "sar_filing",
+    "wide": "sar_filing",
+    "rep": 0,
+    "label": "sar_filing",
+    "accept": [
+     "sar_filing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "May two financial institutions swap names of suspected money launderers with each other without liability?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "May two financial institutions swap names of suspected money launderers with each other without liability?",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "info_sharing",
+    "claimed": "info_sharing",
+    "evidence": "May two financial institutions swap names of suspected money launderers with each other without liability?",
+    "swap": "info_sharing",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "info_sharing",
+    "accept": [
+     "info_sharing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "How do we register with FinCEN so we can exchange concerns with another firm, and for how long does it last?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "how do we register with FinCEN so we can exchange information with another financial institution under section 314(b), and for how long does the registration last",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "info_sharing",
+    "claimed": "info_sharing",
+    "evidence": "How do we register with FinCEN so we can exchange concerns with another firm, and for how long does it last?",
+    "swap": "info_sharing",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "info_sharing",
+    "accept": [
+     "info_sharing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "Does the sharing rule cover information about countries and organizations or only about people?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "Does the sharing rule cover information about countries and organizations or only about people?",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": null,
+    "claimed": null,
+    "evidence": null,
+    "swap": "info_sharing",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "info_sharing",
+    "accept": [
+     "info_sharing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "What safeguards must a bank put on information it gets from a peer under the section 314 voluntary program?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "What safeguards must a bank put on information it gets from a peer under the section 314 voluntary program?",
+    "clf": "hipaa_privacy_security",
+    "raw_clf": "hipaa_privacy_security",
+    "tag": "info_sharing",
+    "claimed": "info_sharing",
+    "evidence": "What safeguards must a bank put on information it gets from a peer under the section 314 voluntary program?",
+    "swap": "hipaa_privacy_security",
+    "wide": "hipaa_privacy_security",
+    "rep": 0,
+    "label": "info_sharing",
+    "accept": [
+     "info_sharing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "Which institutions has FinCEN declared ineligible to join the voluntary exchange?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "Which institutions has FinCEN declared ineligible to join the voluntary 314(b) information-sharing program?",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "info_sharing",
+    "claimed": "info_sharing",
+    "evidence": "Which institutions has FinCEN declared ineligible to join the voluntary exchange?",
+    "swap": "info_sharing",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "info_sharing",
+    "accept": [
+     "info_sharing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "Is a membership group made up only of banks allowed to receive information about suspected terrorist financing?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "Is a membership group made up only of banks allowed to receive information about suspected terrorist financing",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "info_sharing",
+    "claimed": "info_sharing",
+    "evidence": "Is a membership group made up only of banks allowed to receive information about suspected terrorist financing",
+    "swap": "info_sharing",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "info_sharing",
+    "accept": [
+     "info_sharing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "Can an officer lawfully confirm to a journalist that the bank reported a client?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "Can an officer lawfully confirm to a journalist that the bank filed a suspicious activity report on a client?",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "info_sharing",
+    "claimed": "info_sharing",
+    "evidence": "Can an officer lawfully confirm to a journalist that the bank reported a client?",
+    "swap": "info_sharing",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "info_sharing",
+    "accept": [
+     "info_sharing",
+     "sar_filing"
+    ],
+    "tier": "boundary"
+   },
+   {
+    "q": "When a court orders us to produce our suspicious activity filing in a private lawsuit, what is our answer?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "When a court orders us to produce our suspicious activity filing in a private lawsuit, what is our answer?",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "info_sharing",
+    "claimed": "info_sharing",
+    "evidence": "When a court orders us to produce our suspicious activity filing in a private lawsuit, what is our answer?",
+    "swap": "info_sharing",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "info_sharing",
+    "accept": [
+     "info_sharing",
+     "sar_filing"
+    ],
+    "tier": "boundary"
+   },
+   {
+    "q": "Can a bank hand its filed report to the examiners who check it for Bank Secrecy Act compliance?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "Can a bank hand its filed suspicious activity report to the examiners who check it for Bank Secrecy Act compliance?",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "info_sharing",
+    "claimed": "info_sharing",
+    "evidence": "Can a bank hand its filed report to the examiners who check it for Bank Secrecy Act compliance?",
+    "swap": "info_sharing",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "info_sharing",
+    "accept": [
+     "info_sharing",
+     "sar_filing"
+    ],
+    "tier": "boundary"
+   },
+   {
+    "q": "We want to include another bank's transaction details in a single joint submission. Is that permitted?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "Is a US bank permitted to include another bank's transaction details in a single joint suspicious activity report submission to FinCEN, and what information-sharing rules apply?",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "info_sharing",
+    "claimed": "info_sharing",
+    "evidence": "We want to include another bank's transaction details in a single joint submission. Is that permitted?",
+    "swap": "info_sharing",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "sar_filing",
+    "accept": [
+     "sar_filing",
+     "info_sharing"
+    ],
+    "tier": "boundary"
+   },
+   {
+    "q": "Is a bank protected from liability for filing a report without telling the person named in it?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "Is a bank protected from liability for filing a suspicious activity report without telling the person named in it?",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "info_sharing",
+    "claimed": "info_sharing",
+    "evidence": "Is a bank protected from liability for filing a report without telling the person named in it?",
+    "swap": "info_sharing",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "info_sharing",
+    "accept": [
+     "info_sharing",
+     "sar_filing"
+    ],
+    "tier": "boundary"
+   },
+   {
+    "q": "Which law enforcement and regulatory bodies may demand the supporting documents for a report we filed?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "which law enforcement and regulatory bodies may demand the supporting documents for a suspicious activity report our bank filed",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "sar_filing",
+    "claimed": "sar_filing",
+    "evidence": "which law enforcement and regulatory bodies may demand the supporting documents for a report we filed",
+    "swap": "sar_filing",
+    "wide": "sar_filing",
+    "rep": 0,
+    "label": "sar_filing",
+    "accept": [
+     "sar_filing",
+     "info_sharing"
+    ],
+    "tier": "boundary"
+   },
+   {
+    "q": "Can a subsidiary in the same corporate group be told that a report exists on one of our customers?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "Can a subsidiary in the same corporate group be told that a suspicious activity report exists on one of our customers?",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "info_sharing",
+    "claimed": "info_sharing",
+    "evidence": "Can a subsidiary in the same corporate group be told that a report exists on one of our customers?",
+    "swap": "info_sharing",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "info_sharing",
+    "accept": [
+     "info_sharing",
+     "sar_filing"
+    ],
+    "tier": "boundary"
+   },
+   {
+    "q": "Our compliance officer wants to discuss a pending filing with the customer's relationship manager. Any problem?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "Our compliance officer wants to discuss a pending filing with the customer's relationship manager. Any problem?",
+    "clf": "aml_program",
+    "raw_clf": "aml_program",
+    "tag": null,
+    "claimed": null,
+    "evidence": null,
+    "swap": "aml_program",
+    "wide": "aml_program",
+    "rep": 0,
+    "label": "info_sharing",
+    "accept": [
+     "info_sharing",
+     "sar_filing"
+    ],
+    "tier": "boundary"
+   },
+   {
+    "q": "If a peer bank tells us about a shared suspect, does that start our own thirty days to file?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "If a peer bank tells us about a shared suspect, does that start our own thirty days to file a suspicious activity report",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "sar_filing",
+    "claimed": "sar_filing",
+    "evidence": "If a peer bank tells us about a shared suspect, does that start our own thirty days to file",
+    "swap": "sar_filing",
+    "wide": "sar_filing",
+    "rep": 0,
+    "label": "sar_filing",
+    "accept": [
+     "sar_filing",
+     "info_sharing"
+    ],
+    "tier": "boundary"
+   },
+   {
+    "q": "Must a bank that shares information with peers still file its own suspicious activity form on the customer?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "Must a bank that shares information with peers still file its own suspicious activity form on the customer?",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "info_sharing",
+    "claimed": "info_sharing",
+    "evidence": "Must a bank that shares information with peers still file its own suspicious activity form on the customer?",
+    "swap": "info_sharing",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "sar_filing",
+    "accept": [
+     "sar_filing",
+     "info_sharing"
+    ],
+    "tier": "boundary"
+   },
+   {
+    "q": "Are we allowed to describe the facts behind a filing to a new employer who calls for a reference on a former staff member?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "Are we allowed to describe the facts behind a filing to a new employer who calls for a reference on a former staff member?",
+    "clf": "sar_filing",
+    "raw_clf": "sar_filing",
+    "tag": "info_sharing",
+    "claimed": "info_sharing",
+    "evidence": "Are we allowed to describe the facts behind a filing to a new employer who calls for a reference on a former staff member?",
+    "swap": "info_sharing",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "info_sharing",
+    "accept": [
+     "info_sharing",
+     "sar_filing"
+    ],
+    "tier": "boundary"
+   },
+   {
+    "q": "Can the existence of one of our reports be disclosed by a state agency answering a public records request?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "Can the existence of one of our suspicious activity reports be disclosed by a state agency answering a public records request?",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "info_sharing",
+    "claimed": "info_sharing",
+    "evidence": "Can the existence of one of our reports be disclosed by a state agency answering a public records request?",
+    "swap": "info_sharing",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "info_sharing",
+    "accept": [
+     "info_sharing",
+     "sar_filing"
+    ],
+    "tier": "boundary"
+   }
+  ],
+  "fresh": [
+   {
+    "q": "When does the clock start for the deadline to send in the report on a suspicious customer?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "when does the clock start for the deadline to send in the report on a suspicious customer",
+    "clf": "sar_filing",
+    "raw_clf": "sar_filing",
+    "tag": "sar_filing",
+    "claimed": "sar_filing",
+    "evidence": "when does the clock start for the deadline to send in the report on a suspicious customer",
+    "swap": "sar_filing",
+    "wide": "sar_filing",
+    "rep": 0,
+    "label": "sar_filing",
+    "accept": [
+     "sar_filing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "If the person behind a suspicious pattern is still unknown, how much longer can we wait before submitting?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "If the person behind a suspicious pattern is still unknown, how much longer can we wait before submitting a suspicious activity report?",
+    "clf": "sar_filing",
+    "raw_clf": "sar_filing",
+    "tag": "sar_filing",
+    "claimed": "sar_filing",
+    "evidence": "If the person behind a suspicious pattern is still unknown, how much longer can we wait before submitting",
+    "swap": "sar_filing",
+    "wide": "sar_filing",
+    "rep": 0,
+    "label": "sar_filing",
+    "accept": [
+     "sar_filing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "Must a bank report odd activity by one of its own officers even if the amount is only three thousand dollars?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "must a US bank file a suspicious activity report about suspicious activity by one of its own officers when the amount is only three thousand dollars",
+    "clf": "sar_filing",
+    "raw_clf": "sar_filing",
+    "tag": "sar_filing",
+    "claimed": "sar_filing",
+    "evidence": "must a bank report odd activity by one of its own officers even if the amount is only three thousand dollars",
+    "swap": "sar_filing",
+    "wide": "sar_filing",
+    "rep": 0,
+    "label": "sar_filing",
+    "accept": [
+     "sar_filing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "Must the paperwork behind the form we sent be kept somewhere in particular, and for how many years?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "must the paperwork behind the form we sent be kept somewhere in particular, and for how many years",
+    "clf": "recordkeeping",
+    "raw_clf": "recordkeeping",
+    "tag": null,
+    "claimed": null,
+    "evidence": null,
+    "swap": "recordkeeping",
+    "wide": "recordkeeping",
+    "rep": 0,
+    "label": "sar_filing",
+    "accept": [
+     "sar_filing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "A customer started a six thousand dollar transaction and then walked away. Does that have to be reported?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "A customer started a six thousand dollar transaction and then walked away. Does that have to be reported?",
+    "clf": "sar_filing",
+    "raw_clf": "sar_filing",
+    "tag": "sar_filing",
+    "claimed": "sar_filing",
+    "evidence": "A customer started a six thousand dollar transaction and then walked away. Does that have to be reported?",
+    "swap": "sar_filing",
+    "wide": "sar_filing",
+    "rep": 0,
+    "label": "sar_filing",
+    "accept": [
+     "sar_filing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "Is it enough to just submit the form, or must we also call law enforcement when the scheme is still going on?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "is it enough to just submit the form, or must we also call law enforcement when the scheme is still going on",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "sar_filing",
+    "claimed": "sar_filing",
+    "evidence": "is it enough to just submit the form, or must we also call law enforcement when the scheme is still going on",
+    "swap": "sar_filing",
+    "wide": "sar_filing",
+    "rep": 0,
+    "label": "sar_filing",
+    "accept": [
+     "sar_filing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "Once we have told FinCEN we want to trade information with other banks, how long is that notice good for?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "Once a bank has notified FinCEN that it wants to share information with other financial institutions under the 314(b) voluntary program, how long is that notice valid?",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "info_sharing",
+    "claimed": "info_sharing",
+    "evidence": "Once we have told FinCEN we want to trade information with other banks, how long is that notice good for?",
+    "swap": "info_sharing",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "info_sharing",
+    "accept": [
+     "info_sharing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "Which types of firms are allowed to join the voluntary exchange of concerns about money laundering?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "Which types of firms are allowed to join the voluntary information sharing program under section 314(b) of the USA PATRIOT Act for exchanging information about possible money laundering?",
+    "clf": "info_sharing",
+    "raw_clf": "aml_program",
+    "tag": "info_sharing",
+    "claimed": "info_sharing",
+    "evidence": "Which types of firms are allowed to join the voluntary exchange of concerns about money laundering?",
+    "swap": "info_sharing",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "info_sharing",
+    "accept": [
+     "info_sharing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "What must a bank do to keep what it learns from another institution secure and use it only for permitted purposes?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "what must a bank do to keep information it receives from another institution under section 314(b) secure and use it only for permitted purposes",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "info_sharing",
+    "claimed": "info_sharing",
+    "evidence": "what must a bank do to keep what it learns from another institution secure and use it only for permitted purposes",
+    "swap": "info_sharing",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "info_sharing",
+    "accept": [
+     "info_sharing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "May we swap details about a suspected launderer with a bank that never gave FinCEN notice?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "May we share details about a suspected launderer with another bank that has not given FinCEN notice under section 314(b)?",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "info_sharing",
+    "claimed": "info_sharing",
+    "evidence": "May we swap details about a suspected launderer with a bank that never gave FinCEN notice?",
+    "swap": "info_sharing",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "info_sharing",
+    "accept": [
+     "info_sharing"
+    ],
+    "tier": "clear"
+   },
+   {
+    "q": "May a bank hand a filed report over to the agency that supervises it?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "May a bank hand a filed report over to the agency that supervises it?",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "info_sharing",
+    "claimed": "info_sharing",
+    "evidence": "May a bank hand a filed report over to the agency that supervises it?",
+    "swap": "info_sharing",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "info_sharing",
+    "accept": [
+     "info_sharing",
+     "sar_filing"
+    ],
+    "tier": "boundary"
+   },
+   {
+    "q": "A bank tipped off the local police chief about a possible violation without telling the customer. Is it safe from civil claims?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "A bank tipped off the local police chief about a possible violation without telling the customer. Is it safe from civil claims?",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "info_sharing",
+    "claimed": "info_sharing",
+    "evidence": "A bank tipped off the local police chief about a possible violation without telling the customer. Is it safe from civil claims?",
+    "swap": "info_sharing",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "info_sharing",
+    "accept": [
+     "info_sharing",
+     "sar_filing"
+    ],
+    "tier": "boundary"
+   },
+   {
+    "q": "An employee asked whether he may tell his spouse that the bank reported a neighbour of theirs. What do we say?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "may an employee tell his spouse that the bank filed a suspicious activity report about a neighbour",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": null,
+    "claimed": "info_sharing",
+    "evidence": "may an employee tell his spouse that the bank reported a neighbour of theirs",
+    "swap": "info_sharing",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "info_sharing",
+    "accept": [
+     "info_sharing",
+     "sar_filing"
+    ],
+    "tier": "boundary"
+   },
+   {
+    "q": "We received a subpoena that asks for a report we filed on a client. How do we respond?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "how do we respond to a subpoena that asks for a suspicious activity report we filed on a client",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "info_sharing",
+    "claimed": "info_sharing",
+    "evidence": "We received a subpoena that asks for a report we filed on a client. How do we respond?",
+    "swap": "info_sharing",
+    "wide": "info_sharing",
+    "rep": 0,
+    "label": "info_sharing",
+    "accept": [
+     "info_sharing",
+     "sar_filing"
+    ],
+    "tier": "boundary"
+   },
+   {
+    "q": "Can two affiliated banks submit one joint report on the same customer, each contributing its own records?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "can two affiliated banks submit one joint suspicious activity report on the same customer, with each bank contributing its own records",
+    "clf": "info_sharing",
+    "raw_clf": "sar_filing",
+    "tag": "sar_filing",
+    "claimed": "sar_filing",
+    "evidence": "can two affiliated banks submit one joint report on the same customer, each contributing its own records",
+    "swap": "sar_filing",
+    "wide": "sar_filing",
+    "rep": 0,
+    "label": "sar_filing",
+    "accept": [
+     "sar_filing",
+     "info_sharing"
+    ],
+    "tier": "boundary"
+   },
+   {
+    "q": "If another institution's alert first tells us about a suspect, when does our own filing period begin?",
+    "fallback": false,
+    "agents": [
+     "compliance"
+    ],
+    "task": "If another institution's alert first tells us about a suspect, when does our own SAR filing period begin?",
+    "clf": "info_sharing",
+    "raw_clf": "info_sharing",
+    "tag": "sar_filing",
+    "claimed": "sar_filing",
+    "evidence": "If another institution's alert first tells us about a suspect, when does our own filing period begin?",
+    "swap": "sar_filing",
+    "wide": "sar_filing",
+    "rep": 0,
+    "label": "sar_filing",
+    "accept": [
+     "sar_filing",
+     "info_sharing"
+    ],
+    "tier": "boundary"
+   }
+  ]
+ },
+ "calls": 72
+}

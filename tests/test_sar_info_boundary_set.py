@@ -68,4 +68,4 @@ def test_runner_runs_on_real_classifier():
     clf = IntentClassifier()
     for name in runner.SETS:
         stats, _ = runner.score(clf, _load(name))
-        assert sum(v[0] for v in stats.values()) >= 20
+        assert sum(v[0] for v in stats.values()) >= 16  # the fresh set has 16 queries

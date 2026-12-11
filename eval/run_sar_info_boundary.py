@@ -15,7 +15,8 @@ sys.path.insert(0, str(HERE.parent / "src"))
 
 from classifier import IntentClassifier  # noqa: E402
 
-SETS = ("intent_sar_info_boundary_dev.json", "intent_sar_info_boundary_heldout.json")
+SETS = ("intent_sar_info_boundary_dev.json", "intent_sar_info_boundary_heldout.json",
+        "intent_sar_info_boundary_fresh.json")  # fresh = third held-out set, written before the planner-field run
 
 
 def score(clf, cases):
