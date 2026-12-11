@@ -110,32 +110,89 @@ class PlannerState(TypedDict, total=False):
 _PLACEHOLDER_TASK = re.compile(r"^<[^<>]*>[\s.]*$")
 
 
-def _split_security_rule_tag(task: str):
-    """(task, {"fact_kind": "security_rule", "fact_evidence": quote} or {}). The free-text Planner may end a compliance
-    line with ' | security_rule | <exact words from the user>'; the quote is validated later against the user's own
-    message (subtask_schema.validated_fact_kind), so a wrong or invented tag is ignored there. Anything else after
-    a pipe is left in the task untouched. Never raises."""
+# The typed suffix labels a compliance line may end with (GitHub #14/#15). Their order and exact layout vary by model
+# (Haiku once merged two suffixes into "| security_rule | none | needs_context | no"), so ONE parser reads them by label.
+_FACT_LABELS = ("security_rule", "legal_process")  # value = a verbatim quote of the user's words (or none)
+_SUFFIX_LABELS = frozenset(_FACT_LABELS + ("context_quote", "needs_context"))
+_NO_VALUE = frozenset({"none", "n/a", "na", "null", "-"})
+
+
+def _label(piece: str):
+    """The known suffix label a '|' piece spells (case, spaces and a stray trailing period tolerated), else None."""
+    name = piece.strip().rstrip(".").strip().lower()
+    return name if name in _SUFFIX_LABELS else None
+
+
+def split_planner_suffix(task: str):
+    """(task, fields): the one shared parser for the typed suffix of a free-text compliance line. `fields` holds only
+    `fact_kind`/`fact_evidence` (security_rule or legal_process) and/or `needs_context`/`context_evidence`. The
+    quotes are NOT trusted here: the orchestrator checks each against the user's own words (validated_fact_kind /
+    validated_needs_context). The suffix starts at the first piece that is a known label and is read by label, in
+    any order: `label | value ...`, each label at most once. Rules:
+      * a fact label needs a value; the word none (or nothing, when another label follows) means no tag;
+        when both fact labels carry a quote the later one wins (as before);
+      * needs_context needs a single yes/no. Its evidence comes from context_quote; if the model dropped that
+        label ("| security_rule | none | needs_context | no") the `none` between them is read as the evidence;
+        a dropped label next to a real quote is ambiguous, so the decision is ignored (the regex check runs);
+      * a duplicate label, an unknown value, a label with no value or a lone needs_context: nothing is parsed and
+        the task is returned untouched. Never raises."""
     try:
         parts = [p.strip() for p in task.split("|")]
-        if len(parts) >= 3 and parts[-2].lower() in ("security_rule", "legal_process") and parts[-1]:  # GitHub #15: legal_process too
-            return " | ".join(parts[:-2]).strip(), {"fact_kind": parts[-2].lower(), "fact_evidence": parts[-1]}
+        if len(parts) > 1 and not parts[-1]:
+            parts.pop()  # stray trailing pipe
+        parts[-1] = parts[-1].rstrip(" .")  # stray trailing period
+        start = next((i for i in range(1, len(parts)) if _label(parts[i])), None)
+        if start is None:
+            return task, {}
+        order, vals = [], {}
+        for piece in parts[start:]:
+            name = _label(piece)
+            if name:
+                if name in vals:
+                    return task, {}  # duplicate label: ambiguous
+                order.append(name)
+                vals[name] = []
+            else:
+                vals[order[-1]].append(piece)
+        text = {name: " | ".join(v).strip() for name, v in vals.items()}
+        for i, name in enumerate(order):
+            if not vals[name] and not (name in _FACT_LABELS and i + 1 < len(order)):
+                return task, {}  # a label with no value (only a fact label may be empty, before another label)
+        fields = {}
+        for name in _FACT_LABELS:  # a later tag with a real quote wins
+            if name in text and text[name] and text[name].lower() not in _NO_VALUE:
+                fields = {"fact_kind": name, "fact_evidence": text[name]}
+        if "needs_context" in text:
+            decision = text["needs_context"].lower()
+            if len(vals["needs_context"]) != 1 or decision not in ("yes", "no"):
+                return task, {}
+            evidence = text.get("context_quote")
+            if evidence is None:  # label dropped: only an immediately preceding `none` is unambiguously the evidence
+                at = order.index("needs_context")
+                prev = order[at - 1] if at else None
+                if prev in _FACT_LABELS and text[prev].lower() in _NO_VALUE:
+                    evidence = "none"
+            if evidence is not None:
+                fields.update(needs_context=decision, context_evidence=evidence)
+            elif not fields:
+                return task, {}  # a lone needs_context says nothing we can use
+        elif "context_quote" in text:
+            return task, {}  # a quote without a decision
+        return " | ".join(parts[:start]).strip(), fields
     except Exception:
-        pass
-    return task, {}
+        return task, {}
+
+
+def _split_security_rule_tag(task: str):
+    """(task, fact fields only). Thin view of split_planner_suffix."""
+    rest, fields = split_planner_suffix(task)
+    return rest, {k: v for k, v in fields.items() if k.startswith("fact_")}
 
 
 def _split_context_tag(task: str):
-    """(task, {"needs_context", "context_evidence"} or {}). The free-text Planner may end a compliance line with
-    ' | context_quote | <exact words or none> | needs_context | <yes|no>'. Validated later against the user's own
-    message (subtask_schema.validated_needs_context). Anything else is left in the task untouched. Never raises."""
-    try:
-        parts = [p.strip() for p in task.split("|")]
-        if (len(parts) >= 5 and parts[-2].lower() == "needs_context" and parts[-4].lower() == "context_quote"
-                and parts[-1].lower() in ("yes", "no")):
-            return " | ".join(parts[:-4]).strip(), {"needs_context": parts[-1].lower(), "context_evidence": parts[-3]}
-    except Exception:
-        pass
-    return task, {}
+    """(task, needs_context fields only). Thin view of split_planner_suffix."""
+    rest, fields = split_planner_suffix(task)
+    return rest, {k: v for k, v in fields.items() if not k.startswith("fact_")}
 
 
 def _parse_plan(raw: str, available_agents) -> list:
@@ -173,11 +230,8 @@ def _parse_plan_ex(raw: str, available_agents, query: str = ""):
         if name in available_agents and task:
             sub = {"agent": name, "task": task}
             if name == "compliance":
-                task, ctx = _split_context_tag(task)  # GitHub #14: typed ' | context_quote | .. | needs_context | ..'
-                task, tag = _split_security_rule_tag(task)  # GitHub #14: typed ' | security_rule | <quote>' suffix
-                if not ctx:  # the model may write the two suffixes in either order
-                    task, ctx = _split_context_tag(task)
-                sub = {"agent": name, "task": task, **tag, **ctx} if task else sub
+                task, fields = split_planner_suffix(task)  # GitHub #14/#15: typed suffix, read by label
+                sub = {"agent": name, "task": task, **fields} if task else sub
             subtasks.append(sub)
     if not any(s["agent"] == "help" for s in subtasks):  # issue #89: a real help line wins
         subtasks += about_subtasks[:1]

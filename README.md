@@ -1564,6 +1564,26 @@ CLAUDE.md               project guide for Claude Code
   "missing person" police question is still not retrieved with 164.512 (the
   classifier calls it a CTR question, and it names no legal process), and the
   tag depends on the model writing it (the structured path was only smoke-tested).
+  **Typed-tag suffix, how it is read now (issues #14/#15).** On the default
+  free-text planner line a compliance line may end with up to four labelled
+  pieces: `security_rule` or `legal_process` (a quote of the user's words) and
+  `context_quote` + `needs_context` (is the message pointing back at an earlier
+  turn). In a real browser run Haiku merged two suffixes into
+  `| security_rule | none | needs_context | no` (it dropped the `context_quote`
+  label), the old position-based parser rejected it, the regex fallback read
+  "IT" as a pronoun and the user got a wrong clarification. One shared parser
+  (`planner_agent.split_planner_suffix`) now reads the suffix by label, in any
+  order, ignoring case, extra spaces and a trailing period, and accepts the
+  dropped-label shape only when the unlabeled piece is `none`. It never loosens
+  the checks: each quote must still be inside the user's own words, a `no`
+  counts only with empty/`none` evidence, and a duplicate label, a bad value or
+  a lone `needs_context` returns nothing (the regex fallback runs). When both
+  fact tags carry a quote the later one wins. Still wrong: the tags depend on
+  the model writing them (a measured 5-8% of lines on the default path come
+  back with no tag at all), so the regex cues stay as the fallback; and a
+  free-text line with pipe-separated labels is fragile on weaker models, which
+  merge, drop or reorder them in ways the parser cannot always repair.
+  Measured on one model (Haiku 5.5) with small samples only.
 - **(Issue #16, subpoena note re-measured after the #15 retrieval fix)** With
   164.512 now retrieved for all 24 note-topic queries (it was missing for 3),
   `eval/run_answer_notes.py` was repaired (stale hint signature, only the keyed
