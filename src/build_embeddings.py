@@ -20,14 +20,13 @@ loses at most a few minutes of work, not the whole run. Re-running this
 script resumes from the last checkpoint instead of starting over.
 """
 import json
-import random
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 import numpy as np
 
-from bedrock_embeddings import BedrockEmbedder, BedrockEmbeddingUnavailable
+from bedrock_embeddings import BedrockEmbedder, retry_on_throttle
 from retriever import load_chunks
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
@@ -41,18 +40,15 @@ MAX_RETRIES_PER_CHUNK = 6
 
 
 def _embed_with_backoff(embedder: BedrockEmbedder, text: str) -> list:
-    delay = 1.0
-    last_exc = None
-    for attempt in range(MAX_RETRIES_PER_CHUNK):
-        try:
-            return embedder.embed_query(text)
-        except BedrockEmbeddingUnavailable as exc:
-            last_exc = exc
-            if "Throttling" not in str(exc) and "Too many requests" not in str(exc):
-                raise  # a real failure, not just throttling — don't mask it
-            time.sleep(delay + random.uniform(0, 0.5))
-            delay = min(delay * 2, 20)
-    raise last_exc
+    # Same throttle-only logic as the query path (bedrock_embeddings.py),
+    # with the bigger offline budget; real failures raise immediately.
+    return retry_on_throttle(
+        lambda: embedder.embed_query(text),
+        label="build_embeddings",
+        max_retries=MAX_RETRIES_PER_CHUNK,
+        base_delay=1.0,
+        max_delay=20.0,
+    )
 
 
 def _load_checkpoint(path=CHECKPOINT_PATH):

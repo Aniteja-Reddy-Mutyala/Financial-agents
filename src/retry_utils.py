@@ -33,6 +33,7 @@ def retry_with_backoff(
     base_delay=DEFAULT_BASE_DELAY,
     max_delay=DEFAULT_MAX_DELAY,
     retryable_exceptions=(Exception,),
+    retry_if=None,
     on_retry=None,
 ):
     """Calls fn() once, then up to max_retries more times (max_retries + 1
@@ -43,6 +44,9 @@ def retry_with_backoff(
     callers keep whatever existing fallback they already have for that
     exception (e.g. agents.py's SummarizerUnavailable -> template-draft
     fallback) instead of the call ever looping forever.
+
+    retry_if, if given, is a predicate on the caught exception; when it
+    returns False the exception is re-raised immediately (fail fast).
 
     on_retry, if given, is called as on_retry(attempt, exc, delay) right
     before each sleep (attempt = the attempt number that just failed, 1-based) —
@@ -55,7 +59,7 @@ def retry_with_backoff(
         try:
             return fn()
         except retryable_exceptions as exc:
-            if attempt > max_retries:
+            if attempt > max_retries or (retry_if is not None and not retry_if(exc)):
                 raise
             if on_retry:
                 on_retry(attempt, exc, delay)
