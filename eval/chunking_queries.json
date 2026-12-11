@@ -1,0 +1,294 @@
+{
+ "_comment": "Issue #15 sub-paragraph retrieval set, written BEFORE any chunking change. Each item: q, section (gold), phrases (text of the answering paragraph; must occur in the section). dev = used to screen; heldout = fresh, never tuned on; control = already retrieves correctly, must not regress.",
+ "dev": [
+  {
+   "q": "Can a hospital tell a sheriff's deputy about a patient because he is looking for a missing person?",
+   "section": "45 CFR 164.512",
+   "phrases": [
+    "missing person"
+   ]
+  },
+  {
+   "q": "When a coroner asks about someone who just died, may we hand over their health information?",
+   "section": "45 CFR 164.512",
+   "phrases": [
+    "coroner or medical examiner"
+   ]
+  },
+  {
+   "q": "Can our clinic give patient records to an organ donation organization?",
+   "section": "45 CFR 164.512",
+   "phrases": [
+    "cadaveric organ"
+   ]
+  },
+  {
+   "q": "Is it okay to give an employee's injury treatment details to the workers' compensation carrier?",
+   "section": "45 CFR 164.512",
+   "phrases": [
+    "workers' compensation"
+   ]
+  },
+  {
+   "q": "A patient told his therapist he plans to hurt someone. May the therapist warn the person without consent?",
+   "section": "45 CFR 164.512",
+   "phrases": [
+    "serious and imminent threat"
+   ]
+  },
+  {
+   "q": "Which identifiers have to be stripped out for a data set to count as de-identified under the safe harbor method?",
+   "section": "45 CFR 164.514",
+   "phrases": [
+    "Web Universal Resource Locators"
+   ]
+  },
+  {
+   "q": "What must be in the agreement before we can share a limited data set with a research partner?",
+   "section": "45 CFR 164.514",
+   "phrases": [
+    "data use agreement"
+   ]
+  },
+  {
+   "q": "Can a statistician certify that our dataset is de-identified instead of removing the listed identifiers?",
+   "section": "45 CFR 164.514",
+   "phrases": [
+    "generally accepted statistical"
+   ]
+  },
+  {
+   "q": "How long do we have to give a patient a copy of their records after they ask?",
+   "section": "45 CFR 164.524",
+   "phrases": [
+    "30 days"
+   ]
+  },
+  {
+   "q": "What can we charge a patient for photocopies of their chart?",
+   "section": "45 CFR 164.524",
+   "phrases": [
+    "cost-based"
+   ]
+  },
+  {
+   "q": "Does a closed system for electronic records need time-stamped audit trails?",
+   "section": "21 CFR 11.10",
+   "phrases": [
+    "audit trails"
+   ]
+  },
+  {
+   "q": "Do our electronic record systems have to enforce the order in which steps are performed?",
+   "section": "21 CFR 11.10",
+   "phrases": [
+    "operational system checks"
+   ]
+  },
+  {
+   "q": "What must a bank collect and keep for each wire transfer of $3,000 or more?",
+   "section": "31 CFR 1010.410",
+   "phrases": [
+    "transmittal order"
+   ]
+  },
+  {
+   "q": "How long must a bank retain the records it is required to keep under the Bank Secrecy Act?",
+   "section": "31 CFR 1010.430",
+   "phrases": [
+    "five years"
+   ]
+  },
+  {
+   "q": "What is the definition of structuring a transaction to evade the reporting rules?",
+   "section": "31 CFR 1010.100",
+   "phrases": [
+    "structures a transaction"
+   ]
+  },
+  {
+   "q": "A sheriff's deputy is looking for a missing person and wants our records. What can we tell him?",
+   "section": "45 CFR 164.512",
+   "phrases": [
+    "missing person"
+   ]
+  },
+  {
+   "q": "Can a police officer get a patient's name and address if the patient is a suspect on the run?",
+   "section": "45 CFR 164.512",
+   "phrases": [
+    "missing person"
+   ]
+  },
+  {
+   "q": "Police say a patient was the victim of a crime and is too incapacitated to agree. May we share information?",
+   "section": "45 CFR 164.512",
+   "phrases": [
+    "victim of a crime"
+   ]
+  }
+ ],
+ "heldout": [
+  {
+   "q": "Does HIPAA let a doctor report a patient's communicable disease to the health department?",
+   "section": "45 CFR 164.512",
+   "phrases": [
+    "public health authority"
+   ]
+  },
+  {
+   "q": "A nurse suspects a patient is a victim of domestic violence. When may she report it to the authorities?",
+   "section": "45 CFR 164.512",
+   "phrases": [
+    "neglect"
+   ]
+  },
+  {
+   "q": "Can a state licensing board audit our patient files without asking each patient?",
+   "section": "45 CFR 164.512",
+   "phrases": [
+    "health oversight agency"
+   ]
+  },
+  {
+   "q": "May we release a soldier's health information to his military commander?",
+   "section": "45 CFR 164.512",
+   "phrases": [
+    "Armed Forces personnel"
+   ]
+  },
+  {
+   "q": "Can researchers use patient records if an IRB waives the authorization requirement?",
+   "section": "45 CFR 164.512",
+   "phrases": [
+    "waiver of authorization"
+   ]
+  },
+  {
+   "q": "Are we allowed to use patient contact details for our hospital foundation's fundraising letters?",
+   "section": "45 CFR 164.514",
+   "phrases": [
+    "Fundraising communications"
+   ]
+  },
+  {
+   "q": "Can we give de-identified records a code so we can match them back to the patient later?",
+   "section": "45 CFR 164.514",
+   "phrases": [
+    "code or other means of record identification"
+   ]
+  },
+  {
+   "q": "On what grounds can a provider refuse a patient's request to see their medical record?",
+   "section": "45 CFR 164.524",
+   "phrases": [
+    "licensed health care professional"
+   ]
+  },
+  {
+   "q": "Under Part 11, must we restrict who can get into the system that holds our electronic batch records?",
+   "section": "21 CFR 11.10",
+   "phrases": [
+    "authorized individuals"
+   ]
+  },
+  {
+   "q": "Do we need written change control procedures for the documentation of our validated electronic system?",
+   "section": "21 CFR 11.10",
+   "phrases": [
+    "Revision and change control"
+   ]
+  },
+  {
+   "q": "Who has to file a report on foreign bank accounts and what counts as a foreign financial account?",
+   "section": "31 CFR 1010.350",
+   "phrases": [
+    "foreign financial account"
+   ]
+  },
+  {
+   "q": "When a person moves more than $10,000 of cash across the border, what must they report?",
+   "section": "31 CFR 1010.340",
+   "phrases": [
+    "monetary instruments"
+   ]
+  },
+  {
+   "q": "Our lawyers got a subpoena that is not signed by a judge. What assurances do we need before disclosing records?",
+   "section": "45 CFR 164.512",
+   "phrases": [
+    "satisfactory assurance"
+   ]
+  },
+  {
+   "q": "Can a covered entity report to the FDA about problems with a medical device or an adverse drug reaction?",
+   "section": "45 CFR 164.512",
+   "phrases": [
+    "Food and Drug Administration"
+   ]
+  },
+  {
+   "q": "Does an inmate's health information get shared with the prison?",
+   "section": "45 CFR 164.512",
+   "phrases": [
+    "correctional institution"
+   ]
+  },
+  {
+   "q": "What must a covered entity do if a patient's access request asks for the copy to be sent to a third party?",
+   "section": "45 CFR 164.524",
+   "phrases": [
+    "designated by the individual"
+   ]
+  },
+  {
+   "q": "What does a bank do about a wire transmittal when the transmittor is not an established customer?",
+   "section": "31 CFR 1010.410",
+   "phrases": [
+    "not an established customer"
+   ]
+  }
+ ],
+ "control": [
+  {
+   "q": "What is the deadline for filing a suspicious activity report?",
+   "section": "31 CFR 1020.320",
+   "phrases": []
+  },
+  {
+   "q": "Does a $15,000 cash deposit require a currency transaction report?",
+   "section": "31 CFR 1010.311",
+   "phrases": []
+  },
+  {
+   "q": "What must be included in a signature manifestation on an electronic record?",
+   "section": "21 CFR 11.50",
+   "phrases": []
+  },
+  {
+   "q": "When must we notify individuals after a breach of unsecured PHI?",
+   "section": "45 CFR 164.404",
+   "phrases": []
+  },
+  {
+   "q": "What does a valid HIPAA authorization form need to contain?",
+   "section": "45 CFR 164.508",
+   "phrases": []
+  },
+  {
+   "q": "Must a covered entity perform a security risk analysis?",
+   "section": "45 CFR 164.308",
+   "phrases": []
+  },
+  {
+   "q": "What must the CEO and CFO certify in each periodic report under Sarbanes-Oxley?",
+   "section": "17 CFR 240.13a-14",
+   "phrases": []
+  },
+  {
+   "q": "Which persons must be identified when a bank opens an account, under customer identification program rules?",
+   "section": "31 CFR 1020.220",
+   "phrases": []
+  }
+ ]
+}

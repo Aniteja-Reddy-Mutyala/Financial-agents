@@ -1512,6 +1512,25 @@ Previously open: when the Planner types the words being translated as a thanks, 
   on dev.) It was reverted: no dev gain, and it needs a hand-written section
   range. Remaining ideas: better section text (breadcrumbs, billed
   re-embedding, regressed before) or a reranker.
+- **Large-section chunking (issue #15): sections are already split, and re-chunking
+  along paragraph boundaries with heading breadcrumbs did not beat the shipped index.**
+  The "one chunk per section" premise is out of date: the shipped index has 2,069
+  chunks of ~100 words over 220 sections (45 CFR 164.512 = 103 chunks, 31 CFR 1010.100
+  = 100; 51 sections exceed 1,000 words, 79 are a single chunk). It carries no
+  headings (kb.json has no `paragraphs`). Offline rank check on 18 dev + 17 held-out
+  + 8 control queries (`eval/chunking_queries.json`, written before any change; real
+  planner/retriever path, cached query embeddings): shipped index hit@3 dev 16/18,
+  held-out 17/17, controls 8/8; gold paragraph in evidence 15/18, 16/17, 8/8. The
+  structure-aware candidate (`parse_ecfr.py --structure`, 1,612 chunks with breadcrumbs,
+  built in a scratch dir, about $0.005 of Titan) gave dev 16/18 (evidence 16/18),
+  held-out 16/17 (evidence 15/17; the unsigned-subpoena query fell to rank 4), controls
+  8/8, and identical numbers on the older `retrieval_queries.json` sets. Not shipped:
+  no gain on held-out and one loss. Still failing in both indexes: "sheriff's deputy
+  looking for a missing person" (164.512 rank 6) and "how long must a bank retain BSA
+  records" (1010.430 rank 6). Gold-section cosines in the candidate index were about
+  0.02-0.04 lower, so `MIN_SCORE` 0.25 would sit closer to real hits if it were
+  adopted. A full re-embed costs about $0.005-0.01 but took ~40 minutes on this
+  throttled account.
 - **(Partially fixed, issue #14)** Security-Rule retrieval for ePHI-protection
   questions. `agents.security_rule_cue` fires when a HIPAA-classified query
   has a protect/safeguard/security word AND an electronic word AND a health
