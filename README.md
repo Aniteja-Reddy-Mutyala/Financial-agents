@@ -1543,6 +1543,27 @@ CLAUDE.md               project guide for Claude Code
   19 -> 20 of 20). The regexes were written after the failing query lists had been
   printed, so the held-out gain is partly optimistic. Not covered: police/
   law-enforcement questions (164.512(f)) that do not name legal process.
+  **Schema follow-up (issue #15).** The regex cue only fires when the question is
+  already labelled HIPAA, and needs a legal-process word. Two wordings missed: "a
+  discovery request for a member's claims history" (the small classifier labels
+  it a SAR/bank question, so the gate stayed shut) and "served legal papers in a
+  malpractice suit" (no cue word). The Planner's `fact_kind` now also has
+  `legal_process` (quote of the user's words first, validated in code like
+  `security_rule`; default planner line suffix ` | legal_process | <quote>`).
+  A valid tag sets the regime to HIPAA (only when no other regime is named and
+  the question is not mixed), runs the same `LEGAL_PROCESS_QUERY` search, and a
+  bank/AML/audit/FDA wording with no health word turns it off. The regex cue is
+  unchanged and still the fallback. Haiku 5.5, default planner, strict = grounded
+  answer citing 164.512: dev (8 queries, 2 reps) 10/16 -> 16/16; fresh held-out
+  (16 queries, 3 reps) 45/48 -> 48/48 (the baseline misses were one litigation-hold
+  wording, 0/3); police controls 21/24 -> 21/24 and non-health legal-process
+  controls (no HIPAA evidence) 24/24 -> 24/24, Privacy/Security controls unchanged.
+  Limits: one model, small samples, and the held-out baseline was already high,
+  so the gain there is 3 reps of one query. The regex patterns were written after
+  seeing failures, so the baseline is not a naive one. The sheriff's-deputy
+  "missing person" police question is still not retrieved with 164.512 (the
+  classifier calls it a CTR question, and it names no legal process), and the
+  tag depends on the model writing it (the structured path was only smoke-tested).
 - **(Issue #16, subpoena note re-measured after the #15 retrieval fix)** With
   164.512 now retrieved for all 24 note-topic queries (it was missing for 3),
   `eval/run_answer_notes.py` was repaired (stale hint signature, only the keyed

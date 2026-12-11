@@ -117,8 +117,8 @@ def _split_security_rule_tag(task: str):
     a pipe is left in the task untouched. Never raises."""
     try:
         parts = [p.strip() for p in task.split("|")]
-        if len(parts) >= 3 and parts[-2].lower() == "security_rule" and parts[-1]:
-            return " | ".join(parts[:-2]).strip(), {"fact_kind": "security_rule", "fact_evidence": parts[-1]}
+        if len(parts) >= 3 and parts[-2].lower() in ("security_rule", "legal_process") and parts[-1]:  # GitHub #15: legal_process too
+            return " | ".join(parts[:-2]).strip(), {"fact_kind": parts[-2].lower(), "fact_evidence": parts[-1]}
     except Exception:
         pass
     return task, {}
