@@ -1709,6 +1709,15 @@ Previously open: when the Planner types the words being translated as a thanks, 
   path does) and the regex needs keep/retain plus "records"; held-out 3 of 14 still
   miss for that reason. A typed `retention` tag on the free-text line is the next
   candidate. Planner calls used: 86.
+  **Over-dispatch after the Verifier rejects a one-line disclosure plan (diagnosed on branch diag/over-dispatch).** "police asked us for a
+  patient's records after a car crash" (a statement, no question) was planned correctly as one compliance line, but the
+  LLM Verifier rejected it ("add a document step to locate the records, a notification to the privacy officer") and the
+  Planner, told to fix the plan, added document/notification/case lines that then ran for real. The Verifier's
+  over-rejection is older than #113 (the sheriff query was rejected 4 of 4 times before it, extra agents ran once); #113 made it worse for this
+  wording because the `law_enforcement` line now stays the bare quoted statement. Fix: a plan that is exactly one
+  compliance line with a validated `law_enforcement`/`legal_process` kind and no write-action cue in the user's words is
+  valid without an LLM call (verifier_agent.is_whole_disclosure_question). Not fixed: other compliance-only wording the
+  Verifier over-rejects (no typed kind to key on); a request that does carry an action cue still goes to the LLM.
   **Typed-tag suffix, how it is read now (issues #14/#15).** On the default
   free-text planner line a compliance line may end with up to four labelled
   pieces: `security_rule` or `legal_process` (a quote of the user's words) and
