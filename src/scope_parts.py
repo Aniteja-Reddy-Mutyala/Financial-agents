@@ -53,6 +53,34 @@ def _is_greeting_words(quote) -> bool:
     return len(words) <= 2 or any(w in _GREETING_WORDS for w in words)
 
 
+# Issue #35: "translate thank you into French" / "say thanks in Japanese" mention a greeting
+# but ask for language help. A greeting quote is a greeting only when the clause it sits in
+# has no such verb; otherwise the part is off-topic and the whole clause is the quote.
+_LANGUAGE_VERBS = frozenset(
+    "translate translation say repeat spell pronounce write type sing word phrase mean means meaning".split()
+)
+
+
+def _clause_around(quote, user_text) -> str:
+    """The comma/sentence-delimited clause of `user_text` holding `quote` (the user's
+    own words), or "". Never raises."""
+    try:
+        text = " ".join(str(user_text or "").split())
+        q = _norm(quote)
+        at = text.casefold().find(q)
+        if at < 0:
+            return ""
+        start = max([text.rfind(c, 0, at) for c in ",.!?;"] + [-1]) + 1
+        ends = [i for i in (text.find(c, at + len(q)) for c in ",.!?;") if i >= 0]
+        return text[start:min(ends) if ends else len(text)].strip()
+    except Exception:
+        return ""
+
+
+def _is_language_help(clause) -> bool:
+    return any(w in _LANGUAGE_VERBS for w in re.findall(r"\w+", str(clause or "").casefold()))
+
+
 def repair_none_part(kind, quote, reason, user_text) -> dict:
     """{"kind", "quote", "reason"} for one none part. `kind` is None unless it is
     a known kind AND `quote` is a substring of `user_text`; the quote is then the
@@ -62,6 +90,10 @@ def repair_none_part(kind, quote, reason, user_text) -> dict:
         quote = " ".join(str(quote or "").split())
         part = {"kind": None, "quote": "", "reason": str(reason or "").strip()}
         if kind in NONE_KINDS and quote and _norm(quote) in _norm(user_text):
+            if kind == GREETING:
+                clause = _clause_around(quote, user_text)
+                if _is_language_help(clause) or _is_language_help(quote):
+                    kind, quote = OUT_OF_SCOPE, clause or quote  # language help; the greeting is only its object
             if kind == GREETING and not _is_greeting_words(quote):
                 kind = OUT_OF_SCOPE  # "tell me a joke" is not a greeting: it must be declined, not dropped silently
             part["kind"] = kind

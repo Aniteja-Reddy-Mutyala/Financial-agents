@@ -227,6 +227,10 @@ def clarify_node(state: OrchestratorState, *, available_agents) -> dict:
     if sole.get("none_kind") == scope_parts.OUT_OF_SCOPE and sole.get("quote"):
         trace = _log(state, "Orchestrator", "whole message is off-topic; polite decline, no dispatch")
         return {"answer": scope_parts.declined_only_reply([{"quote": sole["quote"]}], roster_phrase(available_agents)), "trace": trace}
+    if sole.get("none_kind") == scope_parts.GREETING and sole.get("quote") and state.get("query"):
+        # A greeting quote that does not cover the message leaves words nobody accounted for: decline politely, don't ask to rephrase.
+        trace = _log(state, "Orchestrator", "greeting quote does not cover the message; polite decline, no dispatch")
+        return {"answer": scope_parts.declined_only_reply([{"quote": " ".join(str(state["query"]).split())}], roster_phrase(available_agents)), "trace": trace}
     answer = (
         "I'm not sure that's something I can help with here. I can help with "
         f"{roster_phrase(available_agents)} requests — could you rephrase?"

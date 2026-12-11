@@ -203,7 +203,8 @@ def test_greeting_quote_covering_little_of_the_message_cannot_swallow_it(set_fla
     question = "hi, could you recommend a good restaurant near the office for lunch?"
     llm = _LLM([_reply(structured, [], [("greeting_or_thanks", "hi")])])
     result = OrchestratorGraph(llm=llm, agents=_agents()).handle(question)
-    assert "happy to help" not in result.answer.lower() and "rephrase" in result.answer  # today's behaviour
+    assert "happy to help" not in result.answer.lower()
+    assert "rephrase" not in result.answer and "outside what this assistant covers" in result.answer  # polite decline (issue #35)
 
 
 @BOTH
@@ -349,3 +350,42 @@ def test_none_plan_task_with_greeting_and_offtopic_parts_carries_only_the_offtop
              scope_parts.repair_none_part("out_of_scope", "solve 17 times 23", "r", "good morning, solve 17 times 23")]
     task = scope_parts.none_plan_task(parts)
     assert task["none_kind"] == scope_parts.OUT_OF_SCOPE and task["quote"] == "solve 17 times 23"
+
+
+# --- issue #35: a greeting that is only the object of translate/say/repeat ---------
+
+
+@pytest.mark.parametrize("msg,quote", [
+    ("translate thank you into French", "thank you"),
+    ("how do you say hello in Italian?", "hello"),
+    ("say thanks in Japanese", "say thanks in Japanese"),
+    ("repeat after me: good evening", "good evening"),
+])
+def test_greeting_that_is_the_object_of_a_language_request_is_out_of_scope(msg, quote):
+    part = scope_parts.repair_none_part("greeting_or_thanks", quote, "", msg)
+    assert part["kind"] == scope_parts.OUT_OF_SCOPE and part["quote"].lower().startswith(("translate", "how do you say", "say", "repeat"))
+
+
+def test_real_greetings_stay_greetings_even_next_to_a_request():
+    for msg, quote in [("hi", "hi"), ("thanks a lot!", "thanks a lot"), ("hello, translate x into French", "hello"), ("hi, what is the CTR threshold?", "hi")]:
+        assert scope_parts.repair_none_part("greeting_or_thanks", quote, "", msg)["kind"] == scope_parts.GREETING
+
+
+@BOTH
+def test_translate_thank_you_is_declined_not_rephrased(set_flag, structured):
+    set_flag(structured)
+    llm = _LLM([_reply(structured, [], [("greeting_or_thanks", "thank you")])])
+    agents = _agents()
+    result = OrchestratorGraph(llm=llm, agents=agents).handle("translate thank you into French")
+    assert all(a.calls == [] for a in agents.values())
+    assert "rephrase" not in result.answer and '"translate thank you into French"' in result.answer
+
+
+@BOTH
+def test_translate_part_of_a_mixed_message_gets_a_decline_note_not_silence(set_flag, structured):
+    set_flag(structured)
+    msg = "what is the CTR threshold, and also translate good morning into Spanish"
+    llm = _LLM([_reply(structured, [("compliance", "what is the CTR threshold")], [("greeting_or_thanks", "good morning")])])
+    agents = _agents()
+    result = OrchestratorGraph(llm=llm, agents=agents).handle(msg)
+    assert agents["compliance"].calls and "translate good morning into Spanish" in result.answer
