@@ -175,6 +175,8 @@ def _parse_plan_ex(raw: str, available_agents, query: str = ""):
             if name == "compliance":
                 task, ctx = _split_context_tag(task)  # GitHub #14: typed ' | context_quote | .. | needs_context | ..'
                 task, tag = _split_security_rule_tag(task)  # GitHub #14: typed ' | security_rule | <quote>' suffix
+                if not ctx:  # the model may write the two suffixes in either order
+                    task, ctx = _split_context_tag(task)
                 sub = {"agent": name, "task": task, **tag, **ctx} if task else sub
             subtasks.append(sub)
     if not any(s["agent"] == "help" for s in subtasks):  # issue #89: a real help line wins

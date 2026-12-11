@@ -52,6 +52,12 @@ def test_both_suffixes_can_be_combined():
     assert subs[0]["fact_kind"] == "security_rule" and subs[0]["needs_context"] == "no" and subs[0]["task"] == "assess ePHI risks"
 
 
+def test_suffixes_in_the_other_order_also_work():
+    line = "compliance: assess ePHI risks | context_quote | none | needs_context | no | security_rule | risk analysis"
+    subs, _ = _parse_plan_ex(line, ["compliance"], Q)
+    assert subs[0]["fact_kind"] == "security_rule" and subs[0]["needs_context"] == "no" and subs[0]["task"] == "assess ePHI risks"
+
+
 @pytest.mark.parametrize("task", [
     "plain", "a | b", "t | context_quote | none", "t | context_quote | none | needs_context", "t | context_quote | none | needs_context | maybe",
     "t | other | none | needs_context | no", "", None,
