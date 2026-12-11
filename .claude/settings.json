@@ -24,7 +24,6 @@
       "Read(.env)",
       "Read(secrets.json)",
       "Read(.env)",
-      "Read(.env.*)",
       "Read(**/.env)",
       "Read(**/.env)",
       "Edit(.env)",
