@@ -320,3 +320,32 @@ def test_planner_prompts_keep_general_trivia_out_of_research(prompt_name):
     import orchestrator_prompts, structured_planner_prompts
     text = getattr(orchestrator_prompts, prompt_name, None) or getattr(structured_planner_prompts, prompt_name)
     assert "general-knowledge trivia" in text and "out_of_scope" in text
+
+
+# --- A greeting line plus an off-topic line is a decline, not "please rephrase" (issue #35) ----
+
+@BOTH
+def test_greeting_plus_offtopic_lines_decline_only_the_offtopic_words(set_flag, structured):
+    set_flag(structured)
+    reply = _reply(structured, [], [("greeting_or_thanks", "hi"), ("out_of_scope", "tell me a joke")])
+    agents = _agents()
+    llm = _LLM([reply])
+    result = OrchestratorGraph(llm=llm, agents=agents).handle("hi, tell me a joke")
+    assert "rephrase" not in result.answer and "I can't help with that" in result.answer
+    assert '"tell me a joke"' in result.answer and '"hi' not in result.answer
+    assert all(a.calls == [] for a in agents.values()) and len(llm.prompts) == 1
+
+
+@BOTH
+def test_greeting_plus_offtopic_with_an_invented_quote_keeps_the_clarification(set_flag, structured):
+    set_flag(structured)
+    reply = _reply(structured, [], [("greeting_or_thanks", "hi"), ("out_of_scope", "never written by the user")])
+    result = OrchestratorGraph(llm=_LLM([reply]), agents=_agents()).handle("hi, tell me a joke")
+    assert "rephrase" in result.answer  # the unvalidated part leaves the plan untyped: unchanged behaviour
+
+
+def test_none_plan_task_with_greeting_and_offtopic_parts_carries_only_the_offtopic_quote():
+    parts = [scope_parts.repair_none_part("greeting_or_thanks", "good morning", "r", "good morning, solve 17 times 23"),
+             scope_parts.repair_none_part("out_of_scope", "solve 17 times 23", "r", "good morning, solve 17 times 23")]
+    task = scope_parts.none_plan_task(parts)
+    assert task["none_kind"] == scope_parts.OUT_OF_SCOPE and task["quote"] == "solve 17 times 23"

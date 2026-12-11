@@ -114,9 +114,12 @@ def none_plan_task(parts, fallback_reason: str = "") -> dict:
     if kinds == {GREETING}:
         task["none_kind"] = GREETING
         task["quote"] = " ".join(p["quote"] for p in parts)
-    elif kinds == {OUT_OF_SCOPE}:
+    elif kinds == {OUT_OF_SCOPE} or kinds == {GREETING, OUT_OF_SCOPE}:
+        # "hi, tell me a joke": the Planner writes a greeting line AND an out_of_scope line. Nothing real is left to
+        # run, and the greeting is not a reason to hide that the rest was declined: reply with the decline, quoting
+        # only the off-topic words (the greeting words are not a request).
         task["none_kind"] = OUT_OF_SCOPE
-        task["quote"] = " ".join(p["quote"] for p in parts)
+        task["quote"] = " ".join(p["quote"] for p in parts if p.get("kind") == OUT_OF_SCOPE)
     return task
 
 
