@@ -2,6 +2,7 @@
 Billed Haiku 5.5 + free ddgs. Usage (after sourcing .env, LANGFUSE_* unset):
   python3 eval/run_research_reasoning.py --cond default,medium --reps 2 --out eval/research_reasoning_results.json --cap 0.30
 """
+import call_timeout; call_timeout.install()  # per-call wall-clock timeout (EVAL_CALL_TIMEOUT, default 90s)
 import argparse, json, os, re, sys, time
 from pathlib import Path
 

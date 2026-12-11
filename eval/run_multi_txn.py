@@ -9,6 +9,7 @@ Also flags cited sections absent from retrieved evidence (fabrication).
 Usage (Bedrock Nova Micro, ~$0.01 for 3 reps):
   LLM_PROVIDER=bedrock python3 eval/run_multi_txn.py --reps 3 --out /tmp/mt.json
 """
+import call_timeout; call_timeout.install()  # per-call wall-clock timeout (EVAL_CALL_TIMEOUT, default 90s)
 import argparse, json, re, sys
 from pathlib import Path
 

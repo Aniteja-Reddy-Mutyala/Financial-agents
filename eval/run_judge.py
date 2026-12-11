@@ -10,6 +10,7 @@ case here is one Groq API call.
 Usage:
     python3 eval/run_judge.py --sample 120
 """
+import call_timeout; call_timeout.install()  # per-call wall-clock timeout (EVAL_CALL_TIMEOUT, default 90s)
 import argparse
 import json
 import random

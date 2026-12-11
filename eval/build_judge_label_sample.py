@@ -7,6 +7,7 @@ from split verdicts, spread across intents) and writes
 eval/judge_label_sample.md (no judge verdicts) and eval/judge_label_key.json.
 No LLM or AWS calls. Usage: python3 eval/build_judge_label_sample.py
 """
+import call_timeout; call_timeout.install()  # per-call wall-clock timeout (EVAL_CALL_TIMEOUT, default 90s)
 import json
 import random
 import sys

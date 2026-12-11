@@ -22,6 +22,7 @@ Usage (from repo root, env sourced, LANGFUSE_* unset, ANTHROPIC_API_KEY set):
   python3 eval/run_reasoning_grid.py analyze   # free
 The spend cap counts everything already in the cache plus this run.
 """
+import call_timeout; call_timeout.install()  # per-call wall-clock timeout (EVAL_CALL_TIMEOUT, default 90s)
 import json
 import math
 import os

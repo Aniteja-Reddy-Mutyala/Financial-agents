@@ -14,6 +14,7 @@ query with real (billed, ~free) Bedrock Titan; answers use Bedrock Nova Micro.
   LLM_PROVIDER=bedrock python3 eval/run_answer_notes.py --reps 3 --conditions baseline,old
   python3 eval/run_answer_notes.py --retrieval-only   # embeds 30 queries, no answer calls
 """
+import call_timeout; call_timeout.install()  # per-call wall-clock timeout (EVAL_CALL_TIMEOUT, default 90s)
 import argparse
 import json
 import sys

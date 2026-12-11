@@ -10,6 +10,7 @@ Usage (after sourcing .env, with LANGFUSE_* unset):
 Conditions: A = current default (no thinking param, max_tokens 1200); B = default thinking, max_tokens 4096;
 C = reasoning_effort="off", max_tokens as the wrapper sends it; D = the final shipped setting (plain default llm).
 """
+import call_timeout; call_timeout.install()  # per-call wall-clock timeout (EVAL_CALL_TIMEOUT, default 90s)
 import argparse
 import json
 import sys

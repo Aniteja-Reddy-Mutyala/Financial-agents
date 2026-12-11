@@ -3,6 +3,7 @@
 TEMP stores only. Hard cap LIVECHECK_CAP_USD (0.03) on metered Haiku spend, checked before each run.
   LLM_PROVIDER=anthropic python3 eval/issue_live_check_2026-12-07.py
 """
+import call_timeout; call_timeout.install()  # per-call wall-clock timeout (EVAL_CALL_TIMEOUT, default 90s)
 import json
 import os
 import re

@@ -7,6 +7,7 @@ retrieved-citation check). Real Bedrock calls: keep --reps small.
   set -a && source .env && set +a && unset LANGFUSE_PUBLIC_KEY LANGFUSE_SECRET_KEY LANGFUSE_HOST
   python3 eval/run_issue_53.py --set dev --reps 3 --out /tmp/x.json
 """
+import call_timeout; call_timeout.install()  # per-call wall-clock timeout (EVAL_CALL_TIMEOUT, default 90s)
 import argparse
 import json
 import sys

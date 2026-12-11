@@ -18,6 +18,7 @@ Usage:
     python3 eval/retrieval_eval.py --embed-missing    # fill the cache (billed, tiny)
     python3 eval/retrieval_eval.py --sample 100
 """
+import call_timeout; call_timeout.install()  # per-call wall-clock timeout (EVAL_CALL_TIMEOUT, default 90s)
 import argparse
 import json
 import random

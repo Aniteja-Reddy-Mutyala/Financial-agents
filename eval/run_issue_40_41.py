@@ -10,6 +10,7 @@ held-out sets (answer_threshold_heldout / answer_notes_heldout, seed 0) is score
   LLM_PROVIDER=bedrock python3 eval/run_issue_40_41.py --reps 3 --out /tmp/x.json
   python3 eval/run_issue_40_41.py --slice-reps 0     # only the issue cases
 """
+import call_timeout; call_timeout.install()  # per-call wall-clock timeout (EVAL_CALL_TIMEOUT, default 90s)
 import argparse
 import json
 import random

@@ -13,6 +13,7 @@ embeddings); hard spend cap LIVE_SPEND_CAP_USD (default 0.10). Unset LANGFUSE_*
 first. Each query checks: plan agents, the model named in each agent's
 "generated via" trace line, store effect, no exception, latency, retries.
 """
+import call_timeout; call_timeout.install()  # per-call wall-clock timeout (EVAL_CALL_TIMEOUT, default 90s)
 import argparse
 import gc
 import json

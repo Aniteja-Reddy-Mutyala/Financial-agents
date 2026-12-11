@@ -9,6 +9,7 @@ the unmetered Nova/Titan calls.
   python3 eval/issue_retest_2026-12-07.py --estimate-only
   LLM_PROVIDER=anthropic python3 eval/issue_retest_2026-12-07.py --out eval/issue_retest_2026-12-07_results.json
 """
+import call_timeout; call_timeout.install()  # per-call wall-clock timeout (EVAL_CALL_TIMEOUT, default 90s)
 import argparse
 import gc
 import json

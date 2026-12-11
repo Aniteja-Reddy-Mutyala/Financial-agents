@@ -1,6 +1,7 @@
 """Builds the two frozen sets for the #62 structuring intent check (src/structuring_intent.py).
 Held-out was written BEFORE the topic gate or prompt existed; dev is for tuning them. Run once; the held-out
 file carries a sha256 over json.dumps(items, sort_keys=True, ensure_ascii=False). Don't regenerate after tuning."""
+import call_timeout; call_timeout.install()  # per-call wall-clock timeout (EVAL_CALL_TIMEOUT, default 90s)
 import hashlib
 import json
 from pathlib import Path

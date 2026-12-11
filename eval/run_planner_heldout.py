@@ -2,6 +2,7 @@
 (written BEFORE the #18 prompt change; do not edit to improve numbers).
 Usage: LLM_PROVIDER=bedrock python3 eval/run_planner_heldout.py [--reps 5] [--dataset PATH] [--with-verifier]
 """
+import call_timeout; call_timeout.install()  # per-call wall-clock timeout (EVAL_CALL_TIMEOUT, default 90s)
 import argparse, json, sys
 from collections import Counter
 from pathlib import Path

@@ -12,6 +12,7 @@ Usage:
     python3 eval/run_ecosystem_eval.py --estimate-only
     LLM_PROVIDER=groq python3 eval/run_ecosystem_eval.py [--sample N] [--with-verifier] [--pace 3]
 """
+import call_timeout; call_timeout.install()  # per-call wall-clock timeout (EVAL_CALL_TIMEOUT, default 90s)
 import argparse
 import json
 import random

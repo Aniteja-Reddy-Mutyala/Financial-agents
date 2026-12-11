@@ -7,6 +7,7 @@ domain agents are recording fakes, so nothing is written anywhere.
 
     python3 eval/probe_write_agent_routing.py --reps 3
 """
+import call_timeout; call_timeout.install()  # per-call wall-clock timeout (EVAL_CALL_TIMEOUT, default 90s)
 import argparse
 import os
 import sys

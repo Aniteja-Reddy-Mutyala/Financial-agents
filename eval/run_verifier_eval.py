@@ -11,6 +11,7 @@ and EXCLUDES it from accuracy so an outage cannot masquerade as a
 false-approve. Replies that do not start with VALID/INVALID are counted
 (`format_violation`) - the Verifier silently treats those as VALID too.
 """
+import call_timeout; call_timeout.install()  # per-call wall-clock timeout (EVAL_CALL_TIMEOUT, default 90s)
 import hashlib
 import json
 import math

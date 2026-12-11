@@ -32,6 +32,7 @@ per-error-type recall is NOT measurable; only pooled false-approve is.
     python3 eval/build_verifier_realplan_set.py --stats          # offline
     python3 eval/build_verifier_realplan_set.py --build          # needs the cache
 """
+import call_timeout; call_timeout.install()  # per-call wall-clock timeout (EVAL_CALL_TIMEOUT, default 90s)
 import argparse
 import hashlib
 import json

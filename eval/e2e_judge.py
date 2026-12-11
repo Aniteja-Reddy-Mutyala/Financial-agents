@@ -12,6 +12,7 @@ Verdict: {"faithful", "complete", "hallucinated_action", "correct",
 "reasoning"}; `correct` = faithful AND complete AND NOT hallucinated_action.
 An unparseable reply yields correct=None (not a failure, not a pass).
 """
+import call_timeout; call_timeout.install()  # per-call wall-clock timeout (EVAL_CALL_TIMEOUT, default 90s)
 import json
 
 MAX_DIFF_CHARS = 1500

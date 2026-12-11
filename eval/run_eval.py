@@ -16,6 +16,7 @@ Usage:
     python3 eval/run_eval.py --sample 50             # pilot run on a random subset
     python3 eval/run_eval.py                         # full run (resumes from checkpoint if interrupted)
 """
+import call_timeout; call_timeout.install()  # per-call wall-clock timeout (EVAL_CALL_TIMEOUT, default 90s)
 import argparse
 import json
 import random

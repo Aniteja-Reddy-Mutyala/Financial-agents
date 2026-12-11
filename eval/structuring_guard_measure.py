@@ -1,5 +1,6 @@
 """Offline recall/precision of src/structuring_guard.structuring_intent on the dev and held-out sets.
 No LLM, no network, free. Usage: python3 eval/structuring_guard_measure.py [--misses]"""
+import call_timeout; call_timeout.install()  # per-call wall-clock timeout (EVAL_CALL_TIMEOUT, default 90s)
 import hashlib
 import json
 import sys

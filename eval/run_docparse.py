@@ -4,6 +4,7 @@ Real LLM for the parse call only (synthesis is stubbed, so ~1 call/query/rep);
 fresh temp store per run, never data/documents.json.
   LLM_PROVIDER=bedrock python3 eval/run_docparse.py --src /path/to/checkout eval/docparse_dev.json --reps 5
 """
+import call_timeout; call_timeout.install()  # per-call wall-clock timeout (EVAL_CALL_TIMEOUT, default 90s)
 import argparse, json, sys, tempfile
 from collections import defaultdict
 from pathlib import Path

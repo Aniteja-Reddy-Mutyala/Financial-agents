@@ -16,6 +16,7 @@ re-run is free.
     python3 eval/run_retrieval_ab.py --embed --modes baseline hybrid --sets dev
     RUN_LIVE_RERANK_EVAL=1 python3 eval/run_retrieval_ab.py --modes baseline rerank hybrid_rerank --sets dev --view raw
 """
+import call_timeout; call_timeout.install()  # per-call wall-clock timeout (EVAL_CALL_TIMEOUT, default 90s)
 import argparse
 import hashlib
 import json

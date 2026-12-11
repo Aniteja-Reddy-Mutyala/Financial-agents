@@ -12,6 +12,7 @@ CLI:
   python3 eval/run_simulation_agents_eval.py --estimate-only
   python3 eval/run_simulation_agents_eval.py --model nova|haiku|both [--rep N]
 """
+import call_timeout; call_timeout.install()  # per-call wall-clock timeout (EVAL_CALL_TIMEOUT, default 90s)
 import argparse
 import hashlib
 import json

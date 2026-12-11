@@ -10,6 +10,7 @@ Usage (Bedrock Nova Micro; ~$0.05 for 3 conditions x 3 reps):
   LLM_PROVIDER=bedrock python3 eval/run_answer_threshold.py --reps 3 --conditions baseline,old,new
   python3 eval/run_answer_threshold.py --retrieval-only     # no LLM calls
 """
+import call_timeout; call_timeout.install()  # per-call wall-clock timeout (EVAL_CALL_TIMEOUT, default 90s)
 import argparse
 import json
 import re

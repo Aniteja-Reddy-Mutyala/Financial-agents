@@ -5,6 +5,7 @@ fallback, computed here offline with an LLM stub that always fails - and counted
 
     python3 eval/analyze_sample120.py
 """
+import call_timeout; call_timeout.install()  # per-call wall-clock timeout (EVAL_CALL_TIMEOUT, default 90s)
 import json
 import math
 import sys
