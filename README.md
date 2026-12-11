@@ -1491,3 +1491,35 @@ CLAUDE.md               project guide for Claude Code
   written after the failing query list had been printed, so the held-out
   gain is partly optimistic; the cue is deliberately three independent word
   classes, not a per-query pattern.
+- **(Partially fixed, issues #15/#16 retrieval half)** Subpoena / court-order
+  questions about patient records now find 45 CFR 164.512. `agents.legal_process_cue`
+  fires when a HIPAA-classified query names legal process (subpoena, court
+  order, discovery request, grand jury, plaintiff, attorney, ...) AND patient
+  data; `planner_node` then also searches 164.512(e)'s own wording
+  (`LEGAL_PROCESS_QUERY`, `top_k` 3 -> 5), the same standalone-extra-search
+  mechanism as the access-log and breach guards. Before, these queries
+  retrieved 164.520 and 160.520/160.314 (HHS enforcement subpoenas) instead.
+  Offline harness, same cache: large-section held-out section@3 19 -> 20 of 20
+  and paragraph-in-evidence 17 -> 19 of 20; dev 12/12 unchanged; regression
+  31 -> 32 of 33 and the #1383 subpoena evidence check 0 -> 1; the law-enforcement
+  sets dev 6 -> 8 of 8 and held-out 9 -> 11 of 12 had 164.512 in the top 3 (the one
+  held-out miss is a police/detective question with no legal process); the
+  Security-Rule, FDA and control sets are identical. The cue fires on 20 of the
+  165 harness queries (all legal-process wording) and none of the Security-Rule,
+  FDA or control ones, and on 20 of the 1,272 templated dataset queries (all
+  "PHI disclosed in response to a subpoena"; expected section in the evidence
+  19 -> 20 of 20). The regexes were written after the failing query lists had been
+  printed, so the held-out gain is partly optimistic. Not covered: police/
+  law-enforcement questions (164.512(f)) that do not name legal process.
+- **(Issue #16, subpoena note re-measured after the #15 retrieval fix)** With
+  164.512 now retrieved for all 24 note-topic queries (it was missing for 3),
+  `eval/run_answer_notes.py` was repaired (stale hint signature, only the keyed
+  `domain_notes` are ablated, `--topics`, throttled/static-fallback replies are
+  not counted) and run live on Haiku 5.5, 4 reps, subpoena + the 6 regression
+  queries (14 queries): notes off 55/56 vs notes on 56/56; the 8 subpoena
+  queries are 32/32 either way and the one miss with notes off is a SAR query
+  (the SAR note). So Haiku no longer needs the subpoena note, but Haiku is at
+  the ceiling here and the earlier gap (17/25 vs 4/25) was measured on Nova
+  Micro; the weaker-model confirmation could not be run (Groq's daily quota was
+  exhausted; Bedrock answers were not approved). The three keyed notes stay
+  until that is checked.
