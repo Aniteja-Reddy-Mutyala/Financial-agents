@@ -138,6 +138,43 @@ def _repair_fact(item) -> dict:
     return {}
 
 
+# `needs_context` (compliance subtasks only, GitHub #14): does the user's OWN message depend on earlier turns because
+# it points back at something unstated ("what does it require", "is that mandatory")? `context_evidence` is written
+# BEFORE it: the exact referring words copied from the user's message, or "none" when the message is self-contained
+# ("IT" meaning information technology, as in "our health IT systems", is not a pronoun). Code only uses a
+# validated "no", to skip the context-free clarification question; anything else keeps the old regex check.
+NEEDS_CONTEXT_VALUES = frozenset({"yes", "no"})
+_NO_EVIDENCE = frozenset({"", "none", "n/a", "na", "-", "null"})
+
+
+def _repair_context(item) -> dict:
+    """{"needs_context", "context_evidence"} when the decision is yes/no and the evidence is a string, else {}."""
+    try:
+        decision = str(item.get("needs_context", "")).strip().lower()
+        evidence = item.get("context_evidence", "")
+        if decision in NEEDS_CONTEXT_VALUES and isinstance(evidence, str):
+            return {"needs_context": decision, "context_evidence": evidence.strip()}
+    except Exception:
+        pass
+    return {}
+
+
+def validated_needs_context(subtask, user_text):
+    """"yes" or "no" when the subtask's needs_context is consistent with its evidence, else None (use the regex check).
+    "no" needs an empty/"none" evidence (a "no" that still quotes a referring phrase contradicts itself); "yes" needs a
+    quote that is a substring (whitespace/case-insensitive) of the USER'S OWN words. Never raises."""
+    try:
+        decision = str(subtask.get("needs_context", "")).strip().lower()
+        evidence = _norm(subtask.get("context_evidence"))
+        if decision == "no" and evidence in _NO_EVIDENCE:
+            return "no"
+        if decision == "yes" and evidence not in _NO_EVIDENCE and evidence in _norm(user_text):
+            return "yes"
+    except Exception:
+        pass
+    return None
+
+
 def validated_fact_kind(subtask, user_text):
     """The subtask's fact_kind, but only when its evidence quote is a substring (whitespace/case-insensitive) of
     the USER'S OWN words `user_text`; None otherwise (missing, malformed, or an invented/paraphrased quote), in
@@ -204,6 +241,7 @@ def parse_structured_plan_ex(raw: str, available_agents, query: str = ""):
             "content_source": _repair_content_source(item.get("content_source")),
             "entity_ref": _repair_entity_ref(item.get("entity_ref")),
             **(_repair_fact(item) if agent == "compliance" else {}),
+            **(_repair_context(item) if agent == "compliance" else {}),
         })
     if not any(s["agent"] == "help" for s in subtasks):  # issue #89: a real help element wins
         subtasks += about_subtasks[:1]

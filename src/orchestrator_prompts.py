@@ -14,6 +14,14 @@ SECURITY_RULE_DESC = (
     "see or disclose the data, NOT breach reporting, NOT bank, drug-plant or other non-health data"
 )
 
+# GitHub #14: what the Planner's needs_context field means (shared by the free-text and structured prompts).
+NEEDS_CONTEXT_DESC = (
+    "whether the user's message depends on earlier turns because it points back at something it does not name: a "
+    "pronoun or referring phrase such as 'it', 'that', 'those', 'them', 'that one', 'the same' (example: 'what does "
+    "it require?'). A message that names its own subject is self-contained, so the answer is no. The capital word "
+    "'IT' meaning information technology ('health IT systems', 'our IT team', 'IT security') is NOT a pronoun"
+)
+
 # Keep this in sync with orchestrator_agent.py's AVAILABLE_AGENTS keys/
 # descriptions — the planner can only ever route to names it's told
 # about here.
@@ -146,6 +154,11 @@ PLANNER_SYSTEM_PROMPT = (
     "(example: 'compliance: how do we keep our scheduling app's "
     "patient data safe from malware | security_rule | keep our scheduling "
     "app's patient data safe from malware'). "
+    "A compliance line may also end with ' | context_quote | <exact words or none> | needs_context | <yes or no>' "
+    "(nothing else after it), where needs_context says " + NEEDS_CONTEXT_DESC + "; <exact words or none> is a "
+    "word-for-word copy of the referring words in the user's message, written first, or the word none when the "
+    "message is self-contained (then needs_context is no). Example: 'compliance: do we need a risk analysis for "
+    "our health IT systems | context_quote | none | needs_context | no'. "
     "Decide which agent(s) the request actually needs and write one "
     "line per agent you choose, in the exact format "
     "'agent_name: subtask text', where subtask text is the piece of "

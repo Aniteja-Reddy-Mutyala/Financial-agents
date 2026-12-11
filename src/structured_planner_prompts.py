@@ -32,7 +32,7 @@ history) at once, and the original one-of-four content_source kinds could
 only express one — see subtask_schema.py's docstring for the full story.
 """
 
-from orchestrator_prompts import SECURITY_RULE_DESC
+from orchestrator_prompts import NEEDS_CONTEXT_DESC, SECURITY_RULE_DESC
 
 
 STRUCTURED_PLANNER_SYSTEM_PROMPT = (
@@ -158,6 +158,12 @@ STRUCTURED_PLANNER_SYSTEM_PROMPT = (
     "retention question can mention filing or reporting (\"how long do "
     "we keep the reports we filed\") and is still retention. Omit both "
     "keys when unsure or for any other agent.\n"
+    "  \"context_evidence\" and \"needs_context\": ONLY for a compliance "
+    "element, written together with fact_evidence. context_evidence is "
+    "an EXACT, word-for-word quote from inside the <user_request> block "
+    "of the referring words (never from the conversation history), or "
+    "the word \"none\" when the message is self-contained. "
+    "needs_context is then \"yes\" or \"no\": " + NEEDS_CONTEXT_DESC + ".\n"
     "  \"quote\" and \"none_kind\": ONLY for a none element, written "
     "before anything else about it. quote is an EXACT, word-for-word "
     "copy of the words inside the <user_request> block that this none "

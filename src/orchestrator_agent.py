@@ -72,7 +72,7 @@ import scope_parts
 from record_query import is_list_or_account_task
 from planner_agent import NONE_AGENT, PLANNER_FALLBACK_NOTE, PlannerGraph, case_ids_in_history, default_planner_llm, roster_phrase
 from research_agent import ResearchAgentGraph
-from subtask_schema import order_by_same_turn, resolve_subtask_task, validated_fact_kind
+from subtask_schema import order_by_same_turn, resolve_subtask_task, validated_fact_kind, validated_needs_context
 from subtask_schema import structured_plan_enabled as _structured_plan_enabled
 from verifier_agent import VerifierGraph
 
@@ -693,6 +693,12 @@ def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dic
                     trace.append(f"[Orchestrator] planner fact_kind={fact_kind} (evidence found in the user's words)")
                 elif subtask.get("fact_kind"):
                     trace.append("[Orchestrator] ignored planner fact_kind: its evidence is not in the user's words")
+            if _accepts_kwarg(agent, "needs_context"):
+                # GitHub #14: the Planner's typed "is this message a context-free follow-up" field; only a
+                # validated "no" is passed on (it can only skip the clarification question).
+                if validated_needs_context(subtask, state["query"]) == "no":
+                    kwargs["needs_context"] = "no"
+                    trace.append("[Orchestrator] planner needs_context=no (self-contained question)")
             result = agent.handle(task, **kwargs)
         except Exception as exc:  # never let one domain agent's crash escape .handle()
             result = SimpleNamespace(

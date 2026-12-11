@@ -124,6 +124,20 @@ def _split_security_rule_tag(task: str):
     return task, {}
 
 
+def _split_context_tag(task: str):
+    """(task, {"needs_context", "context_evidence"} or {}). The free-text Planner may end a compliance line with
+    ' | context_quote | <exact words or none> | needs_context | <yes|no>'. Validated later against the user's own
+    message (subtask_schema.validated_needs_context). Anything else is left in the task untouched. Never raises."""
+    try:
+        parts = [p.strip() for p in task.split("|")]
+        if (len(parts) >= 5 and parts[-2].lower() == "needs_context" and parts[-4].lower() == "context_quote"
+                and parts[-1].lower() in ("yes", "no")):
+            return " | ".join(parts[:-4]).strip(), {"needs_context": parts[-1].lower(), "context_evidence": parts[-3]}
+    except Exception:
+        pass
+    return task, {}
+
+
 def _parse_plan(raw: str, available_agents) -> list:
     return _parse_plan_ex(raw, available_agents)[0]
 
@@ -159,8 +173,9 @@ def _parse_plan_ex(raw: str, available_agents, query: str = ""):
         if name in available_agents and task:
             sub = {"agent": name, "task": task}
             if name == "compliance":
+                task, ctx = _split_context_tag(task)  # GitHub #14: typed ' | context_quote | .. | needs_context | ..'
                 task, tag = _split_security_rule_tag(task)  # GitHub #14: typed ' | security_rule | <quote>' suffix
-                sub = {"agent": name, "task": task, **tag} if task else sub
+                sub = {"agent": name, "task": task, **tag, **ctx} if task else sub
             subtasks.append(sub)
     if not any(s["agent"] == "help" for s in subtasks):  # issue #89: a real help line wins
         subtasks += about_subtasks[:1]

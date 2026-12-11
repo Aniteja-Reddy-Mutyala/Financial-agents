@@ -109,6 +109,7 @@ class ComplianceState(TypedDict, total=False):
     regime: Optional[str]
     regime_dropped: int
     fact_kind: str  # the Planner's validated retention/deadline/threshold schema field (single source of truth when present)
+    needs_context: str  # the Planner's validated "no": the message is self-contained, skip the clarify check (GitHub #14)
     asked: str  # the user's own question when `query` is an orchestrator-resolved rewrite of it (single-subtask plans only)
     structuring_flag: bool  # the model-based intent check said YES (src/structuring_intent.py); regex guard is separate
     plan: dict
@@ -505,6 +506,8 @@ def route_after_classify(state: ComplianceState) -> str:
         return "out_of_scope"  # GitHub #35: only a framework this KB does not cover is named: no retrieval, no BSA answer
     # GitHub #14: "a risk analysis for our health IT systems" has "IT" (the technology) read as a pronoun and no
     # domain word, so it was sent back for clarification; a validated security_rule tag says it is a real question.
+    if state.get("needs_context") == "no":
+        return "plan"  # the Planner's validated typed field says the message names its own subject
     return "clarify" if is_context_free_followup(q) and not security_rule_kind(state) else "plan"
 
 
@@ -750,7 +753,8 @@ class ComplianceAgentGraph:
         graph.add_edge("escalate", END)
         return graph.compile()
 
-    def handle(self, query: str, user_question: Optional[str] = None, fact_kind: Optional[str] = None) -> SimpleNamespace:
+    def handle(self, query: str, user_question: Optional[str] = None, fact_kind: Optional[str] = None,
+               needs_context: Optional[str] = None) -> SimpleNamespace:
         """`user_question`: the user's own words when `query` is the orchestrator's resolved rewrite of a follow-up;
         used only to decide retention-vs-deadline (GitHub #64), never for retrieval or the prompt.
         `fact_kind`: the Planner's schema field ("retention"/"deadline"/"threshold"), already validated against the user's
@@ -763,6 +767,8 @@ class ComplianceAgentGraph:
                 init["asked"] = str(user_question)
             if fact_kind in ("retention", "deadline", "threshold", "security_rule"):
                 init["fact_kind"] = fact_kind
+            if needs_context == "no":  # only the safe direction is accepted (it can only skip the clarify route)
+                init["needs_context"] = "no"
             final_state = self.app.invoke(init, config=config)
             set_answer(final_state.get("answer"))
         return SimpleNamespace(**final_state)
