@@ -221,6 +221,30 @@ ACCESS_LOG_RE = re.compile(
 ACCESS_LOG_QUERY = "audit controls: hardware, software and procedural mechanisms that record and examine activity in information systems that contain or use electronic protected health information"
 
 
+# GitHub #14: "how must a hospital protect electronic patient records" embeds nearest 164.530 (Privacy Rule safeguards),
+# 164.105 or 164.306, not the three Security Rule standards (164.308/.310/.312): the KB text never says "ePHI", and
+# the Security Rule is split across five sections. A question that is about PROTECTING health data held ELECTRONICALLY
+# (all three kinds of word present, none of the privacy-rule words) also searches the Security Rule's own wording.
+_SEC_PROTECT_RE = re.compile(r"safeguard|protect|secur(?:e|es|ed|ing|ity)\b|\bguard|\bcontrols?\b|confidentiality, integrity", re.I)
+_SEC_ELECTRONIC_RE = re.compile(r"\bephi\b|electronic|\bcomputers?\b|digital|online|\bcloud\b|\behr\b|database|\bservers?\b|network|stored electronically", re.I)
+_SEC_HEALTH_RE = re.compile(r"\bephi\b|\bphi\b|patient|health|medical|hipaa", re.I)
+_SEC_PRIVACY_RE = re.compile(r"breach|notif|disclos|subpoena|authoriz|consent|retention|retain|how long|right to|request", re.I)
+# One search per Security Rule standard family; each contributes its single best section (164.308 / .310 / .312).
+SECURITY_RULE_QUERIES = (
+    "administrative safeguards for electronic protected health information: security management process, risk analysis, workforce security, contingency plan",
+    "physical safeguards for electronic protected health information: facility access controls, workstation use and security, device and media controls",
+    "technical safeguards for electronic protected health information: access control, audit controls, integrity, person or entity authentication, transmission security",
+)
+
+
+def security_rule_cue(query: str) -> bool:
+    q = query or ""
+    return bool(
+        _SEC_PROTECT_RE.search(q) and _SEC_ELECTRONIC_RE.search(q) and _SEC_HEALTH_RE.search(q)
+        and not _SEC_PRIVACY_RE.search(q)
+    )
+
+
 def classify_intent_node(state: ComplianceState, *, intent_clf: IntentClassifier) -> dict:
     intent = intent_clf.predict(state["query"])
     trace = _log(state, "Orchestrator", f"classified intent -> {intent['intent']}")
@@ -258,7 +282,7 @@ def planner_node(state: ComplianceState) -> dict:
         # crutch (measured: 5 of 6 deliberately vague-but-legitimate test
         # queries already cleared MIN_SCORE on the raw query alone).
         query = state["query"]
-    extra = ""
+    extra, pillars = "", ()
     if multi_amounts(state["query"]):
         # The intent description alone retrieves only the SAR/CTR rule: pad the query with the
         # aggregation rule and search the structuring rule standalone, with two more slots.
@@ -275,6 +299,10 @@ def planner_node(state: ComplianceState) -> dict:
         # GitHub #14: "a log of who accessed patient records" embeds nearest the privacy-rule access sections,
         # not 164.312(b) audit controls: search that standalone too, with two more slots.
         extra, top_k = ACCESS_LOG_QUERY, top_k + 2
+    elif (intent == "hipaa_privacy_security" or state.get("regime") == "hipaa") and security_rule_cue(state["query"]) and not mixed_regimes(state["query"]):
+        # GitHub #14: protecting ELECTRONIC health data embeds nearest the Privacy Rule's safeguards (164.530) and
+        # the Security Rule's scope/definition sections, not 164.308/.310/.312: search the Security Rule's wording too.
+        pillars, top_k = SECURITY_RULE_QUERIES, top_k + 2
     elif hipaa_retention_query(state["query"], state.get("asked"), state.get("fact_kind")) and not mixed_regimes(state["query"]):
         # GitHub #61: "how long do we keep the breach records" embeds nearest the breach-notification sections (and
         # the breach search below would crowd out the retention rule): search the HIPAA retention rule standalone.
@@ -296,7 +324,7 @@ def planner_node(state: ComplianceState) -> dict:
     if sub_queries and (multi_amounts(state["query"]) or structuring_cue(state["query"]) or structuring_intent(state["query"]) or state.get("structuring_flag")):
         sub_queries.append((MULTI_TXN_QUERY, "31 CFR", 2))  # repeated just-under-threshold cash in a multi-regime question (#53)
     plan = {"retrieval_query": query, "top_k": top_k, "prefer": prefer, "demote": demote, "extra_query": extra,
-            "sub_queries": sub_queries}
+            "pillar_queries": pillars, "sub_queries": sub_queries}
     trace = _log(
         state,
         "Planner",
@@ -358,7 +386,9 @@ def _retrieve(state: ComplianceState, *, retriever: Retriever) -> dict:
             return out
         extra = state["plan"].get("extra_query")
         extra_hits = retriever.search(extra, top_k=top_k, **bias) if extra else []
-        if retrieval_query == state["query"] and not extra:
+        for pq in state["plan"].get("pillar_queries") or ():  # GitHub #14: the best section of each Security Rule standard family
+            extra_hits += retriever.search(pq, top_k=1, **bias)
+        if retrieval_query == state["query"] and not extra and not state["plan"].get("pillar_queries"):
             # planner_node already decided not to pad (has_signal=False) —
             # searching the identical string again would just repeat the same
             # real, billed embedding call for no new information.
