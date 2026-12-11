@@ -1587,11 +1587,22 @@ CLAUDE.md               project guide for Claude Code
   pipe-separated labels is fragile on weaker models, which merge, drop or
   reorder them in ways the parser cannot always repair (a rejected suffix also
   stays in the subtask text the agent sees). Measured on one model (Haiku 5.5)
-  with small samples only. Separate from the tags: with the default Anthropic
-  request (adaptive thinking, `max_tokens` 1200) many long answers, mostly the
-  legal-process ones, stop at `max_tokens` and fall back to the template
-  answer (43 of 70 reps in that check; 0 of 10 with
-  `ANTHROPIC_REASONING_EFFORT=off`), which hides answer-level differences.
+  with small samples only. Separate from the tags: the 43-of-70 "stop at
+  `max_tokens` and fall back to the template answer" rate seen in that check was
+  mostly a driver artifact, not the production path. The check's driver wrapped
+  the Anthropic client in a proxy object, so the compliance answer call did not
+  get its private thinking-off copy (that copy is only made for a real
+  `AnthropicSummarizer`) and ran adaptive thinking inside `max_tokens` 1200.
+  Re-measured on the real wiring (Haiku 5.5, 20 questions): 0 of 20 answers
+  fell back. One real gap was found and fixed: the multi-part compose call
+  (shared client, adaptive thinking) hit `max_tokens` on 11 of 18 multi-part
+  reps and degraded to concatenated agent answers; it now also runs thinking
+  off for Haiku 5.5 (`COMPOSE_REASONING_EFFORT`), 0 of 18. Still open: the other
+  shared-client callers (research, help, calendar, email, case, notification,
+  document, the safety classifier) keep adaptive thinking at `max_tokens` 1200
+  and were not measured for this; a truncated reply still degrades to that
+  agent's static answer rather than returning partial text. Any eval driver
+  that wraps the llm must expose a real `AnthropicSummarizer`.
 - **(Issue #16, subpoena note re-measured after the #15 retrieval fix)** With
   164.512 now retrieved for all 24 note-topic queries (it was missing for 3),
   `eval/run_answer_notes.py` was repaired (stale hint signature, only the keyed
