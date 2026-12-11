@@ -55,7 +55,7 @@ from agent_common import get_langfuse_handler as _get_langfuse_handler
 from agent_common import log_step as _log
 from agent_common import strip_prose_placeholders as _strip_prose_placeholders
 from agent_common import traced_invocation as _traced_invocation
-from agents import ComplianceAgentGraph
+from agents import ANSWER_THINKING_OFF_MODELS, ComplianceAgentGraph
 from bedrock_llm import BedrockSummarizer, BedrockUnavailable
 from calendar_agent import CalendarAgentGraph
 from case_agent import CaseAgentGraph
@@ -790,6 +790,35 @@ def _uncovered_parts(query: str, subtasks: list) -> list:
     return missing
 
 
+def compose_reasoning_effort(model_id=None):
+    """off|low|medium|high for the multi-part COMPOSE call, from
+    COMPOSE_REASONING_EFFORT ("default"/unrecognised = leave the llm alone).
+    Unset: "off" for Haiku 5.5 only, unless the global ANTHROPIC_REASONING_EFFORT
+    is set (the operator's explicit choice then stands). Why: with no thinking
+    parameter Haiku 5.5 runs adaptive thinking, thinking tokens count against
+    max_tokens (1200), and a composed two-part answer is ~1000+ tokens of text, so
+    it hit the cap and fell back to concatenated agent answers (measured live,
+    see README). Composing is rewording finished answers, not reasoning."""
+    raw = os.environ.get("COMPOSE_REASONING_EFFORT", "").strip().lower()
+    if raw in ("off", "low", "medium", "high"):
+        return raw
+    if raw or os.environ.get("ANTHROPIC_REASONING_EFFORT", "").strip():
+        return None
+    return "off" if model_id in ANSWER_THINKING_OFF_MODELS else None
+
+
+def _compose_llm(llm):
+    """The llm the compose step uses: for an AnthropicSummarizer that needs a
+    different reasoning level, a private copy sharing usage_totals (the shared
+    client is never mutated); anything else is returned unchanged."""
+    effort = compose_reasoning_effort(getattr(llm, "model_id", None))
+    if effort and isinstance(llm, AnthropicSummarizer) and llm.reasoning_effort != effort:
+        copy = AnthropicSummarizer(model_id=llm.model_id, api_key=llm.api_key, reasoning_effort=effort)
+        copy.usage_totals = llm.usage_totals
+        return copy
+    return llm
+
+
 def compose_node(state: OrchestratorState, *, llm: Chatter) -> dict:
     out = _compose(state, llm=llm)
     answer = strip_unsupported_promises(_strip_prose_placeholders(out["answer"]))
@@ -924,6 +953,7 @@ class OrchestratorGraph:
         verifier: Optional[VerifierGraph] = None,
     ):
         self.llm = llm or _default_llm()
+        self.compose_llm = _compose_llm(self.llm)
         # Pass self.llm down to the default agents too — otherwise each
         # one would call its own _default_llm() internally and always
         # pick Bedrock unless LLM_PROVIDER=groq is set in the process
@@ -975,7 +1005,7 @@ class OrchestratorGraph:
         graph.add_node("give_up", give_up_node)
         graph.add_node("clarify", lambda s: clarify_node(s, available_agents=list(self.agents.keys())))
         graph.add_node("dispatch", lambda s: dispatch_node(s, agents=self.agents))
-        graph.add_node("compose", lambda s: compose_node(s, llm=self.llm))
+        graph.add_node("compose", lambda s: compose_node(s, llm=self.compose_llm))
 
         graph.set_entry_point("plan")
         graph.add_edge("plan", "verify")
@@ -1037,7 +1067,7 @@ class OrchestratorGraph:
             f"[Orchestrator] bare follow-up; dispatching to {agent}, the agent that answered last turn"
         ]}
         state.update(dispatch_node(state, agents=self.agents))
-        state.update(compose_node(state, llm=self.llm))
+        state.update(compose_node(state, llm=self.compose_llm))
         return SimpleNamespace(**{**base, **state})
 
 
