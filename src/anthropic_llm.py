@@ -61,7 +61,7 @@ from llm_prompts import (
     build_ungrounded_user_message,
     build_user_message,
 )
-from llm_timeouts import SDK_MAX_RETRIES, httpx_timeout, not_a_timeout
+from llm_timeouts import SDK_MAX_RETRIES, not_a_timeout, sdk_timeout
 from retry_utils import log_retry, retry_with_backoff
 
 DEFAULT_MODEL_ID = "claude-haiku-5-5"
@@ -171,7 +171,7 @@ class AnthropicSummarizer:
                     "No Anthropic API key found — set the ANTHROPIC_API_KEY environment variable."
                 )
             self._client = anthropic.Anthropic(
-                api_key=self.api_key, timeout=httpx_timeout(), max_retries=SDK_MAX_RETRIES
+                api_key=self.api_key, timeout=sdk_timeout(anthropic), max_retries=SDK_MAX_RETRIES
             )
         return self._client
 

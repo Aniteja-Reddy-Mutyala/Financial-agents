@@ -48,7 +48,7 @@ from llm_prompts import (
     build_ungrounded_user_message,
     build_user_message,
 )
-from llm_timeouts import SDK_MAX_RETRIES, httpx_timeout, not_a_timeout
+from llm_timeouts import SDK_MAX_RETRIES, not_a_timeout, sdk_timeout
 from retry_utils import log_retry, retry_with_backoff
 
 DEFAULT_MODEL_ID = "openai/gpt-oss-20b"
@@ -104,14 +104,15 @@ class GroqSummarizer:
     @property
     def client(self):
         if self._client is None:
-            from groq import Groq  # lazy import
+            import groq  # lazy import
+            from groq import Groq
 
             if not self.api_key:
                 raise GroqUnavailable(
                     "No Groq API key found — set the GROQ_API_KEY environment variable."
                 )
             self._client = Groq(
-                api_key=self.api_key, timeout=httpx_timeout(), max_retries=SDK_MAX_RETRIES
+                api_key=self.api_key, timeout=sdk_timeout(groq), max_retries=SDK_MAX_RETRIES
             )
         return self._client
 

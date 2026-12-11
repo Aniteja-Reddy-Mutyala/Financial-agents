@@ -40,7 +40,7 @@ def test_env_override(monkeypatch):
     monkeypatch.setenv("LLM_CONNECT_TIMEOUT", "2.5")
     monkeypatch.setenv("EMBEDDING_REQUEST_TIMEOUT", "7")
     assert (lt.request_timeout(), lt.connect_timeout(), lt.embedding_timeout()) == (30.0, 2.5, 7.0)
-    t = lt.httpx_timeout()
+    t = lt.sdk_timeout(__import__("anthropic"))
     assert (t.read, t.connect, t.write, t.pool) == (30.0, 2.5, 30.0, 30.0)
 
 
@@ -51,14 +51,14 @@ def test_bad_env_values_fall_back_to_default(monkeypatch, bad):
     assert lt.request_timeout() == 60.0
     assert lt.connect_timeout() == 10.0
     assert lt.embedding_timeout() == 15.0
-    lt.httpx_timeout()
+    lt.sdk_timeout(__import__("anthropic"))
     lt.boto_config()
 
 
 def test_boto_config_values():
     c = lt.boto_config()
     assert (c.connect_timeout, c.read_timeout) == (10.0, 60.0)
-    assert c.retries == {"max_attempts": 2, "mode": "standard"}
+    assert c.retries == {"total_max_attempts": 2, "mode": "standard"}
     assert lt.boto_config(read_timeout=3).read_timeout == 3
 
 
@@ -136,7 +136,7 @@ def test_bedrock_llm_gets_boto_config(monkeypatch):
     BedrockSummarizer().llm
     cfg = R.kwargs["config"]
     assert (cfg.connect_timeout, cfg.read_timeout) == (10.0, 33.0)
-    assert cfg.retries["max_attempts"] == 2
+    assert cfg.retries["total_max_attempts"] == 2
 
 
 def test_titan_embeddings_get_short_boto_config(monkeypatch):
@@ -147,7 +147,7 @@ def test_titan_embeddings_get_short_boto_config(monkeypatch):
     BedrockEmbedder().client
     cfg = R.kwargs["config"]
     assert (cfg.connect_timeout, cfg.read_timeout) == (10.0, 15.0)
-    assert cfg.retries["max_attempts"] == 2
+    assert cfg.retries["total_max_attempts"] == 2
 
 
 def test_reasoning_copies_inherit_the_timeout(monkeypatch):
@@ -285,3 +285,24 @@ def test_handle_returns_static_fallback_when_the_llm_call_times_out():
     assert "human compliance officer" in result.answer
     assert any("LLM unavailable" in line for line in result.trace)
     assert r.calls == 1
+
+
+# ---- the REAL SDK constructors accept what we pass (stubs once hid an httpx vs
+# httpx2 TypeError; building a client makes no network call) ----
+
+@pytest.mark.parametrize("cls", [AnthropicSummarizer, OpenAISummarizer, GroqSummarizer])
+def test_real_sdk_clients_construct_with_the_timeout(monkeypatch, cls):
+    monkeypatch.setenv("LLM_REQUEST_TIMEOUT", "21")
+    client = cls(api_key="k").client
+    assert client.timeout.read == 21.0 and client.timeout.connect == 10.0
+    assert client.max_retries == 1
+
+
+def test_real_boto_clients_construct_with_the_config(monkeypatch):
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "test")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "test")
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "us-east-1")
+    cfg = BedrockSummarizer().llm.client.meta.config
+    assert (cfg.connect_timeout, cfg.read_timeout) == (10.0, 60.0)
+    cfg = BedrockEmbedder().client.client.meta.config
+    assert (cfg.connect_timeout, cfg.read_timeout) == (10.0, 15.0)

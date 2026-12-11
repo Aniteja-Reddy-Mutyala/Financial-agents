@@ -32,7 +32,7 @@ DEFAULT_REQUEST_TIMEOUT = 60.0
 DEFAULT_CONNECT_TIMEOUT = 10.0
 DEFAULT_EMBEDDING_TIMEOUT = 15.0
 SDK_MAX_RETRIES = 1
-BOTO_MAX_ATTEMPTS = 2  # botocore counts total attempts (1 original + 1 retry)
+BOTO_TOTAL_ATTEMPTS = 2  # total attempts (1 original + 1 retry); NOT botocore "max_attempts", which counts retries
 
 _TIMEOUT_NAMES = frozenset(
     {
@@ -75,13 +75,12 @@ def embedding_timeout():
     return _env_seconds("EMBEDDING_REQUEST_TIMEOUT", DEFAULT_EMBEDDING_TIMEOUT)
 
 
-def httpx_timeout():
-    """httpx.Timeout for the anthropic/openai/groq SDK constructors: connect,
-    and read/write/pool all bounded by the request timeout."""
-    import httpx  # always present: a dependency of all three SDKs
-
-    t = request_timeout()
-    return httpx.Timeout(t, connect=connect_timeout())
+def sdk_timeout(sdk):
+    """The SDK's OWN Timeout object for its constructor: connect bounded by
+    the connect timeout, read/write/pool by the request timeout. `sdk` is the
+    imported module (anthropic / openai / groq). Not httpx.Timeout: these SDK
+    versions run on httpx2 and reject an httpx.Timeout with a TypeError."""
+    return sdk.Timeout(request_timeout(), connect=connect_timeout())
 
 
 def boto_config(read_timeout=None):
@@ -92,7 +91,7 @@ def boto_config(read_timeout=None):
     return Config(
         connect_timeout=connect_timeout(),
         read_timeout=read_timeout if read_timeout is not None else request_timeout(),
-        retries={"max_attempts": BOTO_MAX_ATTEMPTS, "mode": "standard"},
+        retries={"total_max_attempts": BOTO_TOTAL_ATTEMPTS, "mode": "standard"},
     )
 
 
