@@ -1525,6 +1525,20 @@ Previously open: when the Planner types the words being translated as a thanks, 
   time), the structured path was not re-measured on the 16 new queries, and
   a wrongly tagged non-health question that has no bank wording would still
   go to HIPAA. The sets are small (3 reps per query on one model).
+  **Untagged-rate re-check (default planner, Haiku 5.5, planner call only,
+  no change kept).** Three fresh sets of Security Rule questions in varied
+  wording (15 + 16 + 11 planner calls) plus 6 + 8 + 4 control calls (Privacy
+  Rule, CTR, bank/brokerage "protect" questions, FDA, SOX): the tag was valid
+  in 39 of 42 Security Rule calls and never on a control. The 3 misses were not
+  "tag forgotten": 2 were routed to the research agent (no compliance line at
+  all) and 1 was a paraphrased quote ("keep" for "keeping") that failed the
+  verbatim check. Accepting a near-verbatim quote (same words up to a 4-letter
+  stem, at least 3 words) fixed that one, but it was found on the dev set,
+  gave no change on the two held-out sets (no such miss occurred there), and it
+  breaks the existing test that every accepted quote is a substring of the
+  user's words, so it was not kept. Only 1 of 42 calls was a tagging miss, so
+  the earlier 5-8% untagged estimate was not reproduced at this sample size;
+  the other misses are routing, not tagging, and no further fix was shipped.
 - **(Partially fixed, issues #15/#16 retrieval half)** Subpoena / court-order
   questions about patient records now find 45 CFR 164.512. `agents.legal_process_cue`
   fires when a HIPAA-classified query names legal process (subpoena, court
