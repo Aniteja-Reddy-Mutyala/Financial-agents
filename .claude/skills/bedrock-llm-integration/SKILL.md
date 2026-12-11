@@ -119,6 +119,10 @@ If you touch either `summarize()`:
   turn one user query into many billed calls — surface the failure and
   let the existing fallback handle it instead.
 
+## Request timeouts
+
+`src/llm_timeouts.py` sets the request timeout on every client (Anthropic, OpenAI, Groq, Bedrock LLM, Titan embeddings): `LLM_REQUEST_TIMEOUT` (default 60s), `LLM_CONNECT_TIMEOUT` (10s), `EMBEDDING_REQUEST_TIMEOUT` (15s); bad values fall back to the default. A timeout surfaces as the provider's typed `*Unavailable` and is not retried by the outer `retry_with_backoff` loop, so the existing fallback fires. Use each SDK's own `Timeout` object, not `httpx.Timeout` (the SDKs reject it), and botocore's `total_max_attempts`, not `max_attempts`. Thinking-off client copies must inherit the timeout. A test that stubs `anthropic.Anthropic` must accept `**kwargs`. Raise `LLM_REQUEST_TIMEOUT` if you enable high reasoning effort.
+
 ## Prompting
 
 `src/llm_prompts.py::SYSTEM_PROMPT` instructs the model to answer only

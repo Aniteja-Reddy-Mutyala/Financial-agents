@@ -32,6 +32,7 @@ python3 eval/run_eval.py --estimate-only     # eval, see run-evaluation-suite
 
 - Anthropic: default `claude-haiku-5-5`, shared by every agent under `LLM_PROVIDER=anthropic`; `SUBAGENT_PROVIDER=bedrock|groq|openai|anthropic` moves only calendar/case/notification; `PLANNER_PROVIDER`/`PLANNER_MODEL_ID` override the planner; `SAFETY_CLASSIFIER=1|0` forces the classifier (auto-on for measured-pass models).
 - OpenAI: needs `pip install openai`, `OPENAI_API_KEY`. Groq stays out of `requirements.txt` (opt-in).
+- Request timeouts: `src/llm_timeouts.py` bounds every LLM/embedding client (`LLM_REQUEST_TIMEOUT` 60s, `LLM_CONNECT_TIMEOUT` 10s, `EMBEDDING_REQUEST_TIMEOUT` 15s; a timeout becomes the typed `*Unavailable`, never retried by the outer loop). A test that stubs `anthropic.Anthropic` must accept `**kwargs`. Raise `LLM_REQUEST_TIMEOUT` if you enable high reasoning effort.
 - Keys live in a project-local `.env`; nothing auto-loads it: `set -a && source .env && set +a && <cmd>`. Sourcing it wrong has twice leaked a token into history; see `run-evaluation-suite` first.
 - Langfuse tracing is opt-in (no-op without keys). It blew the 50,000 traces/month limit during evals, so after sourcing `.env` run `unset LANGFUSE_PUBLIC_KEY LANGFUSE_SECRET_KEY LANGFUSE_HOST` before any eval, planner run or test. Load `langfuse` skill for tracing work.
 - Tests are mocked except `test_live_*.py` (skipped by default). Load `write-compliance-tests` before touching any test.
