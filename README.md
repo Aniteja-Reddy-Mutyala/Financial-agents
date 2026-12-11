@@ -1491,6 +1491,23 @@ CLAUDE.md               project guide for Claude Code
   written after the failing query list had been printed, so the held-out
   gain is partly optimistic; the cue is deliberately three independent word
   classes, not a per-query pattern.
+  **Update (schema field, small live check, Haiku 5.5, `USE_STRUCTURED_PLAN=1`
+  only):** wordings the cue misses ("keeping electronic PHI safe from hackers",
+  "safeguard electronic claims data against ransomware", no word like protect
+  or health) are now covered by a new value of the Planner's existing
+  `fact_kind` field, `security_rule`, written after a verbatim
+  `fact_evidence` quote. Code trusts it only when the quote is in the user's
+  words and no other regime is named; it then anchors the question to HIPAA
+  (over a wrong classifier label such as FDA e-records) and adds the same three
+  Security-Rule searches. Security-Rule section in the evidence, 5 reps per
+  query: dev 30/40 -> 40/40, held-out (written before the change) 30/40 ->
+  34/40, 6 control queries (Privacy Rule, CTR, a bank question) unchanged, no
+  extra searches. Still wrong: it only exists when `USE_STRUCTURED_PLAN=1`
+  (the default free-text planner has no such field, so the keyword cue is all
+  there is), and the planner did not tag "Do we need a risk analysis for our
+  health IT systems?" (0/5) or sometimes "rules about who may log into our
+  EHR" (4/5). A model that wrongly tags a non-health protect question would
+  send it to HIPAA; 4 reps of a bank control were not tagged.
 - **(Partially fixed, issues #15/#16 retrieval half)** Subpoena / court-order
   questions about patient records now find 45 CFR 164.512. `agents.legal_process_cue`
   fires when a HIPAA-classified query names legal process (subpoena, court

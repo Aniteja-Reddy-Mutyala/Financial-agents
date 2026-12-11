@@ -267,12 +267,25 @@ def legal_process_cue(query: str) -> bool:
     return bool(_LEGAL_PROCESS_RE.search(q) and _LEGAL_HEALTH_RE.search(q))
 
 
+def security_rule_kind(state) -> bool:
+    """GitHub #14: the Planner's validated `fact_kind` is "security_rule" (evidence quote already checked against the
+    user's words by the orchestrator) and the query names no other regime. Overrides a wrong classifier label (an
+    "electronic claims data ... ransomware" question comes out as FDA e-records). Never raises."""
+    try:
+        q = state.get("query", "")
+        return state.get("fact_kind") == "security_rule" and query_regime(q) in (None, "hipaa") and not mixed_regimes(q)
+    except Exception:
+        return False
+
+
 def classify_intent_node(state: ComplianceState, *, intent_clf: IntentClassifier) -> dict:
     intent = intent_clf.predict(state["query"])
     trace = _log(state, "Orchestrator", f"classified intent -> {intent['intent']}")
     # GitHub #41: a query that names exactly one regime ("... under SOX") must not be padded/boosted
     # toward another regime's sections because the small classifier guessed a different one.
     regime = None if mixed_regimes(state["query"]) else query_regime(state["query"])  # a two-regime question is split, not anchored (#53)
+    if security_rule_kind(state):
+        regime = "hipaa"  # GitHub #14: the Planner's validated schema field says this is the HIPAA Security Rule
     label = anchor_intent(regime, intent["intent"])
     if label != intent["intent"]:
         trace = _log({"trace": trace}, "Orchestrator", f"query names {REGIMES[regime]['label']}; intent {intent['intent']} -> {label}")
@@ -321,7 +334,7 @@ def planner_node(state: ComplianceState) -> dict:
         # GitHub #14: "a log of who accessed patient records" embeds nearest the privacy-rule access sections,
         # not 164.312(b) audit controls: search that standalone too, with two more slots.
         extra, top_k = ACCESS_LOG_QUERY, top_k + 2
-    elif (intent == "hipaa_privacy_security" or state.get("regime") == "hipaa") and security_rule_cue(state["query"]) and not mixed_regimes(state["query"]):
+    elif (intent == "hipaa_privacy_security" or state.get("regime") == "hipaa") and (security_rule_cue(state["query"]) or security_rule_kind(state)) and not mixed_regimes(state["query"]):
         # GitHub #14: protecting ELECTRONIC health data embeds nearest the Privacy Rule's safeguards (164.530) and
         # the Security Rule's scope/definition sections, not 164.308/.310/.312: search the Security Rule's wording too.
         pillars, top_k = SECURITY_RULE_QUERIES, top_k + 2
@@ -740,7 +753,7 @@ class ComplianceAgentGraph:
             init = {"query": query, "trace": []}
             if user_question and user_question != query:
                 init["asked"] = str(user_question)
-            if fact_kind in ("retention", "deadline", "threshold"):
+            if fact_kind in ("retention", "deadline", "threshold", "security_rule"):
                 init["fact_kind"] = fact_kind
             final_state = self.app.invoke(init, config=config)
             set_answer(final_state.get("answer"))
