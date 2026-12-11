@@ -1579,11 +1579,19 @@ CLAUDE.md               project guide for Claude Code
   counts only with empty/`none` evidence, and a duplicate label, a bad value or
   a lone `needs_context` returns nothing (the regex fallback runs). When both
   fact tags carry a quote the later one wins. Still wrong: the tags depend on
-  the model writing them (a measured 5-8% of lines on the default path come
-  back with no tag at all), so the regex cues stay as the fallback; and a
-  free-text line with pipe-separated labels is fragile on weaker models, which
-  merge, drop or reorder them in ways the parser cannot always repair.
-  Measured on one model (Haiku 5.5) with small samples only.
+  the model writing them (earlier runs put the untagged share of default-path
+  lines at about 5-8%; in the check after this change, 8 reps of the risk
+  analysis question all kept the question out of clarification, but only
+  `security_rule` in 4 and `needs_context` in 5 of the 8 lines were written,
+  so the regex cues stay as the fallback); and a free-text line with
+  pipe-separated labels is fragile on weaker models, which merge, drop or
+  reorder them in ways the parser cannot always repair (a rejected suffix also
+  stays in the subtask text the agent sees). Measured on one model (Haiku 5.5)
+  with small samples only. Separate from the tags: with the default Anthropic
+  request (adaptive thinking, `max_tokens` 1200) many long answers, mostly the
+  legal-process ones, stop at `max_tokens` and fall back to the template
+  answer (43 of 70 reps in that check; 0 of 10 with
+  `ANTHROPIC_REASONING_EFFORT=off`), which hides answer-level differences.
 - **(Issue #16, subpoena note re-measured after the #15 retrieval fix)** With
   164.512 now retrieved for all 24 note-topic queries (it was missing for 3),
   `eval/run_answer_notes.py` was repaired (stale hint signature, only the keyed

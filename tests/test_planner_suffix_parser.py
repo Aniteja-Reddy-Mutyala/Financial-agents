@@ -3,9 +3,11 @@
 needs_context in any order, tolerates a dropped context_quote label, case/space noise and a stray period, and refuses
 ambiguous input. Quotes are still validated against the user's own words downstream. Free: no LLM, no network."""
 import random
+from types import SimpleNamespace
 
 import pytest
 
+from orchestrator_agent import OrchestratorGraph
 from planner_agent import _parse_plan_ex, split_planner_suffix
 from subtask_schema import validated_fact_kind, validated_needs_context
 
@@ -152,3 +154,38 @@ def test_fuzz_never_raises_and_accepted_quotes_are_in_the_users_words():
             if validated_needs_context(s, user) == "yes":
                 assert " ".join(s["context_evidence"].casefold().split()) in " ".join(user.casefold().split())
             assert set(s) <= {"agent", "task", "fact_kind", "fact_evidence", "needs_context", "context_evidence"}
+
+
+# --- end to end: the shape from the real browser run reaches the compliance agent as a validated "no" ---------------
+class _Chat:
+    model_id = "fake"
+
+    def __init__(self, plan):
+        self.plan, self.n = plan, 0
+
+    def chat(self, system_prompt, user_message):
+        self.n += 1
+        return self.plan if self.n == 1 else "VALID"
+
+
+class _Rec:
+    def __init__(self):
+        self.seen = []
+
+    def handle(self, query, fact_kind=None, needs_context=None):
+        self.seen.append((fact_kind, needs_context))
+        return SimpleNamespace(answer="ok", trace=[])
+
+
+@pytest.mark.parametrize("suffix,expected", [
+    ("security_rule | none | needs_context | no", (None, "no")),  # the observed merge
+    ("needs_context | no | context_quote | none | security_rule | a risk analysis for our health IT systems", ("security_rule", "no")),
+    ("security_rule | a risk analysis for our health IT systems", ("security_rule", None)),
+    ("security_rule | a quote the user never wrote | needs_context | no", (None, None)),
+    ("context_quote | none | no", (None, None)),
+])
+def test_dispatch_of_garbled_suffixes(monkeypatch, suffix, expected):
+    monkeypatch.delenv("USE_STRUCTURED_PLAN", raising=False)
+    rec = _Rec()
+    OrchestratorGraph(llm=_Chat(f"compliance: risk analysis for health IT systems | {suffix}"), agents={"compliance": rec}).handle(Q)
+    assert rec.seen == [expected]
