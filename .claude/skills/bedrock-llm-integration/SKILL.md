@@ -204,8 +204,8 @@ clauses, as was done for this one.
 `src/anthropic_llm.py` (`AnthropicSummarizer`/`AnthropicUnavailable`) mirrors
 `openai_llm.py`; select it with `LLM_PROVIDER=anthropic`. This is the direct
 Anthropic API (not Claude on Bedrock), billed per token on the user's
-Anthropic account; needs `ANTHROPIC_API_KEY`. Default `claude-sonnet-5-5`;
-`claude-opus-5-5` also verified live. **No temperature is ever sent**: the
+Anthropic account; needs `ANTHROPIC_API_KEY`. Default `claude-haiku-5-5`;
+`claude-sonnet-5-5` and `claude-opus-5-5` also verified live (pass the id). **No temperature is ever sent**: the
 `anthropic` SDK (2.x) has no such parameter and the API rejects it for these
 two models (HTTP 400), so they are not temperature-controllable. The system
 prompt is a top-level `system` field; output is capped with `max_tokens=1200`
