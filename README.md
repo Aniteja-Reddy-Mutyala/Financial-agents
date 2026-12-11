@@ -1539,6 +1539,17 @@ Previously open: when the Planner types the words being translated as a thanks, 
   user's words, so it was not kept. Only 1 of 42 calls was a tagging miss, so
   the earlier 5-8% untagged estimate was not reproduced at this sample size;
   the other misses are routing, not tagging, and no further fix was shipped.
+  **Weaker model (Nova Micro on Bedrock, same sets, planner call only, one
+  rep per query except held-out 1 with two).** The tag was valid in 24 of 42
+  Security Rule calls (57%, against 93% on Haiku) and was wrongly put on 4 of 18
+  control calls (a CTR question, a bank question about encrypting account
+  numbers, an FDA electronic-records question; Haiku: 0 of 18). Misses were
+  paraphrased quotes (7), no tag at all (about 8, these fall back to the old
+  regex path) and 2 routed to the research agent. The fix is therefore only
+  proven on Haiku. On Nova, a missed tag just gives the old behaviour, but a
+  wrong tag on a non-health question relies on the bank/customer wording veto
+  in `security_rule_kind`, which was not checked against these three planner
+  lines. The structured-planner path was not measured on Nova.
 - **(Partially fixed, issues #15/#16 retrieval half)** Subpoena / court-order
   questions about patient records now find 45 CFR 164.512. `agents.legal_process_cue`
   fires when a HIPAA-classified query names legal process (subpoena, court
