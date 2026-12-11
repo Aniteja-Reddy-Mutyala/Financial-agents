@@ -812,7 +812,20 @@ Previously open: when the Planner types the words being translated as a thanks, 
   sets (all 8 intents) were not tagged unless BSA and the override changed
   none of them. Not measured: Nova and other weaker planners (the field needs
   a model that copies quotes exactly; a bad quote just falls back to the
-  classifier), the full templated suite end to end, and the answer text
+  classifier). Nova Micro was measured afterwards (issue #112, offline, recorded runs):
+  it rarely tags validly (dev 5/32, held-out 4/24, fresh 1/16) and its strict scores
+  equal the classifier's or are slightly higher, but on the controls the tag `sar_filing`
+  with a real quote replaced the correct `ctr_filing` for "do we need ID for someone
+  depositing over ten grand cash" (1 of 10 controls run). Two narrower policies were
+  rescored on the recorded Haiku runs and not shipped: swap-only (the tag may replace only
+  `sar_filing`/`info_sharing`) lost 8 strict across the Haiku runs (4 on the default
+  free-text path, 4 more on the structured path), because the small classifier sends
+  filing-mechanics questions to `ctr_filing`/`recordkeeping`/`aml_program` and the tag
+  rescues them; a middle policy (also replace those when the classifier's top 2 includes
+  `sar_filing`/`info_sharing`) lost 1 strict but still flips the Nova CTR control, since
+  `sar_filing` is the classifier's runner-up there. So the wide policy stays: a Planner
+  that tags a CTR question as `sar_filing` with a real quote can still override a correct
+  classifier label. Not measured: the full templated suite end to end, and the answer text
   (planner-only). The small samples (about 100 distinct queries, 1-2 reps)
   mean the gains are indicative, not tight. The remaining intent errors that matter more are
   cross-regime (a SOX question labelled `recordkeeping`/`sar_filing`),
