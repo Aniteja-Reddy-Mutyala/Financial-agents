@@ -277,3 +277,46 @@ def test_drop_declared_subtasks_keeps_everything_when_it_would_empty_the_plan_or
     assert scope_parts.drop_declared_subtasks(two, [{"quote": "cup"}]) == (two, [])  # one content word only
     assert scope_parts.drop_declared_subtasks(two, None) == (two, [])
     assert scope_parts.drop_declared_subtasks(None, [{"quote": "a b"}])[1] == []  # never raises
+
+
+# --- A request mis-typed as greeting_or_thanks is declined, not dropped (issue #35) -
+
+JOKE = "Summarize the SOX 404 rules and tell me a joke"
+
+
+@pytest.mark.parametrize("quote", ["hi", "hola", "Thanks a lot for the earlier help", "thank you so much", "good morning"])
+def test_a_real_greeting_or_thanks_stays_a_greeting(quote):
+    part = scope_parts.repair_none_part("greeting_or_thanks", quote, "r", f"{quote}! What is the CTR threshold?")
+    assert part["kind"] == "greeting_or_thanks"
+
+
+def test_a_request_typed_as_a_greeting_becomes_out_of_scope():
+    part = scope_parts.repair_none_part("greeting_or_thanks", "tell me a joke", "r", JOKE)
+    assert part["kind"] == "out_of_scope" and part["quote"] == "tell me a joke"
+
+
+@BOTH
+def test_a_joke_typed_as_a_greeting_gets_a_decline_note(set_flag, structured):
+    set_flag(structured)
+    reply = _reply(structured, [("compliance", "SOX 404 rules")], [("greeting_or_thanks", "tell me a joke")])
+    agents = _agents()
+    result = OrchestratorGraph(llm=_LLM([reply, "VALID"]), agents=agents).handle(JOKE)
+    assert "tell me a joke" in result.answer and "can't help" in result.answer
+    assert len(agents["compliance"].calls) == 1
+
+
+@BOTH
+def test_a_sole_joke_typed_as_a_greeting_is_declined_not_greeted(set_flag, structured):
+    set_flag(structured)
+    reply = _reply(structured, [], [("greeting_or_thanks", "Tell me a joke")])
+    agents = _agents()
+    result = OrchestratorGraph(llm=_LLM([reply, "VALID"]), agents=agents).handle("Tell me a joke")
+    assert "can't help with that" in result.answer and "Hello" not in result.answer
+    assert not agents["compliance"].calls and not agents["research"].calls
+
+
+@pytest.mark.parametrize("prompt_name", ["PLANNER_SYSTEM_PROMPT", "STRUCTURED_PLANNER_SYSTEM_PROMPT"])
+def test_planner_prompts_keep_general_trivia_out_of_research(prompt_name):
+    import orchestrator_prompts, structured_planner_prompts
+    text = getattr(orchestrator_prompts, prompt_name, None) or getattr(structured_planner_prompts, prompt_name)
+    assert "general-knowledge trivia" in text and "out_of_scope" in text

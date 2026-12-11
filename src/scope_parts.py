@@ -39,6 +39,20 @@ def _alnum_len(text) -> int:
     return len(re.sub(r"[\W_]+", "", str(text or ""), flags=re.UNICODE))
 
 
+_GREETING_WORDS = frozenset(
+    "hi hello hey hiya howdy yo greetings morning afternoon evening thanks thank cheers appreciated "
+    "appreciate bye goodbye regards".split()
+)
+
+
+def _is_greeting_words(quote) -> bool:
+    """A short quote (up to 2 words, any language: "hola") may be a greeting; a longer
+    one needs at least one greeting/thanks word, so a request the planner mis-typed as
+    greeting_or_thanks ("tell me a joke") is declined, not dropped silently."""
+    words = re.findall(r"\w+", str(quote or "").casefold())
+    return len(words) <= 2 or any(w in _GREETING_WORDS for w in words)
+
+
 def repair_none_part(kind, quote, reason, user_text) -> dict:
     """{"kind", "quote", "reason"} for one none part. `kind` is None unless it is
     a known kind AND `quote` is a substring of `user_text`; the quote is then the
@@ -48,6 +62,8 @@ def repair_none_part(kind, quote, reason, user_text) -> dict:
         quote = " ".join(str(quote or "").split())
         part = {"kind": None, "quote": "", "reason": str(reason or "").strip()}
         if kind in NONE_KINDS and quote and _norm(quote) in _norm(user_text):
+            if kind == GREETING and not _is_greeting_words(quote):
+                kind = OUT_OF_SCOPE  # "tell me a joke" is not a greeting: it must be declined, not dropped silently
             part["kind"] = kind
             part["quote"] = quote
         return part
