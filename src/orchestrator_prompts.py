@@ -14,6 +14,14 @@ SECURITY_RULE_DESC = (
     "see or disclose the data, NOT breach reporting, NOT bank, drug-plant or other non-health data"
 )
 
+# GitHub #15: what the Planner's "legal_process" tag means (shared by the free-text and structured prompts).
+LEGAL_PROCESS_DESC = (
+    "a health plan, provider or other covered entity being asked to disclose patient or member data in response to "
+    "a subpoena, court order, discovery request, warrant, legal papers or service of process, or a litigation "
+    "demand; NOT a police or law-enforcement request that names no legal process, NOT a bank or AML subpoena "
+    "(grand jury, FinCEN) about non-health data, NOT a general privacy question"
+)
+
 # Keep this in sync with orchestrator_agent.py's AVAILABLE_AGENTS keys/
 # descriptions — the planner can only ever route to names it's told
 # about here.
@@ -146,6 +154,11 @@ PLANNER_SYSTEM_PROMPT = (
     "(example: 'compliance: how do we keep our scheduling app's "
     "patient data safe from malware | security_rule | keep our scheduling "
     "app's patient data safe from malware'). "
+    "In the same way a compliance line may end with ' | legal_process | <exact "
+    "words from the user>' when the user is asking about " + LEGAL_PROCESS_DESC + " (only one such tag per "
+    "line; example: 'compliance: what must we do when served legal papers "
+    "asking for a patient's chart | legal_process | served legal papers "
+    "asking for a patient's chart'). "
     "Decide which agent(s) the request actually needs and write one "
     "line per agent you choose, in the exact format "
     "'agent_name: subtask text', where subtask text is the piece of "

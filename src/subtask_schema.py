@@ -115,7 +115,7 @@ def _repair_entity_ref(raw):
 # in the compliance agent instead of regexes over the question (GitHub #61/#64). `fact_evidence` is a verbatim
 # quote of the user's own words that justifies it, written BEFORE fact_kind in the Planner's reply; code only
 # trusts the kind when that quote really is in the user's message (validated_fact_kind).
-FACT_KINDS = frozenset({"retention", "deadline", "threshold", "security_rule"})  # "none"/anything else = no opinion
+FACT_KINDS = frozenset({"retention", "deadline", "threshold", "security_rule", "legal_process"})  # "none"/anything else = no opinion
 # "security_rule" (GitHub #14): the user asks how to protect ELECTRONIC health data (systems, access, backups,
 # hackers, ransomware), i.e. the HIPAA Security Rule, whatever words they used. The compliance agent then treats
 # the question as HIPAA and adds the Security Rule searches (agents.SECURITY_RULE_QUERIES).
