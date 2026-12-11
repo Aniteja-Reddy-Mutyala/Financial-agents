@@ -1525,6 +1525,19 @@ Previously open: when the Planner types the words being translated as a thanks, 
   on dev.) It was reverted: no dev gain, and it needs a hand-written section
   range. Remaining ideas: better section text (breadcrumbs, billed
   re-embedding, regressed before) or a reranker.
+- **Plain-wording Security Rule questions that say "online" can still go to research (issue #111, open).**
+  "How do we prove who changed an entry in a patient's online file?" and "How do we keep a record of
+  everyone who viewed a patient's online file?" are planned as web research by Haiku 5.5 (4 of 4 runs), so
+  no Security Rule tag can fire and the user gets a web-search answer. The word "online" appears to be what
+  tips it: 16 other plain-worded Security Rule questions (access, audit, integrity, encryption, backups,
+  workforce, disposal) went to compliance 32 of 32 runs, and a fresh held-out set of 14 more (28 runs)
+  went 28 of 28. Two fixes were tried on the dev set and neither moved the two failing questions, so
+  both were reverted: (1) let the research line carry the `security_rule` tag and move it to compliance in
+  code when the quote validates (the model never tagged a research line, and the prompt hint made one
+  web-product comparison get mis-tagged and routed to compliance, a control regression); (2) a prompt
+  hint in the compliance and research descriptions naming plain-worded patient-data security questions
+  and saying "online" means a system (no change, 4 of 4 still research, controls unchanged). A real fix
+  likely needs the plan to carry a typed field the model fills before choosing the agent. Nothing shipped.
 - **Large-section chunking (issue #15): sections are already split, and re-chunking
   along paragraph boundaries with heading breadcrumbs did not beat the shipped index.**
   The "one chunk per section" premise is out of date: the shipped index has 2,069
