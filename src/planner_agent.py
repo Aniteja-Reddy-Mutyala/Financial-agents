@@ -692,6 +692,8 @@ def plan_node(state: PlannerState, *, llm: Chatter, available_agents, feedback: 
             planner_failed = True
             subtasks = _keyword_fallback_plan(query, available_agents)
 
+    subtasks, _contradicted = scope_parts.drop_declared_subtasks(subtasks, declined)
+
     # Either the LLM call failed or its output didn't parse into any
     # known agent (including the "none" sentinel) — fall back to the
     # single default agent rather than dropping the request (see
@@ -781,6 +783,8 @@ def plan_node(state: PlannerState, *, llm: Chatter, available_agents, feedback: 
         trace = _log({"trace": trace}, "Planner", "LLM unavailable; used deterministic keyword fallback routing")
     if safety_note:
         trace = _log({"trace": trace}, "Planner", safety_note)
+    if _contradicted:
+        trace = _log({"trace": trace}, "Planner", f"dropped {[d['agent'] for d in _contradicted]} subtask(s) for a part the plan itself declined as off-topic")
     if declined and not _is_none_only(subtasks):
         trace = _log({"trace": trace}, "Planner", f"declined off-topic part(s) {[d['quote'] for d in declined]}; in-scope part(s) kept")
     else:
