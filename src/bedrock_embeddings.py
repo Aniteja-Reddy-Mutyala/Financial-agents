@@ -16,6 +16,7 @@ import os
 import threading
 from collections import OrderedDict
 
+from llm_timeouts import boto_config, embedding_timeout
 from retry_utils import log_retry, retry_with_backoff
 
 DEFAULT_MODEL_ID = "amazon.titan-embed-text-v2:0"
@@ -124,6 +125,7 @@ class BedrockEmbedder:
                 model_id=self.model_id,
                 region_name=self.region,
                 dimensions=self.dimensions,
+                config=boto_config(read_timeout=embedding_timeout()),
                 normalize=True,  # lets callers use a dot product as cosine similarity
             )
         return self._client

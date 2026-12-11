@@ -67,7 +67,7 @@ def _anthropic(model_id, client):
 def _patch_sdk(monkeypatch, client):
     import anthropic
 
-    monkeypatch.setattr(anthropic, "Anthropic", lambda api_key=None: client)
+    monkeypatch.setattr(anthropic, "Anthropic", lambda api_key=None, **_kw: client)
 
 
 def test_effort_defaults_medium_for_haiku_only():

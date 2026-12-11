@@ -56,7 +56,7 @@ def _llm(client, model_id="claude-haiku-5-5"):
 def _patch_sdk(monkeypatch, client):
     import anthropic
 
-    monkeypatch.setattr(anthropic, "Anthropic", lambda api_key=None: client)
+    monkeypatch.setattr(anthropic, "Anthropic", lambda api_key=None, **_kw: client)
 
 
 def _state():

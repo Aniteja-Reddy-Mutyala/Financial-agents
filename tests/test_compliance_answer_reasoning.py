@@ -78,7 +78,7 @@ def _patch_anthropic_sdk(monkeypatch, client):
     """The private copy builds its own client lazily; hand it the same fake."""
     import anthropic
 
-    monkeypatch.setattr(anthropic, "Anthropic", lambda api_key=None: client)
+    monkeypatch.setattr(anthropic, "Anthropic", lambda api_key=None, **_kw: client)
 
 
 def test_effort_defaults_off_for_haiku_only():

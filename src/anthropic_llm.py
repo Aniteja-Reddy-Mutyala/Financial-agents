@@ -61,6 +61,7 @@ from llm_prompts import (
     build_ungrounded_user_message,
     build_user_message,
 )
+from llm_timeouts import SDK_MAX_RETRIES, httpx_timeout, not_a_timeout
 from retry_utils import log_retry, retry_with_backoff
 
 DEFAULT_MODEL_ID = "claude-haiku-5-5"
@@ -169,7 +170,9 @@ class AnthropicSummarizer:
                 raise AnthropicUnavailable(
                     "No Anthropic API key found — set the ANTHROPIC_API_KEY environment variable."
                 )
-            self._client = anthropic.Anthropic(api_key=self.api_key)
+            self._client = anthropic.Anthropic(
+                api_key=self.api_key, timeout=httpx_timeout(), max_retries=SDK_MAX_RETRIES
+            )
         return self._client
 
     def _request_kwargs(self, system_prompt, user_message, cache_ttl=None):
@@ -242,6 +245,7 @@ class AnthropicSummarizer:
             ) as generation:
                 response = retry_with_backoff(
                     lambda: self._create(client, system_prompt, user_message, ttl),
+                    retry_if=not_a_timeout,
                     on_retry=log_retry(f"AnthropicSummarizer.{name}"),
                 )
                 content = _text_of(response)

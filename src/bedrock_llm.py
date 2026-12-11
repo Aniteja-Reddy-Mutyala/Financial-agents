@@ -29,6 +29,7 @@ from llm_prompts import (
     build_ungrounded_user_message,
     build_user_message,
 )
+from llm_timeouts import boto_config, not_a_timeout
 from retry_utils import log_retry, retry_with_backoff
 
 DEFAULT_MODEL_ID = "amazon.nova-micro-v1:0"
@@ -75,6 +76,7 @@ class BedrockSummarizer:
                 region_name=self.region,
                 temperature=self.temperature,
                 max_tokens=MAX_OUTPUT_TOKENS,
+                config=boto_config(),
             )
         return self._llm
 
@@ -87,6 +89,7 @@ class BedrockSummarizer:
                 lambda: llm.invoke(
                     [SystemMessage(content=SYSTEM_PROMPT), HumanMessage(content=user_message)]
                 ),
+                retry_if=not_a_timeout,
                 on_retry=log_retry("BedrockSummarizer.summarize"),
             )
             return _final_text(response, self.model_id)
@@ -106,6 +109,7 @@ class BedrockSummarizer:
                 lambda: llm.invoke(
                     [SystemMessage(content=UNGROUNDED_SYSTEM_PROMPT), HumanMessage(content=user_message)]
                 ),
+                retry_if=not_a_timeout,
                 on_retry=log_retry("BedrockSummarizer.respond_ungrounded"),
             )
             return _final_text(response, self.model_id)
@@ -123,6 +127,7 @@ class BedrockSummarizer:
                 lambda: llm.invoke(
                     [SystemMessage(content=system_prompt), HumanMessage(content=user_message)]
                 ),
+                retry_if=not_a_timeout,
                 on_retry=log_retry("BedrockSummarizer.chat"),
             )
             return _final_text(response, self.model_id)
