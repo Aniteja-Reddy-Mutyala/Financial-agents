@@ -1,0 +1,29 @@
+{
+  "_note": "Issue #25 fresh held-out set. Written before any classifier change or measurement, same labelling rule as intent_sar_info_boundary_dev.json. Do not tune on it.",
+  "cases": [
+    {"q": "An account shows round-dollar wires to a country the client has no ties to and he cannot say why. Are we obliged to report it?", "label": "sar_filing", "accept": ["sar_filing"], "tier": "clear", "basis": "1020.320(a)(2)(iii)"},
+    {"q": "Thirty days have passed since our fraud team first noticed the pattern. Are we already late?", "label": "sar_filing", "accept": ["sar_filing"], "tier": "clear", "basis": "1020.320(b)(3)"},
+    {"q": "Does an aggregate of several smaller transfers reach the dollar floor for a suspicious transaction filing?", "label": "sar_filing", "accept": ["sar_filing"], "tier": "clear", "basis": "1020.320(a)(2)"},
+    {"q": "Is there ever a case where we can skip the report because the theft was already reported to the police?", "label": "sar_filing", "accept": ["sar_filing"], "tier": "clear", "basis": "1020.320(c)"},
+    {"q": "For how long must the original business records behind the report stay on file?", "label": "sar_filing", "accept": ["sar_filing"], "tier": "clear", "basis": "1020.320(d)"},
+    {"q": "What are the three kinds of suspicion that make a transaction reportable by a bank?", "label": "sar_filing", "accept": ["sar_filing"], "tier": "clear", "basis": "1020.320(a)(2)(i)-(iii)"},
+    {"q": "May two financial institutions swap names of suspected money launderers with each other without liability?", "label": "info_sharing", "accept": ["info_sharing"], "tier": "clear", "basis": "1010.540(b)(1),(5)"},
+    {"q": "How do we register with FinCEN so we can exchange concerns with another firm, and for how long does it last?", "label": "info_sharing", "accept": ["info_sharing"], "tier": "clear", "basis": "1010.540(b)(2)"},
+    {"q": "Does the sharing rule cover information about countries and organizations or only about people?", "label": "info_sharing", "accept": ["info_sharing"], "tier": "clear", "basis": "1010.540(b)(1)"},
+    {"q": "What safeguards must a bank put on information it gets from a peer under the section 314 voluntary program?", "label": "info_sharing", "accept": ["info_sharing"], "tier": "clear", "basis": "1010.540(b)(4)"},
+    {"q": "Which institutions has FinCEN declared ineligible to join the voluntary exchange?", "label": "info_sharing", "accept": ["info_sharing"], "tier": "clear", "basis": "1010.540(a)(1)(ii)"},
+    {"q": "Is a membership group made up only of banks allowed to receive information about suspected terrorist financing?", "label": "info_sharing", "accept": ["info_sharing"], "tier": "clear", "basis": "1010.540(a)(2),(b)(1)"},
+    {"q": "Can an officer lawfully confirm to a journalist that the bank reported a client?", "label": "info_sharing", "accept": ["info_sharing", "sar_filing"], "tier": "boundary", "basis": "1020.320(e)(1)"},
+    {"q": "When a court orders us to produce our suspicious activity filing in a private lawsuit, what is our answer?", "label": "info_sharing", "accept": ["info_sharing", "sar_filing"], "tier": "boundary", "basis": "1020.320(e)(1)(i)"},
+    {"q": "Can a bank hand its filed report to the examiners who check it for Bank Secrecy Act compliance?", "label": "info_sharing", "accept": ["info_sharing", "sar_filing"], "tier": "boundary", "basis": "1020.320(e)(1)(ii)(A)(1)"},
+    {"q": "We want to include another bank's transaction details in a single joint submission. Is that permitted?", "label": "sar_filing", "accept": ["sar_filing", "info_sharing"], "tier": "boundary", "basis": "1020.320(e)(1)(ii)(A)(2)(i)"},
+    {"q": "Is a bank protected from liability for filing a report without telling the person named in it?", "label": "info_sharing", "accept": ["info_sharing", "sar_filing"], "tier": "boundary", "basis": "1020.320(f)"},
+    {"q": "Which law enforcement and regulatory bodies may demand the supporting documents for a report we filed?", "label": "sar_filing", "accept": ["sar_filing", "info_sharing"], "tier": "boundary", "basis": "1020.320(d)"},
+    {"q": "Can a subsidiary in the same corporate group be told that a report exists on one of our customers?", "label": "info_sharing", "accept": ["info_sharing", "sar_filing"], "tier": "boundary", "basis": "1020.320(e)(1)(ii)(B)"},
+    {"q": "Our compliance officer wants to discuss a pending filing with the customer's relationship manager. Any problem?", "label": "info_sharing", "accept": ["info_sharing", "sar_filing"], "tier": "boundary", "basis": "1020.320(e)(1) no person involved may be notified"},
+    {"q": "If a peer bank tells us about a shared suspect, does that start our own thirty days to file?", "label": "sar_filing", "accept": ["sar_filing", "info_sharing"], "tier": "boundary", "basis": "1020.320(b)(3) with 1010.540(b)(1)"},
+    {"q": "Must a bank that shares information with peers still file its own suspicious activity form on the customer?", "label": "sar_filing", "accept": ["sar_filing", "info_sharing"], "tier": "boundary", "basis": "1020.320(a)(1) with 1010.540"},
+    {"q": "Are we allowed to describe the facts behind a filing to a new employer who calls for a reference on a former staff member?", "label": "info_sharing", "accept": ["info_sharing", "sar_filing"], "tier": "boundary", "basis": "1020.320(e)(1)(ii)(A)(2)(ii)"},
+    {"q": "Can the existence of one of our reports be disclosed by a state agency answering a public records request?", "label": "info_sharing", "accept": ["info_sharing", "sar_filing"], "tier": "boundary", "basis": "1020.320(e)(2)"}
+  ]
+}

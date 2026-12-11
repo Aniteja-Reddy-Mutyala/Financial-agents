@@ -1,0 +1,21 @@
+{
+  "_note": "Issue #25 third (fresh) held-out set, 16 queries, for the Planner bsa_topic field. Written BEFORE any planner-field code was run or measured, same labelling rule as intent_sar_info_boundary_dev.json (clear = one label plainly right from the regulation text in data/kb.json, boundary = either defensible). Do not tune on it.",
+  "cases": [
+    {"q": "When does the clock start for the deadline to send in the report on a suspicious customer?", "label": "sar_filing", "accept": ["sar_filing"], "tier": "clear", "basis": "1020.320(b)(3)"},
+    {"q": "If the person behind a suspicious pattern is still unknown, how much longer can we wait before submitting?", "label": "sar_filing", "accept": ["sar_filing"], "tier": "clear", "basis": "1020.320(b)(3)"},
+    {"q": "Must a bank report odd activity by one of its own officers even if the amount is only three thousand dollars?", "label": "sar_filing", "accept": ["sar_filing"], "tier": "clear", "basis": "1020.320(a)(2)(i)"},
+    {"q": "Must the paperwork behind the form we sent be kept somewhere in particular, and for how many years?", "label": "sar_filing", "accept": ["sar_filing"], "tier": "clear", "basis": "1020.320(d)"},
+    {"q": "A customer started a six thousand dollar transaction and then walked away. Does that have to be reported?", "label": "sar_filing", "accept": ["sar_filing"], "tier": "clear", "basis": "1020.320(a)(2)"},
+    {"q": "Is it enough to just submit the form, or must we also call law enforcement when the scheme is still going on?", "label": "sar_filing", "accept": ["sar_filing"], "tier": "clear", "basis": "1020.320(b)(3)"},
+    {"q": "Once we have told FinCEN we want to trade information with other banks, how long is that notice good for?", "label": "info_sharing", "accept": ["info_sharing"], "tier": "clear", "basis": "1010.520(b)(2)"},
+    {"q": "Which types of firms are allowed to join the voluntary exchange of concerns about money laundering?", "label": "info_sharing", "accept": ["info_sharing"], "tier": "clear", "basis": "1010.520(a)(2)"},
+    {"q": "What must a bank do to keep what it learns from another institution secure and use it only for permitted purposes?", "label": "info_sharing", "accept": ["info_sharing"], "tier": "clear", "basis": "1010.520(b)(4)"},
+    {"q": "May we swap details about a suspected launderer with a bank that never gave FinCEN notice?", "label": "info_sharing", "accept": ["info_sharing"], "tier": "clear", "basis": "1010.520(b)(2)-(3)"},
+    {"q": "May a bank hand a filed report over to the agency that supervises it?", "label": "info_sharing", "accept": ["info_sharing", "sar_filing"], "tier": "boundary", "basis": "1020.320(e)(1)(ii)"},
+    {"q": "A bank tipped off the local police chief about a possible violation without telling the customer. Is it safe from civil claims?", "label": "info_sharing", "accept": ["info_sharing", "sar_filing"], "tier": "boundary", "basis": "1020.320(d)"},
+    {"q": "An employee asked whether he may tell his spouse that the bank reported a neighbour of theirs. What do we say?", "label": "info_sharing", "accept": ["info_sharing", "sar_filing"], "tier": "boundary", "basis": "1020.320(e)"},
+    {"q": "We received a subpoena that asks for a report we filed on a client. How do we respond?", "label": "info_sharing", "accept": ["info_sharing", "sar_filing"], "tier": "boundary", "basis": "1020.320(e)(1)(i)"},
+    {"q": "Can two affiliated banks submit one joint report on the same customer, each contributing its own records?", "label": "sar_filing", "accept": ["sar_filing", "info_sharing"], "tier": "boundary", "basis": "1020.320(a)(3)"},
+    {"q": "If another institution's alert first tells us about a suspect, when does our own filing period begin?", "label": "sar_filing", "accept": ["sar_filing", "info_sharing"], "tier": "boundary", "basis": "1020.320(b)(3)"}
+  ]
+}

@@ -138,6 +138,38 @@ def _repair_fact(item) -> dict:
     return {}
 
 
+# `bsa_topic` (compliance subtasks only, GitHub #25): is this a bank's own SAR filing question or a question about
+# who may be told about / given a SAR or its facts (information sharing)? The small intent classifier swaps these two
+# on filing-mechanics questions that never say "SAR". `bsa_evidence` is a verbatim quote of the user's words, written
+# BEFORE bsa_topic; code only trusts the topic when that quote is in the user's message (validated_bsa_topic).
+BSA_TOPICS = frozenset({"sar_filing", "info_sharing"})  # "other"/"none"/anything else = no opinion
+
+
+def _repair_bsa(item) -> dict:
+    """{"bsa_topic", "bsa_evidence"} when both are well-formed, else {} (no opinion). Never raises."""
+    try:
+        topic = str(item.get("bsa_topic", "")).strip().lower()
+        evidence = item.get("bsa_evidence")
+        if topic in BSA_TOPICS and isinstance(evidence, str) and evidence.strip():
+            return {"bsa_topic": topic, "bsa_evidence": evidence.strip()}
+    except Exception:
+        pass
+    return {}
+
+
+def validated_bsa_topic(subtask, user_text):
+    """The subtask's bsa_topic ("sar_filing"/"info_sharing"), but only when its evidence quote is a substring
+    (whitespace/case-insensitive) of the USER'S OWN words; None otherwise. Never raises."""
+    try:
+        topic = str(subtask.get("bsa_topic", "")).strip().lower()
+        evidence = _norm(subtask.get("bsa_evidence"))
+        if topic in BSA_TOPICS and len(evidence) >= MIN_EVIDENCE_CHARS and evidence in _norm(user_text):
+            return topic
+    except Exception:
+        pass
+    return None
+
+
 # `needs_context` (compliance subtasks only, GitHub #14): does the user's OWN message depend on earlier turns because
 # it points back at something unstated ("what does it require", "is that mandatory")? `context_evidence` is written
 # BEFORE it: the exact referring words copied from the user's message, or "none" when the message is self-contained
@@ -242,6 +274,7 @@ def parse_structured_plan_ex(raw: str, available_agents, query: str = ""):
             "entity_ref": _repair_entity_ref(item.get("entity_ref")),
             **(_repair_fact(item) if agent == "compliance" else {}),
             **(_repair_context(item) if agent == "compliance" else {}),
+            **(_repair_bsa(item) if agent == "compliance" else {}),
         })
     if not any(s["agent"] == "help" for s in subtasks):  # issue #89: a real help element wins
         subtasks += about_subtasks[:1]

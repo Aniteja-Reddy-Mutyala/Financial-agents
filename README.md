@@ -775,7 +775,46 @@ Previously open: when the Planner types the words being translated as a thanks, 
   description string" finding largely holds. No classifier or description
   change was made (a merged description would change retrieval for every
   SAR/info query and the only labelled retrieval set for them has 11
-  queries); revisit if more swaps are seen to drop the key section. The remaining intent errors that matter more are
+  queries); revisit if more swaps are seen to drop the key section. Issue #25
+  boundary sets (`eval/intent_sar_info_boundary_dev.json` 32 queries and
+  `..._heldout.json` 24, `python3 eval/run_sar_info_boundary.py`, written
+  before any change, each labelled from 31 CFR 1020.320 vs 1010.540): about
+  half are genuine boundary cases (SAR confidentiality, joint SARs, supporting
+  documents, safe harbor), where either label is defensible, and the
+  classifier is right under the lenient rule on 29/32 dev and 22/24 held-out
+  (strict 20/32 and 15/24). The strict misses on *clear* queries are real
+  (dev 7/17, held-out 3/12), mostly filing-mechanics questions with no "SAR"
+  word (timing, exceptions, where to file). Two data-only candidates (12 and
+  7 extra hand-written training phrasings) fixed most of them (dev clear
+  10 -> 15, held-out strict 15 -> 16/17) but each cost accuracy elsewhere
+  (templated 100% -> 99.5%/99.9%, old held-out 90.4% -> 88.2%, fresh 92.5% ->
+  90.0%, new recordkeeping/CTR confusions), so both were reverted. This stays
+  a known limitation of the small TF-IDF classifier; the retrieval effect of a
+  swap is small (see above). **Planner `bsa_topic` field (issue #25, Haiku
+  5.5 planner, measured live, planner-only).** The existing Planner call now
+  also writes, for a bank SAR question, a verbatim quote of the user's words
+  followed by `bsa_topic` = `sar_filing` | `info_sharing` | other (free-text
+  suffix ` | sar_filing | <quote>`, or `bsa_evidence`/`bsa_topic` keys with
+  USE_STRUCTURED_PLAN). Code keeps it only if the quote is in the user's
+  own message, and it replaces the classifier's label only when that label
+  is another bank BSA intent and no SOX/HIPAA/FDA regime is named; with no
+  valid tag the classifier is unchanged. Final-intent strict (lenient) over
+  the whole planner-then-classifier flow, old prompt -> new prompt, default
+  free-text path: dev 22/32 (26) -> 27/32 (31), 1 rep; held-out 17 and 14/24
+  (21, 19) -> 20 and 18/24 (22, 21), 2 reps; third fresh held-out set
+  (`..._fresh.json`, 16 queries, written before the run) 12 and 12/16 (13,
+  13) -> 15 and 14/16 (15, 15). The structured path scored held-out 21/24
+  (23) and fresh 16/16 (16), 1 rep. Clear-tier queries went from 29/39 to
+  37/39 on one rep; the other errors are boundary queries, where the
+  planner's tag sometimes picks the other defensible label (across the runs
+  it turned 3 strict-correct boundary answers into the other accepted label,
+  none into a lenient miss). Controls: 30 queries from the old held-out and fresh intent
+  sets (all 8 intents) were not tagged unless BSA and the override changed
+  none of them. Not measured: Nova and other weaker planners (the field needs
+  a model that copies quotes exactly; a bad quote just falls back to the
+  classifier), the full templated suite end to end, and the answer text
+  (planner-only). The small samples (about 100 distinct queries, 1-2 reps)
+  mean the gains are indicative, not tight. The remaining intent errors that matter more are
   cross-regime (a SOX question labelled `recordkeeping`/`sar_filing`),
   which #41 handles from the retrieved evidence instead. The research
   e2e cases can now replay recorded `ddgs` results

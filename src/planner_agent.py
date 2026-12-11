@@ -113,7 +113,8 @@ _PLACEHOLDER_TASK = re.compile(r"^<[^<>]*>[\s.]*$")
 # The typed suffix labels a compliance line may end with (GitHub #14/#15). Their order and exact layout vary by model
 # (Haiku once merged two suffixes into "| security_rule | none | needs_context | no"), so ONE parser reads them by label.
 _FACT_LABELS = ("security_rule", "legal_process")  # value = a verbatim quote of the user's words (or none)
-_SUFFIX_LABELS = frozenset(_FACT_LABELS + ("context_quote", "needs_context"))
+_BSA_LABELS = ("sar_filing", "info_sharing")  # GitHub #25: the BSA topic tag; value = a verbatim quote (or none)
+_SUFFIX_LABELS = frozenset(_FACT_LABELS + _BSA_LABELS + ("context_quote", "needs_context"))
 _NO_VALUE = frozenset({"none", "n/a", "na", "null", "-"})
 
 
@@ -125,7 +126,8 @@ def _label(piece: str):
 
 def split_planner_suffix(task: str):
     """(task, fields): the one shared parser for the typed suffix of a free-text compliance line. `fields` holds only
-    `fact_kind`/`fact_evidence` (security_rule or legal_process) and/or `needs_context`/`context_evidence`. The
+    `fact_kind`/`fact_evidence` (security_rule or legal_process), `bsa_topic`/`bsa_evidence` (sar_filing or
+    info_sharing, GitHub #25) and/or `needs_context`/`context_evidence`. The
     quotes are NOT trusted here: the orchestrator checks each against the user's own words (validated_fact_kind /
     validated_needs_context). The suffix starts at the first piece that is a known label and is read by label, in
     any order: `label | value ...`, each label at most once. Rules:
@@ -156,12 +158,15 @@ def split_planner_suffix(task: str):
                 vals[order[-1]].append(piece)
         text = {name: " | ".join(v).strip() for name, v in vals.items()}
         for i, name in enumerate(order):
-            if not vals[name] and not (name in _FACT_LABELS and i + 1 < len(order)):
-                return task, {}  # a label with no value (only a fact label may be empty, before another label)
+            if not vals[name] and not (name in _FACT_LABELS + _BSA_LABELS and i + 1 < len(order)):
+                return task, {}  # a label with no value (only a fact/topic label may be empty, before another label)
         fields = {}
         for name in _FACT_LABELS:  # a later tag with a real quote wins
             if name in text and text[name] and text[name].lower() not in _NO_VALUE:
                 fields = {"fact_kind": name, "fact_evidence": text[name]}
+        for name in _BSA_LABELS:  # same rule for the BSA topic tag, a separate field family
+            if name in text and text[name] and text[name].lower() not in _NO_VALUE:
+                fields.update(bsa_topic=name, bsa_evidence=text[name])
         if "needs_context" in text:
             decision = text["needs_context"].lower()
             if len(vals["needs_context"]) != 1 or decision not in ("yes", "no"):
@@ -192,7 +197,7 @@ def _split_security_rule_tag(task: str):
 def _split_context_tag(task: str):
     """(task, needs_context fields only). Thin view of split_planner_suffix."""
     rest, fields = split_planner_suffix(task)
-    return rest, {k: v for k, v in fields.items() if not k.startswith("fact_")}
+    return rest, {k: v for k, v in fields.items() if k in ("needs_context", "context_evidence")}
 
 
 def _parse_plan(raw: str, available_agents) -> list:
