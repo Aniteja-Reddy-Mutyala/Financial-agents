@@ -40,12 +40,30 @@ def _hints_without_domain_notes(*args, **kw):
         ah.domain_notes = real
 
 
+# Issue #16 scorer audit (done blind to the notes on/off condition): extra accepted phrasings per case id,
+# one list per must_contain group (same order). Each was a legitimately correct answer the original
+# substrings missed; the datasets and ground truth are untouched. Every entry only ADDS alternatives to a group.
+EXTRA_ACCEPT = {
+    # "No ... no bank ... may disclose a SAR" (31 CFR 1020.320(e)(1)(i)) is a correct refusal.
+    2: [[], ["no bank", "no, ", "may not disclose", "not be disclosed"]],
+    # Correct "Yes, 1020.320(e) carves out disclosure to FinCEN/law enforcement/examiners".
+    25: [[], ["carve", "can provide", "yes, "]],
+    # 1020.210 states the CDD element as "ongoing monitoring ... maintain and update customer information".
+    47: [[], [], ["update customer information"]],
+    48: [[], [], ["update customer information"]],
+    # Beneficial-owner verification is required in the AML program by 1010.230(a); answering "Yes" citing it is correct.
+    50: [["1010.230"], ["yes, "], ["due diligence"]],
+}
+
+
 def score(case, answer, retrieved_ids):
     """(ok, retrieved): every must_contain group has a substring in the answer
     body (case-insensitive); no must_not substring; for note cases the target
     section must have been retrieved."""
     body = (answer or "").split("\n\nCitations:")[0].lower()
-    ok = all(any(s.lower() in body for s in grp) for grp in case["must_contain"])
+    extra = EXTRA_ACCEPT.get(case.get("id"), [])
+    groups = [list(g) + (extra[i] if i < len(extra) else []) for i, g in enumerate(case["must_contain"])]
+    ok = all(any(s.lower() in body for s in grp) for grp in groups)
     ok = ok and not any(s.lower() in body for s in case.get("must_not", []))
     retrieved = not case.get("section") or any(case["section"] in i for i in retrieved_ids)
     return ok and retrieved, retrieved
