@@ -23,11 +23,20 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "src"))
 
-from threshold_facts import threshold_block  # noqa: E402
+CONDITIONS = {}  # filled in main(): baseline = production hints with domain_notes OFF, old = production hints
 
-CONDITIONS = {
-    "baseline": lambda q, intent, ids: threshold_block(q, ids),  # notes off
-}
+
+def _hints_without_domain_notes(*args, **kw):
+    """Production answer_hints() with ONLY the keyed domain_notes switched off (threshold facts, mixed/regime
+    notes unchanged), so the ablation isolates the three keyed notes."""
+    import answer_hints as ah
+
+    real = ah.domain_notes
+    ah.domain_notes = lambda *a, **k: []
+    try:
+        return ah.answer_hints(*args, **kw)
+    finally:
+        ah.domain_notes = real
 
 
 def score(case, answer, retrieved_ids):
@@ -56,18 +65,39 @@ def summarize(rows):
     return dict(out)
 
 
+def _handle_valid(graph, query, pause, attempts=3):
+    """One answer; None if every attempt was throttled/empty/static-fallback (the LLM did not answer)."""
+    import time
+
+    for k in range(attempts):
+        if pause:
+            time.sleep(pause)
+        r = graph.handle(query)
+        trace = " ".join(map(str, getattr(r, "trace", []) or []))
+        if (r.answer or "").strip() and "template fallback" not in trace and "LLM unavailable" not in trace:
+            return r
+        time.sleep(5 * (k + 1))
+    return None
+
+
 def main():
     import agents
     from answer_hints import answer_hints as old_hints
     CONDITIONS["old"] = old_hints
+    CONDITIONS["baseline"] = _hints_without_domain_notes
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--reps", type=int, default=3)
     ap.add_argument("--conditions", default="baseline,old")
     ap.add_argument("--retrieval-only", action="store_true")
+    ap.add_argument("--topics", default="", help="comma list of topics to run (default all); 'regression' = kind regression")
+    ap.add_argument("--pause", type=float, default=0.0, help="seconds to sleep before every answer call")
     ap.add_argument("--out", default=str(HERE / "answer_notes_results.json"))
     a = ap.parse_args()
     cases = json.loads((HERE / "answer_notes_heldout.json").read_text())
+    if a.topics:
+        want = set(a.topics.split(","))
+        cases = [c for c in cases if c["topic"] in want or (c["kind"] != "note" and "regression" in want)]
 
     from run_answer_threshold import CachedRetriever
     graph = agents.ComplianceAgentGraph()
@@ -86,20 +116,23 @@ def main():
             print(f"{c['id']:>2} {c['topic']:<10} retrieved={hit!s:5} ids={ids} {c['query'][:60]}")
         return
 
-    results, per_case = {}, defaultdict(lambda: defaultdict(int))
+    results, per_case, invalid = {}, defaultdict(lambda: defaultdict(int)), defaultdict(int)
     for cond in a.conditions.split(","):
         agents._answer_hints = CONDITIONS[cond]
         rows = []
         for _ in range(a.reps):
             for c in cases:
-                r = graph.handle(c["query"])
+                r = _handle_valid(graph, c["query"], a.pause)
+                if r is None:  # throttled / empty / static fallback after retries: does not count
+                    invalid[cond] += 1
+                    continue
                 v = getattr(r, "verification", None) or {}
                 ids = v.get("retrieved_citations") or v.get("citations", [])
                 ok, _ = score(c, r.answer, ids)
                 rows.append((c, ok))
                 per_case[cond][c["id"]] += ok
         results[cond] = summarize(rows)
-        print(cond, {k: f"{v[0]}/{v[1]}" for k, v in results[cond].items()})
+        print(cond, {k: f"{v[0]}/{v[1]}" for k, v in results[cond].items()}, f"invalid(not counted)={invalid[cond]}")
     Path(a.out).write_text(json.dumps({"reps": a.reps, "totals": results,
                                        "per_case": {c: dict(d) for c, d in per_case.items()}}, indent=1))
 

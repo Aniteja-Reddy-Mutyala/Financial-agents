@@ -38,3 +38,32 @@ def test_summarize_groups():
     rows = [(CASES[0], True), (CASES[5], False), (CASES[-1], True)]  # fires, paraphrase, regression
     s = r.summarize(rows)
     assert s["all"] == [2, 3] and s["fires"] == [1, 1] and s["paraphrase"] == [0, 1] and s["regression"] == [1, 1]
+
+
+class _G:
+    def __init__(self, replies):
+        self.replies, self.calls = list(replies), 0
+
+    def handle(self, q):
+        from types import SimpleNamespace
+        self.calls += 1
+        answer, trace = self.replies.pop(0)
+        return SimpleNamespace(answer=answer, trace=trace)
+
+
+def test_handle_valid_retries_static_fallback_and_gives_up(monkeypatch):
+    monkeypatch.setattr("time.sleep", lambda s: None)
+    g = _G([("template answer", ["Summarizer: LLM unavailable (429); using template fallback"]), ("real answer", [])])
+    assert r._handle_valid(g, "q", 0).answer == "real answer" and g.calls == 2
+    g = _G([("", [])] * 3)
+    assert r._handle_valid(g, "q", 0) is None  # throttled/empty after every attempt: not counted
+
+
+def test_baseline_condition_turns_off_only_domain_notes():
+    import answer_hints as ah
+    q = "Can we respond to a subpoena for patient health records?"
+    ids = ["45 CFR 164.512"]
+    assert ah.domain_notes(q, ids)  # the note exists...
+    off = r._hints_without_domain_notes(q, "hipaa_privacy_security", ids)
+    assert "satisfactory assurance" not in off  # ...and is absent in the baseline condition
+    assert ah.domain_notes(q, ids)  # restored afterwards

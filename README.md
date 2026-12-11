@@ -1491,3 +1491,15 @@ CLAUDE.md               project guide for Claude Code
   19 -> 20 of 20). The regexes were written after the failing query lists had been
   printed, so the held-out gain is partly optimistic. Not covered: police/
   law-enforcement questions (164.512(f)) that do not name legal process.
+- **(Issue #16, subpoena note re-measured after the #15 retrieval fix)** With
+  164.512 now retrieved for all 24 note-topic queries (it was missing for 3),
+  `eval/run_answer_notes.py` was repaired (stale hint signature, only the keyed
+  `domain_notes` are ablated, `--topics`, throttled/static-fallback replies are
+  not counted) and run live on Haiku 5.5, 4 reps, subpoena + the 6 regression
+  queries (14 queries): notes off 55/56 vs notes on 56/56; the 8 subpoena
+  queries are 32/32 either way and the one miss with notes off is a SAR query
+  (the SAR note). So Haiku no longer needs the subpoena note, but Haiku is at
+  the ceiling here and the earlier gap (17/25 vs 4/25) was measured on Nova
+  Micro; the weaker-model confirmation could not be run (Groq's daily quota was
+  exhausted; Bedrock answers were not approved). The three keyed notes stay
+  until that is checked.
