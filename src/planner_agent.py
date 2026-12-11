@@ -112,7 +112,7 @@ _PLACEHOLDER_TASK = re.compile(r"^<[^<>]*>[\s.]*$")
 
 # The typed suffix labels a compliance line may end with (GitHub #14/#15). Their order and exact layout vary by model
 # (Haiku once merged two suffixes into "| security_rule | none | needs_context | no"), so ONE parser reads them by label.
-_FACT_LABELS = ("security_rule", "legal_process")  # value = a verbatim quote of the user's words (or none)
+_FACT_LABELS = ("security_rule", "legal_process", "law_enforcement")  # value = a verbatim quote of the user's words (or none)
 _BSA_LABELS = ("sar_filing", "info_sharing")  # GitHub #25: the BSA topic tag; value = a verbatim quote (or none)
 _SUFFIX_LABELS = frozenset(_FACT_LABELS + _BSA_LABELS + ("context_quote", "needs_context"))
 _NO_VALUE = frozenset({"none", "n/a", "na", "null", "-"})
@@ -126,7 +126,7 @@ def _label(piece: str):
 
 def split_planner_suffix(task: str):
     """(task, fields): the one shared parser for the typed suffix of a free-text compliance line. `fields` holds only
-    `fact_kind`/`fact_evidence` (security_rule or legal_process), `bsa_topic`/`bsa_evidence` (sar_filing or
+    `fact_kind`/`fact_evidence` (security_rule, legal_process or law_enforcement), `bsa_topic`/`bsa_evidence` (sar_filing or
     info_sharing, GitHub #25) and/or `needs_context`/`context_evidence`. The
     quotes are NOT trusted here: the orchestrator checks each against the user's own words (validated_fact_kind /
     validated_needs_context). The suffix starts at the first piece that is a known label and is read by label, in

@@ -290,18 +290,32 @@ def security_rule_kind(state) -> bool:
 _LEGAL_NONHEALTH_RE = re.compile(_SEC_BANK_RE.pattern + r"|\bfincen\b|\baml\b|bank secrecy|broker|\bauditors?\b|\bsox\b|\bfda\b|batch records?", re.I)
 
 
+def _hipaa_fact_kind(state, kind) -> bool:
+    try:
+        q = state.get("query", "")
+        if _LEGAL_NONHEALTH_RE.search(q) and not _LEGAL_HEALTH_RE.search(q):
+            return False
+        return state.get("fact_kind") == kind and query_regime(q) in (None, "hipaa") and not mixed_regimes(q)
+    except Exception:
+        return False
+
+
 def legal_process_kind(state) -> bool:
     """GitHub #15: the Planner's validated `fact_kind` is "legal_process" (evidence quote already checked against the
     user's words by the orchestrator), the query names no other regime and is not mixed, and it is not bank/AML/audit
     wording without a health word. Overrides a wrong classifier label ("a discovery request for a member's claims
     history" comes out as a SAR question). Never raises."""
-    try:
-        q = state.get("query", "")
-        if _LEGAL_NONHEALTH_RE.search(q) and not _LEGAL_HEALTH_RE.search(q):
-            return False
-        return state.get("fact_kind") == "legal_process" and query_regime(q) in (None, "hipaa") and not mixed_regimes(q)
-    except Exception:
-        return False
+    return _hipaa_fact_kind(state, "legal_process")
+
+
+# GitHub #113: a police / sheriff / FBI request for patient data (45 CFR 164.512(f)) is not legal process and often says
+# only "our records" (the classifier then says BSA recordkeeping and the question is padded with BSA wording) or "the
+# police" (BSA information sharing). The Planner's validated `law_enforcement` kind anchors the question to HIPAA, the
+# same override `legal_process` gets, and adds NO extra search: a standalone 164.512(f)-worded search was tried and
+# dropped (its 0.8+ self-similarity wins the per-section merge and its wording picks the wrong evidence paragraphs).
+def law_enforcement_kind(state) -> bool:
+    """GitHub #113: the Planner's validated `fact_kind` is "law_enforcement" (same checks as legal_process_kind)."""
+    return _hipaa_fact_kind(state, "law_enforcement")
 
 
 # GitHub #25: which classifier labels the Planner's validated bsa_topic may replace. The small classifier swaps
@@ -331,8 +345,8 @@ def classify_intent_node(state: ComplianceState, *, intent_clf: IntentClassifier
     regime = None if mixed_regimes(state["query"]) else query_regime(state["query"])  # a two-regime question is split, not anchored (#53)
     if security_rule_kind(state):
         regime = "hipaa"  # GitHub #14: the Planner's validated schema field says this is the HIPAA Security Rule
-    elif legal_process_kind(state):
-        regime = "hipaa"  # GitHub #15: ... or a disclosure in response to legal process (45 CFR 164.512(e))
+    elif legal_process_kind(state) or law_enforcement_kind(state):
+        regime = "hipaa"  # GitHub #15 / #113: ... or a disclosure in response to legal process (45 CFR 164.512(e))
     topic_label = bsa_topic_intent(intent["intent"], state.get("bsa_topic"), regime)
     if topic_label != intent["intent"]:
         trace = _log({"trace": trace}, "Orchestrator", f"planner bsa_topic={topic_label}; intent {intent['intent']} -> {topic_label}")
@@ -390,6 +404,8 @@ def planner_node(state: ComplianceState) -> dict:
         # the Security Rule's scope/definition sections, not 164.308/.310/.312: search the Security Rule's wording too.
         pillars, top_k = SECURITY_RULE_QUERIES, top_k + 2
 
+    elif law_enforcement_kind(state):
+        pass  # GitHub #113: the validated kind already anchored the question to HIPAA (classify_intent_node); no extra search
     elif (intent == "hipaa_privacy_security" or state.get("regime") == "hipaa") and (legal_process_cue(state["query"]) or legal_process_kind(state)) and not mixed_regimes(state["query"]):
         # GitHub #15: a subpoena / court order / discovery request for patient records embeds nearest 164.520 and
         # 160.520/.314, not 164.512(e): search that rule's own wording standalone too.
@@ -809,7 +825,7 @@ class ComplianceAgentGraph:
             init = {"query": query, "trace": []}
             if user_question and user_question != query:
                 init["asked"] = str(user_question)
-            if fact_kind in ("retention", "deadline", "threshold", "security_rule", "legal_process"):
+            if fact_kind in ("retention", "deadline", "threshold", "security_rule", "legal_process", "law_enforcement"):
                 init["fact_kind"] = fact_kind
             if bsa_topic in ("sar_filing", "info_sharing"):  # GitHub #25: validated by the orchestrator
                 init["bsa_topic"] = bsa_topic

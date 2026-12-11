@@ -42,8 +42,18 @@ NEEDS_CONTEXT_DESC = (
 LEGAL_PROCESS_DESC = (
     "a health plan, provider or other covered entity being asked to disclose patient or member data in response to "
     "a subpoena, court order, discovery request, warrant, legal papers or service of process, or a litigation "
-    "demand; NOT a police or law-enforcement request that names no legal process, NOT a bank or AML subpoena "
-    "(grand jury, FinCEN) about non-health data, NOT a general privacy question"
+    "demand; NOT a police or law-enforcement request that names no legal process (that is law_enforcement), NOT a "
+    "bank or AML subpoena (grand jury, FinCEN) about non-health data, NOT a general privacy question"
+)
+
+# GitHub #113: what the Planner's "law_enforcement" tag means (shared by the free-text and structured prompts).
+LAW_ENFORCEMENT_DESC = (
+    "a health care provider, health plan or other covered entity being asked by a police officer, sheriff's deputy, "
+    "detective, FBI agent or other law-enforcement official for patient or member information (to find a suspect, "
+    "fugitive, witness or missing person, about a crime victim, a death that may be criminal, or a crime on the "
+    "premises), or asking whether it may tell the police on its own, even when the user says only 'our records'; "
+    "NOT a bank or AML request (FinCEN, 314(a), a bank's customer) about non-health data, NOT a request that comes "
+    "with a subpoena, court order or warrant (that is legal_process)"
 )
 
 # Keep this in sync with orchestrator_agent.py's AVAILABLE_AGENTS keys/
@@ -188,6 +198,9 @@ PLANNER_SYSTEM_PROMPT = (
     "line; example: 'compliance: what must we do when served legal papers "
     "asking for a patient's chart | legal_process | served legal papers "
     "asking for a patient's chart'). "
+    "In the same way a compliance line may end with ' | law_enforcement | <exact words from the user>' when the "
+    "user is asking about " + LAW_ENFORCEMENT_DESC + " (only one fact tag per line; example: 'compliance: what may "
+    "we tell a deputy looking for a missing person | law_enforcement | a deputy looking for a missing person'). "
     "A compliance line about a bank's suspicious activity reports may also end with ' | sar_filing | <exact words "
     "from the user>' when the user is asking about " + SAR_FILING_DESC + ", or with ' | info_sharing | <exact "
     "words from the user>' when the user is asking about " + INFO_SHARING_DESC + " (the exact words are a "

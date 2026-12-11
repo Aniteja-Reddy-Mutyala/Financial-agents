@@ -1662,6 +1662,40 @@ Previously open: when the Planner types the words being translated as a thanks, 
   "missing person" police question is still not retrieved with 164.512 (the
   classifier calls it a CTR question, and it names no legal process), and the
   tag depends on the model writing it (the structured path was only smoke-tested).
+  **Police requests for patient data and BSA retention (issue #113).** The two
+  "rank 6" misses left by #15 were measured with a plain search, not the real
+  pipeline. Why they missed: (a) "A sheriff's deputy is looking for a missing person
+  and wants our records" says no health word, so the small classifier calls it BSA
+  recordkeeping and pads the search with "BSA recordkeeping requirements"; the
+  same wording with "patient" in it already worked. When the Planner did tag these
+  `legal_process`, the 164.512(e) (subpoena) search scored about 0.82 and won the
+  per-section merge, so the answer model got the subpoena paragraph instead of
+  164.512(f)(2). (b) "How long must a bank retain BSA records?" ranks 1010.430
+  sixth in a plain search because 1020.320 (SAR) and 1020.220 (ID) carry their own
+  "five years" sentences, but the #53 retention search already puts 1010.430 first
+  in the real pipeline; that one needed no change. Fix kept: a new Planner
+  `fact_kind` value `law_enforcement` (police/sheriff/FBI request for patient data;
+  quote first, validated in code, default-planner suffix ` | law_enforcement |
+  <quote>`) that anchors the question to HIPAA like `legal_process` and adds no
+  search. A second candidate (an extra search worded like 164.512(f) plus the
+  user's question) gave dev hit@3 17/18 instead of 16/18 but picked the wrong
+  paragraph more often, held-out equal, and was dropped. Measured with Haiku 5.5,
+  default planner, planner-only, real retrieval path, cached Titan query vectors
+  (eval/retrieval_113_queries.json, written first, scored by
+  eval/run_retrieval_113.py): same recorded plans replayed without the new kind
+  vs with it, hit@3 dev 14/18 -> 16/18, held-out 9/14 -> 11/14; against a live
+  run of the old prompt, held-out 10/14 -> 11/14, phrase-in-evidence 7/14 -> 8/14,
+  dev 17/18 -> 16/18 (the old run happened to tag the two sheriff queries
+  `legal_process`). Controls 8/8 and 6/6 unchanged; eval/retrieval_queries.json
+  results identical. Limits: one model, one rep, 32 queries, so the gain is
+  indicative only; about half the queries still fail the exact-paragraph check
+  (large-section evidence picking, see #15). Not fixed: BSA retention questions
+  worded without "keep/retain ... records" ("preserve our BSA documentation", "hold
+  onto the paperwork for a wire", "money orders we sell") miss the retention
+  search, because the free-text planner has no `retention` tag (only the structured
+  path does) and the regex needs keep/retain plus "records"; held-out 3 of 14 still
+  miss for that reason. A typed `retention` tag on the free-text line is the next
+  candidate. Planner calls used: 86.
   **Typed-tag suffix, how it is read now (issues #14/#15).** On the default
   free-text planner line a compliance line may end with up to four labelled
   pieces: `security_rule` or `legal_process` (a quote of the user's words) and
