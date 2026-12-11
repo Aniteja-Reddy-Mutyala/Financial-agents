@@ -20,7 +20,15 @@
       "CronList",
       "mcp__easel__chart",
       "mcp__visualize__read_me",
-      "mcp__visualize__show_widget"
+      "mcp__visualize__show_widget",
+      "Read(.env)",
+      "Read(secrets.json)",
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(**/.env)",
+      "Read(**/.env)",
+      "Edit(.env)",
+      "Edit(**/.env)"
     ]
   }
 }
