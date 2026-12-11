@@ -1,0 +1,311 @@
+{
+ "_comment": "Issue #113 retrieval set, written BEFORE any code change. dev = used to screen the candidate; heldout = fresh, never tuned on; control_* = topics that already retrieve correctly, must not regress. Gold = the section whose kb.json text answers the question; phrases = text of the answering paragraph (must occur in the section). (control_dev 21 CFR 11.50 query replaced once, before any code change, because the first wording did not retrieve its section at baseline and a control must already pass.)",
+ "dev": [
+  {
+   "q": "A sheriff's deputy is looking for a missing person and asks us for the patient's records",
+   "section": "45 CFR 164.512",
+   "phrases": [
+    "missing person"
+   ]
+  },
+  {
+   "q": "A sheriff's deputy is looking for a missing person and wants our records. What can we tell him?",
+   "section": "45 CFR 164.512",
+   "phrases": [
+    "missing person"
+   ]
+  },
+  {
+   "q": "The police called our front desk asking whether a man named in a hit-and-run was treated here last night. Can we confirm?",
+   "section": "45 CFR 164.512",
+   "phrases": [
+    "fugitive"
+   ]
+  },
+  {
+   "q": "A detective wants to know who the stabbing victim in our ER is and how badly he is hurt. What may we say?",
+   "section": "45 CFR 164.512",
+   "phrases": [
+    "victim of a crime"
+   ]
+  },
+  {
+   "q": "An FBI agent came to our clinic asking for a patient's address and blood type. Do we hand it over?",
+   "section": "45 CFR 164.512",
+   "phrases": [
+    "ABO blood type"
+   ]
+  },
+  {
+   "q": "Our nurse thinks a patient who died overnight may have been poisoned. Can we tell the police?",
+   "section": "45 CFR 164.512",
+   "phrases": [
+    "criminal conduct"
+   ]
+  },
+  {
+   "q": "A state trooper is searching for a runaway teenager and asks what we know about her visits. What can we release?",
+   "section": "45 CFR 164.512",
+   "phrases": [
+    "missing person"
+   ]
+  },
+  {
+   "q": "Can we report a suspected child abuse case to child protective services without the parent's consent?",
+   "section": "45 CFR 164.512",
+   "phrases": [
+    "child abuse or neglect"
+   ]
+  },
+  {
+   "q": "Does a device recall let us send patient names to the manufacturer?",
+   "section": "45 CFR 164.512",
+   "phrases": [
+    "FDA-regulated"
+   ]
+  },
+  {
+   "q": "A funeral home director asks us for a deceased patient's information. May we provide it?",
+   "section": "45 CFR 164.512",
+   "phrases": [
+    "funeral director"
+   ]
+  },
+  {
+   "q": "How long must a bank retain BSA records?",
+   "section": "31 CFR 1010.430",
+   "phrases": [
+    "five years"
+   ]
+  },
+  {
+   "q": "How many years do we have to keep the records of cashier's checks we sell for cash?",
+   "section": "31 CFR 1010.415",
+   "phrases": [
+    "five years"
+   ]
+  },
+  {
+   "q": "How long do we have to hold onto the paperwork for a wire we sent for a customer?",
+   "section": "31 CFR 1010.430",
+   "phrases": [
+    "five years"
+   ]
+  },
+  {
+   "q": "What is the retention period for BSA documentation at a financial institution?",
+   "section": "31 CFR 1010.430",
+   "phrases": [
+    "five years"
+   ]
+  },
+  {
+   "q": "Must a bank keep a copy of both the front and back of a cleared check it is required to retain?",
+   "section": "31 CFR 1010.430",
+   "phrases": [
+    "front and back"
+   ]
+  },
+  {
+   "q": "How long does a bank have to keep the records it is required to maintain for its foreign accounts?",
+   "section": "31 CFR 1010.420",
+   "phrases": [
+    "5 years"
+   ]
+  },
+  {
+   "q": "What information must a bank keep for a funds transfer of $3,000 or more?",
+   "section": "31 CFR 1020.410",
+   "phrases": [
+    "name and address of the originator"
+   ]
+  },
+  {
+   "q": "What must a financial institution record when it extends credit over $10,000?",
+   "section": "31 CFR 1010.410",
+   "phrases": [
+    "extension of credit"
+   ]
+  }
+ ],
+ "control_dev": [
+  {
+   "q": "Can a hospital release patient information to a police officer if the patient agrees?",
+   "section": "45 CFR 164.512",
+   "phrases": []
+  },
+  {
+   "q": "When do we need a patient's written authorization to use their information for marketing?",
+   "section": "45 CFR 164.508",
+   "phrases": []
+  },
+  {
+   "q": "How quickly must a bank file a suspicious activity report after detecting a suspicious transaction?",
+   "section": "31 CFR 1020.320",
+   "phrases": [
+    "30 calendar days"
+   ]
+  },
+  {
+   "q": "What identification information must a bank collect to open an account for an individual?",
+   "section": "31 CFR 1020.220",
+   "phrases": []
+  },
+  {
+   "q": "What must the signature manifestation on an electronic record contain?",
+   "section": "21 CFR 11.50",
+   "phrases": []
+  },
+  {
+   "q": "What controls apply to a closed system for electronic records under Part 11?",
+   "section": "21 CFR 11.10",
+   "phrases": []
+  },
+  {
+   "q": "What must the CEO and CFO certify about the company's annual report?",
+   "section": "17 CFR 240.13a-14",
+   "phrases": []
+  },
+  {
+   "q": "When must a covered entity notify patients of a breach of their unsecured health information?",
+   "section": "45 CFR 164.404",
+   "phrases": []
+  }
+ ],
+ "heldout": [
+  {
+   "q": "Local police came by looking for a woman reported missing and want to know if she was a patient here. What can the front desk tell them?",
+   "section": "45 CFR 164.512",
+   "phrases": [
+    "missing person"
+   ]
+  },
+  {
+   "q": "A police sergeant is trying to track down a fleeing suspect and thinks he was treated at our urgent care last week. What may we disclose?",
+   "section": "45 CFR 164.512",
+   "phrases": [
+    "fugitive"
+   ]
+  },
+  {
+   "q": "A teenager came to the ER after being assaulted and is too groggy to consent, and an officer wants details. May we answer?",
+   "section": "45 CFR 164.512",
+   "phrases": [
+    "victim of a crime"
+   ]
+  },
+  {
+   "q": "A man was found dead in our waiting room and staff suspect foul play. May we call the sheriff and share what we know?",
+   "section": "45 CFR 164.512",
+   "phrases": [
+    "criminal conduct"
+   ]
+  },
+  {
+   "q": "A patient stole drugs from our supply room. May we give his file to the officers who responded?",
+   "section": "45 CFR 164.512",
+   "phrases": [
+    "premises"
+   ]
+  },
+  {
+   "q": "A paramedic crew treating a stabbing at a park wants to radio the attacker's description to dispatch. Is that permitted?",
+   "section": "45 CFR 164.512",
+   "phrases": [
+    "perpetrator"
+   ]
+  },
+  {
+   "q": "Can a hospital report a patient's gunshot wound to the authorities?",
+   "section": "45 CFR 164.512",
+   "phrases": [
+    "wounds"
+   ]
+  },
+  {
+   "q": "A county health department tracking a measles outbreak asks for the names of infected patients. Do we need consent?",
+   "section": "45 CFR 164.512",
+   "phrases": [
+    "public health authority"
+   ]
+  },
+  {
+   "q": "For how long must we keep the records of the money orders we sell?",
+   "section": "31 CFR 1010.415",
+   "phrases": [
+    "five years"
+   ]
+  },
+  {
+   "q": "How long are banks required to preserve records of their foreign financial accounts?",
+   "section": "31 CFR 1010.420",
+   "phrases": [
+    "5 years"
+   ]
+  },
+  {
+   "q": "How many years must a financial institution preserve its Bank Secrecy Act documentation?",
+   "section": "31 CFR 1010.430",
+   "phrases": [
+    "five years"
+   ]
+  },
+  {
+   "q": "Our auditor asks how long BSA paperwork has to stay on file and whether it must be easy to retrieve.",
+   "section": "31 CFR 1010.430",
+   "phrases": [
+    "accessible within a reasonable period"
+   ]
+  },
+  {
+   "q": "What is the required retention time for the records tied to a customer's bank loan above $10,000?",
+   "section": "31 CFR 1010.430",
+   "phrases": [
+    "five years"
+   ]
+  },
+  {
+   "q": "How long should a bank hold on to BSA records?",
+   "section": "31 CFR 1010.430",
+   "phrases": [
+    "five years"
+   ]
+  }
+ ],
+ "control_heldout": [
+  {
+   "q": "May a doctor tell a family member involved in a patient's care about the patient's condition?",
+   "section": "45 CFR 164.510",
+   "phrases": []
+  },
+  {
+   "q": "What are the requirements for a business associate agreement?",
+   "section": "45 CFR 164.504",
+   "phrases": []
+  },
+  {
+   "q": "How long does a bank have to file a currency transaction report?",
+   "section": "31 CFR 1010.306",
+   "phrases": [
+    "15 days"
+   ]
+  },
+  {
+   "q": "What must a bank keep as a record of a customer's identity at account opening, and for how long?",
+   "section": "31 CFR 1020.220",
+   "phrases": [
+    "five years"
+   ]
+  },
+  {
+   "q": "What is required for FDA validation of electronic record systems and audit trails?",
+   "section": "21 CFR 11.10",
+   "phrases": []
+  },
+  {
+   "q": "What are the disclosure controls and procedures an issuer must maintain?",
+   "section": "17 CFR 240.13a-15",
+   "phrases": []
+  }
+ ]
+}

@@ -32,7 +32,7 @@ history) at once, and the original one-of-four content_source kinds could
 only express one — see subtask_schema.py's docstring for the full story.
 """
 
-from orchestrator_prompts import INFO_SHARING_DESC, LEGAL_PROCESS_DESC, NEEDS_CONTEXT_DESC, SAR_FILING_DESC, SECURITY_RULE_DESC
+from orchestrator_prompts import INFO_SHARING_DESC, LAW_ENFORCEMENT_DESC, LEGAL_PROCESS_DESC, NEEDS_CONTEXT_DESC, SAR_FILING_DESC, SECURITY_RULE_DESC
 
 
 STRUCTURED_PLANNER_SYSTEM_PROMPT = (
@@ -154,7 +154,7 @@ STRUCTURED_PLANNER_SYSTEM_PROMPT = (
     "fact_kind is then one of: \"retention\" (how long records must be "
     "KEPT or retained), \"deadline\" (by when something must be filed, "
     "reported or notified), \"threshold\" (a dollar amount, count or "
-    "size that triggers a duty), \"security_rule\" (" + SECURITY_RULE_DESC + "), \"legal_process\" (" + LEGAL_PROCESS_DESC + "), or \"none\" (anything else). A "
+    "size that triggers a duty), \"security_rule\" (" + SECURITY_RULE_DESC + "), \"legal_process\" (" + LEGAL_PROCESS_DESC + "), \"law_enforcement\" (" + LAW_ENFORCEMENT_DESC + "), or \"none\" (anything else). A "
     "retention question can mention filing or reporting (\"how long do "
     "we keep the reports we filed\") and is still retention. Omit both "
     "keys when unsure or for any other agent.\n"
