@@ -775,7 +775,22 @@ Previously open: when the Planner types the words being translated as a thanks, 
   description string" finding largely holds. No classifier or description
   change was made (a merged description would change retrieval for every
   SAR/info query and the only labelled retrieval set for them has 11
-  queries); revisit if more swaps are seen to drop the key section. The remaining intent errors that matter more are
+  queries); revisit if more swaps are seen to drop the key section. Issue #25
+  boundary sets (`eval/intent_sar_info_boundary_dev.json` 32 queries and
+  `..._heldout.json` 24, `python3 eval/run_sar_info_boundary.py`, written
+  before any change, each labelled from 31 CFR 1020.320 vs 1010.540): about
+  half are genuine boundary cases (SAR confidentiality, joint SARs, supporting
+  documents, safe harbor), where either label is defensible, and the
+  classifier is right under the lenient rule on 29/32 dev and 22/24 held-out
+  (strict 20/32 and 15/24). The strict misses on *clear* queries are real
+  (dev 7/17, held-out 3/12), mostly filing-mechanics questions with no "SAR"
+  word (timing, exceptions, where to file). Two data-only candidates (12 and
+  7 extra hand-written training phrasings) fixed most of them (dev clear
+  10 -> 15, held-out strict 15 -> 16/17) but each cost accuracy elsewhere
+  (templated 100% -> 99.5%/99.9%, old held-out 90.4% -> 88.2%, fresh 92.5% ->
+  90.0%, new recordkeeping/CTR confusions), so both were reverted. This stays
+  a known limitation of the small TF-IDF classifier; the retrieval effect of a
+  swap is small (see above). The remaining intent errors that matter more are
   cross-regime (a SOX question labelled `recordkeeping`/`sar_filing`),
   which #41 handles from the retrieved evidence instead. The research
   e2e cases can now replay recorded `ddgs` results
