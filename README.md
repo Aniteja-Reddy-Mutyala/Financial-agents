@@ -1502,12 +1502,27 @@ CLAUDE.md               project guide for Claude Code
   Security-Rule searches. Security-Rule section in the evidence, 5 reps per
   query: dev 30/40 -> 40/40, held-out (written before the change) 30/40 ->
   34/40, 6 control queries (Privacy Rule, CTR, a bank question) unchanged, no
-  extra searches. Still wrong: it only exists when `USE_STRUCTURED_PLAN=1`
-  (the default free-text planner has no such field, so the keyword cue is all
-  there is), and the planner did not tag "Do we need a risk analysis for our
-  health IT systems?" (0/5) or sometimes "rules about who may log into our
-  EHR" (4/5). A model that wrongly tags a non-health protect question would
-  send it to HIPAA; 4 reps of a bank control were not tagged.
+  extra searches. **Second round (default planner too):** the default
+  free-text planner can now end a compliance line with
+  ` | security_rule | <exact words from the user>`; the quote is checked
+  against the user's message the same way, and the tag description in both
+  planner prompts was widened (risk analysis of health systems, logins and
+  their tracking, backups, device disposal, screen locking). A mis-tag guard
+  can only switch the tag off (bank/customer/financial wording with no health
+  word), and a valid tag keeps a short question like "Do we need a risk
+  analysis for our health IT systems?" from being sent back for
+  clarification ("IT" was read as a pronoun). Default planner, Haiku 5.5, 16
+  new held-out queries x 3 reps (written before the change): a Security Rule
+  section cited in the answer and the answer grounded, 34/48 before ->
+  48/48 after (loose "in the evidence" metric 36/48 -> 48/48). Controls (6
+  bank / SOX / FDA "protect" questions, 5 Privacy/breach questions, 3-4 reps
+  each): no tag and no extra searches before or after, expected sections kept;
+  on the structured path one bank question was mis-tagged 1 of 4 before and 0
+  of 3-4 after. Still wrong: the default-path tag depends on the model
+  writing it (5 of 6 old dev queries tagged, "risk analysis" about half the
+  time), the structured path was not re-measured on the 16 new queries, and
+  a wrongly tagged non-health question that has no bank wording would still
+  go to HIPAA. The sets are small (3 reps per query on one model).
 - **(Partially fixed, issues #15/#16 retrieval half)** Subpoena / court-order
   questions about patient records now find 45 CFR 164.512. `agents.legal_process_cue`
   fires when a HIPAA-classified query names legal process (subpoena, court

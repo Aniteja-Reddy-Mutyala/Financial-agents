@@ -110,6 +110,20 @@ class PlannerState(TypedDict, total=False):
 _PLACEHOLDER_TASK = re.compile(r"^<[^<>]*>[\s.]*$")
 
 
+def _split_security_rule_tag(task: str):
+    """(task, {"fact_kind": "security_rule", "fact_evidence": quote} or {}). The free-text Planner may end a compliance
+    line with ' | security_rule | <exact words from the user>'; the quote is validated later against the user's own
+    message (subtask_schema.validated_fact_kind), so a wrong or invented tag is ignored there. Anything else after
+    a pipe is left in the task untouched. Never raises."""
+    try:
+        parts = [p.strip() for p in task.split("|")]
+        if len(parts) >= 3 and parts[-2].lower() == "security_rule" and parts[-1]:
+            return " | ".join(parts[:-2]).strip(), {"fact_kind": "security_rule", "fact_evidence": parts[-1]}
+    except Exception:
+        pass
+    return task, {}
+
+
 def _parse_plan(raw: str, available_agents) -> list:
     return _parse_plan_ex(raw, available_agents)[0]
 
@@ -143,7 +157,11 @@ def _parse_plan_ex(raw: str, available_agents, query: str = ""):
                 none_parts.append(scope_parts.repair_none_part(None, None, task, query))
             continue
         if name in available_agents and task:
-            subtasks.append({"agent": name, "task": task})
+            sub = {"agent": name, "task": task}
+            if name == "compliance":
+                task, tag = _split_security_rule_tag(task)  # GitHub #14: typed ' | security_rule | <quote>' suffix
+                sub = {"agent": name, "task": task, **tag} if task else sub
+            subtasks.append(sub)
     if not any(s["agent"] == "help" for s in subtasks):  # issue #89: a real help line wins
         subtasks += about_subtasks[:1]
     if none_parts and (not subtasks or not scope_parts.typed(none_parts)):

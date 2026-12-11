@@ -5,6 +5,15 @@ Both calls use BedrockSummarizer/GroqSummarizer's generic .chat() method,
 same as research_prompts.py.
 """
 
+# GitHub #14: what the Planner's "security_rule" tag means (shared by the free-text and structured prompts).
+SECURITY_RULE_DESC = (
+    "the IT security of electronic patient, health-plan or insurance-claims data: how to keep it confidential, "
+    "intact and available, such as defending it from hackers or ransomware, assessing the risks or weaknesses of "
+    "the systems that hold it, who may log in and how that is tracked, encryption, backups and disaster recovery "
+    "of the digital files, disposing of devices that held it, or locking screens and workstations; NOT who may "
+    "see or disclose the data, NOT breach reporting, NOT bank, drug-plant or other non-health data"
+)
+
 # Keep this in sync with orchestrator_agent.py's AVAILABLE_AGENTS keys/
 # descriptions — the planner can only ever route to names it's told
 # about here.
@@ -130,6 +139,13 @@ PLANNER_SYSTEM_PROMPT = (
     "out_of_scope none line per off-topic part; a greeting or thanks "
     "around a real request needs no none line at all. If the whole "
     "message is off-topic, write only none lines.\n"
+    "A compliance line may end with ' | security_rule | <exact words from "
+    "the user>' (nothing else after it) when the user is asking about " + SECURITY_RULE_DESC + "; "
+    "<exact words from the user> is a word-for-word copy of the part of the "
+    "user's message that shows it. Never add it for any other question "
+    "(example: 'compliance: how do we keep our scheduling app's "
+    "patient data safe from malware | security_rule | keep our scheduling "
+    "app's patient data safe from malware'). "
     "Decide which agent(s) the request actually needs and write one "
     "line per agent you choose, in the exact format "
     "'agent_name: subtask text', where subtask text is the piece of "

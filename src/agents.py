@@ -267,12 +267,18 @@ def legal_process_cue(query: str) -> bool:
     return bool(_LEGAL_PROCESS_RE.search(q) and _LEGAL_HEALTH_RE.search(q))
 
 
+# A mis-tag guard (can only turn the schema field OFF): bank/customer/financial wording with no health word.
+_SEC_BANK_RE = re.compile(r"\bbank|banking|\bcustomers?\b|financial|\bfinra\b|\bsec filings?\b|\bcash\b|\bsars?\b|\bctrs?\b", re.I)
+
+
 def security_rule_kind(state) -> bool:
     """GitHub #14: the Planner's validated `fact_kind` is "security_rule" (evidence quote already checked against the
     user's words by the orchestrator) and the query names no other regime. Overrides a wrong classifier label (an
     "electronic claims data ... ransomware" question comes out as FDA e-records). Never raises."""
     try:
         q = state.get("query", "")
+        if _SEC_BANK_RE.search(q) and not _SEC_HEALTH_RE.search(q):
+            return False  # a bank/customer/financial question with no health word is never the HIPAA Security Rule
         return state.get("fact_kind") == "security_rule" and query_regime(q) in (None, "hipaa") and not mixed_regimes(q)
     except Exception:
         return False
@@ -497,7 +503,9 @@ def route_after_classify(state: ComplianceState) -> str:
         return "chitchat"
     if _out_of_scope_labels(q) and not names_a_regime(q):
         return "out_of_scope"  # GitHub #35: only a framework this KB does not cover is named: no retrieval, no BSA answer
-    return "clarify" if is_context_free_followup(q) else "plan"
+    # GitHub #14: "a risk analysis for our health IT systems" has "IT" (the technology) read as a pronoun and no
+    # domain word, so it was sent back for clarification; a validated security_rule tag says it is a real question.
+    return "clarify" if is_context_free_followup(q) and not security_rule_kind(state) else "plan"
 
 
 def out_of_scope_node(state: ComplianceState) -> dict:
