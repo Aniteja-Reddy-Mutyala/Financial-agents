@@ -314,3 +314,47 @@ def test_non_regulatory_or_web_cued_concept_plan_still_goes_to_the_llm(q):
     llm = _FakeChatSummarizer(replies="INVALID\nFeedback: assign to research")
     result = VerifierGraph(llm=llm).handle(q, [{"agent": "compliance", "task": q}])
     assert result.valid is False
+
+
+# --- disclosure request (law_enforcement / legal_process) routed whole to compliance -----
+
+
+def _disclosure_plan(query, kind="law_enforcement", evidence=None):
+    return [{"agent": "compliance", "task": query, "fact_kind": kind, "fact_evidence": evidence or query}]
+
+
+@pytest.mark.parametrize("kind", ["law_enforcement", "legal_process"])
+def test_validated_disclosure_plan_is_valid_without_an_llm_call(kind):
+    q = "police asked us for a patient's records after a car crash"
+    llm = _FakeChatSummarizer(replies="INVALID\nFeedback: add document and notification")
+    result = VerifierGraph(llm=llm).handle(q, _disclosure_plan(q, kind))
+    assert result.valid is True and llm.calls == []
+    assert any("disclosure request" in line for line in result.trace)
+
+
+@pytest.mark.parametrize("q", [
+    "police asked us for a patient's records, open a case for it and notify the privacy officer",
+    "What does HIPAA say about releasing records to police, and schedule a meeting with legal tomorrow at 3pm",
+])
+def test_disclosure_plan_with_a_write_action_cue_still_goes_to_the_llm(q):
+    llm = _FakeChatSummarizer(replies="INVALID\nFeedback: add case")
+    assert VerifierGraph(llm=llm).handle(q, _disclosure_plan(q)).valid is False and len(llm.calls) == 1
+
+
+def test_disclosure_plan_with_an_unsupported_quote_or_other_kind_or_extra_agent_still_goes_to_the_llm():
+    q = "police asked us for a patient's records after a car crash"
+    bad = [
+        _disclosure_plan(q, evidence="a quote the user never wrote"),
+        _disclosure_plan(q, kind="retention"),
+        _disclosure_plan(q) + [{"agent": "document", "task": "find the records"}],
+        [{"agent": "research", "task": q, "fact_kind": "law_enforcement", "fact_evidence": q}],
+    ]
+    for plan in bad:
+        llm = _FakeChatSummarizer(replies="INVALID\nFeedback: x")
+        assert VerifierGraph(llm=llm).handle(q, plan).valid is False and len(llm.calls) == 1
+
+
+def test_is_whole_disclosure_question_never_raises_on_malformed_input():
+    from verifier_agent import is_whole_disclosure_question
+    assert is_whole_disclosure_question(None, None) is False
+    assert is_whole_disclosure_question("q", [None]) is False

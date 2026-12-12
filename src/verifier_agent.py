@@ -36,6 +36,7 @@ from anthropic_llm import AnthropicSummarizer, AnthropicUnavailable
 import re
 
 from orchestrator_prompts import clean_history
+from subtask_schema import validated_fact_kind
 from planner_agent import _DOC_REVIEWS, _DOC_STATUS, _INFO_QUESTION, _TXN_AMOUNT, DEFAULT_AGENT, DEFAULT_AVAILABLE_AGENTS, NONE_AGENT, injection_cue, is_reg_concept_query
 from verifier_prompts import VERIFIER_SYSTEM_PROMPT, build_verifier_message
 
@@ -105,6 +106,33 @@ def none_plan_action_cue(query) -> Optional[tuple]:
     return None
 
 
+# Disclosure-request kinds the Planner tags on a compliance line (GitHub #113 / #15). Each is one HIPAA question.
+_DISCLOSURE_KINDS = frozenset({"law_enforcement", "legal_process"})
+
+
+def _any_write_action_cue(query) -> bool:
+    """True when `query` holds ANY explicit write-agent imperative (_ACTION_CUES), even in an information-question
+    opening or a long text, so the check below fails closed to the LLM Verifier. Never raises."""
+    try:
+        return any(not _NEGATION_BEFORE.search(query[: m.start()]) for rx in _ACTION_CUES.values() for m in rx.finditer(query))
+    except Exception:
+        return True
+
+
+def is_whole_disclosure_question(query, subtasks) -> bool:
+    """Over-dispatch fix: the plan is exactly one compliance line whose `law_enforcement` / `legal_process` kind is validated
+    (its evidence quote really is in the user's words) and the user asked for no write action. Never raises."""
+    try:
+        return (
+            len(subtasks) == 1
+            and subtasks[0].get("agent") == DEFAULT_AGENT
+            and validated_fact_kind(subtasks[0], query) in _DISCLOSURE_KINDS
+            and not _any_write_action_cue(query)
+        )
+    except Exception:
+        return False
+
+
 class VerifierState(TypedDict, total=False):
     query: str
     history: list
@@ -171,6 +199,12 @@ def verify_node(state: VerifierState, *, llm: Chatter, available_agents) -> dict
         # the LLM verifier sometimes rejected it, and the retry could land on
         # compliance. Deterministic cue, so no LLM call.
         trace = _log(state, "Verifier", "document-review status lookup routed to document; valid by definition, skipping LLM call")
+        return {"valid": True, "feedback": "", "answer": "VALID", "trace": trace}
+    if is_whole_disclosure_question(query, subtasks):
+        # Over-dispatch fix: "police asked us for a patient's records after a car crash" planned as one compliance line was
+        # rejected by the LLM Verifier (asks for document/notification/case "pieces" the user never requested) and the
+        # retry then ran those agents for real. The typed, evidence-checked kind says it is one HIPAA question.
+        trace = _log(state, "Verifier", "disclosure request routed whole to compliance; valid by definition, skipping LLM call")
         return {"valid": True, "feedback": "", "answer": "VALID", "trace": trace}
     if len(subtasks) == 1 and subtasks[0]["agent"] == DEFAULT_AGENT and is_reg_concept_query(query):
         # #43: a terse regulatory-concept/comparison question ("ctr vs sar

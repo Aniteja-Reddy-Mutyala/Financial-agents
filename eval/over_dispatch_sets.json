@@ -1,0 +1,47 @@
+{
+ "dev": {
+  "only_compliance": [
+   "police asked us for a patient's records after a car crash",
+   "a detective wants the file on a patient who was assaulted",
+   "the FBI is asking us for a member's claims history",
+   "an officer showed up at the clinic asking for a patient's chart",
+   "we got a subpoena for a patient's medical records",
+   "opposing counsel sent a discovery request for a member's records",
+   "a court order arrived asking for a patient's treatment history",
+   "state troopers asked our hospital for a crash victim's records",
+   "the police want to know if a patient was treated here last night",
+   "A sheriff's deputy is looking for a missing person and asks us for the patient's records, what can we share?",
+   "a warrant was served on our clinic for a patient's file, what must we do",
+   "the county detective called asking about a patient who died in a fire"
+  ],
+  "controls": [
+   {"q": "open a case for account 4412 and notify the compliance officer", "need": ["case", "notification"]},
+   {"q": "police asked us for a patient's records, open a case for it and notify the privacy officer", "need": ["compliance", "case", "notification"]},
+   {"q": "we got a subpoena for a patient's chart; log a case and email legal about it", "need": ["case", "email"]},
+   {"q": "What does HIPAA say about releasing records to police, and schedule a meeting with legal tomorrow at 3pm", "need": ["compliance", "calendar"]},
+   {"q": "A detective asked for a patient's chart. Notify the compliance officer about it", "need": ["notification"]},
+   {"q": "A sheriff asked for a patient's records, submit the release form for compliance review", "need": ["document"]},
+   {"q": "open a case for the FBI request for a member's claims history and notify legal", "need": ["case", "notification"]},
+   {"q": "what must we do when served a court order for patient records, and also look up recent news about HIPAA enforcement", "need": ["compliance", "research"]}
+  ]
+ },
+ "heldout": {
+  "only_compliance": [
+   "a state trooper asked the ER for a patient's blood alcohol results after a collision",
+   "an ICE agent came to our clinic asking for a patient's address",
+   "the district attorney's office sent a subpoena for a patient's billing records",
+   "police are asking our urgent care for the name of a patient treated for a gunshot wound",
+   "we received a lawyer's discovery request for a member's claim history, can we send it?",
+   "a campus police officer wants to see a student patient's file",
+   "the sheriff called asking whether a missing hiker was treated here",
+   "a court order was delivered to our records department for a patient's psychotherapy notes"
+  ],
+  "controls": [
+   {"q": "a deputy wants a patient's chart; open a case and notify the privacy officer", "need": ["case", "notification"]},
+   {"q": "notify the compliance officer that police asked for a patient's records", "need": ["notification"]},
+   {"q": "schedule a 30 minute meeting with legal to discuss the subpoena for a patient's records", "need": ["calendar"]},
+   {"q": "we got a subpoena for a patient's records, how do we respond, and email Jane Cole the summary", "need": ["compliance", "email"]},
+   {"q": "open a case for account 7781 and tell the CCO about the detective's request", "need": ["case", "notification"]}
+  ]
+ }
+}
