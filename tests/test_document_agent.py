@@ -764,3 +764,16 @@ def test_parse_message_puts_the_request_in_a_delimited_block():
     assert "<request>\napprove review 1\n</request>" in plain and "<user_message>" not in plain
     rewritten = build_parse_request_message("approve document 1", "is that one done")
     assert "<user_message>\nis that one done\n</user_message>" in rewritten
+
+
+@pytest.mark.parametrize("fields", [
+    {"query": ["audit", "sar"]}, {"query": None}, {"query": 5},
+])
+def test_non_string_search_query_never_raises(store, fields):
+    reply = _parse("search", **fields)
+    assert _agent(store, [reply, "ok"]).handle("find audit documents").answer
+
+
+def test_list_valued_title_never_raises(store):
+    reply = _parse("submit", title=["Validation", "plan"])
+    assert _agent(store, [reply, "ok"]).handle("submit the validation plan").answer

@@ -45,6 +45,7 @@ from typing import List, Optional, TypedDict, Union
 from langgraph.graph import END, StateGraph
 
 from agent_common import STATUS_FAILED, STATUS_OK, STATUS_REJECTED, context_block
+from agent_common import as_text
 from agent_common import default_llm as _default_llm
 from agent_common import get_langfuse_handler as _get_langfuse_handler
 from agent_common import log_step as _log
@@ -235,7 +236,7 @@ def parse_request_node(state: NotificationState, *, llm: Chatter) -> dict:
         intent = parsed.get("intent")
         if intent not in VALID_INTENTS:
             raise ValueError(f"malformed parse result: {parsed!r}")
-        if intent == "send" and not (parsed.get("subject") or "").strip():
+        if intent == "send" and not as_text(parsed.get("subject")).strip():
             raise ValueError(f"'send' request had no subject: {parsed!r}")
         if intent == "acknowledge":
             try:
@@ -256,9 +257,9 @@ def parse_request_node(state: NotificationState, *, llm: Chatter) -> dict:
         parsed = {"intent": "list"}
         intent = "list"
 
-    parsed["subject"] = (parsed.get("subject") or "").strip()
+    parsed["subject"] = as_text(parsed.get("subject")).strip()
     parsed["body"] = parsed.get("body") or ""
-    parsed["query"] = parsed.get("query") or ""
+    parsed["query"] = as_text(parsed.get("query"))
     # None = "not specified". For "send", send_node picks the severity
     # (recipient's level, else medium) and a missing recipient means "route by severity"; for
     # "list"/"search" they're filters only if the request named one.

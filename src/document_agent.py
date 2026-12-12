@@ -28,6 +28,7 @@ from langgraph.graph import END, StateGraph
 
 from agent_common import STATUS_FAILED, STATUS_OK, STATUS_REJECTED
 from claim_guards import document_answer_matches_result, rejected_signoff_answer, strip_unsupported_promises
+from agent_common import as_text
 from agent_common import default_llm as _default_llm
 from agent_common import strip_count_claims
 from agent_common import get_langfuse_handler as _get_langfuse_handler
@@ -382,9 +383,9 @@ def parse_request_node(state: DocumentState, *, llm: Chatter) -> dict:
         parsed = {"intent": "list"}
         intent = "list"
 
-    parsed["title"] = (parsed.get("title") or "").strip()
+    parsed["title"] = as_text(parsed.get("title")).strip()
     parsed["notes"] = parsed.get("notes") or ""
-    parsed["query"] = parsed.get("query") or ""
+    parsed["query"] = as_text(parsed.get("query"))
     parsed["doc_type"] = _clean(parsed.get("doc_type"), VALID_DOC_TYPES)
     parsed["status"] = _clean(parsed.get("status"), VALID_STATUSES)
     parsed["reviewer"] = normalize_reviewer(parsed.get("reviewer"))

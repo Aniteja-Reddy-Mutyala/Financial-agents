@@ -938,3 +938,65 @@ def test_context_party_never_raises_on_a_broken_store(store, monkeypatch):
     ctx = "User: show me the emails to Jane"
     result = _pointer_search(store, "what did that last one say?", ctx)
     assert "error" in result.result and result.answer
+
+
+# --- List/non-string parse fields (a model returned a list where a string belongs) ---
+
+def _raw_parse(**fields):
+    base = {"intent": "send", "to": "jane@example.com", "subject": "S", "body": "Hello", "query": "", "folder": "inbox"}
+    base.update(fields)
+    return json.dumps(base)
+
+
+def _agent(tmp_path, reply):
+    llm = _FakeChatSummarizer(replies=[reply, "ok"])
+    return EmailAgentGraph(llm=llm, email_store=EmailStore(path=str(tmp_path / "emails.json"))), llm
+
+
+@pytest.mark.parametrize("fields", [
+    {"intent": "search", "query": ["audit", "sar"]},
+    {"intent": "search", "query": ["audit"], "party": ["Jane"], "folder": ["inbox"]},
+    {"intent": "list", "folder": ["sent"]},
+    {"intent": "search", "query": None, "party": None},
+    {"intent": "send", "body": ["Hi Jane,", "See you at 3."]},
+    {"intent": "send", "subject": ["Q3", "numbers"]},
+])
+def test_list_valued_parse_fields_never_raise(tmp_path, fields):
+    agent, _ = _agent(tmp_path, _raw_parse(**fields))
+    result = agent.handle("do the email thing")
+    assert result.answer
+
+
+def test_multi_recipient_list_is_joined_and_sent(tmp_path):
+    agent, _ = _agent(tmp_path, _raw_parse(to=["dana@example.com", "raj@example.com"], body="The SAR deadline is Friday."))
+    agent.handle("email dana@example.com and raj@example.com about the SAR deadline")
+    sent = EmailStore(path=str(tmp_path / "emails.json")).list_emails(folder="sent")
+    assert sent[0]["to"] == "dana@example.com, raj@example.com"
+    assert sent[0]["body"].startswith("Hello,")  # no single first name to greet
+
+
+def test_multi_recipient_with_context_each_must_be_supported(tmp_path):
+    reply = _raw_parse(to=["dana@example.com", "evil@example.com"])
+    agent, _ = _agent(tmp_path, reply)
+    result = agent.handle("email dana about the deadline", context="user: hi")
+    assert "dana@example.com, evil" not in json.dumps(EmailStore(path=str(tmp_path / "emails.json")).list_emails(folder="sent"))
+    assert result.answer
+
+
+@pytest.mark.parametrize("bad", [
+    {"to": [{"name": "Dana"}]},
+    {"body": {"text": "x"}},
+    {"subject": 5},
+    {"to": [["a@x.com"]]},
+])
+def test_malformed_non_text_fields_degrade_to_parse_error(tmp_path, bad):
+    agent, llm = _agent(tmp_path, _raw_parse(**bad))
+    result = agent.handle("email Jane")
+    assert "couldn't understand" in result.answer
+    assert EmailStore(path=str(tmp_path / "emails.json")).list_emails(folder="sent") == []
+    assert len(llm.calls) == 1  # no extra LLM call
+
+
+def test_parse_reply_that_is_a_json_list_degrades(tmp_path):
+    agent, _ = _agent(tmp_path, json.dumps([{"intent": "send"}]))
+    assert "couldn't understand" in agent.handle("email Jane").answer

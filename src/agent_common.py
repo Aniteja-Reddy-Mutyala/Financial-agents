@@ -306,6 +306,17 @@ def context_block(context) -> str:
     return f"Earlier conversation (only for resolving what the request refers to):\n{text}\n\n"
 
 
+def as_text(value) -> str:
+    """A parse field that should be a string, as a string. Models sometimes
+    return a list (keywords, paragraphs) or null: a list of strings is joined
+    with spaces, anything else that is not a string becomes "". Never raises."""
+    if isinstance(value, str):
+        return value
+    if isinstance(value, list):
+        return " ".join(v.strip() for v in value if isinstance(v, str) and v.strip())
+    return ""
+
+
 def quote_in(quote, *texts) -> bool:
     """True if `quote` (non-empty) is a substring of any of `texts`, ignoring
     case and whitespace differences. Never raises."""
