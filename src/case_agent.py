@@ -40,6 +40,7 @@ from typing import List, Optional, TypedDict, Union
 from langgraph.graph import END, StateGraph
 
 from agent_common import STATUS_FAILED, STATUS_OK, cut_at_boundary
+from agent_common import as_text
 from agent_common import default_llm as _default_llm
 from agent_common import get_langfuse_handler as _get_langfuse_handler
 from agent_common import log_step as _log
@@ -310,7 +311,7 @@ def parse_request_node(state: CaseState, *, llm: Chatter) -> dict:
         intent = parsed.get("intent")
         if intent not in VALID_INTENTS:
             raise ValueError(f"malformed parse result: {parsed!r}")
-        if intent == "open" and not (parsed.get("title") or "").strip():
+        if intent == "open" and not as_text(parsed.get("title")).strip():
             missing_open_title = True
             raise ValueError(f"'open' request had no title: {parsed!r}")
         if intent == "update":
@@ -322,7 +323,7 @@ def parse_request_node(state: CaseState, *, llm: Chatter) -> dict:
             has_change = (
                 _clean(parsed.get("status"), VALID_STATUSES)
                 or _clean(parsed.get("priority"), VALID_PRIORITIES)
-                or (parsed.get("note") or "").strip()
+                or as_text(parsed.get("note")).strip()
             )
             if not has_change:
                 raise ValueError(f"'update' request changed nothing: {parsed!r}")
@@ -339,10 +340,10 @@ def parse_request_node(state: CaseState, *, llm: Chatter) -> dict:
         parsed = {"intent": "list"}
         intent = "list"
 
-    parsed["title"] = (parsed.get("title") or "").strip()
+    parsed["title"] = as_text(parsed.get("title")).strip()
     parsed["description"] = parsed.get("description") or ""
-    parsed["note"] = _ground_note((parsed.get("note") or "").strip(), state["request"])
-    parsed["query"] = parsed.get("query") or ""
+    parsed["note"] = _ground_note(as_text(parsed.get("note")).strip(), state["request"])
+    parsed["query"] = as_text(parsed.get("query"))
     # Only an "open" request has a domain — defaulting it to "other" for
     # update/search/list too leaked a meaningless value into the synthesis
     # message, and the model narrated it ("under the 'other' domain").

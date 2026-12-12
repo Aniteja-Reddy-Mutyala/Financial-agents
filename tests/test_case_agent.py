@@ -864,3 +864,18 @@ def test_requested_status_change_still_applies(store, request_text, status, expe
 def test_requested_priority_change_still_applies_and_block_text_is_not_the_request(store):
     _, case = _update_case(store, "raise case 1 to high priority" + _BLOCK, priority="high")
     assert case["priority"] == "high"
+
+
+@pytest.mark.parametrize("fields", [
+    {"query": ["audit", "sar"]}, {"query": None}, {"query": 5},
+])
+def test_non_string_search_query_never_raises(store, fields):
+    reply = _parse_reply("search", **fields)
+    agent = CaseAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "ok"]), case_store=store)
+    assert agent.handle("find audit cases").answer
+
+
+def test_list_valued_title_and_note_never_raise(store):
+    reply = _parse_reply("open", title=["SAR", "late filing"])
+    agent = CaseAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "ok"]), case_store=store)
+    assert agent.handle("open a case for the late SAR filing").answer

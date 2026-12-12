@@ -988,3 +988,18 @@ def test_without_context_the_acknowledge_id_is_not_checked_as_before(store):
     result, fake = _ack(store, _parse_reply("acknowledge", notification_id=2), request="acknowledge notification 2", context="")
     assert store.get_notification(2)["status"] == "acknowledged"
     assert "Earlier conversation" not in fake.calls[0]["user_message"]
+
+
+@pytest.mark.parametrize("fields", [
+    {"query": ["audit", "sar"]}, {"query": None}, {"query": 5},
+])
+def test_non_string_search_query_never_raises(store, fields):
+    reply = _parse_reply("search", **fields)
+    agent = NotificationAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "ok"]), notification_store=store)
+    assert agent.handle("find audit notifications").answer
+
+
+def test_list_valued_subject_never_raises(store):
+    reply = _parse_reply("send", subject=["SAR", "deadline"], body="b", recipient="x")
+    agent = NotificationAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "ok"]), notification_store=store)
+    assert agent.handle("notify x about the SAR deadline").answer

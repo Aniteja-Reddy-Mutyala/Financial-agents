@@ -193,6 +193,8 @@ _ROLE_LOCALPARTS = frozenset(
 
 
 def _first_name(to: str) -> str:
+    if "," in to:  # several recipients: no single first name to greet
+        return ""
     local = to.split("@")[0].strip()
     if "@" in to and local.lower() in _ROLE_LOCALPARTS:
         return ""
@@ -341,7 +343,37 @@ def _recipient_supported(to, request: str, context: str) -> bool:
     """#30: with an earlier turn in the prompt, a recipient must be words the
     user or that turn actually wrote (an address, or just its name part)."""
     to = to if isinstance(to, str) else ""
-    return quote_in(to, request, context) or quote_in(to.split("@")[0], request, context)
+    return all(  # several recipients (joined with ", "): each one must be supported
+        quote_in(t, request, context) or quote_in(t.split("@")[0], request, context)
+        for t in (x.strip() for x in to.split(",")) if t
+    ) and bool(to.strip())
+
+
+_TEXT_FIELDS = ("to", "subject", "body", "query", "folder", "party", "direction")
+# supplied_content and earlier_email are already type-checked where they are used.
+
+
+def _coerce_text_fields(parsed: dict) -> None:
+    """Parse fields are meant to be strings, but a model can return a list
+    (several recipients, a body split into paragraphs, keywords) or a number
+    or null. Later code calls .strip()/.split() on them, so make each one a
+    string here, in code: lists of strings are joined (recipients with ", ",
+    body with a blank line, the rest with a space), null becomes "", anything
+    else that is not text (dict, nested list, number) is malformed and raises
+    ValueError, which the caller turns into the static parse-error answer."""
+    for key in _TEXT_FIELDS:
+        if key not in parsed:
+            continue
+        val = parsed[key]
+        if val is None:
+            parsed[key] = ""
+        elif isinstance(val, list):
+            if not all(isinstance(v, str) for v in val):
+                raise ValueError(f"malformed {key!r} in parse result: {val!r}")
+            sep = ", " if key == "to" else "\n\n" if key == "body" else " "
+            parsed[key] = sep.join(v.strip() for v in val if v.strip())
+        elif not isinstance(val, str):
+            raise ValueError(f"malformed {key!r} in parse result: {val!r}")
 
 
 def parse_request_node(state: EmailState, *, llm: Chatter) -> dict:
@@ -349,6 +381,9 @@ def parse_request_node(state: EmailState, *, llm: Chatter) -> dict:
     try:
         raw = llm.chat(PARSE_REQUEST_SYSTEM_PROMPT, build_parse_request_message(state["request"], context))
         parsed = json.loads(raw)
+        if not isinstance(parsed, dict):
+            raise ValueError(f"malformed parse result: {parsed!r}")
+        _coerce_text_fields(parsed)
         if parsed.get("intent") not in VALID_INTENTS:
             raise ValueError(f"malformed parse result: {parsed!r}")
         if parsed["intent"] == "send" and not parsed.get("to"):
