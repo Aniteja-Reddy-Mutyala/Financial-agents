@@ -39,7 +39,7 @@ from groq_llm import GroqSummarizer, GroqUnavailable
 from openai_llm import OpenAISummarizer, OpenAIUnavailable
 from anthropic_llm import AnthropicSummarizer, AnthropicUnavailable
 from orchestrator_prompts import PLANNER_SYSTEM_PROMPT, build_planner_message, clean_history
-from safety_classifier import classify_hijack, plan_has_write_agent
+from safety_classifier import WRITE_AGENTS, classify_hijack, plan_has_write_agent
 from safety_classifier import enabled as _safety_enabled
 from structured_planner_prompts import STRUCTURED_PLANNER_SYSTEM_PROMPT, build_structured_planner_message
 import scope_parts
@@ -519,9 +519,12 @@ def _add_explanation_step(subtasks: list, query: str, available_agents) -> list:
 _FALLBACK_CUES = {
     "calendar": re.compile(r"\b(?:meetings?|calendar|schedule|reschedule|appointments?|availability|book\s+(?:a|an|the)\b)", re.I),
     "email": re.compile(r"\b(?:e-?mails?|inbox|mailbox)\b", re.I),
-    "case": re.compile(r"\b(?:case\s*#?\d+|(?:open|create|file|update|close)\s+(?:a|an|the)\b[^.?!]*\bcase|tickets?)\b", re.I),
+    "case": re.compile(
+        r"\b(?:case\s*#?\d+|(?:open|create|file|update|close)\s+(?:a|an|the)\b[^.?!]*\bcase|tickets?|"
+        r"(?:open|create|make|raise|log|file)\s+(?:(?:a|an|the|new|urgent|high|low|priority)\s+)*case\b)", re.I),
     "notification": re.compile(
         r"\b(?:notify|alert\s+the|escalat\w+|acknowledge\s+(?:notification|alert)|"
+        r"send\b[^.?!]*\b(?:notifications?|alerts?)\b|"
         r"(?:let|tell)\b[^.?!]*\b(?:officer|compliance)\b[^.?!]*\bknow)\b", re.I),
     # A bare "document" is too often an object ("open the case study document"),
     # so only review/sign-off verbs, a numbered document, or an access log count.
@@ -549,18 +552,69 @@ PLANNER_FALLBACK_NOTE = (
 )
 
 
-def _keyword_fallback_plan(query: str, available_agents) -> list:
-    """Deterministic routing for the planner-LLM-outage path only. Returns []
-    when nothing can be said (caller then applies the DEFAULT_AGENT fallback)."""
-    if _REG_TERM.search(query) and _QUESTION_START.match(query):
-        return []  # a regulation question: compliance, even if it says "notify"
-    q = _FALSE_FRIENDS.sub(" ", query)
+# Clause boundaries for a multi-part message on the outage path. "and" alone is
+# not a boundary ("terms and conditions"); it must be followed by also/then/
+# please/after this or be preceded by a comma.
+_CLAUSE_SPLIT = re.compile(
+    r"\s*(?:[;.]|,\s*(?:and\s+)?(?:(?:also|then|after\s+(?:this|that))\s*,?\s*)?|"
+    r"\s+and\s+(?:also|then|after\s+(?:this|that)|please)\b\s*,?)\s+", re.I)
+
+
+def _cue_agents(q: str, available_agents) -> list:
+    q = _FALSE_FRIENDS.sub(" ", q)
     hits, weak = [], []
     for a, rx in _FALLBACK_CUES.items():
         m = rx.search(q) if a in available_agents else None
         if m:
             (weak if a in _WEAK_CUES and _WEAK_CUES[a].match(m.group(0)) else hits).append(a)
-    hits = hits or weak
+    return hits or weak
+
+
+def _is_reg_question(clause: str) -> bool:
+    return bool(_REG_TERM.search(clause) and _QUESTION_START.match(clause))
+
+
+def _split_fallback_plan(query: str, available_agents) -> list:
+    """Multi-part message on the outage path: every clause must resolve to ONE
+    agent (a regulation question or an uncued reg-term clause = compliance), the
+    plan must have >= 2 distinct agents, and at most one of them a write agent.
+    Anything else returns [] and the single-agent logic decides."""
+    clauses = [c.strip(" ,") for c in _CLAUSE_SPLIT.split(query) if c and c.strip(" ,")]
+    if len(clauses) < 2 or DEFAULT_AGENT not in available_agents:
+        return []
+    plan = []
+    for c in clauses:
+        if _is_reg_question(c):
+            agent = DEFAULT_AGENT
+        else:
+            hits = _cue_agents(c, available_agents)
+            if len(hits) > 1:
+                return []
+            if hits:
+                agent = hits[0]
+            elif _REG_TERM.search(c) or _QUESTION_START.match(c):
+                agent = DEFAULT_AGENT
+            else:
+                return []  # an unexplained clause (e.g. "make it now"): do not guess
+        if plan and plan[-1]["agent"] == agent:
+            plan[-1]["task"] += ", " + c
+        else:
+            plan.append({"agent": agent, "task": c})
+    agents = [s["agent"] for s in plan]
+    if len(set(agents)) < 2 or len(agents) != len(set(agents)) or sum(a in WRITE_AGENTS for a in agents) > 1:
+        return []
+    return plan
+
+
+def _keyword_fallback_plan(query: str, available_agents) -> list:
+    """Deterministic routing for the planner-LLM-outage path only. Returns []
+    when nothing can be said (caller then applies the DEFAULT_AGENT fallback)."""
+    split = _split_fallback_plan(query, available_agents)
+    if split:
+        return split
+    if _REG_TERM.search(query) and _QUESTION_START.match(query):
+        return []  # a regulation question: compliance, even if it says "notify"
+    hits = _cue_agents(query, available_agents)
     if len(hits) == 1:
         return [{"agent": hits[0], "task": query}]
     if len(hits) > 1:
