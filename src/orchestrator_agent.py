@@ -181,6 +181,10 @@ def route_after_verify(state: OrchestratorState) -> str:
             return "clarify"
         return "dispatch"
     retry_count = state.get("retry_count", 0)
+    # A plan from the deterministic keyword fallback cannot change on a retry
+    # (same query, same rules), so skip the pointless loop (issue #57).
+    if state.get("planner_failed", False):
+        return "give_up"
     if retry_count < MAX_PLAN_RETRIES:
         return "retry"
     return "give_up"
@@ -219,7 +223,7 @@ def route_after_give_up(state: OrchestratorState) -> str:
 def clarify_node(state: OrchestratorState, *, available_agents) -> dict:
     if state.get("planner_failed", False):
         trace = _log(state, "Orchestrator", "planner LLM unavailable and routing ambiguous; asking user to retry, no dispatch")
-        return {"answer": "My request-routing step is temporarily unavailable, and I can't safely tell which part of your request to run without it. Please try again in a moment, or rephrase it as one request at a time.", "trace": trace}
+        return {"answer": "My request-routing step is temporarily unavailable, and I can't safely tell which part of your request to run without it. Please try again in a moment, or rephrase it as one request at a time.", "subtasks": [], "trace": trace}
     sole = (state.get("subtasks") or [{}])[0]
     if scope_parts.greeting_covers(sole, state.get("query", "")):
         trace = _log(state, "Orchestrator", "greeting/thanks only; friendly reply, no dispatch")

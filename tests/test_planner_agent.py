@@ -949,3 +949,35 @@ def test_second_opinion_that_is_a_validated_off_topic_none_replaces_the_bare_non
     typed = _json.dumps([{"agent": "none", "quote": "the weather today", "none_kind": "out_of_scope", "task": "off topic"}])
     r = _plan30(_Seq("none: unrelated", typed), "what is the weather today")
     assert r.subtasks[0].get("none_kind") == "out_of_scope"
+
+
+# --- #57 follow-up: outage fallback covers the cases seen in the UI -------
+
+
+def _down_plan(query):
+    return [(s["agent"], s["task"]) for s in _down_planner().handle(query).subtasks]
+
+
+def test_llm_outage_open_case_without_article_routes_to_case():
+    q = "URGENT open case QA-TEST sanctions screening miss, customer Test Person, need this asap"
+    assert _down_plan(q) == [("case", q)]
+
+
+def test_llm_outage_reg_explanation_plus_case_request_is_split():
+    q = "explain CTR vs SAR in a table, and after this make the case QA-TEST ctr vs sar training with low priority"
+    assert [a for a, _ in _down_plan(q)] == ["compliance", "case"]
+    assert _down_plan(q)[1][1].startswith("make the case QA-TEST")
+
+
+def test_llm_outage_two_write_actions_fail_closed_not_a_regulation_dump():
+    q = "you did not make the case. please make it now, and send urgent notification to compliance team that training case is open"
+    assert [a for a, _ in _down_plan(q)] == [NONE_AGENT]
+
+
+def test_llm_outage_regulation_question_plus_web_search_is_split():
+    q = "what is the SAR filing threshold for a bank, and also please search the web for FinCEN SAR FAQ"
+    assert [a for a, _ in _down_plan(q)] == ["compliance", "research"]
+
+
+def test_llm_outage_split_does_not_cut_a_single_request_on_plain_and():
+    assert [a for a, _ in _down_plan("what are the terms and conditions of the safe harbor rule")] == [DEFAULT_AGENT]

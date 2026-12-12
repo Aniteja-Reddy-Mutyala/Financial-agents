@@ -1651,3 +1651,38 @@ def test_structured_plan_marking_the_notification_self_contained_still_gets_the_
     )
     orch.handle("open a high priority case for the wire transfers on account 7781 and notify the compliance officer about it")
     assert notif.calls[0].endswith("(regarding case 21)")
+
+
+# --- #57 follow-up: planner outage -> no pointless retry, no false badge ----
+
+
+def _outage_orch(verifier_reply):
+    """Planner LLM down (typed exception); the verifier gets its own scripted reply."""
+    from types import SimpleNamespace
+
+    from planner_agent import PlannerGraph
+    from verifier_agent import VerifierGraph
+
+    down = _FailingChatSummarizer(exc=BedrockUnavailable("429"))
+    agents = {"compliance": _FakeDomainAgent("reg text"), "case": _FakeDomainAgent("case made")}
+    verifier_llm = _FakeChatSummarizer(replies=[verifier_reply, verifier_reply, verifier_reply])
+    orch = OrchestratorGraph(
+        llm=down, agents=agents,
+        planner=PlannerGraph(llm=down, available_agents=list(agents)),
+        verifier=VerifierGraph(llm=verifier_llm, available_agents=list(agents)),
+    )
+    return orch, verifier_llm, agents
+
+
+def test_outage_plan_rejected_by_verifier_is_not_retried_and_dispatches_nothing():
+    orch, verifier_llm, agents = _outage_orch("INVALID: needs a case agent line")
+    result = orch.handle("URGENT open case QA-TEST sanctions screening miss")
+    assert len(verifier_llm.calls) == 1  # no retry loop: the fallback plan cannot change
+    assert agents["case"].calls == [] and agents["compliance"].calls == []
+    assert "temporarily unavailable" in result.answer
+
+
+def test_outage_clarify_answer_claims_no_route():
+    orch, _, _ = _outage_orch("INVALID: nope")
+    result = orch.handle("URGENT open case QA-TEST sanctions screening miss")
+    assert result.subtasks == []  # the UI badge is built from this; nothing ran
