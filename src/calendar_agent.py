@@ -53,7 +53,7 @@ from calendar_prompts import (
     build_parse_request_message,
     build_synthesis_message,
 )
-from calendar_store import CalendarStore, CalendarStoreError
+from calendar_store import DEFAULT_BUSINESS_HOURS, CalendarStore, CalendarStoreError
 from groq_llm import GroqSummarizer, GroqUnavailable
 from openai_llm import OpenAISummarizer, OpenAIUnavailable
 from anthropic_llm import AnthropicSummarizer, AnthropicUnavailable
@@ -119,6 +119,22 @@ _UNSUPPORTED_ACTION_RE = re.compile(
     r"(?:move|push|shift|change|edit|update|delete|remove|drop)\b[^.?!]{0,40}\b(?:meeting|call|event|appointment|review|invite))",
     re.I,
 )
+# A time-of-day word in the request becomes a search window in code (#120): the
+# model is never asked for it, and a word the request doesn't contain gives none.
+_DAY_WINDOWS = (
+    (re.compile(r"\b(?:mornings?|morn)\b", re.I), ("09:00", "12:00")),
+    (re.compile(r"\b(?:af?te?r?n[o0]{2}ns?|aftrnoon|afternon|aftn)\b", re.I), ("12:00", "17:00")),
+    (re.compile(r"\b(?:evenings?|eve)\b", re.I), ("17:00", "20:00")),
+)
+
+
+def extract_day_window(request: str):
+    """("HH:MM", "HH:MM") for the one morning/afternoon/evening word the user
+    wrote, else None (none named, or two different ones -- ambiguous)."""
+    found = {w for rx, w in _DAY_WINDOWS if rx.search(request or "")}
+    return found.pop() if len(found) == 1 else None
+
+
 _TOPIC_RE = re.compile(r"\b(?:about|regarding|re:)\s+(.+)", re.I)
 _TOPIC_STOP_RE = re.compile(
     r"\b(?:tomorrow|tmrw|tmr|today|tonight|next|this|at|on|for|with|from|by|"
@@ -447,7 +463,11 @@ def parse_request_node(state: CalendarState, *, llm: Chatter) -> dict:
         parsed["intent"] = "list_events"
 
     problem = None
-    if "dates" in parsed and parsed["intent"] != "list_events":
+    window = extract_day_window(state["request"])
+    if window and parsed["intent"] == "check_availability" and not parsed["start_time"]:
+        parsed["window"] = list(window)
+    multi_free_ok = parsed["intent"] == "check_availability" and not parsed["start_time"]
+    if "dates" in parsed and parsed["intent"] != "list_events" and not multi_free_ok:
         problem = ("multi_date", "several dates were given")
     if problem is None and parsed["start_time"] and parsed["end_time"]:
         span = _minutes(parsed["end_time"]) - _minutes(parsed["start_time"])
@@ -517,6 +537,18 @@ def parse_error_node(state: CalendarState) -> dict:
     return {"answer": answer, "status": STATUS_FAILED, "trace": trace}
 
 
+def _day_availability(store: CalendarStore, date: str, duration: int, window) -> dict:
+    """Free slots (inside `window` when given, else business hours) and the
+    day's events that overlap that window, all computed from the store."""
+    lo, hi = window or DEFAULT_BUSINESS_HOURS
+    slots = store.suggest_slots(date, duration, business_hours=(lo, hi))
+    busy = [e for e in store.list_events(date) if _minutes(e["start_time"]) < _minutes(hi) and _minutes(lo) < _minutes(e["end_time"])]
+    day = {"date": date, "free": bool(slots), "suggested_slots": slots, "busy_events": busy}
+    if window:
+        day["window"] = f"{lo}-{hi}"
+    return day
+
+
 def check_availability_node(state: CalendarState, *, calendar_store: CalendarStore) -> dict:
     parsed = state["parsed"]
     date, duration = parsed["date"], parsed.get("duration_minutes") or 30
@@ -524,11 +556,16 @@ def check_availability_node(state: CalendarState, *, calendar_store: CalendarSto
 
     try:
         if not start_time:
-            # No specific time named — report the day's free slots rather
-            # than checking one exact slot for a conflict.
-            slots = calendar_store.suggest_slots(date, duration)
-            result = {"date": date, "duration_minutes": duration, "free": bool(slots), "suggested_slots": slots}
-            trace = _log(state, "CalendarVerifier", f"no specific time given — {len(slots)} free slot(s) found")
+            # No specific time named — report the day's free slots (inside the
+            # requested morning/afternoon/evening window, if any) plus the
+            # day's busy events, so a reply can't say "nothing scheduled".
+            window = tuple(parsed["window"]) if parsed.get("window") else None
+            days = [_day_availability(calendar_store, d, duration, window) for d in parsed.get("dates") or [date]]
+            if len(days) > 1:
+                trace = _log(state, "CalendarVerifier", f"no specific time given — {len(days)} days checked")
+                return {"result": {"date": date, "duration_minutes": duration, "days": days}, "trace": trace}
+            result = {"duration_minutes": duration, **days[0]}
+            trace = _log(state, "CalendarVerifier", f"no specific time given — {len(result['suggested_slots'])} free slot(s) found")
             return {"result": result, "trace": trace}
 
         end_time = _add_minutes(start_time, duration)
@@ -553,6 +590,8 @@ def check_availability_node(state: CalendarState, *, calendar_store: CalendarSto
 def route_after_availability(state: CalendarState) -> str:
     if "error" in state["result"]:
         return "store_error"
+    if "days" in state["result"]:
+        return "synthesize"  # several days, no time: report each day as is
     if not state["result"]["free"]:
         return "propose_alternatives"
     return "book_event" if state["parsed"]["intent"] == "schedule" else "synthesize"
@@ -616,6 +655,19 @@ def list_events_node(state: CalendarState, *, calendar_store: CalendarStore) -> 
     return {"result": {"date": parsed["date"], "events": events}, "trace": trace}
 
 
+def _availability_lines(day: dict) -> list:
+    when = f" ({day['window']})" if day.get("window") else ""
+    lines = []
+    if day.get("busy_events"):
+        busy = ", ".join(f"{e['start_time']}-{e['end_time']} {e['title']}" for e in day["busy_events"])
+        lines.append(f"Busy on {day['date']}{when}: {busy}.")
+    if day.get("suggested_slots"):
+        lines.append(f"Free slots on {day['date']}{when}: " + ", ".join(day["suggested_slots"]))
+    else:
+        lines.append(f"No free slots on {day['date']}{when}.")
+    return lines
+
+
 def _template_draft(state: CalendarState) -> str:
     """Non-LLM fallback — branches on which structured result field is
     present, same "render the structured data directly" pattern as
@@ -627,7 +679,9 @@ def _template_draft(state: CalendarState) -> str:
         lines.append(f"Booked '{e['title']}' on {e['date']} {e['start_time']}-{e['end_time']}.")
     elif "days" in result:
         for day in result["days"]:
-            if not day["events"]:
+            if "events" not in day:
+                lines.extend(_availability_lines(day))
+            elif not day["events"]:
                 lines.append(f"No events found on {day['date']}.")
             else:
                 lines.append(f"Events on {day['date']}:")
@@ -648,13 +702,27 @@ def _template_draft(state: CalendarState) -> str:
             lines.append("No free alternatives found that day.")
     elif result.get("free") is True:
         if result.get("suggested_slots"):
-            lines.append(f"Free slots on {result['date']}: " + ", ".join(result["suggested_slots"]))
+            lines.extend(_availability_lines(result))
         else:
             lines.append(f"You're free on {result['date']} at {result.get('start_time', '')}.")
     else:
         lines.append("Nothing to report.")
     lines.append("(Local demo calendar — not connected to a real calendar.)")
     return "\n".join(lines)
+
+
+_NO_EVENTS_CLAIM_RE = re.compile(
+    r"\bno\s+(?:events?|meetings?|appointments?)\b(?!\s+(?:conflict|overlap))|\bnothing\s+(?:is\s+|else\s+)?(?:scheduled|booked|on)\b"
+    r"|\bcalendar\s+is\s+(?:completely\s+)?(?:clear|empty|open)\b",
+    re.I,
+)
+
+
+def _denies_busy_events(answer: str, result: dict) -> bool:
+    """True when the reply says nothing is scheduled but the store result lists
+    busy events (#120). Checked in code, never left to the model."""
+    days = result.get("days") or [result]
+    return any(d.get("busy_events") for d in days if isinstance(d, dict)) and bool(_NO_EVENTS_CLAIM_RE.search(answer or ""))
 
 
 def synthesize_node(state: CalendarState, *, llm: Chatter) -> dict:
@@ -665,6 +733,9 @@ def synthesize_node(state: CalendarState, *, llm: Chatter) -> dict:
             # Code guarantee (#48): a reply contradicting the store outcome is replaced by the template.
             answer = _template_draft(state)
             trace = _log({"trace": trace}, "CalendarSummarizer", "reply contradicted the booking result; used template")
+        elif _denies_busy_events(answer, state["result"]):
+            answer = _template_draft(state)
+            trace = _log({"trace": trace}, "CalendarSummarizer", "reply denied busy events; used template")
         elif isinstance(state["result"].get("events"), list) and "booked_event" not in state["result"]:
             answer = fix_event_count(answer, len(state["result"]["events"]))  # #66
     except ChatterUnavailable as exc:

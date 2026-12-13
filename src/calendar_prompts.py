@@ -78,7 +78,10 @@ CALENDAR_SYNTHESIS_SYSTEM_PROMPT = (
     "Never invent an event, time, or attendee not present in the data "
     "you're given. If the user's request asks about one particular event "
     '(e.g. "the second meeting", "who is it with"), answer that directly '
-    "from the events in the data, counting them in the order given."
+    "from the events in the data, counting them in the order given. If the "
+    "data has busy_events, those are scheduled events: never say nothing is "
+    "scheduled, and offer only the suggested_slots given (they are already "
+    "inside the window the user asked about)."
 )
 
 
