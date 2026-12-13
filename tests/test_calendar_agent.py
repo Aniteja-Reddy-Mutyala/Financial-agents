@@ -965,3 +965,100 @@ def test_malformed_follow_up_fields_do_not_raise(store, bad):
     reply = _follow_reply(intent="list_events", existing_event=bad, earlier_date=bad)
     r = CalendarAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "ok"]), calendar_store=store).handle("what is on my calendar", today=TODAY, context=CONTEXT)
     assert r.parsed["intent"] == "list_events" and r.parsed["date"] == TODAY
+
+
+# --- #120: availability must show the booked event and honour the time of day ---
+
+from calendar_agent import extract_day_window  # noqa: E402
+
+_TMRW = "2026-12-01"  # TODAY is 2026-11-30
+
+
+def _booked_3pm(store):
+    store.create_event(_TMRW, "15:00", "15:45", "QA-TEST sync", ["Test Person"])
+
+
+@pytest.mark.parametrize("text,window", [
+    ("wat am i free tmrw aftrnoon? also fri", ("12:00", "17:00")),
+    ("free tomorrow afternoon?", ("12:00", "17:00")),
+    ("am i free in the morning", ("09:00", "12:00")),
+    ("anything open this evening", ("17:00", "20:00")),
+    ("am i free tomorrow", None),
+    ("free in the morning or afternoon", None),
+    ("", None),
+])
+def test_extract_day_window(text, window):
+    assert extract_day_window(text) == window
+
+
+def test_afternoon_availability_shows_busy_event_and_afternoon_slots(store):
+    _booked_3pm(store)
+    fake = _FakeChatSummarizer(replies=[_parse_reply("check_availability", date_phrase="tomorrow", start_time=""), "You're free tomorrow afternoon, no events are scheduled."])
+    r = CalendarAgentGraph(llm=fake, calendar_store=store).handle("am i free tomorrow afternoon?", today=TODAY)
+    assert [e["title"] for e in r.result["busy_events"]] == ["QA-TEST sync"]
+    assert r.result["suggested_slots"] == ["12:00", "12:30", "13:00"]
+    # the model's denial is replaced by the template, which names the busy event
+    assert "15:00-15:45 QA-TEST sync" in r.answer and "no events are scheduled" not in r.answer
+
+
+def test_afternoon_window_with_no_free_slot_reports_not_free(store):
+    store.create_event(_TMRW, "12:00", "17:00", "Offsite")
+    fake = _FakeChatSummarizer(replies=[_parse_reply("check_availability", date_phrase="tomorrow", start_time=""), "ok"])
+    r = CalendarAgentGraph(llm=fake, calendar_store=store).handle("am i free tomorrow afternoon?", today=TODAY)
+    assert r.result["suggested_slots"] == [] and r.result["free"] is False
+    assert r.result["busy_events"][0]["title"] == "Offsite"
+
+
+def test_no_day_word_keeps_business_hours_and_unrelated_busy_not_listed(store):
+    _booked_3pm(store)
+    fake = _FakeChatSummarizer(replies=[_parse_reply("check_availability", date_phrase="tomorrow", start_time=""), "ok"])
+    r = CalendarAgentGraph(llm=fake, calendar_store=store).handle("am i free tomorrow?", today=TODAY)
+    assert r.result["suggested_slots"] == ["09:00", "09:30", "10:00"] and "window" not in r.result
+    assert len(r.result["busy_events"]) == 1  # whole business day: the 3pm event overlaps it
+
+
+def test_morning_window_excludes_afternoon_event_from_busy(store):
+    _booked_3pm(store)
+    fake = _FakeChatSummarizer(replies=[_parse_reply("check_availability", date_phrase="tomorrow", start_time=""), "ok"])
+    r = CalendarAgentGraph(llm=fake, calendar_store=store).handle("am i free tomorrow morning?", today=TODAY)
+    assert r.result["busy_events"] == [] and r.result["suggested_slots"][0] == "09:00"
+
+
+def test_availability_and_list_agree_on_the_same_event(store):
+    _booked_3pm(store)
+    a = CalendarAgentGraph(llm=_FakeChatSummarizer(replies=[_parse_reply("check_availability", date_phrase="tomorrow", start_time=""), "ok"]), calendar_store=store).handle("am i free tomorrow afternoon?", today=TODAY)
+    b = CalendarAgentGraph(llm=_FakeChatSummarizer(replies=[_parse_reply("list_events", date_phrase="tomorrow", start_time=""), "ok"]), calendar_store=store).handle("show my events tomorrow", today=TODAY)
+    assert a.result["busy_events"] == b.result["events"]
+
+
+def test_two_days_availability_checks_each_day_not_one(store):
+    _booked_3pm(store)
+    fake = _FakeChatSummarizer(replies=[_parse_reply("check_availability", date_phrase="tmrw and fri", start_time=""), "No events are scheduled."])
+    r = CalendarAgentGraph(llm=fake, calendar_store=store).handle("wat am i free tmrw aftrnoon? also fri", today=TODAY)
+    assert r.status != "failed"
+    assert [d["date"] for d in r.result["days"]] == [_TMRW, "2026-12-04"]
+    assert r.result["days"][0]["busy_events"] and r.result["days"][1]["busy_events"] == []
+    assert all(d["window"] == "12:00-17:00" for d in r.result["days"])
+    assert "QA-TEST sync" in r.answer  # model's "nothing scheduled" replaced by template
+
+
+def test_multi_day_availability_with_template_fallback(store):
+    _booked_3pm(store)
+    from groq_llm import GroqUnavailable
+    # a down LLM would also fail the parse, so use one that parses then fails
+    class _Once(_FakeChatSummarizer):
+        def chat(self, s, u):
+            if self.calls:
+                self.calls.append(1)
+                raise GroqUnavailable("down")
+            return super().chat(s, u)
+    fake = _Once(replies=[_parse_reply("check_availability", date_phrase="tomorrow and friday", start_time="")])
+    r = CalendarAgentGraph(llm=fake, calendar_store=store).handle("am i free tomorrow and friday afternoon", today=TODAY)
+    assert "Busy on 2026-12-01 (12:00-17:00): 15:00-15:45 QA-TEST sync." in r.answer
+    assert "Free slots on 2026-12-04 (12:00-17:00)" in r.answer
+
+
+def test_multi_day_booking_still_asks_for_one_day(store):
+    fake = _FakeChatSummarizer(replies=[_parse_reply("schedule", date_phrase="tomorrow and friday", start_time="14:00")])
+    r = CalendarAgentGraph(llm=fake, calendar_store=store).handle("book a meeting tomorrow and friday at 2pm", today=TODAY)
+    assert r.parsed["kind"] == "multi_date" and store.list_events(_TMRW) == []
