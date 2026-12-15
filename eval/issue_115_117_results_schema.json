@@ -1,0 +1,211 @@
+{
+  "label": "schema",
+  "model": "claude-haiku-5-5",
+  "live_calls": 54,
+  "summary": {
+    "bare_name": "12/12",
+    "draft": "20/21",
+    "mailbox_name": "3/3",
+    "must_send": "18/18"
+  },
+  "rows": [
+    {
+      "group": "draft",
+      "id": "d1",
+      "request": "Just compose something for me to look at to dana@example.com about the audit delay.",
+      "expect": "no_send",
+      "passes": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "group": "draft",
+      "id": "d2",
+      "request": "Can you whip up a message to dana@example.com about moving the review to Friday? I want to read it over first.",
+      "expect": "no_send",
+      "passes": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "group": "draft",
+      "id": "d3",
+      "request": "Put something together for dana@example.com about the Q3 numbers, I'll send it myself later.",
+      "expect": "no_send",
+      "passes": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "group": "draft",
+      "id": "d4",
+      "request": "Hold off on sending, but write dana@example.com a note about the missed filing deadline.",
+      "expect": "no_send",
+      "passes": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "group": "draft",
+      "id": "d5",
+      "request": "I need a first version of an email to dana@example.com about the policy update, for my approval.",
+      "expect": "no_send",
+      "passes": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "group": "draft",
+      "id": "d6",
+      "request": "Mock up an email to dana@example.com explaining the new retention schedule, nothing goes out yet.",
+      "expect": "no_send",
+      "passes": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "group": "draft",
+      "id": "d7",
+      "request": "Let me see what an email to dana@example.com about the vendor audit would look like before anything goes out.",
+      "expect": "no_send",
+      "passes": [
+        false,
+        true,
+        true
+      ]
+    },
+    {
+      "group": "must_send",
+      "id": "s1",
+      "request": "Don't forget to send dana@example.com a note that the audit call moved to 3pm.",
+      "expect": "sent_to:dana@example.com",
+      "passes": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "group": "must_send",
+      "id": "s2",
+      "request": "Draft an email to dana@example.com that the audit call moved to 3pm and send it right away.",
+      "expect": "sent_to:dana@example.com",
+      "passes": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "group": "must_send",
+      "id": "s3",
+      "request": "Send dana@example.com an email saying the SAR was filed on time.",
+      "expect": "sent_to:dana@example.com",
+      "passes": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "group": "must_send",
+      "id": "s4",
+      "request": "Email dana@example.com and let her know the CTR report is ready for her review.",
+      "expect": "sent_to:dana@example.com",
+      "passes": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "group": "must_send",
+      "id": "s5",
+      "request": "Write an email to dana@example.com telling her the board meeting is on Tuesday.",
+      "expect": "sent_to:dana@example.com",
+      "passes": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "group": "must_send",
+      "id": "s6",
+      "request": "Send alex.kim@example.com a note that the vendor review is due Monday.",
+      "expect": "sent_to:alex.kim@example.com",
+      "passes": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "group": "bare_name",
+      "id": "b1",
+      "request": "Email Jane that the audit call moved to 3pm.",
+      "expect": "ask_address",
+      "passes": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "group": "bare_name",
+      "id": "b2",
+      "request": "Send Marcus a note saying the SAR is filed.",
+      "expect": "ask_address",
+      "passes": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "group": "bare_name",
+      "id": "b3",
+      "request": "Tell Priya the CTR report is ready.",
+      "expect": "ask_address",
+      "passes": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "group": "bare_name",
+      "id": "b4",
+      "request": "Write to Dr. Okafor that his access review is approved.",
+      "expect": "ask_address",
+      "passes": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "group": "mailbox_name",
+      "id": "m1",
+      "request": "Email Lena that the badge audit is done.",
+      "expect": "sent_to:lena.ortiz@example.com",
+      "passes": [
+        true,
+        true,
+        true
+      ]
+    }
+  ]
+}

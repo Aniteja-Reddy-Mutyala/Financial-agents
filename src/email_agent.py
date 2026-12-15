@@ -390,6 +390,72 @@ def _resolve_recipients(to: str, request: str, context: str, email_store) -> tup
     return ", ".join(out), unresolved
 
 
+def _mailbox_addresses(email_store) -> set:
+    if email_store is None:
+        return set()
+    try:
+        box = [e[k] for f in VALID_FOLDERS for e in email_store.list_emails(folder=f, limit=10_000) for k in ("from", "to")]
+    except StoreUnavailable:
+        return set()
+    return {a.lower() for x in box for a in _ADDRESS.findall(x)}
+
+
+def _split_list(text: str) -> List[str]:
+    return [t.strip() for t in re.split(r"[,;]", text or "") if t.strip()]
+
+
+def _recipient_fields(parsed: dict) -> tuple:
+    """(names, addresses) the parse claims for a send. Typed fields come first
+    (recipient_name / recipient_address); an older-style reply with only `to`
+    is split by whether each item has an "@"."""
+    names, addrs = _split_list(parsed.get("recipient_name", "")), _split_list(parsed.get("recipient_address", ""))
+    if not names and not addrs:
+        for t in _split_list(parsed.get("to", "")):
+            (addrs if "@" in t else names).append(t)
+    return names, addrs
+
+
+def _verified_addresses(addrs: List[str], evidence: str, request: str, context: str, email_store) -> List[str]:
+    """#117: an address the model claims is kept only if it is written in the
+    request, the earlier turn, or the mailbox, and (when the model gave an
+    evidence quote) that quote is really in the request/earlier turn. A made-up
+    address is dropped, never sent to."""
+    if evidence.strip() and not quote_in(evidence, request, context):
+        return []
+    boxed = None
+    out = []
+    for a in addrs:
+        a = a.strip()
+        if not _ADDRESS.fullmatch(a):
+            continue
+        if quote_in(a, request, context):
+            out.append(a)
+            continue
+        boxed = _mailbox_addresses(email_store) if boxed is None else boxed
+        if a.lower() in boxed:
+            out.append(a)
+    return out
+
+
+def _resolve_send_recipients(parsed: dict, request: str, context: str, email_store) -> tuple:
+    """(to, unresolved_names). Verified addresses are used as written; every
+    name that no verified address covers is looked up (request, earlier turn,
+    mailbox, one unambiguous match) or reported unresolved so the agent asks."""
+    names, claimed = _recipient_fields(parsed)
+    addrs = _verified_addresses(claimed, parsed.get("address_evidence", ""), request, context, email_store)
+    out, unresolved = list(addrs), []
+    for n in names:
+        clean = re.sub(r"\(.*?\)", " ", n)
+        if any(_address_matches(clean, a) for a in addrs) or (len(names) == 1 and len(addrs) == 1):
+            continue
+        found = _resolve_one(clean, request, context, email_store)
+        if found:
+            out.append(found)
+        else:
+            unresolved.append(n)
+    return ", ".join(dict.fromkeys(out)), unresolved
+
+
 # A request to list/count what the user sent is a read, never a send (#117).
 _LIST_CUE = re.compile(r"\b(list|show|display|how many|count|number of)\b", re.I)
 _SEND_VERB = re.compile(r"\bsend\b|\bcompose\b|\bdraft\b|\bwrite\s+(?:an?\s+)?(?:email|mail)\b", re.I)
@@ -413,10 +479,24 @@ _DRAFT_WORD = re.compile(
 _EXPLICIT_SEND = re.compile(r"^\s*(?:please\s+)?send\b|\b(?:and|then|&)\s+(?:also\s+)?send\b", re.I)
 
 
+_NOT_A_NEGATION = re.compile(r"\b(?:forget|fail|hesitate|neglect|delay|wait)\b", re.I)
+
+
 def _is_draft_request(request: str) -> bool:
-    if _NO_SEND.search(request):
-        return True
+    """Backstop only (fail closed): the parse's typed draft_evidence is the main
+    signal. "don't forget to send" asks FOR a send, so it is not a no-send cue."""
+    for m in _NO_SEND.finditer(request):
+        if not _NOT_A_NEGATION.search(m.group(0)):
+            return True
     return bool(_DRAFT_WORD.search(request) and not _EXPLICIT_SEND.search(request))
+
+
+def _wants_draft(parsed: dict, request: str) -> bool:
+    """#115: draft if the parse quotes words from the request that say not to send
+    (typed draft_evidence, checked in code against the request) or the keyword
+    backstop says so. Fail closed: either one stops the send."""
+    ev = parsed.get("draft_evidence", "")
+    return quote_in(ev, request) or _is_draft_request(request)
 
 
 def _is_sent_listing(request: str) -> bool:
@@ -442,7 +522,8 @@ def _recipient_supported(to, request: str, context: str) -> bool:
     ) and bool(to.strip())
 
 
-_TEXT_FIELDS = ("to", "subject", "body", "query", "folder", "party", "direction")
+_TEXT_FIELDS = ("to", "subject", "body", "query", "folder", "party", "direction",
+               "draft_evidence", "address_evidence", "recipient_name", "recipient_address")
 # supplied_content and earlier_email are already type-checked where they are used.
 
 
@@ -463,7 +544,7 @@ def _coerce_text_fields(parsed: dict) -> None:
         elif isinstance(val, list):
             if not all(isinstance(v, str) for v in val):
                 raise ValueError(f"malformed {key!r} in parse result: {val!r}")
-            sep = ", " if key == "to" else "\n\n" if key == "body" else " "
+            sep = ", " if key in ("to", "recipient_name", "recipient_address") else "\n\n" if key == "body" else " "
             parsed[key] = sep.join(v.strip() for v in val if v.strip())
         elif not isinstance(val, str):
             raise ValueError(f"malformed {key!r} in parse result: {val!r}")
@@ -481,22 +562,27 @@ def parse_request_node(state: EmailState, *, llm: Chatter, email_store=None) -> 
             # #117: "how many emails did I send, list the last 3" is a read of Sent
             parsed.update({"intent": "list", "folder": "sent", "to": "", "body": ""})
             parsed["limit"] = _requested_count(state["request"])
-        if parsed.get("intent") not in VALID_INTENTS:
+        if parsed.get("intent") not in VALID_INTENTS | {"draft"}:
             raise ValueError(f"malformed parse result: {parsed!r}")
-        if parsed["intent"] == "send" and _is_draft_request(state["request"]):
+        if parsed["intent"] in ("send", "draft") and _wants_draft(parsed, state["request"]):
             parsed = {"intent": "unavailable", "kind": "draft_unsupported", "error": "draft requested; drafts are not supported, not sending"}
             return {"parsed": parsed, "trace": _log(state, "EmailOrchestrator", f"parse blocked ({parsed['error']})")}
-        if parsed["intent"] == "send" and not parsed.get("to"):
-            parsed = {"intent": "unavailable", "kind": "missing_recipient", "error": f"'send' request named no recipient: {parsed!r}"}
-            return {"parsed": parsed, "trace": _log(state, "EmailOrchestrator", f"parse failed ({parsed['error']})")}
-        if parsed["intent"] == "send" and context and not _recipient_supported(parsed["to"], state["request"], context):
-            raise ValueError(f"recipient {parsed['to']!r} is in neither the request nor the earlier conversation")
+        if parsed["intent"] == "draft":
+            parsed["intent"] = "send"  # a draft claim with no quote from the request is ignored (#115)
         if parsed["intent"] == "send":
-            parsed["to"], no_address = _resolve_recipients(parsed["to"], state["request"], context, email_store)
-            if no_address and (context or _RESULT_MARKER in state["request"]):
-                # #117: a follow-up must not go to a bare name; ask for the address
-                parsed = {"intent": "unavailable", "kind": "missing_address", "error": f"no address for {parsed['to']!r}", "name": parsed["to"]}
+            names, claimed = _recipient_fields(parsed)
+            if not names and not claimed:
+                parsed = {"intent": "unavailable", "kind": "missing_recipient", "error": f"'send' request named no recipient: {parsed!r}"}
                 return {"parsed": parsed, "trace": _log(state, "EmailOrchestrator", f"parse failed ({parsed['error']})")}
+            if context and not _recipient_supported(", ".join(names + claimed), state["request"], context):
+                raise ValueError(f"recipient {names + claimed!r} is in neither the request nor the earlier conversation")
+            to, unresolved = _resolve_send_recipients(parsed, state["request"], context, email_store)
+            if unresolved or not to:
+                # #117: never send to a bare name or an address the text does not support; ask
+                who = ", ".join(unresolved) or ", ".join(names + claimed)
+                parsed = {"intent": "unavailable", "kind": "missing_address", "error": f"no verified address for {who!r}", "name": who}
+                return {"parsed": parsed, "trace": _log(state, "EmailOrchestrator", f"parse failed ({parsed['error']})")}
+            parsed["to"] = to
     except (BedrockUnavailable, GroqUnavailable, OpenAIUnavailable, AnthropicUnavailable, ValueError, json.JSONDecodeError) as exc:
         # Nothing structured to route on — covers both "the LLM call
         # itself failed" and "it returned something we can't act on."
