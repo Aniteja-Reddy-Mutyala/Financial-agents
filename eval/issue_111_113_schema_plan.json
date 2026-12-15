@@ -1,0 +1,191 @@
+{
+ "calls": 0,
+ "records": [
+  {
+   "q": "What is the minimum time we must retain wire transfer slips under the Bank Secrecy Act?",
+   "section": "31 CFR 1010.430",
+   "phrases": [
+    "five years"
+   ],
+   "set": "retention",
+   "agents": [
+    "compliance"
+   ],
+   "fallback": false,
+   "subtask": {
+    "agent": "compliance",
+    "task": "What is the minimum time we must retain wire transfer slips under the Bank Secrecy Act?",
+    "fact_kind": "retention",
+    "fact_evidence": "minimum time we must retain wire transfer slips"
+   },
+   "n_subtasks": 1
+  },
+  {
+   "q": "How long do banks need to hang onto cashier's check purchase logs?",
+   "section": "31 CFR 1010.430",
+   "phrases": [
+    "five years"
+   ],
+   "set": "retention",
+   "agents": [
+    "compliance"
+   ],
+   "fallback": false,
+   "subtask": {
+    "agent": "compliance",
+    "task": "how long banks must keep cashier's check purchase logs",
+    "fact_kind": "retention",
+    "fact_evidence": "How long do banks need to hang onto cashier's check purchase logs"
+   },
+   "n_subtasks": 1
+  },
+  {
+   "q": "Under the BSA, how many years should the bank keep signature cards and account statements?",
+   "section": "31 CFR 1010.430",
+   "phrases": [
+    "five years"
+   ],
+   "set": "retention",
+   "agents": [
+    "compliance"
+   ],
+   "fallback": false,
+   "subtask": {
+    "agent": "compliance",
+    "task": "Under the BSA, how many years should the bank keep signature cards and account statements?",
+    "fact_kind": "retention",
+    "fact_evidence": "how many years should the bank keep signature cards and account statements"
+   },
+   "n_subtasks": 1
+  },
+  {
+   "q": "How long should we hold our monetary instrument sales logs before we can throw them out?",
+   "section": "31 CFR 1010.430",
+   "phrases": [
+    "five years"
+   ],
+   "set": "retention",
+   "agents": [
+    "compliance"
+   ],
+   "fallback": false,
+   "subtask": {
+    "agent": "compliance",
+    "task": "How long should we hold our monetary instrument sales logs before we can throw them out?",
+    "fact_kind": "retention",
+    "fact_evidence": "How long should we hold our monetary instrument sales logs before we can throw them out?"
+   },
+   "n_subtasks": 1
+  },
+  {
+   "q": "When can we shred what we filed on a wire we sent for a customer? How long do we have to keep it?",
+   "section": "31 CFR 1010.430",
+   "phrases": [
+    "five years"
+   ],
+   "set": "retention",
+   "agents": [
+    "compliance"
+   ],
+   "fallback": false,
+   "subtask": {
+    "agent": "compliance",
+    "task": "when can we shred the records of what we filed on a wire transfer we sent for a customer, and how long must we keep them?",
+    "fact_kind": "retention",
+    "fact_evidence": "How long do we have to keep it?"
+   },
+   "n_subtasks": 1
+  },
+  {
+   "q": "What time period does the BSA require us to maintain loan and credit card account paperwork?",
+   "section": "31 CFR 1010.430",
+   "phrases": [
+    "five years"
+   ],
+   "set": "retention",
+   "agents": [
+    "compliance"
+   ],
+   "fallback": false,
+   "subtask": {
+    "agent": "compliance",
+    "task": "What time period does the BSA require us to maintain loan and credit card account paperwork?",
+    "fact_kind": "retention",
+    "fact_evidence": "What time period does the BSA require us to maintain loan and credit card account paperwork?"
+   },
+   "n_subtasks": 1
+  },
+  {
+   "q": "For how long must a bank keep a copy of each CTR it filed?",
+   "section": "31 CFR 1010.430",
+   "phrases": [
+    "five years"
+   ],
+   "set": "retention",
+   "agents": [
+    "compliance"
+   ],
+   "fallback": false,
+   "subtask": {
+    "agent": "compliance",
+    "task": "For how long must a bank keep a copy of each CTR it filed?",
+    "fact_kind": "retention",
+    "fact_evidence": "For how long must a bank keep a copy of each CTR it filed?"
+   },
+   "n_subtasks": 1
+  },
+  {
+   "q": "How many years do we keep the paperwork for a funds transfer over $3,000?",
+   "section": "31 CFR 1010.430",
+   "phrases": [
+    "five years"
+   ],
+   "set": "retention",
+   "agents": [
+    "compliance"
+   ],
+   "fallback": false,
+   "subtask": {
+    "agent": "compliance",
+    "task": "how many years a bank must keep the paperwork for a funds transfer over $3,000",
+    "fact_kind": "retention",
+    "fact_evidence": "How many years do we keep the paperwork"
+   },
+   "n_subtasks": 1
+  },
+  {
+   "q": "How long do we have to file a currency transaction report?",
+   "section": "31 CFR 1010.306",
+   "phrases": [
+    "15 days"
+   ],
+   "set": "control",
+   "agents": [
+    "compliance"
+   ],
+   "fallback": false,
+   "subtask": {
+    "agent": "compliance",
+    "task": "how long do we have to file a currency transaction report"
+   },
+   "n_subtasks": 1
+  },
+  {
+   "q": "What is the CTR threshold?",
+   "section": "31 CFR 1010.311",
+   "phrases": [],
+   "set": "control",
+   "agents": [
+    "compliance"
+   ],
+   "fallback": false,
+   "subtask": {
+    "agent": "compliance",
+    "task": "what is the currency transaction report (CTR) threshold under BSA",
+    "needs_context": "no",
+    "context_evidence": "none"
+   },
+   "n_subtasks": 1
+  }
+ ]
+}

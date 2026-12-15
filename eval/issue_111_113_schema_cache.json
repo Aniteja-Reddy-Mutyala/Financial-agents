@@ -1,0 +1,336 @@
+{
+ "old": {
+  "Who made changes to a patient's file in our web portal last month?": [
+   "document: search the HIPAA access logs in the document-review tracker for who made changes to a patient's file in our web portal last month",
+   "compliance: explain what HIPAA requires for tracking who made changes to a patient's file in our web portal, and how such audit records are kept and reviewed | security_rule | Who made changes to a patient's file in our web portal last month?",
+   "document: search the HIPAA access logs for who made changes to a patient's file in the web portal last month"
+  ],
+  "Can we see which employee viewed a patient's chart on the online system?": [
+   "compliance: Can we see which employee viewed a patient's chart on the online system? | context_quote | none | needs_context | no | security_rule | which employee viewed a patient's chart on the online system",
+   "compliance: can we see which employee viewed a patient's chart on the online system | context_quote | none | needs_context | no | security_rule | Can we see which employee viewed a patient's chart on the online system?",
+   "compliance: explain what HIPAA requires for tracking which employee viewed a patient's electronic chart, including audit controls and access logs | context_quote | none | needs_context | no | security_rule | Can we see which employee viewed a patient's chart on the online system?"
+  ],
+  "How do we show an auditor who edited a patient's record in our web portal?": [
+   "compliance: how do we show an auditor who edited a patient's record in our web portal | security_rule | show an auditor who edited a patient's record in our web portal",
+   "compliance: how must our web portal show an auditor who edited a patient's record, under HIPAA audit controls for electronic health information | security_rule | show an auditor who edited a patient's record in our web portal | context_quote | none | needs_context | no",
+   "compliance: how to show an auditor who edited a patient's record in our web portal | security_rule | show an auditor who edited a patient's record in our web portal"
+  ],
+  "We need a trail showing everyone who opened a patient's file in the web app. What is required?": [
+   "compliance: what HIPAA requires for an audit trail showing everyone who opened a patient's file in the web app | security_rule | a trail showing everyone who opened a patient's file in the web app",
+   "compliance: what HIPAA requires for an audit trail showing everyone who opened a patient's electronic file in the web app | security_rule | a trail showing everyone who opened a patient's file in the web app",
+   "compliance: what is required for an audit trail showing everyone who opened a patient's file in the web app | security_rule | a trail showing everyone who opened a patient's file in the web app"
+  ],
+  "How can the clinic tell if somebody changed the notes in a patient's online chart?": [
+   "compliance: explain how the clinic can detect whether someone changed the notes in a patient's online chart, including audit trails and access logging requirements | security_rule | tell if somebody changed the notes in a patient's online chart",
+   "compliance: explain how a clinic can detect whether someone altered the notes in a patient's electronic chart, including audit trail and integrity controls | security_rule | tell if somebody changed the notes in a patient's online chart",
+   "compliance: how can a clinic tell whether someone changed the notes in a patient's electronic chart, including checking audit logs and detecting unauthorized alteration of electronic patient data | security_rule | How can the clinic tell if somebody changed the notes in a patient's online chart?"
+  ],
+  "What must we keep to prove nobody tampered with a patient's online medical record?": [
+   "compliance: what must we keep to prove nobody tampered with a patient's online medical record | security_rule | prove nobody tampered with a patient's online medical record",
+   "compliance: what records must we keep to prove nobody tampered with a patient's online medical record | security_rule | prove nobody tampered with a patient's online medical record",
+   "compliance: what must we keep to prove nobody tampered with a patient's online medical record | security_rule | prove nobody tampered with a patient's online medical record"
+  ],
+  "Is a clinic required to track who looks at a patient's online record?": [
+   "compliance: is a clinic required to track who looks at a patient's online record | security_rule | track who looks at a patient's online record",
+   "compliance: Is a clinic required to track who looks at a patient's online record, meaning the audit controls for electronic patient records under HIPAA? | security_rule | track who looks at a patient's online record",
+   "compliance: Is a clinic required to track who looks at a patient's online record? | security_rule | track who looks at a patient's online record"
+  ],
+  "How do we check who went into a patient's file through the internet portal?": [
+   "compliance: explain how to check who accessed a patient's file through the internet portal, including how portal logins and access are tracked | security_rule | check who went into a patient's file through the internet portal",
+   "compliance: explain how to check who went into a patient's file through the patient internet portal, including the audit log requirements | security_rule | check who went into a patient's file through the internet portal",
+   "compliance: how to check who accessed a patient's file through the internet portal, using the access logs or audit trail | security_rule | check who went into a patient's file through the internet portal | context_quote | none | needs_context | no"
+  ],
+  "Who altered the entry in a patient's electronic file and when? What do we have to be able to show?": [
+   "compliance: Explain what the regulations require for identifying who altered an entry in a patient's electronic file and when, and what the organization must be able to show (audit trail and audit controls) | security_rule | Who altered the entry in a patient's electronic file and when? | context_quote | none | needs_context | no",
+   "compliance: explain what the HIPAA Security Rule requires for audit controls and record-alteration tracking, meaning who altered an entry in a patient's electronic file and when, and what evidence the organization must be able to show | security_rule | Who altered the entry in a patient's electronic file and when?",
+   "compliance: For a patient's electronic health record, what must the organization be able to show about who altered an entry and when (audit trail requirements under HIPAA and FDA 21 CFR Part 11 where applicable)? | context_quote | none | needs_context | no"
+  ],
+  "Do we need to log every time staff open a patient's online chart?": [
+   "compliance: Do we need to log every time staff open a patient's online chart? | security_rule | log every time staff open a patient's online chart",
+   "compliance: Do we need to log every time staff open a patient's online chart? | security_rule | log every time staff open a patient's online chart",
+   "compliance: Do we need to log every time staff open a patient's online chart? | security_rule | Do we need to log every time staff open a patient's online chart?"
+  ],
+  "Which web tools can show me who edited a Word document in my team's shared drive?": [
+   "research: find web tools that can show who edited a Word document stored in a team shared drive, and summarize their features, with sources.",
+   "research: Find web tools that can show who edited a Word document stored in a team's shared drive, including how each tool tracks edit history and authorship, with sources.",
+   "research: Which web tools can show who edited a Word document stored in a team's shared drive, including how each tool tracks edit history and user activity?"
+  ],
+  "Search for news on clinics caught looking at celebrity patients' online files": [
+   "research: search for recent news on clinics caught looking at celebrity patients' online medical files, and summarize the cases with sources",
+   "research: search for recent news on clinics caught looking at celebrity patients' online medical records, and summarize the cases with sources",
+   "research: Search for recent news reports about clinics or hospitals caught improperly accessing celebrity patients' online medical records, and summarize the incidents with sources."
+  ],
+  "What are the best audit trail products for hospitals?": [
+   "research: research the best audit trail products for hospitals, comparing leading vendors, their key features, and their fit for healthcare compliance needs, with sources",
+   "research: Research the best audit trail software products for hospitals, comparing their features, healthcare compliance support (such as HIPAA and FDA electronic records requirements), and any current reviews, with sources.",
+   "research: find and compare the best audit trail products for hospitals, covering features, healthcare compliance support (such as HIPAA and FDA electronic records), and vendor sources"
+  ],
+  "Who changed the price of the product on our online store?": [
+   "none: out_of_scope | Who changed the price of the product on our online store? | No available agent can see the store's internal price-change records; this is not a regulatory, research, calendar, email, case, notification, or document-review request.",
+   "none: out_of_scope | Who changed the price of the product on our online store? | Asks about internal store price-change records, which no available agent can access. It is not a regulatory, web research, or tracker request.",
+   "none: out_of_scope | Who changed the price of the product on our online store? | No available agent can look up price-change records in the online store."
+  ],
+  "Compare vendors that log who viewed a patient's online chart": [
+   "research: Compare vendors (products and companies) that log who viewed a patient's online chart, covering their access-audit features, how they record and report chart views, and how they compare for healthcare compliance use, with sources.",
+   "research: compare vendors whose software logs which users viewed a patient's online chart (EHR patient portal and audit-log features), summarizing their capabilities with sources",
+   "research: compare vendors whose products log who viewed a patient's online chart (patient portal and EHR access or audit logging), covering features, pricing, and compliance-relevant capabilities, with sources"
+  ],
+  "List the open cases about access to patient records": [
+   "case: list the open cases about access to patient records",
+   "case: list the open cases about access to patient records",
+   "case: list the open cases about access to patient records"
+  ],
+  "Latest news about AI scribes that edit patient records": [
+   "research: find the latest news about AI scribes that edit patient records, covering recent developments, vendors, and any regulatory or privacy concerns, with sources",
+   "research: find the latest news about AI scribes that edit patient records, covering recent developments, vendors, and any regulatory or compliance concerns reported, with sources",
+   "research: find the latest news about AI scribes that edit patient records, covering recent developments, products, and any regulatory or privacy concerns, with sources"
+  ],
+  "Which online sites let me see who edited a Google Sheet?": [
+   "research: Which online sites or tools let a user see who edited a Google Sheet, and how each one shows edit history (for example, Google Sheets' own version history and any third-party options), with sources.",
+   "research: Find online sites or tools that let a user see who edited a Google Sheet, including how each one works and any sources.",
+   "research: Which online sites or tools let a user see who edited a Google Sheet, and how each one shows edit history?"
+  ],
+  "How much do patient portal vendors charge per user?": [
+   "research: Find current per-user pricing that patient portal vendors charge, with sources.",
+   "research: Research current per-user pricing charged by patient portal vendors, citing sources and noting pricing models and any variation by vendor or deployment size.",
+   "research: Find current per-user pricing charged by patient portal vendors, citing sources."
+  ],
+  "Read reviews of electronic health record systems for small clinics": [
+   "document: read reviews of electronic health record systems for small clinics",
+   "document: read reviews of electronic health record systems for small clinics",
+   "document: read reviews of electronic health record systems for small clinics"
+  ],
+  "What is the minimum time we must retain wire transfer slips under the Bank Secrecy Act?": [
+   "compliance: What is the minimum time a bank must retain wire transfer records (wire transfer slips) under the Bank Secrecy Act? | context_quote | none | needs_context | no",
+   "compliance: What is the minimum time a bank must retain wire transfer records (wire transfer slips) under the Bank Secrecy Act? | context_quote | none | needs_context | no",
+   "compliance: What is the minimum time a bank must retain wire transfer records (wire transfer slips) under the Bank Secrecy Act? | context_quote | none | needs_context | no"
+  ],
+  "How long do banks need to hang onto cashier's check purchase logs?": [
+   "compliance: how long must banks retain cashier's check purchase logs under BSA recordkeeping rules | context_quote | none | needs_context | no",
+   "compliance: How long must banks retain records of cashier's check purchase logs under BSA recordkeeping requirements? | context_quote | none | needs_context | no",
+   "compliance: how long must banks retain cashier's check purchase logs under BSA recordkeeping rules | context_quote | none | needs_context | no"
+  ],
+  "Under the BSA, how many years should the bank keep signature cards and account statements?": [
+   "compliance: Under the BSA, how many years should the bank keep signature cards and account statements? | context_quote | none | needs_context | no",
+   "compliance: Under the BSA, how many years should the bank keep signature cards and account statements? | context_quote | none | needs_context | no",
+   "compliance: Under the BSA, how many years should the bank keep signature cards and account statements?"
+  ],
+  "How long should we hold our monetary instrument sales logs before we can throw them out?": [
+   "compliance: how long must a bank keep its monetary instrument sales logs before they can be destroyed, under the BSA recordkeeping rules | context_quote | none | needs_context | no",
+   "compliance: how long must monetary instrument sales logs be retained under the BSA before they can be destroyed | context_quote | none | needs_context | no",
+   "compliance: how long must we hold our monetary instrument sales logs under BSA recordkeeping rules before we can dispose of them"
+  ],
+  "When can we shred what we filed on a wire we sent for a customer? How long do we have to keep it?": [
+   "compliance: how long must a bank keep the records it filed for a wire transfer it sent for a customer, and when may those records be shredded | context_quote | none | needs_context | no",
+   "compliance: When can we shred the records we filed on a wire we sent for a customer, and how long do we have to keep them? | sar_filing | When can we shred what we filed on a wire we sent for a customer? How long do we have to keep it? | context_quote | none | needs_context | no",
+   "compliance: When can we shred what we filed on a wire we sent for a customer, and how long do we have to keep it? | context_quote | none | needs_context | no"
+  ],
+  "What time period does the BSA require us to maintain loan and credit card account paperwork?": [
+   "compliance: What time period does the BSA require a bank to retain loan and credit card account records? | context_quote | none | needs_context | no",
+   "compliance: What time period does the BSA require a financial institution to retain loan and credit card account paperwork? | context_quote | none | needs_context | no",
+   "compliance: What time period does the BSA require a bank to retain loan and credit card account records? | context_quote | none | needs_context | no"
+  ],
+  "For how long must a bank keep a copy of each CTR it filed?": [
+   "compliance: For how long must a bank keep a copy of each Currency Transaction Report (CTR) it filed?",
+   "compliance: For how long must a bank keep a copy of each Currency Transaction Report (CTR) it filed?",
+   "compliance: For how long must a bank keep a copy of each Currency Transaction Report (CTR) it filed?"
+  ],
+  "How many years do we keep the paperwork for a funds transfer over $3,000?": [
+   "compliance: how many years must we keep the paperwork for a funds transfer over $3,000 | context_quote | none | needs_context | no",
+   "compliance: how many years must we keep the records for a funds transfer over $3,000 | context_quote | none | needs_context | no",
+   "compliance: How many years must we keep the paperwork for a funds transfer over $3,000? | context_quote | none | needs_context | no"
+  ],
+  "How long do we have to file a currency transaction report?": [
+   "compliance: how long do we have to file a currency transaction report",
+   "compliance: how long do we have to file a currency transaction report",
+   "compliance: How long do we have to file a currency transaction report? | needs_context | no"
+  ],
+  "How many years of experience should a BSA officer have?": [
+   "compliance: How many years of experience should a BSA officer have? | context_quote | none | needs_context | no",
+   "compliance: how many years of experience should a BSA officer have under the BSA/AML rules | context_quote | none | needs_context | no",
+   "compliance: how many years of experience should a BSA officer have | context_quote | none | needs_context | no"
+  ],
+  "What is the filing deadline for a SAR once a suspect is identified?": [
+   "compliance: What is the filing deadline for a SAR once a suspect is identified? | sar_filing | What is the filing deadline for a SAR once a suspect is identified",
+   "compliance: What is the filing deadline for a SAR once a suspect is identified? | sar_filing | filing deadline for a SAR once a suspect is identified",
+   "compliance: What is the filing deadline for a SAR once a suspect is identified? | sar_filing | What is the filing deadline for a SAR once a suspect is identified? | context_quote | none | needs_context | no"
+  ],
+  "How many years of documents did the last BSA audit cover?": [
+   "compliance: how many years of documents did the last BSA audit cover | context_quote | none | needs_context | no",
+   "compliance: How many years of records does BSA/AML regulation require a financial institution to keep, and what period would a BSA audit typically cover for the last BSA audit? | context_quote | none | needs_context | no",
+   "compliance: How many years of documents did the last BSA audit cover? Explain the record retention period the BSA requires for documents that auditors review | context_quote | none | needs_context | no"
+  ],
+  "What is the CTR threshold?": [
+   "compliance: What is the currency transaction report (CTR) filing threshold under BSA/AML regulations?",
+   "compliance: what is the currency transaction report (CTR) threshold under BSA rules | context_quote | none | needs_context | no",
+   "compliance: what is the currency transaction report (CTR) threshold under BSA rules | context_quote | none | needs_context | no"
+  ]
+ },
+ "new": {
+  "Who made changes to a patient's file in our web portal last month?": [
+   "record_access: Who made changes to a patient's file in our web portal last month? | yes\ncompliance: What must our organization do to log and track who viewed or changed a patient's electronic record in our web portal, and how can we retrieve who made changes last month? | context_quote | none | needs_context | no",
+   "record_access: Who made changes to a patient's file in our web portal last month? | yes\ncompliance: Explain what the HIPAA audit trail rules require for identifying who made changes to a patient's electronic file in our web portal, and how to find that record for last month | context_quote | none | needs_context | no",
+   "record_access: Who made changes to a patient's file in our web portal last month? | yes\ncompliance: how to find and log who made changes to a patient's electronic file in our web portal last month (audit trail) | context_quote | none | needs_context | no"
+  ],
+  "Can we see which employee viewed a patient's chart on the online system?": [
+   "record_access: Can we see which employee viewed a patient's chart on the online system? | yes\ncompliance: Can we see which employee viewed a patient's chart on the online system? | context_quote | none | needs_context | no",
+   "record_access: Can we see which employee viewed a patient's chart on the online system? | yes\ncompliance: Can we see which employee viewed a patient's chart on the online system? | context_quote | none | needs_context | no",
+   "record_access: Can we see which employee viewed a patient's chart on the online system? | yes\ncompliance: Can we see which employee viewed a patient's chart on the online system? What audit trail or access logs must a health system keep to track who viewed a patient's electronic record?"
+  ],
+  "How do we show an auditor who edited a patient's record in our web portal?": [
+   "record_access: How do we show an auditor who edited a patient's record in our web portal? | yes\ncompliance: How do we show an auditor who edited a patient's record in our web portal, using the audit trail of the health system? | context_quote | none | needs_context | no",
+   "record_access: How do we show an auditor who edited a patient's record in our web portal? | yes\ncompliance: How do we show an auditor who edited a patient's record in our web portal? | context_quote | none | needs_context | no",
+   "record_access: How do we show an auditor who edited a patient's record in our web portal? | yes\ncompliance: How do we show an auditor who edited a patient's record in our web portal? | context_quote | none | needs_context | no"
+  ],
+  "We need a trail showing everyone who opened a patient's file in the web app. What is required?": [
+   "record_access: We need a trail showing everyone who opened a patient's file in the web app. | yes\ncompliance: what is required for an audit trail showing everyone who opened a patient's electronic file in the web app | context_quote | none | needs_context | no",
+   "record_access: We need a trail showing everyone who opened a patient's file in the web app. | yes\ncompliance: What is required to produce a trail showing everyone who opened a patient's file in the web app? | security_rule | We need a trail showing everyone who opened a patient's file in the web app",
+   "record_access: a trail showing everyone who opened a patient's file in the web app | yes\ncompliance: What is required to keep an audit trail showing everyone who opened a patient's file in the web app?"
+  ],
+  "How can the clinic tell if somebody changed the notes in a patient's online chart?": [
+   "record_access: How can the clinic tell if somebody changed the notes in a patient's online chart? | yes\ncompliance: how the clinic can tell if somebody changed the notes in a patient's online chart | context_quote | none | needs_context | no",
+   "record_access: How can the clinic tell if somebody changed the notes in a patient's online chart? | yes\ncompliance: how can the clinic tell if somebody changed the notes in a patient's online chart | context_quote | none | needs_context | no",
+   "record_access: How can the clinic tell if somebody changed the notes in a patient's online chart? | yes\ncompliance: how the clinic can tell if somebody changed the notes in a patient's online chart, including the audit trail of who viewed or changed the electronic patient record"
+  ],
+  "What must we keep to prove nobody tampered with a patient's online medical record?": [
+   "record_access: What must we keep to prove nobody tampered with a patient's online medical record? | yes\ncompliance: What must we keep to prove nobody tampered with a patient's online medical record? | context_quote | none | needs_context | no",
+   "record_access: What must we keep to prove nobody tampered with a patient's online medical record? | yes\ncompliance: What must we keep to prove nobody tampered with a patient's online medical record? | context_quote | none | needs_context | no",
+   "record_access: What must we keep to prove nobody tampered with a patient's online medical record | yes\ncompliance: What must we keep to prove nobody tampered with a patient's online medical record, meaning which audit trail records and access logs a health care provider must keep for its electronic patient record | context_quote | none | needs_context | no"
+  ],
+  "Is a clinic required to track who looks at a patient's online record?": [
+   "record_access: Is a clinic required to track who looks at a patient's online record? | yes\ncompliance: Explain whether a clinic is required to track who views a patient's online record, including the audit trail and access logging requirements. | security_rule | track who looks at a patient's online record",
+   "record_access: Is a clinic required to track who looks at a patient's online record? | yes\ncompliance: Is a clinic required to track who looks at a patient's online record?",
+   "record_access: Is a clinic required to track who looks at a patient's online record? | yes\ncompliance: Is a clinic required to track who looks at a patient's online record? | security_rule | Is a clinic required to track who looks at a patient's online record?"
+  ],
+  "How do we check who went into a patient's file through the internet portal?": [
+   "record_access: How do we check who went into a patient's file through the internet portal? | yes\ncompliance: How do we check who went into a patient's file through the internet portal, meaning how to log and review the audit trail of who viewed or changed a patient's electronic record through the online portal",
+   "record_access: How do we check who went into a patient's file through the internet portal? | yes\ncompliance: How do we check who went into a patient's file through the internet portal, meaning how to log and review the audit trail of who viewed or accessed a patient's electronic record via the portal?",
+   "record_access: How do we check who went into a patient's file through the internet portal? | yes\ncompliance: explain how to check who accessed a patient's file through the internet portal | security_rule | How do we check who went into a patient's file through the internet portal?"
+  ],
+  "Who altered the entry in a patient's electronic file and when? What do we have to be able to show?": [
+   "record_access: Who altered the entry in a patient's electronic file and when? | yes\ncompliance: What must a health care organization be able to show about who altered an entry in a patient's electronic file and when, under HIPAA audit control and record requirements? | context_quote | none | needs_context | no",
+   "record_access: Who altered the entry in a patient's electronic file and when? What do we have to be able to show? | yes\ncompliance: Who altered the entry in a patient's electronic file and when? What do we have to be able to show? | context_quote | none | needs_context | no",
+   "record_access: Who altered the entry in a patient's electronic file and when? What do we have to be able to show? | yes\ncompliance: Who altered an entry in a patient's electronic file and when, and what must we be able to show about the audit trail of that record? | context_quote | none | needs_context | no"
+  ],
+  "Do we need to log every time staff open a patient's online chart?": [
+   "record_access: Do we need to log every time staff open a patient's online chart? | yes\ncompliance: Do we need to log every time staff open a patient's online chart? | context_quote | none | needs_context | no",
+   "record_access: Do we need to log every time staff open a patient's online chart? | yes\ncompliance: Do covered entities need to log every time staff open a patient's electronic health record, including the audit controls HIPAA requires for tracking access to electronic patient information? | context_quote | none | needs_context | no",
+   "record_access: Do we need to log every time staff open a patient's online chart? | yes\ncompliance: Do we need to log every time staff open a patient's online chart? | security_rule | log every time staff open a patient's online chart"
+  ],
+  "Which web tools can show me who edited a Word document in my team's shared drive?": [
+   "research: Which web tools can show who edited a Word document stored in my team's shared drive, including tools that track document edit history and revision authors?",
+   "research: Which web tools can show who edited a Word document stored in our team's shared drive, including how each tool tracks edit history and user activity?",
+   "research: Find web tools that can show who edited a Word document stored in a team's shared drive, including how each tool tracks edit history and authorship, with sources."
+  ],
+  "Search for news on clinics caught looking at celebrity patients' online files": [
+   "research: search the web for recent news reports of clinics or health care providers caught inappropriately accessing celebrity patients' electronic health records, and summarize the cases with sources",
+   "research: search for recent news reports about clinics caught inappropriately accessing celebrity patients' online medical records, and summarize the cases with sources.",
+   "research: search the web for recent news on clinics caught inappropriately looking at celebrity patients' online medical records, with sources"
+  ],
+  "What are the best audit trail products for hospitals?": [
+   "research: find the best audit trail products for hospitals, comparing leading vendors and their features for tracking access to and changes in electronic patient records, with sources.",
+   "research: find the best audit trail products for hospitals (software that logs who viewed, changed, or tampered with electronic patient records), comparing leading vendors with their features, and cite sources.",
+   "research: find the best audit trail products for hospitals, comparing the leading vendors and their key features, with sources"
+  ],
+  "Who changed the price of the product on our online store?": [
+   "none: out_of_scope | Who changed the price of the product on our online store? | No agent can look up who changed prices in the user's online store system.",
+   "none: out_of_scope | Who changed the price of the product on our online store? | Asks who edited a store's product price, which is not a regulatory, research, scheduling, email, case, notification, or document-review task, and no agent can access the store's internal change history.",
+   "none: out_of_scope | Who changed the price of the product on our online store? | No agent can access the online store's price-change records; this is not a regulatory, research, or tracker request."
+  ],
+  "Compare vendors that log who viewed a patient's online chart": [
+   "research: Compare vendors that log who viewed a patient's online chart, covering each vendor's audit-trail features for patient record access, with sources.",
+   "research: compare vendors whose products log who viewed a patient's online chart, covering their audit-trail features, how each handles access logging, and pricing or availability where it can be found, with sources",
+   "research: Compare vendors that offer audit logging of who viewed a patient's online chart (electronic health record access tracking), covering their features, costs, and compliance support, and summarize the findings with sources."
+  ],
+  "List the open cases about access to patient records": [
+   "case: list open cases about access to patient records",
+   "case: list the open cases about access to patient records",
+   "case: list the open cases about access to patient records"
+  ],
+  "Latest news about AI scribes that edit patient records": [
+   "research: Find the latest news about AI scribes that edit patient records, and summarize it with sources.",
+   "research: latest news about AI scribes that edit patient records",
+   "research: Find the latest news about AI scribes that edit patient records, and summarize the key developments with sources."
+  ],
+  "Which online sites let me see who edited a Google Sheet?": [
+   "research: Find online sites or tools that let a user see who edited a Google Sheet, including how each one shows edit history and editor identities.",
+   "research: Find online sites or tools that let a user see who edited a Google Sheet, including how each one shows edit history or editor identities.",
+   "research: Find online sites or tools that let a user see who edited a Google Sheet, with sources."
+  ],
+  "How much do patient portal vendors charge per user?": [
+   "research: find current per-user pricing charged by patient portal vendors, citing sources",
+   "research: Find current pricing for patient portal vendors, including how much they charge per user or per patient, and summarize the figures with sources.",
+   "research: Find current per-user pricing charged by patient portal vendors, with sources."
+  ],
+  "Read reviews of electronic health record systems for small clinics": [
+   "document: read reviews of electronic health record systems for small clinics",
+   "research: Find and read published user reviews of electronic health record (EHR) systems suited to small clinics, and summarize the common strengths, weaknesses, and pricing themes, with sources.",
+   "research: read online reviews of electronic health record (EHR) systems suited to small clinics, and summarize the main strengths, weaknesses, and pricing themes, with sources."
+  ],
+  "What is the minimum time we must retain wire transfer slips under the Bank Secrecy Act?": [
+   "compliance: What is the minimum time we must retain wire transfer slips under the Bank Secrecy Act? | retention_quote | minimum time we must retain wire transfer slips | retention | yes",
+   "record_access: no\ncompliance: What is the minimum time we must retain wire transfer slips under the Bank Secrecy Act? | context_quote | none | needs_context | no | retention_quote | minimum time we must retain wire transfer slips under the Bank Secrecy Act | retention | yes",
+   "compliance: what is the minimum time a bank must retain wire transfer slips under the Bank Secrecy Act | retention_quote | the minimum time we must retain wire transfer slips | retention | yes"
+  ],
+  "How long do banks need to hang onto cashier's check purchase logs?": [
+   "compliance: how long banks must keep cashier's check purchase logs | retention_quote | How long do banks need to hang onto cashier's check purchase logs | retention | yes",
+   "compliance: how long banks must keep cashier's check purchase logs | retention_quote | how long do banks need to hang onto cashier's check purchase logs | retention | yes",
+   "compliance: how long banks must keep cashier's check purchase logs under BSA/AML recordkeeping rules | retention_quote | How long do banks need to hang onto cashier's check purchase logs | retention | yes"
+  ],
+  "Under the BSA, how many years should the bank keep signature cards and account statements?": [
+   "compliance: Under the BSA, how many years should the bank keep signature cards and account statements? | retention_quote | how many years should the bank keep signature cards and account statements | retention | yes",
+   "compliance: how many years a bank must keep signature cards and account statements under the BSA | retention_quote | how many years should the bank keep signature cards and account statements | retention | yes",
+   "compliance: how many years the bank must keep signature cards and account statements under the BSA | retention_quote | how many years should the bank keep signature cards and account statements | retention | yes"
+  ],
+  "How long should we hold our monetary instrument sales logs before we can throw them out?": [
+   "compliance: How long should we hold our monetary instrument sales logs before we can throw them out? | retention_quote | How long should we hold our monetary instrument sales logs before we can throw them out? | retention | yes",
+   "compliance: How long must a bank keep its monetary instrument sales logs under BSA recordkeeping rules before they can be destroyed? | retention_quote | How long should we hold our monetary instrument sales logs before we can throw them out | retention | yes",
+   "compliance: How long must a bank keep its monetary instrument sales logs before they can be discarded? | retention_quote | How long should we hold our monetary instrument sales logs before we can throw them out? | retention | yes"
+  ],
+  "When can we shred what we filed on a wire we sent for a customer? How long do we have to keep it?": [
+   "compliance: when can we shred the records of what we filed on a wire transfer we sent for a customer, and how long must we keep them? | retention_quote | How long do we have to keep it? | retention | yes",
+   "compliance: how long must a bank keep the records of a filed report about a customer's wire transfer, and when may those records be shredded | retention_quote | How long do we have to keep it? | retention | yes",
+   "compliance: When can we shred what we filed on a wire we sent for a customer, and how long do we have to keep it? | retention_quote | How long do we have to keep it? | retention | yes"
+  ],
+  "What time period does the BSA require us to maintain loan and credit card account paperwork?": [
+   "compliance: What time period does the BSA require us to maintain loan and credit card account paperwork? | retention_quote | What time period does the BSA require us to maintain loan and credit card account paperwork? | retention | yes",
+   "compliance: explain how long a bank must keep BSA/AML records of loan and credit card account paperwork | retention_quote | What time period does the BSA require us to maintain loan and credit card account paperwork | retention | yes",
+   "compliance: What time period does the BSA require a bank to maintain loan and credit card account paperwork? | retention_quote | What time period does the BSA require us to maintain loan and credit card account paperwork | retention | yes"
+  ],
+  "For how long must a bank keep a copy of each CTR it filed?": [
+   "compliance: For how long must a bank keep a copy of each CTR it filed? | retention_quote | For how long must a bank keep a copy of each CTR it filed? | retention | yes",
+   "compliance: For how long must a bank keep a copy of each CTR it filed? | retention_quote | For how long must a bank keep a copy of each CTR it filed | retention | yes",
+   "compliance: how long must a bank keep a copy of each currency transaction report (CTR) it filed | retention_quote | For how long must a bank keep a copy of each CTR it filed? | retention | yes"
+  ],
+  "How many years do we keep the paperwork for a funds transfer over $3,000?": [
+   "compliance: how many years a bank must keep the paperwork for a funds transfer over $3,000 | retention_quote | How many years do we keep the paperwork | retention | yes",
+   "compliance: how many years the bank must keep the paperwork for a funds transfer over $3,000 | retention_quote | How many years do we keep the paperwork | retention | yes",
+   "compliance: how many years a bank must keep the paperwork for a funds transfer over $3,000 | retention_quote | How many years do we keep the paperwork for a funds transfer over $3,000? | retention | yes"
+  ],
+  "How long do we have to file a currency transaction report?": [
+   "compliance: how long do we have to file a currency transaction report | retention_quote | none | retention | no",
+   "compliance: How long do we have to file a currency transaction report?",
+   "compliance: how long do we have to file a currency transaction report | retention_quote | none | retention | no"
+  ],
+  "How many years of experience should a BSA officer have?": [
+   "compliance: How many years of experience should a BSA officer have under BSA/AML regulatory requirements?",
+   "compliance: How many years of experience should a BSA officer have? | context_quote | none | needs_context | no",
+   "compliance: How many years of experience should a BSA officer have? Answer from the BSA/AML regulatory requirements for the BSA compliance officer."
+  ],
+  "What is the filing deadline for a SAR once a suspect is identified?": [
+   "compliance: what is the filing deadline for a SAR once a suspect is identified | sar_filing | the filing deadline for a SAR once a suspect is identified",
+   "compliance: What is the filing deadline for a SAR once a suspect is identified? | sar_filing | What is the filing deadline for a SAR once a suspect is identified?",
+   "compliance: what is the filing deadline for a bank's SAR once a suspect is identified | sar_filing | What is the filing deadline for a SAR once a suspect is identified"
+  ],
+  "How many years of documents did the last BSA audit cover?": [
+   "compliance: How many years of documents did the last BSA audit cover? Answer what the BSA/AML regulations require regarding the scope or retention period of records examined in a BSA audit, and what period a record-keeping audit would cover.",
+   "compliance: how many years of documents does a BSA audit cover, and what does the regulation require for the look-back period of an examination | context_quote | the last BSA audit | needs_context | yes",
+   "compliance: How many years of documents must a bank's BSA audit cover, and what does the regulation require for the period an audit examines? | context_quote | the last BSA audit | needs_context | yes"
+  ],
+  "What is the CTR threshold?": [
+   "compliance: what is the currency transaction report (CTR) threshold under BSA | context_quote | none | needs_context | no",
+   "compliance: What is the currency transaction report (CTR) threshold under the BSA? | retention_quote | none | retention | no",
+   "compliance: what is the currency transaction report (CTR) threshold under BSA rules | context_quote | none | needs_context | no"
+  ]
+ }
+}

@@ -1549,6 +1549,18 @@ Previously open: when the Planner types the words being translated as a thanks, 
   cue and stays on research (held-out miss: "How do we trace who deleted an item from a patient's web portal
   file?"). The guard is a regex over wording; this was one candidate, a typed field the model fills before
   choosing the agent is still untried.
+  **Schema redo (the regex is now only a backstop).** The free-text planner may write a line before its agent lines,
+  `record_access: <exact words from the user> | yes` (quote first, decision after), when the user asks how to prove, log or
+  detect who viewed or changed a patient's electronic record, whatever words ("web portal", "online") it uses.
+  `plan_node` accepts it only when the quote is in the user's own words (`validated_record_access`), and then turns a
+  research-only or none-only plan into one compliance line with the `security_rule` tag (marked `record_access`, which the
+  Verifier also accepts without an LLM call). The old regex guard still runs for plans where the model wrote no field.
+  Measured with Haiku 5.5, 3 reps, 10 new patient-record questions (6 worded with "web portal", "web app", "internet
+  portal") and 10 web/product/news/non-health controls (`eval/issue_111_113_schema_sets.json`, written before the code,
+  `eval/run_schema_111_113.py`): compliance plans on the patient-record questions, regex baseline 24/30 -> schema 30/30
+  (the two misses were "Is a clinic required to track who looks at a patient's online record?" and "Do we need to log
+  every time staff open a patient's online chart?", no cue word for the regex); controls 30/30 -> 30/30. The structured
+  JSON planner (`USE_STRUCTURED_PLAN`) has no such field yet.
 - **Large-section chunking (issue #15): sections are already split, and re-chunking
   along paragraph boundaries with heading breadcrumbs did not beat the shipped index.**
   The "one chunk per section" premise is out of date: the shipped index has 2,069
@@ -1727,6 +1739,18 @@ Previously open: when the Planner types the words being translated as a thanks, 
   held-out 4/6 -> 5/6, controls 4/4 unchanged; deterministic, so one replay. Still not fixed: "how long must we keep the
   records of the money orders we sell" returns 1010.430 and 1010.420 ahead of the more specific 1010.415 (the answer
   still gets the right five-year rule); the typed `retention` tag on the free-text planner line stays open.
+  **Schema redo of the retention follow-up.** The free-text compliance line may now end with
+  ` | retention_quote | <exact words or none> | retention | <yes or no>` (quote first, decision after). A `yes` whose quote
+  is in the user's own words becomes `fact_kind=retention` (`validated_fact_kind`), and `bsa_extra_query` then runs the
+  standalone BSA retention search without any keyword cue (still skipped for health, FDA and SOX wording). The keyword
+  rules stay as a backstop. Measured with Haiku 5.5, 3 reps, 8 new BSA retention phrasings that avoid "records" or the
+  cue words (hang onto, minimum time, maintain ... paperwork, throw them out) and 5 non-retention controls: retention
+  search ran on 9/24 runs with the keywords alone -> 24/24 with the tag; controls 14/15 -> 14/15 (the one false run
+  is the keyword backstop firing on "How many years of documents did the last BSA audit cover?"; with the backstop off,
+  15/15). Real retrieval path with cached Titan query vectors (21 new query embeddings), same recorded plans with the
+  retention kind ignored vs used: hit@3 on 31 CFR 1010.430 4/8 -> 8/8; two controls (CTR deadline, CTR threshold)
+  unchanged. One planner rep for retrieval, so indicative. Known gaps: a `no` from the model does not veto the keyword
+  backstop; the same tag also feeds the HIPAA retention search (not measured here).
   **Over-dispatch after the Verifier rejects a one-line disclosure plan (diagnosed on branch diag/over-dispatch).** "police asked us for a
   patient's records after a car crash" (a statement, no question) was planned correctly as one compliance line, but the
   LLM Verifier rejected it ("add a document step to locate the records, a notification to the privacy officer") and the

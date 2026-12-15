@@ -1,0 +1,217 @@
+{
+ "baseline": {
+  "s111": {
+   "compliance": [
+    24,
+    30
+   ],
+   "not_compliance": [
+    30,
+    30
+   ]
+  },
+  "s113": {
+   "retention": [
+    9,
+    24
+   ],
+   "none": [
+    14,
+    15
+   ]
+  },
+  "misses": [
+   [
+    "Is a clinic required to track who looks at a patient's online record?",
+    "['research']"
+   ],
+   [
+    "Is a clinic required to track who looks at a patient's online record?",
+    "['research']"
+   ],
+   [
+    "Is a clinic required to track who looks at a patient's online record?",
+    "['research']"
+   ],
+   [
+    "Do we need to log every time staff open a patient's online chart?",
+    "['research']"
+   ],
+   [
+    "Do we need to log every time staff open a patient's online chart?",
+    "['research']"
+   ],
+   [
+    "Do we need to log every time staff open a patient's online chart?",
+    "['research']"
+   ],
+   [
+    "What is the minimum time we must retain wire transfer slips under the Bank Secrecy Act?",
+    "retention search did not run"
+   ],
+   [
+    "What is the minimum time we must retain wire transfer slips under the Bank Secrecy Act?",
+    "retention search did not run"
+   ],
+   [
+    "What is the minimum time we must retain wire transfer slips under the Bank Secrecy Act?",
+    "retention search did not run"
+   ],
+   [
+    "How long do banks need to hang onto cashier's check purchase logs?",
+    "retention search did not run"
+   ],
+   [
+    "How long do banks need to hang onto cashier's check purchase logs?",
+    "retention search did not run"
+   ],
+   [
+    "Under the BSA, how many years should the bank keep signature cards and account statements?",
+    "retention search did not run"
+   ],
+   [
+    "Under the BSA, how many years should the bank keep signature cards and account statements?",
+    "retention search did not run"
+   ],
+   [
+    "Under the BSA, how many years should the bank keep signature cards and account statements?",
+    "retention search did not run"
+   ],
+   [
+    "How long should we hold our monetary instrument sales logs before we can throw them out?",
+    "retention search did not run"
+   ],
+   [
+    "How long should we hold our monetary instrument sales logs before we can throw them out?",
+    "retention search did not run"
+   ],
+   [
+    "How long should we hold our monetary instrument sales logs before we can throw them out?",
+    "retention search did not run"
+   ],
+   [
+    "When can we shred what we filed on a wire we sent for a customer? How long do we have to keep it?",
+    "retention search did not run"
+   ],
+   [
+    "What time period does the BSA require us to maintain loan and credit card account paperwork?",
+    "retention search did not run"
+   ],
+   [
+    "What time period does the BSA require us to maintain loan and credit card account paperwork?",
+    "retention search did not run"
+   ],
+   [
+    "What time period does the BSA require us to maintain loan and credit card account paperwork?",
+    "retention search did not run"
+   ],
+   [
+    "How many years of documents did the last BSA audit cover?",
+    "retention search ran"
+   ]
+  ]
+ },
+ "prompt_only": {
+  "s111": {
+   "compliance": [
+    24,
+    30
+   ],
+   "not_compliance": [
+    30,
+    30
+   ]
+  },
+  "s113": {
+   "retention": [
+    24,
+    24
+   ],
+   "none": [
+    14,
+    15
+   ]
+  },
+  "misses": [
+   [
+    "Is a clinic required to track who looks at a patient's online record?",
+    "['research']"
+   ],
+   [
+    "Is a clinic required to track who looks at a patient's online record?",
+    "['research']"
+   ],
+   [
+    "Is a clinic required to track who looks at a patient's online record?",
+    "['research']"
+   ],
+   [
+    "Do we need to log every time staff open a patient's online chart?",
+    "['research']"
+   ],
+   [
+    "Do we need to log every time staff open a patient's online chart?",
+    "['research']"
+   ],
+   [
+    "Do we need to log every time staff open a patient's online chart?",
+    "['research']"
+   ],
+   [
+    "How many years of documents did the last BSA audit cover?",
+    "retention search ran"
+   ]
+  ]
+ },
+ "schema+backstop": {
+  "s111": {
+   "compliance": [
+    30,
+    30
+   ],
+   "not_compliance": [
+    30,
+    30
+   ]
+  },
+  "s113": {
+   "retention": [
+    24,
+    24
+   ],
+   "none": [
+    14,
+    15
+   ]
+  },
+  "misses": [
+   [
+    "How many years of documents did the last BSA audit cover?",
+    "retention search ran"
+   ]
+  ]
+ },
+ "schema_only": {
+  "s111": {
+   "compliance": [
+    30,
+    30
+   ],
+   "not_compliance": [
+    30,
+    30
+   ]
+  },
+  "s113": {
+   "retention": [
+    24,
+    24
+   ],
+   "none": [
+    15,
+    15
+   ]
+  },
+  "misses": []
+ }
+}

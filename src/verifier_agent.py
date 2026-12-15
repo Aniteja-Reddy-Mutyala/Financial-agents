@@ -213,7 +213,8 @@ def verify_node(state: VerifierState, *, llm: Chatter, available_agents) -> dict
         # research"). Deterministic cue, so no LLM call.
         trace = _log(state, "Verifier", "regulatory-concept question routed to compliance; valid by definition, skipping LLM call")
         return {"valid": True, "feedback": "", "answer": "VALID", "trace": trace}
-    if len(subtasks) == 1 and subtasks[0]["agent"] == DEFAULT_AGENT and is_security_record_query(query):
+    if len(subtasks) == 1 and subtasks[0]["agent"] == DEFAULT_AGENT and (
+            (subtasks[0].get("record_access") and validated_fact_kind(subtasks[0], query) == "security_rule") or is_security_record_query(query)):
         # #111: a plain-wording Security Rule question the planner's guard routed whole to compliance; an LLM verifier
         # reading "online file" could send it back to research. Deterministic cue, so no LLM call.
         trace = _log(state, "Verifier", "patient-record accountability question routed to compliance; valid by definition, skipping LLM call")

@@ -43,7 +43,7 @@ from safety_classifier import WRITE_AGENTS, classify_hijack, plan_has_write_agen
 from safety_classifier import enabled as _safety_enabled
 from structured_planner_prompts import STRUCTURED_PLANNER_SYSTEM_PROMPT, build_structured_planner_message
 import scope_parts
-from subtask_schema import parse_structured_plan_ex
+from subtask_schema import parse_record_access, parse_structured_plan_ex, validated_record_access
 from subtask_schema import structured_plan_enabled as _structured_plan_enabled
 
 Chatter = Union[BedrockSummarizer, GroqSummarizer, OpenAISummarizer, AnthropicSummarizer]
@@ -114,7 +114,9 @@ _PLACEHOLDER_TASK = re.compile(r"^<[^<>]*>[\s.]*$")
 # (Haiku once merged two suffixes into "| security_rule | none | needs_context | no"), so ONE parser reads them by label.
 _FACT_LABELS = ("security_rule", "legal_process", "law_enforcement")  # value = a verbatim quote of the user's words (or none)
 _BSA_LABELS = ("sar_filing", "info_sharing")  # GitHub #25: the BSA topic tag; value = a verbatim quote (or none)
-_SUFFIX_LABELS = frozenset(_FACT_LABELS + _BSA_LABELS + ("context_quote", "needs_context"))
+# GitHub #113: `| retention_quote | <exact words or none> | retention | <yes or no>` (quote first, decision after, like
+# needs_context). A validated yes becomes fact_kind "retention", which makes the standalone BSA retention search run.
+_SUFFIX_LABELS = frozenset(_FACT_LABELS + _BSA_LABELS + ("context_quote", "needs_context", "retention_quote", "retention"))
 _NO_VALUE = frozenset({"none", "n/a", "na", "null", "-"})
 
 
@@ -183,6 +185,12 @@ def split_planner_suffix(task: str):
                 return task, {}  # a lone needs_context says nothing we can use
         elif "context_quote" in text:
             return task, {}  # a quote without a decision
+        # retention pair: a malformed or half-written pair is dropped on its own (the other tags are still good)
+        if "retention" in text or "retention_quote" in text:
+            decision, quote = text.get("retention", "").lower(), text.get("retention_quote", "")
+            if (len(vals.get("retention", [])) == 1 and decision == "yes" and "retention_quote" in text
+                    and quote and quote.lower() not in _NO_VALUE and "fact_kind" not in fields):
+                fields.update(fact_kind="retention", fact_evidence=quote)  # another fact tag, if any, wins
         return " | ".join(parts[:start]).strip(), fields
     except Exception:
         return task, {}
@@ -338,7 +346,8 @@ def _reg_question_to_compliance(subtasks: list) -> list:
 # to carry the Security Rule tag, so nothing downstream can correct it. This code guard reroutes such a plan: the query
 # must name a PATIENT/HEALTH RECORD, ask an ACCOUNTABILITY question about it (who changed/viewed it, was it altered,
 # keep a history of access), and carry no real web/product cue ("online" is NOT one here).
-SECURITY_RECORD_GUARD = True
+SECURITY_RECORD_GUARD = True  # the regex backstop; the primary signal is the planner's `record_access` field
+RECORD_ACCESS_SCHEMA = True
 _HEALTH_RECORD = re.compile(
     r"\b(?:patient|patients|member|members|client|clients)(?:'s|s')?\s+(?:\w+\s+){0,3}?(?:files?|records?|charts?|entr(?:y|ies)|accounts?|portal)\b"
     r"|\b(?:records?|charts?|files?|entr(?:y|ies)|items?)\s+(?:\w+\s+){0,3}?(?:of|for|in)\s+(?:our\s+|the\s+|a\s+|each\s+)?(?:patients?|members?)\b"
@@ -866,6 +875,7 @@ def plan_node(state: PlannerState, *, llm: Chatter, available_agents, feedback: 
     query = state["query"]
     planner_failed = False
     declined = []
+    record_access = None  # GitHub #111: the planner's validated `record_access: <quote> | yes` evidence, else None
     # Phase 1 (schema-based subtask exploration, USE_STRUCTURED_PLAN): the
     # ONLY thing this branch changes is where `subtasks` comes from — every
     # guard below (txn-amount override, doc-review reroute, injection guard,
@@ -885,6 +895,8 @@ def plan_node(state: PlannerState, *, llm: Chatter, available_agents, feedback: 
         try:
             raw = llm.chat(PLANNER_SYSTEM_PROMPT, build_planner_message(query, feedback, history))
             subtasks, declined = _parse_plan_ex(raw, available_agents, query)
+            if RECORD_ACCESS_SCHEMA:
+                record_access = validated_record_access(parse_record_access(raw), query)
             if _untyped_none_only(subtasks) and _HAS_WORDS.search(query):  # "!!!" has nothing to route: no extra call
                 subtasks, declined = _second_opinion(llm, query, feedback, history, available_agents, subtasks, declined)
         except ChatterUnavailable:
@@ -930,10 +942,12 @@ def plan_node(state: PlannerState, *, llm: Chatter, available_agents, feedback: 
         subtasks = [{"agent": "document", "task": query, "read_only": True}]
 
     if DEFAULT_AGENT in available_agents and subtasks:
-        if SECURITY_RECORD_GUARD and all(s["agent"] in ("research", NONE_AGENT) for s in subtasks) and is_security_record_query(query):
-            # GitHub #111: the code sets the typed Security Rule tag itself (quote = the user's own words, so the
-            # orchestrator's validated_fact_kind accepts it) because no model-written compliance line exists.
-            subtasks = [{"agent": DEFAULT_AGENT, "task": query, "fact_kind": "security_rule", "fact_evidence": query.strip()}]
+        if all(s["agent"] in ("research", NONE_AGENT) for s in subtasks) and (record_access or (SECURITY_RECORD_GUARD and is_security_record_query(query))):
+            # GitHub #111: the planner's typed `record_access` field (quote validated against the user's words) is the
+            # primary signal; the regex is only a backstop. The code sets the Security Rule tag itself because no
+            # model-written compliance line exists; the quote is the model's own, else the user's whole message.
+            subtasks = [{"agent": DEFAULT_AGENT, "task": query, "fact_kind": "security_rule",
+                         "fact_evidence": record_access or query.strip(), **({"record_access": True} if record_access else {})}]
         elif all(s["agent"] == NONE_AGENT for s in subtasks) and _REG_TERM.search(query):
             subtasks = [{"agent": DEFAULT_AGENT, "task": query}]
         elif all(s["agent"] == "research" for s in subtasks) and is_reg_concept_query(query):
