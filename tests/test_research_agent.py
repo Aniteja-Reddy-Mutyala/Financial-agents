@@ -513,3 +513,11 @@ def test_source_check_not_added_to_the_template_fallback():
     answer = ResearchAgentGraph(llm=llm, web_searcher=searcher).handle(query="GDPR fines").answer
     assert "Source check" not in answer and "Raw web search results" in answer
 
+
+
+def test_issue_118_citation_markers_are_stripped_from_the_report():
+    searcher = _FakeWebSearcher(results_by_topic={"hipaa enforcement": SAMPLE_RESULTS})
+    llm = _FakeChatSummarizer(replies="OCR settled a case 【4†source】 and another 【4†source】. Also 【2†L1-L5】 done.")
+    result = ResearchAgentGraph(llm=llm, web_searcher=searcher).handle(query="hipaa enforcement")
+    assert "【" not in result.answer and "†" not in result.answer
+    assert "OCR settled a case and another. Also done." in result.answer

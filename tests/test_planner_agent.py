@@ -981,3 +981,19 @@ def test_llm_outage_regulation_question_plus_web_search_is_split():
 
 def test_llm_outage_split_does_not_cut_a_single_request_on_plain_and():
     assert [a for a, _ in _down_plan("what are the terms and conditions of the safe harbor rule")] == [DEFAULT_AGENT]
+
+
+# GitHub #118: the model copies the compliance suffix onto a research line
+def test_issue_118_suffix_columns_are_stripped_from_a_research_line():
+    raw = (
+        "compliance: hipaa breach notification deadline | context_quote | none | needs_context | no\n"
+        "research: search the web for recent HHS OCR HIPAA enforcement actions | context_quote | none | needs_context | no"
+    )
+    subs = _parse_plan(raw, ["compliance", "research"])
+    assert subs[1] == {"agent": "research", "task": "search the web for recent HHS OCR HIPAA enforcement actions"}
+    assert subs[0]["task"] == "hipaa breach notification deadline" and subs[0]["needs_context"] == "no"
+
+
+def test_issue_118_non_label_pipes_kept_and_label_only_task_dropped():
+    assert _parse_plan("research: a | b news", ["research"]) == [{"agent": "research", "task": "a | b news"}]
+    assert _parse_plan("research: | needs_context | no", ["research"]) == []

@@ -26,7 +26,7 @@ def test_free_text_without_a_complete_tag_is_left_alone(task):
 
 def test_free_text_tag_is_only_read_on_compliance_lines():
     subs, _ = _parse_plan_ex("research: look up ransomware | security_rule | ransomware", ["compliance", "research"], "x")
-    assert subs == [{"agent": "research", "task": "look up ransomware | security_rule | ransomware"}]
+    assert subs == [{"agent": "research", "task": "look up ransomware"}]
 
 
 def test_split_never_raises_on_non_strings():

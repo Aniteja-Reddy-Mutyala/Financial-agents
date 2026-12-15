@@ -402,6 +402,15 @@ def _synthesis_llm(llm):
     return llm
 
 
+# GitHub #118: some models (gpt-oss) emit chat-UI citation markers like "【4†source】" or "【4†L1-L5】". They point at
+# nothing the reader can open, so they are removed in code.
+_CITATION_MARKER = re.compile(r"\s*【[^【】]*†[^【】]*】")
+
+
+def strip_citation_markers(text: str) -> str:
+    return _CITATION_MARKER.sub("", text) if text else text
+
+
 def synthesize_node(state: ResearchState, *, llm: Chatter, fallback=None) -> dict:
     topics = state.get("topics", [])
     search_results = state.get("search_results", {})
@@ -417,7 +426,7 @@ def synthesize_node(state: ResearchState, *, llm: Chatter, fallback=None) -> dic
     user_message = build_synthesis_message(state.get("document_text", ""), topics, search_results)
     try:
         answer = llm.chat(RESEARCH_SYNTHESIS_SYSTEM_PROMPT, user_message)
-        answer = repair_truncated(answer)
+        answer = strip_citation_markers(repair_truncated(answer))
         answer = answer + _unsourced_note(answer, state) + _scope_note(state)
         trace = _log(state, "ResearchSummarizer", f"generated via {llm.model_id}")
     except ChatterUnavailable as exc:

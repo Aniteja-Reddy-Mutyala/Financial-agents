@@ -123,7 +123,7 @@ def test_free_text_later_real_quote_wins():
 
 def test_free_text_tag_is_only_read_on_compliance_lines():
     subs, _ = _parse_plan_ex("research: look up filing | sar_filing | filing", ["compliance", "research"], "x")
-    assert subs == [{"agent": "research", "task": "look up filing | sar_filing | filing"}]
+    assert subs == [{"agent": "research", "task": "look up filing"}]
 
 
 # ---- the override itself ----

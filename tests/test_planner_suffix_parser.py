@@ -110,7 +110,7 @@ def test_degenerate_inputs(task):
 
 def test_only_compliance_lines_are_parsed():
     subs, _ = _parse_plan_ex("research: x | security_rule | none | needs_context | no", ["compliance", "research"], "x")
-    assert subs == [{"agent": "research", "task": "x | security_rule | none | needs_context | no"}]
+    assert subs == [{"agent": "research", "task": "x"}]
 
 
 # --- quotes are still validated downstream -----------------------------------------------------------------------
