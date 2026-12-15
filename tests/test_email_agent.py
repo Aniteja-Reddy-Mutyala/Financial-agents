@@ -1089,3 +1089,40 @@ def test_sent_listing_template_fallback_shows_total(store):
     agent = EmailAgentGraph(llm=_ParseThenDown(replies=[_send_reply("x", None, to="").replace('"send"', '"none"')]), email_store=store)
     r = agent.handle("list the last 2 emails I sent")
     assert "4 in total, showing 2" in r.answer and "p3@example.com" in r.answer
+
+
+# --- #115: a draft cue must never send --------------------------------------
+
+@pytest.mark.parametrize("request_text", [
+    "draft an email to dana@example.com summarizing the CTR threshold",
+    "write up an email to dana@example.com about the audit but don't send it",
+    "prepare an email to dana@example.com about the audit",
+    "Draft a note to dana@example.com, do not send yet",
+    "email dana@example.com about the audit, without sending it",
+])
+def test_draft_request_never_sends_even_if_model_says_send(tmp_path, request_text):
+    agent, llm = _agent(tmp_path, _raw_parse(to="dana@example.com", body="Hi Dana, the CTR threshold is $10,000."))
+    result = agent.handle(request_text)
+    assert EmailStore(path=str(tmp_path / "emails.json")).list_emails(folder="sent") == []
+    assert len(llm.calls) == 1  # no synthesize call that could claim a draft was saved
+    assert "Nothing was sent" in result.answer
+    assert "saved in your Drafts" not in result.answer
+    assert result.status == "failed"
+
+
+def test_draft_and_send_is_still_a_send(tmp_path):
+    agent, _ = _agent(tmp_path, _raw_parse(to="dana@example.com", body="Hi Dana, the audit is done."))
+    agent.handle("draft an email to dana@example.com about the audit and send it")
+    assert len(EmailStore(path=str(tmp_path / "emails.json")).list_emails(folder="sent")) == 1
+
+
+def test_plain_send_unaffected_by_draft_gate(tmp_path):
+    agent, _ = _agent(tmp_path, _raw_parse(to="dana@example.com", body="Hi Dana, the audit is done."))
+    agent.handle("send dana@example.com an email that the audit is done")
+    assert len(EmailStore(path=str(tmp_path / "emails.json")).list_emails(folder="sent")) == 1
+
+
+def test_draft_gate_does_not_hit_search(tmp_path):
+    agent, _ = _agent(tmp_path, _raw_parse(intent="search", query="draft"))
+    result = agent.handle("find the email with draft in it")
+    assert "Nothing was sent" not in result.answer
