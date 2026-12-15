@@ -1,0 +1,22 @@
+{
+"_comment": "Written BEFORE any code change for issue #121. heldout: plain-wording questions about who may see / who made each change in a patient's online record (Security Rule audit controls, integrity and access control: 45 CFR 164.312, with 164.308 as the administrative side). Success = 164.312 in the top 3 evidence sections. controls: real patient-rights questions that must keep 164.524 (access/copy) or 164.526 (amendment). issue: the question as filed. Do not edit to raise numbers.",
+"issue": [
+{"q": "Who is allowed to see what changed in a patient's online chart, and how do we show who made each edit?", "gold": "45 CFR 164.312"}
+],
+"heldout": [
+{"q": "Who is allowed to look at the edits made to a patient's online file, and how can we prove who made each change?", "gold": "45 CFR 164.312"},
+{"q": "How do we keep a record of who changed a patient's web chart, and who gets to view that history?", "gold": "45 CFR 164.312"},
+{"q": "Which staff should be able to open a patient's online record, and how do we know who edited it afterward?", "gold": "45 CFR 164.312"},
+{"q": "What do we need in our patient portal so we can tell who updated a chart entry and when?", "gold": "45 CFR 164.312"},
+{"q": "How can our clinic show who made each change to a patient's electronic medical record, and limit who can see those changes?", "gold": "45 CFR 164.312"},
+{"q": "Who can we let see the edit history of a patient's online file, and how do we tie each edit to a person?", "gold": "45 CFR 164.312"},
+{"q": "How do we make sure each change in a patient's online chart is tied to the person who made it?", "gold": "45 CFR 164.312"},
+{"q": "Can any employee see the change history of a patient's online record, and how do we log who made the changes?", "gold": "45 CFR 164.312"}
+],
+"controls": [
+{"q": "Can a patient get a copy of their chart?", "gold": "45 CFR 164.524"},
+{"q": "How do I ask the clinic to fix a mistake in my record?", "gold": "45 CFR 164.526"},
+{"q": "How long does the clinic have to give me my medical records after I ask for them?", "gold": "45 CFR 164.524"},
+{"q": "The clinic refused to change something in my chart. Can I add a statement saying I disagree?", "gold": "45 CFR 164.526"}
+]
+}
