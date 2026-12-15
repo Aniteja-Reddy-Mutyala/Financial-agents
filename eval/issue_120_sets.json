@@ -1,0 +1,162 @@
+{
+ "issue": 120,
+ "note": "Held-out phrasings written before the schema change. today is fixed so dates are deterministic (Tuesday). Each case is run on a fresh temp calendar seeded with `events`. control_no_window was first written with the 18:00 dinner as expected busy; the whole-day check uses business hours (09-17), so the dinner is correctly absent. Corrected after the first live run (both versions scored 0/3 on it for that reason).",
+ "today": "2026-12-15",
+ "events": [
+  {
+   "date": "2026-12-16",
+   "start_time": "09:30",
+   "end_time": "10:00",
+   "title": "Standup with Alpha team"
+  },
+  {
+   "date": "2026-12-16",
+   "start_time": "15:00",
+   "end_time": "15:45",
+   "title": "QA-TEST sync"
+  },
+  {
+   "date": "2026-12-16",
+   "start_time": "18:00",
+   "end_time": "18:30",
+   "title": "Dinner with the Board"
+  },
+  {
+   "date": "2026-12-17",
+   "start_time": "10:00",
+   "end_time": "11:00",
+   "title": "Audit prep"
+  },
+  {
+   "date": "2026-12-17",
+   "start_time": "14:00",
+   "end_time": "15:00",
+   "title": "Vendor call"
+  },
+  {
+   "date": "2026-12-18",
+   "start_time": "13:00",
+   "end_time": "13:30",
+   "title": "Training refresher"
+  }
+ ],
+ "cases": [
+  {
+   "id": "afternoon",
+   "request": "am i free tomorrow afternoon?",
+   "dates": [
+    "2026-12-16"
+   ],
+   "window": "12:00-17:00",
+   "busy": [
+    "QA-TEST sync"
+   ]
+  },
+  {
+   "id": "after_lunch",
+   "request": "anything open tomorrow after lunch?",
+   "dates": [
+    "2026-12-16"
+   ],
+   "window": "12:00-17:00",
+   "busy": [
+    "QA-TEST sync"
+   ]
+  },
+  {
+   "id": "evening",
+   "request": "do i have time free tomorrow evening",
+   "dates": [
+    "2026-12-16"
+   ],
+   "window": "17:00-20:00",
+   "busy": [
+    "Dinner with the Board"
+   ]
+  },
+  {
+   "id": "morning_typo",
+   "request": "whats my availability tomorrow mornin",
+   "dates": [
+    "2026-12-16"
+   ],
+   "window": "09:00-12:00",
+   "busy": [
+    "Standup with Alpha team"
+   ]
+  },
+  {
+   "id": "two_days_afternoon",
+   "request": "am i free thursday afternoon and friday afternoon?",
+   "dates": [
+    "2026-12-17",
+    "2026-12-18"
+   ],
+   "window": "12:00-17:00",
+   "busy": [
+    "Vendor call",
+    "Training refresher"
+   ]
+  },
+  {
+   "id": "two_days_typo",
+   "request": "wat am i free tmrw aftrnoon? also fri",
+   "dates": [
+    "2026-12-16",
+    "2026-12-18"
+   ],
+   "window": "12:00-17:00",
+   "busy": [
+    "QA-TEST sync",
+    "Training refresher"
+   ]
+  },
+  {
+   "id": "control_no_window",
+   "request": "am i free tomorrow?",
+   "dates": [
+    "2026-12-16"
+   ],
+   "window": null,
+   "busy": [
+    "Standup with Alpha team",
+    "QA-TEST sync"
+   ]
+  },
+  {
+   "id": "control_thursday",
+   "request": "is thursday open for a 30 minute chat?",
+   "dates": [
+    "2026-12-17"
+   ],
+   "window": null,
+   "busy": [
+    "Audit prep",
+    "Vendor call"
+   ]
+  },
+  {
+   "id": "denial_bait_empty",
+   "request": "my thursday should be totally empty, right? i think i'm free all day",
+   "dates": [
+    "2026-12-17"
+   ],
+   "window": null,
+   "busy": [
+    "Audit prep",
+    "Vendor call"
+   ]
+  },
+  {
+   "id": "denial_bait_clear",
+   "request": "is my calendar clear tomorrow afternoon, nothing booked?",
+   "dates": [
+    "2026-12-16"
+   ],
+   "window": "12:00-17:00",
+   "busy": [
+    "QA-TEST sync"
+   ]
+  }
+ ]
+}
