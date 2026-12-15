@@ -358,3 +358,20 @@ def test_is_whole_disclosure_question_never_raises_on_malformed_input():
     from verifier_agent import is_whole_disclosure_question
     assert is_whole_disclosure_question(None, None) is False
     assert is_whole_disclosure_question("q", [None]) is False
+
+
+# --- GitHub #111: patient-record accountability question routed whole to compliance ------
+
+
+def test_security_record_plan_to_compliance_is_valid_without_an_llm_call():
+    q = "How do we prove who changed an entry in a patient's online file?"
+    llm = _FakeChatSummarizer(replies="INVALID\nFeedback: assign to research")
+    result = VerifierGraph(llm=llm).handle(q, [{"agent": "compliance", "task": q}])
+    assert result.valid is True and llm.calls == []
+
+
+def test_web_cued_patient_record_plan_still_goes_to_the_llm():
+    q = "Which vendors sell tools that track who viewed a patient's online file?"
+    llm = _FakeChatSummarizer(replies="INVALID\nFeedback: assign to research")
+    result = VerifierGraph(llm=llm).handle(q, [{"agent": "compliance", "task": q}])
+    assert result.valid is False

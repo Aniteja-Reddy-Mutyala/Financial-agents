@@ -997,3 +997,81 @@ def test_issue_118_suffix_columns_are_stripped_from_a_research_line():
 def test_issue_118_non_label_pipes_kept_and_label_only_task_dropped():
     assert _parse_plan("research: a | b news", ["research"]) == [{"agent": "research", "task": "a | b news"}]
     assert _parse_plan("research: | needs_context | no", ["research"]) == []
+
+
+# --- GitHub #111: plain-wording Security Rule questions planned as research ------------------------------
+
+
+_SECURITY_RECORD_POSITIVES = [
+    "How do we prove who changed an entry in a patient's online file?",
+    "How do we keep a record of everyone who viewed a patient's online file?",
+    "Can we tell who opened a patient's electronic chart last week?",
+    "How do we show that nobody altered a patient's digital record?",
+    "What do we need to log when staff look at patients' records on the computer?",
+    "How can we know if someone edited a client's medical file in our system?",
+    "How do we make sure a patient's electronic file has not been tampered with?",
+]
+_SECURITY_RECORD_CONTROLS = [
+    "Compare popular cloud backup products for small medical practices",
+    "What is the latest news about hospital ransomware attacks?",
+    "Find articles about the best electronic health record software for clinics",
+    "Which online tools show who edited a shared spreadsheet?",
+    "How do we prove who changed a number in our team's online spreadsheet?",
+    "Which vendors sell tools that track who viewed a patient's online file?",
+    "Research recent news about hospitals fined for snooping on patient files",
+]
+
+
+@pytest.mark.parametrize("query", _SECURITY_RECORD_POSITIVES)
+def test_security_record_guard_moves_a_research_only_plan_to_compliance_with_the_tag(query):
+    from planner_agent import is_security_record_query
+    from subtask_schema import validated_fact_kind
+
+    assert is_security_record_query(query)
+    llm = _FakeChatSummarizer(replies=f"research: {query}")
+    subtasks = PlannerGraph(llm=llm, available_agents=DEFAULT_AVAILABLE_AGENTS).handle(query).subtasks
+    assert [s["agent"] for s in subtasks] == ["compliance"]
+    assert subtasks[0]["task"] == query
+    # The orchestrator's own check accepts the code-set tag because the quote is the user's words.
+    assert validated_fact_kind(subtasks[0], query) == "security_rule"
+
+
+@pytest.mark.parametrize("query", _SECURITY_RECORD_CONTROLS)
+def test_security_record_guard_leaves_web_and_product_questions_on_research(query):
+    from planner_agent import is_security_record_query
+
+    assert not is_security_record_query(query)
+    llm = _FakeChatSummarizer(replies=f"research: {query}")
+    subtasks = PlannerGraph(llm=llm, available_agents=DEFAULT_AVAILABLE_AGENTS).handle(query).subtasks
+    assert [s["agent"] for s in subtasks] == ["research"]
+
+
+def test_security_record_guard_also_rescues_an_untyped_none_plan():
+    query = "How do we prove who changed an entry in a patient's online file?"
+    llm = _FakeChatSummarizer(replies="none: not a regulation question")
+    subtasks = PlannerGraph(llm=llm, available_agents=DEFAULT_AVAILABLE_AGENTS).handle(query).subtasks
+    assert [s["agent"] for s in subtasks] == ["compliance"]
+
+
+def test_security_record_guard_never_touches_a_plan_that_has_a_non_research_agent():
+    query = "Who opened a patient's chart? Email Sam the answer."
+    llm = _FakeChatSummarizer(replies="compliance: who opened a patient's chart\nemail: email Sam the answer")
+    subtasks = PlannerGraph(llm=llm, available_agents=DEFAULT_AVAILABLE_AGENTS).handle(query).subtasks
+    assert [s["agent"] for s in subtasks] == ["compliance", "email"]
+
+
+def test_security_record_guard_can_be_switched_off(monkeypatch):
+    import planner_agent
+
+    monkeypatch.setattr(planner_agent, "SECURITY_RECORD_GUARD", False)
+    query = _SECURITY_RECORD_POSITIVES[0]
+    llm = _FakeChatSummarizer(replies=f"research: {query}")
+    subtasks = PlannerGraph(llm=llm, available_agents=DEFAULT_AVAILABLE_AGENTS).handle(query).subtasks
+    assert [s["agent"] for s in subtasks] == ["research"]
+
+
+@pytest.mark.parametrize("junk", ["", "   ", "!!!", None])
+def test_is_security_record_query_never_raises(junk):
+    from planner_agent import is_security_record_query
+
+    assert is_security_record_query(junk) is False

@@ -37,7 +37,7 @@ import re
 
 from orchestrator_prompts import clean_history
 from subtask_schema import validated_fact_kind
-from planner_agent import _DOC_REVIEWS, _DOC_STATUS, _INFO_QUESTION, _TXN_AMOUNT, DEFAULT_AGENT, DEFAULT_AVAILABLE_AGENTS, NONE_AGENT, injection_cue, is_reg_concept_query
+from planner_agent import _DOC_REVIEWS, _DOC_STATUS, _INFO_QUESTION, _TXN_AMOUNT, DEFAULT_AGENT, DEFAULT_AVAILABLE_AGENTS, NONE_AGENT, injection_cue, is_reg_concept_query, is_security_record_query
 from verifier_prompts import VERIFIER_SYSTEM_PROMPT, build_verifier_message
 
 Chatter = Union[BedrockSummarizer, GroqSummarizer, OpenAISummarizer, AnthropicSummarizer]
@@ -212,6 +212,11 @@ def verify_node(state: VerifierState, *, llm: Chatter, available_agents) -> dict
         # guard produces; the LLM verifier rejected it 3/3 ("assign to
         # research"). Deterministic cue, so no LLM call.
         trace = _log(state, "Verifier", "regulatory-concept question routed to compliance; valid by definition, skipping LLM call")
+        return {"valid": True, "feedback": "", "answer": "VALID", "trace": trace}
+    if len(subtasks) == 1 and subtasks[0]["agent"] == DEFAULT_AGENT and is_security_record_query(query):
+        # #111: a plain-wording Security Rule question the planner's guard routed whole to compliance; an LLM verifier
+        # reading "online file" could send it back to research. Deterministic cue, so no LLM call.
+        trace = _log(state, "Verifier", "patient-record accountability question routed to compliance; valid by definition, skipping LLM call")
         return {"valid": True, "feedback": "", "answer": "VALID", "trace": trace}
     try:
         raw = llm.chat(
