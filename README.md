@@ -1714,6 +1714,13 @@ Previously open: when the Planner types the words being translated as a thanks, 
   path does) and the regex needs keep/retain plus "records"; held-out 3 of 14 still
   miss for that reason. A typed `retention` tag on the free-text line is the next
   candidate. Planner calls used: 86.
+  Follow-up (regex, no model): `bsa_extra_query` now also starts the retention search when a retention cue ("how long",
+  "how many years", "retention") comes with a record noun other than "records" (paperwork, documentation, documents,
+  files, copies) AND a keep-type verb (keep, preserve, hold onto, stay on file), with no filing-deadline wording. Replayed
+  offline with no planner tag (the regex-only path, cached Titan vectors, 18 BSA/control queries): hit@3 dev 7/8 -> 8/8,
+  held-out 4/6 -> 5/6, controls 4/4 unchanged; deterministic, so one replay. Still not fixed: "how long must we keep the
+  records of the money orders we sell" returns 1010.430 and 1010.420 ahead of the more specific 1010.415 (the answer
+  still gets the right five-year rule); the typed `retention` tag on the free-text planner line stays open.
   **Over-dispatch after the Verifier rejects a one-line disclosure plan (diagnosed on branch diag/over-dispatch).** "police asked us for a
   patient's records after a car crash" (a statement, no question) was planned correctly as one compliance line, but the
   LLM Verifier rejected it ("add a document step to locate the records, a notification to the privacy officer") and the
