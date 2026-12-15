@@ -1003,3 +1003,109 @@ def test_list_valued_subject_never_raises(store):
     reply = _parse_reply("send", subject=["SAR", "deadline"], body="b", recipient="x")
     agent = NotificationAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "ok"]), notification_store=store)
     assert agent.handle("notify x about the SAR deadline").answer
+
+
+# --- #116: named person, resend keeps original, no invented body ----------
+
+
+def _agent(store, replies):
+    return NotificationAgentGraph(llm=_FakeChatSummarizer(replies), notification_store=store)
+
+
+def test_named_person_not_used_as_recipient_and_answer_says_so(store):
+    reply = _parse_reply(
+        "send", subject="QA-TEST structuring", severity="high",
+        recipient="Chief Compliance Officer", named_person="Priya Fakeperson",
+    )
+    result = _agent(store, [reply, "Logged it for Priya Fakeperson with the body you provided."]).handle(
+        "notify Priya Fakeperson (compliance officer) about it, high priority"
+    )
+    sent = result.result["sent_notification"]
+    assert sent["recipient"] == "Chief Compliance Officer"  # severity routing, not a guessed role
+    assert "'Priya Fakeperson' was not used" in result.answer
+    assert "body" not in result.answer.lower().split("note:")[0]  # no claim about a body nobody gave
+
+
+def test_role_guessed_for_named_person_is_dropped(store):
+    reply = _parse_reply("send", subject="X", recipient="Chief Compliance Officer", named_person="Priya Fakeperson")
+    result = _agent(store, [reply, "ok"]).handle("notify Priya Fakeperson about X")
+    assert result.parsed["recipient"] is None
+    assert result.result["sent_notification"]["recipient"] == "Compliance Manager"  # medium default
+
+
+def test_named_role_alongside_person_is_kept(store):
+    reply = _parse_reply("send", subject="X", recipient="Compliance Manager", named_person="Priya Fakeperson")
+    result = _agent(store, [reply, "ok"]).handle("notify Priya Fakeperson, the compliance manager, about X")
+    assert result.result["sent_notification"]["recipient"] == "Compliance Manager"
+
+
+def test_urgent_to_test_person_states_not_used(store):
+    reply = _parse_reply("send", subject="Case 33", severity="high", named_person="Test Person")
+    result = _agent(store, [reply, "Notified."]).handle("send an urgent notification to Test Person about case 33")
+    assert result.result["sent_notification"]["recipient"] == "Chief Compliance Officer"
+    assert "'Test Person' was not used" in result.answer
+
+
+@pytest.mark.parametrize("claimed", ["the CCO", "Compliance Manager", "someone not in the request"])
+def test_named_person_must_be_a_person_in_the_request(store, claimed):
+    reply = _parse_reply("send", subject="X", severity="low", named_person=claimed)
+    result = _agent(store, [reply, "ok"]).handle("notify the CCO about X, low priority")
+    assert result.parsed["named_person"] == ""
+    assert "was not used" not in result.answer
+
+
+def test_named_person_note_survives_llm_outage_template(store):
+    from groq_llm import GroqUnavailable
+
+    reply = _parse_reply("send", subject="X", severity="high", named_person="Test Person")
+    llm = _ParseThenFail(reply)
+    result = NotificationAgentGraph(llm=llm, notification_store=store).handle("urgent: notify Test Person about X")
+    assert "'Test Person' was not used" in result.answer
+    assert result.answer.rstrip().endswith("real person.)")
+
+
+def test_resend_keeps_original_body_severity_and_case(store):
+    orig = store.create_notification("Structuring QA-TEST", "Wk of Dec 7 pattern", "high", case_id=None)
+    reply = _parse_reply("send", subject="Resend", body="", severity="medium", named_person="Priya Fakeperson")
+    context = f"user: notify Priya about it\nassistant: Notification #{orig['id']} logged (high severity) to Chief Compliance Officer."
+    agent = _agent(store, [reply, "Resent."])
+    result = agent.handle("send it again to Priya Fakeperson", context=context)
+    sent = result.result["sent_notification"]
+    assert sent["id"] != orig["id"]
+    assert (sent["subject"], sent["body"], sent["severity"]) == ("Structuring QA-TEST", "Wk of Dec 7 pattern", "high")
+    assert result.result["resent_from"] == orig["id"]
+    assert "'Priya Fakeperson' was not used" in result.answer
+
+
+def test_resend_stated_severity_wins(store):
+    orig = store.create_notification("S", "B", "high")
+    reply = _parse_reply("send", subject="S", severity="low")
+    result = _agent(store, [reply, "ok"]).handle(
+        "resend it, low priority", context=f"assistant: Notification #{orig['id']} logged."
+    )
+    assert result.result["sent_notification"]["severity"] == "low"
+    assert result.result["sent_notification"]["body"] == "B"
+
+
+@pytest.mark.parametrize(
+    "request_text, context",
+    [
+        ("send it again, low priority", ""),  # no earlier turn
+        ("send it again, low priority", "assistant: Notification #1 and notification #2 were logged."),  # ambiguous
+        ("send a new one, low priority", "assistant: Notification #1 logged."),  # no resend cue
+        ("send it again, low priority", "assistant: Notification #99 logged."),  # unknown id
+    ],
+)
+def test_resend_not_applied_without_one_clear_original(store, request_text, context):
+    store.create_notification("Old", "old body", "high")
+    reply = _parse_reply("send", subject="New", body="new body", severity="low")
+    result = _agent(store, [reply, "ok"]).handle(request_text, context=context)
+    sent = result.result["sent_notification"]
+    assert (sent["subject"], sent["body"], sent["severity"]) == ("New", "new body", "low")
+    assert "resent_from" not in result.result
+
+
+def test_answer_never_mentions_body_when_none_exists(store):
+    reply = _parse_reply("send", subject="X", severity="low")
+    result = _agent(store, [reply, "Logged. Here is the body you provided. Done."]).handle("low priority notify X")
+    assert "body" not in result.answer.lower()
