@@ -70,11 +70,14 @@ from record_query import (
     identifier_token,
     lookup_id,
     matches_identifier,
+    named_ids,
     not_found_answer,
     recent_limit,
     sort_recent,
     truncation_notice,
     wants_count,
+    _LOOKUP_VERB,
+    _WRITE_WORDS,
 )
 
 Chatter = Union[BedrockSummarizer, GroqSummarizer, OpenAISummarizer, AnthropicSummarizer]
@@ -145,9 +148,27 @@ _DOMAIN_LABELS = {
 _LOCAL_NOTE = "(Local demo case tracker — not connected to a real case management system.)"
 
 
+_LOOKUP_ANYWHERE = re.compile(rf"\b{_LOOKUP_VERB}\b", re.IGNORECASE)
+
+
+def _lookup_case_id(request: str) -> Optional[int]:
+    """The case number of a request that reads exactly one case by number (#119).
+    Beyond a lookup-verb-led "show me case 11", a lookup verb anywhere counts
+    ("did the notes get saved? show me case 34 with notes"), as long as exactly one
+    case number is named and nothing in it is a write."""
+    case_id = lookup_id(request, CASE_NOUN)
+    if case_id is not None:
+        return case_id
+    text = (request or "").split("\n", 1)[0]
+    ids = set(named_ids(text, CASE_NOUN))
+    if len(ids) == 1 and not _WRITE_WORDS.search(text) and _LOOKUP_ANYWHERE.search(text):
+        return ids.pop()
+    return None
+
+
 def _lookup_parse(request: str) -> Optional[dict]:
     """A plain "show me case 11" is read in code, with no model call (#59)."""
-    case_id = lookup_id(request, CASE_NOUN)
+    case_id = _lookup_case_id(request)
     if case_id is None:
         return None
     if identifier_token(request):
@@ -279,6 +300,34 @@ def _validated_topic(topic, request: str, original_query: str) -> str:
         return ""
 
 
+_NOTE_WORD = re.compile(r"\bnotes?\b|\bnoting\b|\bnoted\b", re.IGNORECASE)
+
+
+def _supported_open_note(note: str, request: str) -> str:
+    """A note on an "open" request is kept only when the user's own first line asks for a
+    note and most of the note's words are in that line (#119); else "" (never invented)."""
+    first = (request or "").split("\n", 1)[0]
+    if not note or not _NOTE_WORD.search(first):
+        return ""
+    words = re.findall(r"[a-z0-9]{3,}", note.lower())
+    have = set(re.findall(r"[a-z0-9]+", first.lower()))
+    if not words or sum(w in have for w in words) < 0.6 * len(words):
+        return ""
+    return note
+
+
+def _query_is_case_number(query: str, request: str) -> Optional[int]:
+    """The case id when a model "search" query is only filler words plus the number the
+    request names as a case ("case 34"); such a query must never be text-searched (#119)."""
+    text = (request or "").split("\n", 1)[0]
+    ids = set(named_ids(text, CASE_NOUN))
+    if len(ids) != 1 or _WRITE_WORDS.search(text):
+        return None
+    left = [w for w in re.findall(r"[a-z0-9]+", str(query or "").lower()) if w not in _QUERY_FILLER]
+    only = ids.copy().pop()
+    return only if left and all(w.isdigit() and int(w) == only for w in left) else None
+
+
 class CaseState(TypedDict, total=False):
     request: str
     original_query: str
@@ -344,6 +393,17 @@ def parse_request_node(state: CaseState, *, llm: Chatter) -> dict:
     parsed["description"] = parsed.get("description") or ""
     parsed["note"] = _ground_note(as_text(parsed.get("note")).strip(), state["request"])
     parsed["query"] = as_text(parsed.get("query"))
+    notes = []
+    if intent == "open" and parsed["note"]:
+        kept = _supported_open_note(parsed["note"], state["request"])
+        if not kept:
+            notes.append(f"dropped note {parsed['note']!r} on open: the request does not ask for it")
+        parsed["note"] = kept
+    if intent == "search":
+        by_number = _query_is_case_number(parsed["query"], state["request"])
+        if by_number is not None:
+            parsed["record_id"] = by_number
+            notes.append(f"search query {parsed['query']!r} is only case number {by_number}; looking up by id")
     # Only an "open" request has a domain — defaulting it to "other" for
     # update/search/list too leaked a meaningless value into the synthesis
     # message, and the model narrated it ("under the 'other' domain").
@@ -361,8 +421,7 @@ def parse_request_node(state: CaseState, *, llm: Chatter) -> dict:
     # change only if the request actually named one.
     parsed["priority"] = _clean(parsed.get("priority"), VALID_PRIORITIES)
     parsed["status"] = _clean(parsed.get("status"), VALID_STATUSES)
-    notes = []
-    if intent in ("list", "search"):
+    if intent in ("list", "search") and parsed.get("record_id") is None:
         # Code guarantee (#49): the request's own wording decides the filters.
         for field, cues in (("priority", _PRIORITY_CUES), ("status", _STATUS_CUES)):
             derived = _derive_one(cues, state["request"])
@@ -469,8 +528,17 @@ def open_case_node(state: CaseState, *, case_store: CaseStore) -> dict:
     except StoreUnavailable as exc:
         trace = _log(state, "CaseSummarizer", f"case store unavailable ({exc})")
         return {"result": {"error": str(exc)}, "trace": trace}
+    result = {"opened_case": case}
     trace = _log(state, "CaseSummarizer", f"opened case: {case}")
-    return {"result": {"opened_case": case}, "trace": trace}
+    if p.get("note"):
+        # The note asked for on open is saved with the case (#119); a failure is reported, not hidden.
+        try:
+            result["opened_case"] = case_store.update_case(case["id"], note=p["note"])
+            trace = _log({"trace": trace}, "CaseSummarizer", f"saved note on new case #{case['id']}")
+        except StoreUnavailable as exc:
+            result["note_not_saved"] = p["note"]
+            trace = _log({"trace": trace}, "CaseSummarizer", f"note not saved on case #{case['id']} ({exc})")
+    return {"result": result, "trace": trace}
 
 
 def update_case_node(state: CaseState, *, case_store: CaseStore) -> dict:
@@ -569,6 +637,28 @@ def _case_line(c: dict) -> str:
     return f"  • #{c['id']} [{c['status']}, {c['priority']}, {c['domain']}] {c['title']}"
 
 
+def _open_note_lines(result: dict) -> list:
+    """What happened to the note asked for on open, stated from the store's data."""
+    if result.get("note_not_saved"):
+        return [f"The note was NOT saved ({result['note_not_saved']!r}); add it with an update to this case."]
+    notes = result["opened_case"].get("notes") or []
+    return [f"Note saved: {notes[-1]['text']}"] if notes else []
+
+
+def _lookup_notes_lines(result: dict, request: str) -> list:
+    """For a lookup of one case by number, the notes it holds (or that it has none), from the store."""
+    if not result.get("cases") or len(result["cases"]) != 1 or result.get("query") != f"case {result['cases'][0]['id']}":
+        return []
+    c = result["cases"][0]
+    if not c.get("notes"):
+        return [f"Case #{c['id']} has no notes."]
+    return [f"Notes on case #{c['id']}:"] + [f"  - {n['text']}" for n in c["notes"]]
+
+
+def _lookup_note_texts(result: dict) -> list:
+    return [n["text"] for n in result["cases"][0].get("notes", [])]
+
+
 def _template_draft(state: CaseState) -> str:
     """Non-LLM fallback — branches on which structured result field is
     present, same "render the structured data directly" pattern as the
@@ -578,6 +668,7 @@ def _template_draft(state: CaseState) -> str:
     if "opened_case" in result:
         c = result["opened_case"]
         lines.append(f"Opened case #{c['id']}: '{c['title']}' ({c['domain']}, {c['priority']} priority).")
+        lines.extend(_open_note_lines(result))
     elif "updated_case" in result:
         c = result["updated_case"]
         lines.append(f"Updated case #{c['id']} '{c['title']}' — now {c['status']}, {c['priority']} priority.")
@@ -599,6 +690,7 @@ def _template_draft(state: CaseState) -> str:
             lines.extend(_case_line(c) for c in result["cases"])
             if _truncation_notice(result):
                 lines.append(_truncation_notice(result))
+            lines.extend(_lookup_notes_lines(result, state.get("request", "")))
     else:
         lines.append("Nothing to report.")
     lines.append("(Local demo case tracker — not connected to a real case management system.)")
@@ -623,6 +715,16 @@ def _fixed_answer(result: dict, parsed: dict) -> Optional[str]:
     return None
 
 
+def _ensure_lines(answer: str, lines: list, texts: list) -> str:
+    """Appends the code-built note lines unless the model's answer already carries every
+    note text in `texts` (for "no notes" there is no text: skipped when the answer says so)."""
+    if not lines:
+        return answer
+    low = answer.lower()
+    present = all(t.lower() in low for t in texts) if texts else ("no notes" in low or "no note" in low)
+    return answer if present else f"{answer}\n" + "\n".join(lines)
+
+
 def synthesize_node(state: CaseState, *, llm: Chatter) -> dict:
     fixed = _fixed_answer(state["result"], state["parsed"])
     if fixed:
@@ -638,6 +740,15 @@ def synthesize_node(state: CaseState, *, llm: Chatter) -> dict:
             notice = _truncation_notice(state["result"])
             if notice:
                 answer = f"{answer}\n{notice}".strip()
+            note_lines = _lookup_notes_lines(state["result"], state["request"])
+            answer = _ensure_lines(answer, note_lines, _lookup_note_texts(state["result"]) if note_lines else [])
+        if "opened_case" in state["result"]:
+            oc = state["result"]["opened_case"]
+            if state["result"].get("note_not_saved"):
+                needed = ["NOT saved"]
+            else:
+                needed = [n["text"] for n in (oc.get("notes") or [])[-1:]]
+            answer = _ensure_lines(answer, _open_note_lines(state["result"]), needed)
     except ChatterUnavailable as exc:
         answer = _template_draft(state)
         trace = _log(state, "CaseSummarizer", f"LLM unavailable ({exc}); using template fallback")
