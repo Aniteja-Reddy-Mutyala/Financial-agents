@@ -112,6 +112,11 @@ def test_mixed_hints_cover_both_regimes():
     ("For how many years do banks have to keep BSA records?", RETENTION_QUERY),
     ("Must a bank keep records of a $3,000 funds transfer under 31 CFR 1020.410?", ""),  # no period asked
     ("How long must a hospital retain patient records?", ""),
+    # GitHub #113: retention wording without the word "records"
+    ("How long do we have to hold onto the paperwork for a wire we sent for a customer?", RETENTION_QUERY),
+    ("How many years must a financial institution preserve its Bank Secrecy Act documentation?", RETENTION_QUERY),
+    ("How many years of documents did the audit cover?", ""),  # a record noun alone, no keep verb
+    ("How long should we keep patient files?", ""),  # health context is not the BSA rule
     ("", ""),
     (None, ""),
 ])
