@@ -331,21 +331,77 @@ _NOTE_ASK = re.compile(
 
 
 def _requested_open_note(request: str) -> tuple:
-    """(asked, text): whether the user's own first line asks for a note on the new case, and
-    the note text read from their words ("" when none could be read). Never raises (#119)."""
+    """Text-matching BACKSTOP for the typed note schema: (asked, text) read from any line of
+    the user's own words by a few fixed phrasings ("" text when none could be read). Never raises (#119)."""
     try:
-        first = (request or "").split("\n", 1)[0]
-        asked = bool(_NOTE_ASK.search(first))
-        for pat in _NOTE_TEXT_PATTERNS:
-            m = pat.search(first)
-            if m:
-                text = re.sub(r"^(?:the|a)\s+", "", m.group(1).strip(" \t.,;:-\"'"), flags=re.IGNORECASE)
-                text = text.strip(" \t.,;:-\"'")
-                if text:
-                    return True, text
+        asked = False
+        for line in _own_request(request).split("\n"):
+            asked = asked or bool(_NOTE_ASK.search(line))
+            for pat in _NOTE_TEXT_PATTERNS:
+                m = pat.search(line)
+                if m:
+                    text = re.sub(r"^(?:the|a)\s+", "", m.group(1).strip(" \t.,;:-\"'"), flags=re.IGNORECASE)
+                    text = text.strip(" \t.,;:-\"'")
+                    if text:
+                        return True, text
         return asked, ""
     except Exception:
         return False, ""
+
+
+# Evidence the user asked for a note (#119 schema): the quote must hold a note word AND an
+# ask ("add ... to the notes", "Note:", "with a note", "note that"), not just mention notes.
+_EVIDENCE_ASK = re.compile(
+    r"\b(?:add|put|include|record|save|log|mention|jot|write|make|attach|append|enter|store)\w*\b.*\b(?:notes?|noting)\b"
+    r"|\bnotes?\b\s*[:\-]"
+    r"|\b(?:in|into|to|on)\s+(?:the\s+)?(?:case\s+)?notes?\b"
+    r"|\bwith\s+(?:a\s+|the\s+)?notes?\b"
+    r"|\bnote\s+(?:that|saying|reading)\b",
+    re.IGNORECASE,
+)
+_NOTE_CUE_WORDS = {"note", "notes", "add", "put", "the", "case", "with", "saying", "that", "include", "record", "save", "log"}
+
+
+def _squash(text: str) -> str:
+    return re.sub(r"\s+", " ", str(text or "")).strip().lower()
+
+
+def _own_request(request: str) -> str:
+    """The user's own words: everything before an appended earlier-result block."""
+    block = _BLOCK_MARKER.search(request or "")
+    return (request[: block.start()] if block else (request or ""))
+
+
+def _read_open_note(note_obj, request: str) -> tuple:
+    """Validates the model's typed note {evidence, text} for an "open" request against the
+    request (#119). Returns (asked, text, trace_notes). The evidence must be a verbatim quote of
+    the user's own words that asks for a note; the text is kept only if most of its words are in
+    the user's own words. Evidence that fails means the model did not show a note was asked for
+    (asked False); evidence that passes with unsupported/empty text means asked but nothing
+    usable (asked True, text ""). Never raises."""
+    try:
+        if not isinstance(note_obj, dict):
+            return False, "", []
+        evidence = as_text(note_obj.get("evidence")).strip()
+        text = as_text(note_obj.get("text")).strip()
+        own = _squash(_own_request(request))
+        notes = []
+        if not evidence:
+            if text:
+                notes.append(f"note {text!r} has no evidence quote; ignored")
+            return False, "", notes
+        if _squash(evidence) not in own or not _EVIDENCE_ASK.search(evidence):
+            notes.append(f"note evidence {evidence!r} is not a note request in the user's words; ignored")
+            return False, "", notes
+        words = [w for w in re.findall(r"[a-z0-9]{3,}", text.lower()) if w not in _NOTE_CUE_WORDS]
+        have = set(re.findall(r"[a-z0-9]+", own))
+        if not words or sum(w in have for w in words) < 0.6 * len(words):
+            if text:
+                notes.append(f"note text {text!r} is not supported by the request; dropped")
+            return True, "", notes
+        return True, text, notes
+    except Exception:
+        return False, "", []
 
 
 def _query_is_case_number(query: str, request: str) -> Optional[int]:
@@ -386,12 +442,17 @@ def parse_request_node(state: CaseState, *, llm: Chatter) -> dict:
         return {"parsed": direct, "trace": trace}
     missing_open_title = False
     update_notes: list = []
+    note_obj = None
     try:
         raw = llm.chat(PARSE_REQUEST_SYSTEM_PROMPT, build_parse_request_message(state["request"]))
         parsed = json.loads(raw)
         intent = parsed.get("intent")
         if intent not in VALID_INTENTS:
             raise ValueError(f"malformed parse result: {parsed!r}")
+        # typed note {evidence, text}: kept aside for "open" validation; "note" holds its text meanwhile
+        note_obj = parsed.get("note") if isinstance(parsed.get("note"), dict) else None
+        if note_obj is not None:
+            parsed["note"] = as_text(note_obj.get("text"))
         if intent == "open" and not as_text(parsed.get("title")).strip():
             missing_open_title = True
             raise ValueError(f"'open' request had no title: {parsed!r}")
@@ -426,20 +487,29 @@ def parse_request_node(state: CaseState, *, llm: Chatter) -> dict:
     parsed["note"] = _ground_note(as_text(parsed.get("note")).strip(), state["request"])
     parsed["query"] = as_text(parsed.get("query"))
     notes = []
-    if intent == "open" and parsed["note"]:
+    schema_asked = False
+    if intent == "open" and note_obj is not None:
+        schema_asked, schema_text, why = _read_open_note(note_obj, state["request"])
+        notes.extend(why)
+        parsed["note"] = schema_text  # the validated schema text replaces whatever the model put in text
+        if schema_text:
+            notes.append(f"note {schema_text!r} kept: evidence {as_text(note_obj.get('evidence'))!r} is in the request")
+    if intent == "open" and parsed["note"] and note_obj is None:
         kept = _supported_open_note(parsed["note"], state["request"])
         if not kept:
             notes.append(f"dropped note {parsed['note']!r} on open: the request does not ask for it")
         parsed["note"] = kept
     if intent == "open":
         asked, derived = _requested_open_note(state["request"])
+        asked = asked or schema_asked
         parsed["note_requested"] = asked
         if asked and not parsed["note"] and derived:
-            # The model left the note empty (Haiku put it in the description); read it from the request.
+            # Backstop: the model gave no usable note; read it from the request wording.
             parsed["note"] = derived
-            notes.append(f"note {derived!r} read from the request wording (model returned none)")
+            notes.append(f"note {derived!r} read from the request wording (backstop)")
+        if parsed["note"]:
             desc_words = set(re.findall(r"[a-z0-9]{3,}", parsed["description"].lower()))
-            note_words = set(re.findall(r"[a-z0-9]{3,}", derived.lower()))
+            note_words = set(re.findall(r"[a-z0-9]{3,}", parsed["note"].lower()))
             if note_words and note_words <= desc_words and len(desc_words) <= len(note_words) + 6:
                 notes.append("description mostly repeats the note; cleared")
                 parsed["description"] = ""

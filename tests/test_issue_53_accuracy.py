@@ -124,6 +124,28 @@ def test_bsa_extra_query(q, expected):
     assert bsa_extra_query(q) == expected
 
 
+# GitHub #113 (schema redo): the Planner's validated `retention` fact kind triggers the search without any keyword cue
+@pytest.mark.parametrize("q", [
+    "How long do banks need to hang onto cashier's check purchase logs?",  # no cue the keyword list knows
+    "What is the minimum time we must retain wire transfer slips under the Bank Secrecy Act?",
+    "When can we shred what we filed on a wire we sent for a customer? How long do we have to keep it?",
+])
+def test_bsa_extra_query_runs_for_the_validated_retention_kind(q):
+    assert bsa_extra_query(q) == ""  # the keyword backstop misses these
+    assert bsa_extra_query(q, None, "retention") == RETENTION_QUERY
+
+
+@pytest.mark.parametrize("q,kind,expected", [
+    ("How long should we keep patient files?", "retention", ""),  # health is not the BSA rule
+    ("How long do we keep the electronic signature logs?", "retention", ""),  # FDA
+    ("How long do we have to file a currency transaction report?", "deadline", CTR_DEADLINE_QUERY),
+    ("How long do we have to file a currency transaction report?", "security_rule", CTR_DEADLINE_QUERY),
+    ("How many years of experience should a BSA officer have?", "deadline", ""),
+])
+def test_bsa_extra_query_other_kinds_and_non_bsa_retention_are_unchanged(q, kind, expected):
+    assert bsa_extra_query(q, None, kind) == expected
+
+
 def test_planner_searches_the_deadline_text_standalone_for_a_bsa_intent():
     q = "How long do we have to file a currency transaction report after a $15,000 cash deposit?"
     state = {"query": q, "intent": {"intent": "ctr_filing", "has_signal": True, "description": "d", "confidence": 0.5}, "trace": []}

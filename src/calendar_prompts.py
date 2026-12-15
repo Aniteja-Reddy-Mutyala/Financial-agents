@@ -36,6 +36,12 @@ PARSE_REQUEST_SYSTEM_PROMPT = (
     'Use "list_events" for "what\'s on my calendar", "show my events", '
     '"list my meetings" style requests; "check_availability" only for '
     '"am I free"/"is X open" style requests.\n'
+    '- "time_window": {"evidence": ..., "window": ...}. Fill "evidence" '
+    "FIRST: the exact words in the request that name a part of the day "
+    '("afternoon", "this evening", "after lunch", "in the morning"), or "" '
+    'if it names none. Then "window" is one of "morning", "afternoon", '
+    '"evening", or "none" (always "none" when evidence is ""). Do not put '
+    'these words in "date_phrase".\n'
     '- "date_phrase": the exact word(s) in the request that refer to a '
     'date, lowercased — e.g. "today", "tomorrow", "next tuesday", '
     '"this friday", several days joined by "and" (e.g. "thursday and '

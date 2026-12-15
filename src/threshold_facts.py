@@ -514,8 +514,10 @@ def bsa_extra_query(query, asked=None, fact_kind=None) -> str:
             return CTR_DEADLINE_QUERY
         if not keep and cash_over_ctr(q) and _REPORT_ASK.search(q):  # "$18,000 in cash, when must we report it?" never says CTR
             return CTR_DEADLINE_QUERY
+        if fact_kind == "retention" and not RETENTION_FACTS[0].not_applies.search(q):
+            return RETENTION_QUERY  # GitHub #113: the Planner's validated retention field (evidence quote checked) decides
         if _RETENTION_ASK.search(q) and not RETENTION_FACTS[0].not_applies.search(q):
-            return RETENTION_QUERY
+            return RETENTION_QUERY  # keyword backstop
         if (re.search(_RETENTION_CUE, q, re.I) and _RECORD_NOUN.search(q) and _KEEP_VERB.search(q)
                 and not _STRONG_DEADLINE.search(q) and not RETENTION_FACTS[0].not_applies.search(q)):
             return RETENTION_QUERY

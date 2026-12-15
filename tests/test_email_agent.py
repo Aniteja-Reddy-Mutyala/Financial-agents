@@ -63,19 +63,30 @@ def store(tmp_path):
     return EmailStore(tmp_path / "emails.json")
 
 
+@pytest.fixture
+def jane_store(tmp_path):
+    """A mailbox that already knows Jane's address, so a send to "Jane" or to
+    jane@example.com is verified (#117); sends to a bare name with no known address ask instead."""
+    s = EmailStore(tmp_path / "emails.json")
+    s.create_email("inbox", "me@example.com", "jane@example.com", "Hello", "Hi there")
+    s.create_email("inbox", "me@example.com", "sam@example.com", "Hello", "Hi there")
+    s.create_email("inbox", "me@example.com", "maria@example.com", "Hello", "Hi there")
+    return s
+
+
 # --- Send --------------------------------------------------------------
 
 
-def test_send_stores_in_sent_folder(store):
+def test_send_stores_in_sent_folder(jane_store):
     fake_llm = _FakeChatSummarizer(replies=[_parse_reply("send"), "Sent it."])
-    agent = EmailAgentGraph(llm=fake_llm, email_store=store)
+    agent = EmailAgentGraph(llm=fake_llm, email_store=jane_store)
 
     result = agent.handle("send Jane an email about the Q3 numbers")
 
     assert result.result["sent_email"]["to"] == "jane@example.com"
-    assert store.list_emails("sent")[0]["subject"] == "Q3 numbers"
+    assert jane_store.list_emails("sent")[0]["subject"] == "Q3 numbers"
     assert result.answer.startswith("Sent it.")
-    assert store.list_emails("sent")[0]["body"] in result.answer
+    assert jane_store.list_emails("sent")[0]["body"] in result.answer
 
 
 def test_send_does_not_touch_inbox(store):
@@ -198,7 +209,7 @@ def test_none_intent_and_hidden_raw_error_email(store):
 # --- Synthesize failure ------------------------------------------------------
 
 
-def test_synthesize_llm_failure_falls_back_to_template_with_sent_email(store):
+def test_synthesize_llm_failure_falls_back_to_template_with_sent_email(jane_store):
     from groq_llm import GroqUnavailable
 
     class _FirstOkThenFailing:
@@ -213,7 +224,7 @@ def test_synthesize_llm_failure_falls_back_to_template_with_sent_email(store):
                 return _parse_reply("send")
             raise GroqUnavailable("simulated outage")
 
-    agent = EmailAgentGraph(llm=_FirstOkThenFailing(), email_store=store)
+    agent = EmailAgentGraph(llm=_FirstOkThenFailing(), email_store=jane_store)
 
     result = agent.handle("send Jane an email about the Q3 numbers")
 
@@ -225,13 +236,13 @@ def test_synthesize_llm_failure_falls_back_to_template_with_sent_email(store):
 # --- Store failure -----------------------------------------------------------
 
 
-def test_send_store_write_failure_falls_back_to_static_answer(store, monkeypatch):
+def test_send_store_write_failure_falls_back_to_static_answer(jane_store, monkeypatch):
     def _broken_create_email(*args, **kwargs):
         raise OSError("simulated disk-full error on write")
 
-    monkeypatch.setattr(store, "create_email", _broken_create_email)
+    monkeypatch.setattr(jane_store, "create_email", _broken_create_email)
     fake_llm = _FakeChatSummarizer(replies=[_parse_reply("send")])
-    agent = EmailAgentGraph(llm=fake_llm, email_store=store)
+    agent = EmailAgentGraph(llm=fake_llm, email_store=jane_store)
 
     result = agent.handle("send Jane an email about the Q3 numbers")
 
@@ -385,17 +396,17 @@ def test_send_body_instruction_is_rewritten_with_greeting(store):
     assert stored in result.answer  # confirmation shows what went out
 
 
-def test_well_formed_body_not_double_wrapped(store):
+def test_well_formed_body_not_double_wrapped(jane_store):
     body = "Hello Jane,\n\nPlease review.\n\nThanks,\nMe"
     fake_llm = _FakeChatSummarizer(replies=[_parse_reply("send", body=body), "Sent."])
-    agent = EmailAgentGraph(llm=fake_llm, email_store=store)
+    agent = EmailAgentGraph(llm=fake_llm, email_store=jane_store)
 
     agent.handle("send Jane an email")
 
-    assert store.list_emails("sent")[0]["body"] == body
+    assert jane_store.list_emails("sent")[0]["body"] == body
 
 
-def test_template_fallback_shows_sent_body(store):
+def test_template_fallback_shows_sent_body(jane_store):
     fake_llm = _FakeChatSummarizer(replies=[_parse_reply("send", body="Hi Jane,\n\nNumbers attached.\n\nBest regards")])
 
     class _OkThenFail(_FakeChatSummarizer):
@@ -406,7 +417,7 @@ def test_template_fallback_shows_sent_body(store):
             return super().chat(sp, um)
 
     llm = _OkThenFail(replies=[_parse_reply("send", body="Hi Jane,\n\nNumbers attached.\n\nBest regards")])
-    result = EmailAgentGraph(llm=llm, email_store=store).handle("send Jane the numbers")
+    result = EmailAgentGraph(llm=llm, email_store=jane_store).handle("send Jane the numbers")
 
     assert "Numbers attached." in result.answer
 
@@ -420,28 +431,28 @@ def _sent_body(store):
     return store.list_emails("sent")[0]["body"]
 
 
-def test_your_name_placeholder_is_stripped_from_body(store):
+def test_your_name_placeholder_is_stripped_from_body(jane_store):
     """Regression (#38): "Best, [Your Name]" went out literally."""
     body = "Hi Jane,\n\nThe Q3 review is done.\n\nBest,\n[Your Name]"
     llm = _FakeChatSummarizer(replies=[_parse_reply("send", body=body), "Sent."])
 
-    EmailAgentGraph(llm=llm, email_store=store).handle("send Jane an email about the Q3 review")
+    EmailAgentGraph(llm=llm, email_store=jane_store).handle("send Jane an email about the Q3 review")
 
-    sent = _sent_body(store)
+    sent = _sent_body(jane_store)
     assert "[" not in sent and "Your Name" not in sent
     assert "The Q3 review is done." in sent
 
 
-def test_bracketed_numbers_are_not_treated_as_placeholders(store):
+def test_bracketed_numbers_are_not_treated_as_placeholders(jane_store):
     body = "Hi Jane,\n\nSee note [1].\n\nBest regards"
     llm = _FakeChatSummarizer(replies=[_parse_reply("send", body=body), "Sent."])
 
-    EmailAgentGraph(llm=llm, email_store=store).handle("send Jane an email about the note")
+    EmailAgentGraph(llm=llm, email_store=jane_store).handle("send Jane an email about the note")
 
-    assert "[1]" in _sent_body(store)
+    assert "[1]" in _sent_body(jane_store)
 
 
-def test_attached_earlier_results_become_the_body_when_model_body_is_hollow(store):
+def test_attached_earlier_results_become_the_body_when_model_body_is_hollow(jane_store):
     """Regression (#38): body was 'Here's a summary ... [Your Name]' with
     the CTR rule and case number missing, though both were passed as context."""
     request = (
@@ -452,36 +463,36 @@ def test_attached_earlier_results_become_the_body_when_model_body_is_hollow(stor
     hollow = "Here's a summary of the compliance and case results.\n\nBest,\n[Your Name]"
     llm = _FakeChatSummarizer(replies=[_parse_reply("send", to="sam@example.com", body=hollow), "Sent."])
 
-    EmailAgentGraph(llm=llm, email_store=store).handle(request)
+    EmailAgentGraph(llm=llm, email_store=jane_store).handle(request)
 
-    sent = _sent_body(store)
+    sent = _sent_body(jane_store)
     assert "The CTR threshold is $10,000 in cash" in sent
     assert "Opened case #7" in sent
     assert "[Your Name]" not in sent and "Here's a summary" not in sent
     assert sent.startswith("Hi Sam,")
 
 
-def test_attached_results_replace_a_body_that_asks_recipient_for_the_content(store):
+def test_attached_results_replace_a_body_that_asks_recipient_for_the_content(jane_store):
     """Regression (#38): body asked Maria to "provide the full explanation"."""
     request = "email Maria the full explanation" + _MARKER + "[compliance result]\nStructuring means splitting deposits to evade CTRs."
     inverted = "Hi Maria,\n\nCould you please provide the full explanation?\n\nBest regards"
     llm = _FakeChatSummarizer(replies=[_parse_reply("send", to="maria@example.com", body=inverted), "Sent."])
 
-    EmailAgentGraph(llm=llm, email_store=store).handle(request)
+    EmailAgentGraph(llm=llm, email_store=jane_store).handle(request)
 
-    sent = _sent_body(store)
+    sent = _sent_body(jane_store)
     assert "Structuring means splitting deposits to evade CTRs." in sent
     assert "provide the full explanation" not in sent
 
 
-def test_dictated_message_is_used_not_a_padded_paraphrase(store):
+def test_dictated_message_is_used_not_a_padded_paraphrase(jane_store):
     """Regression (#38): "confirmed for tomorrow 10am" was dropped."""
     drifted = "Hi Jane,\n\nThank you for your time. Let's discuss the meeting.\n\nBest, [Your Name]"
     llm = _FakeChatSummarizer(replies=[_parse_reply("send", to="Jane", body=drifted), "Sent."])
 
-    EmailAgentGraph(llm=llm, email_store=store).handle("just email Jane that our meeting is confirmed for tomorrow 10am")
+    EmailAgentGraph(llm=llm, email_store=jane_store).handle("just email Jane that our meeting is confirmed for tomorrow 10am")
 
-    sent = _sent_body(store)
+    sent = _sent_body(jane_store)
     assert "Our meeting is confirmed for tomorrow 10am." in sent
     assert "Thank you" not in sent and "[" not in sent
     assert sent.startswith("Hi Jane,")
@@ -500,28 +511,28 @@ def test_dictated_resignation_is_not_padded_and_role_mailbox_not_called_ceo(stor
     assert sent.startswith("Hello,")
 
 
-def test_third_person_dictation_falls_back_to_model_body(store):
+def test_third_person_dictation_falls_back_to_model_body(jane_store):
     body = "Hi Jane,\n\nPlease call me when you can.\n\nBest regards"
     llm = _FakeChatSummarizer(replies=[_parse_reply("send", body=body), "Sent."])
 
-    EmailAgentGraph(llm=llm, email_store=store).handle("email Jane that she should call me when she can")
+    EmailAgentGraph(llm=llm, email_store=jane_store).handle("email Jane that she should call me when she can")
 
-    assert _sent_body(store) == body
+    assert _sent_body(jane_store) == body
 
 
-def test_hollow_send_with_no_content_still_sends_and_never_raises(store):
+def test_hollow_send_with_no_content_still_sends_and_never_raises(jane_store):
     llm = _FakeChatSummarizer(replies=[_parse_reply("send", body=""), "Sent."])
 
-    result = EmailAgentGraph(llm=llm, email_store=store).handle("email Jane")
+    result = EmailAgentGraph(llm=llm, email_store=jane_store).handle("email Jane")
 
     assert result.status == "ok"
-    assert "[" not in _sent_body(store)
+    assert "[" not in _sent_body(jane_store)
 
 
 # --- Issue #38: tracker boilerplate never travels into a body ----------------
 
 
-def test_tracker_disclaimer_and_list_footers_are_scrubbed_from_attached_results(store):
+def test_tracker_disclaimer_and_list_footers_are_scrubbed_from_attached_results(jane_store):
     case_answer = (
         "Here are all cases in the tracker:\nCase #1: Structuring, high priority, open.\n"
         "(Showing 1 of 1 matching cases - narrow by status to see the rest.)\n"
@@ -530,31 +541,31 @@ def test_tracker_disclaimer_and_list_footers_are_scrubbed_from_attached_results(
     request = "email Maria the case details" + _MARKER + "[case result]\n" + case_answer
     llm = _FakeChatSummarizer(replies=[_parse_reply("send", to="maria@example.com", body="Hi"), "Sent."])
 
-    EmailAgentGraph(llm=llm, email_store=store).handle(request)
+    EmailAgentGraph(llm=llm, email_store=jane_store).handle(request)
 
-    sent = _sent_body(store)
+    sent = _sent_body(jane_store)
     assert "Case #1: Structuring, high priority, open." in sent
     for leaked in ("local demo", "Showing 1 of 1", "Here are all cases"):
         assert leaked not in sent
 
 
-def test_showing_n_of_m_fragment_without_cases_word_is_scrubbed(store):
+def test_showing_n_of_m_fragment_without_cases_word_is_scrubbed(jane_store):
     request = "email Jane the status" + _MARKER + "[case result]\nCase #1 is open. (Showing 1 of 1)"
     llm = _FakeChatSummarizer(replies=[_parse_reply("send", body="x"), "Sent."])
 
-    EmailAgentGraph(llm=llm, email_store=store).handle(request)
+    EmailAgentGraph(llm=llm, email_store=jane_store).handle(request)
 
-    sent = _sent_body(store)
+    sent = _sent_body(jane_store)
     assert "Case #1 is open." in sent and "Showing" not in sent
 
 
-def test_model_written_body_is_scrubbed_of_disclaimer_too(store):
+def test_model_written_body_is_scrubbed_of_disclaimer_too(jane_store):
     body = "Hi Jane,\n\nCase #2 is escalated. This is a local demo case tracker, not a real one.\n\nBest regards"
     llm = _FakeChatSummarizer(replies=[_parse_reply("send", body=body), "Sent."])
 
-    EmailAgentGraph(llm=llm, email_store=store).handle("send Jane an email about case 2")
+    EmailAgentGraph(llm=llm, email_store=jane_store).handle("send Jane an email about case 2")
 
-    sent = _sent_body(store)
+    sent = _sent_body(jane_store)
     assert "Case #2 is escalated." in sent and "local demo" not in sent
 
 
@@ -570,15 +581,14 @@ def test_stray_your_name_in_confirmation_prose_is_stripped(store):
 # --- #48/#51: subject fidelity and previous-answer lead-in ------------------
 
 
-def test_reply_summary_that_drops_the_re_prefix_is_restored(tmp_path):
-    store = EmailStore(tmp_path / "e.json")
+def test_reply_summary_that_drops_the_re_prefix_is_restored(jane_store):
     llm = _FakeChatSummarizer(replies=[
         _parse_reply("send", subject="Re: Q3 Numbers Update", body="Thanks, I will review."),
         "I replied to Jane about the Q3 Numbers Update. (Local demo mailbox.)",
     ])
-    r = EmailAgentGraph(llm=llm, email_store=store).handle("reply to Jane's Q3 email, thanks")
+    r = EmailAgentGraph(llm=llm, email_store=jane_store).handle("reply to Jane's Q3 email, thanks")
     assert "'Re: Q3 Numbers Update'" not in r.answer and "the Re: Q3 Numbers Update" in r.answer
-    assert store.list_emails("sent")[0]["subject"] == "Re: Q3 Numbers Update"
+    assert jane_store.list_emails("sent")[0]["subject"] == "Re: Q3 Numbers Update"
 
 
 def test_summary_already_naming_exact_subject_or_plain_subject_is_untouched():
@@ -677,44 +687,44 @@ def _body(store, reply, request):
     return agent.handle(request).result["sent_email"]["body"]
 
 
-def test_topic_only_request_gets_bare_followup_body(store):
+def test_topic_only_request_gets_bare_followup_body(jane_store):
     reply = _send_reply("Hi Jane,\n\nI wanted to share the latest audit results with you.\n\nBest,", "none")
-    body = _body(store, reply, "email Jane Test about the audit results")
+    body = _body(jane_store, reply, "email Jane Test about the audit results")
     assert "share the latest" not in body
     assert "follow up with you about audit results" in body
     assert body.startswith("Hi Jane")
 
 
-def test_empty_or_unfound_supplied_content_is_treated_as_none(store):
+def test_empty_or_unfound_supplied_content_is_treated_as_none(jane_store):
     for supplied in ("", "the audit passed", "NONE"):
         reply = _send_reply("Hi Jane,\n\nHere are the audit results.\n\nBest,", supplied)
-        body = _body(store, reply, "email Jane Test about the audit results")
+        body = _body(jane_store, reply, "email Jane Test about the audit results")
         assert "Here are the audit results" not in body
 
 
-def test_supplied_content_quoted_from_request_keeps_body(store):
+def test_supplied_content_quoted_from_request_keeps_body(jane_store):
     reply = _send_reply("Hi Jane,\n\nThe call moved to 3pm.\n\nBest,", "the call moved to 3pm")
-    body = _body(store, reply, "email Jane Test: the call moved to 3pm, please confirm")
+    body = _body(jane_store, reply, "email Jane Test: the call moved to 3pm, please confirm")
     assert "The call moved to 3pm." in body
 
 
-def test_missing_supplied_content_field_changes_nothing(store):
+def test_missing_supplied_content_field_changes_nothing(jane_store):
     reply = _send_reply("Hi Jane,\n\nPlease call me.\n\nBest,", None)
-    assert "Please call me." in _body(store, reply, "email Jane Test to call me")
+    assert "Please call me." in _body(jane_store, reply, "email Jane Test to call me")
 
 
-def test_non_string_supplied_content_degrades_to_bare_followup(store):
+def test_non_string_supplied_content_degrades_to_bare_followup(jane_store):
     reply = _send_reply("Hi Jane,\n\nPlease call me.\n\nBest,", 5)
-    assert "Please call me." not in _body(store, reply, "email Jane Test to call me")
+    assert "Please call me." not in _body(jane_store, reply, "email Jane Test to call me")
 
 
-def test_attached_results_still_win_over_bare_followup(store):
+def test_attached_results_still_win_over_bare_followup(jane_store):
     reply = _send_reply("Hi Jane,\n\nx\n\nBest,", "none", to="jane@example.com")
     req = (
         "email Jane Test the summary\n\nUse the following earlier result as the content this request refers to "
         "(do not invent other content):\n[compliance result]\nSAR is due in 30 days."
     )
-    assert "SAR is due in 30 days." in _body(store, reply, req)
+    assert "SAR is due in 30 days." in _body(jane_store, reply, req)
 
 
 # --- #30: follow-ups. The agent is given one earlier turn as `context` -----------
@@ -756,20 +766,23 @@ def test_recipient_in_neither_the_request_nor_the_earlier_turn_sends_nothing(sto
     assert "neither the request nor the earlier conversation" in result.parsed["error"]
 
 
-def test_a_name_in_the_request_expanded_to_an_address_still_counts_with_context(store):
+def test_a_name_in_the_request_expanded_to_an_address_known_to_the_mailbox_counts_with_context(jane_store):
     reply = _typed_reply(intent="send", to="sam@example.com", subject="Hi", supplied_content="the call moved", body="The call moved.")
-    agent = EmailAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "Sent."]), email_store=store)
+    agent = EmailAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "Sent."]), email_store=jane_store)
 
     result = agent.handle("email Sam that the call moved", context=CONTEXT)
 
     assert result.result["sent_email"]["to"] == "sam@example.com"
 
 
-def test_without_context_the_recipient_is_not_checked_as_before(store):
+def test_an_address_the_text_and_mailbox_do_not_support_is_not_sent_to(store):
+    """#117 (was: 'recipient not checked without context'): an invented address is dropped; the agent asks."""
     reply = _typed_reply(intent="send", to="whoever@example.com", subject="Hi", supplied_content="hello", body="Hello.")
-    agent = EmailAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "Sent."]), email_store=store)
+    agent = EmailAgentGraph(llm=_FakeChatSummarizer(replies=[reply]), email_store=store)
 
-    assert agent.handle("email someone hello").result["sent_email"]["to"] == "whoever@example.com"
+    result = agent.handle("email someone hello")
+
+    assert store.list_emails("sent") == [] and "address" in result.answer.lower()
 
 
 def test_party_for_a_pointer_request_may_come_from_the_earlier_turn(store):
@@ -1126,3 +1139,137 @@ def test_draft_gate_does_not_hit_search(tmp_path):
     agent, _ = _agent(tmp_path, _raw_parse(intent="search", query="draft"))
     result = agent.handle("find the email with draft in it")
     assert "Nothing was sent" not in result.answer
+
+
+# --- #115/#117 redo: typed evidence + decision fields, validated in code ------
+
+from email_agent import _is_draft_request  # noqa: E402
+
+
+def _sent(tmp_path):
+    return EmailStore(path=str(tmp_path / "emails.json")).list_emails(folder="sent")
+
+
+def test_draft_intent_with_a_quote_from_the_request_never_sends(tmp_path):
+    req = "just compose something for me to look at to dana@example.com about the audit delay"
+    agent, llm = _agent(tmp_path, _raw_parse(intent="draft", draft_evidence="for me to look at", recipient_address="dana@example.com",
+                                             address_evidence="dana@example.com"))
+    result = agent.handle(req)
+    assert _sent(tmp_path) == [] and len(llm.calls) == 1
+    assert "Nothing was sent" in result.answer and result.status == "failed"
+
+
+def test_draft_intent_without_a_real_quote_is_ignored_not_trusted(tmp_path):
+    # the model says "draft" but its evidence is not in the request and no keyword cue: the claim is dropped
+    agent, _ = _agent(tmp_path, _raw_parse(intent="draft", draft_evidence="please keep this private",
+                                           recipient_address="dana@example.com", address_evidence="dana@example.com"))
+    agent.handle("email dana@example.com that the audit is done")
+    assert len(_sent(tmp_path)) == 1
+
+
+def test_send_intent_with_verified_draft_evidence_is_blocked(tmp_path):
+    agent, _ = _agent(tmp_path, _raw_parse(intent="send", draft_evidence="I'll send it myself later", recipient_address="dana@example.com",
+                                           address_evidence="dana@example.com"))
+    agent.handle("put something together for dana@example.com, I'll send it myself later")
+    assert _sent(tmp_path) == []
+
+
+def test_keyword_backstop_still_blocks_when_the_model_missed_the_draft(tmp_path):
+    agent, _ = _agent(tmp_path, _raw_parse(intent="send", draft_evidence=""))
+    agent.handle("email dana@example.com about the audit, do not send yet")
+    assert _sent(tmp_path) == []
+
+
+@pytest.mark.parametrize("text", [
+    "Don't forget to send dana@example.com a note that the call moved to 3pm.",
+    "do not forget to send dana@example.com the audit summary",
+    "Don't hesitate to send dana@example.com the report",
+])
+def test_dont_forget_to_send_still_sends(tmp_path, text):
+    assert not _is_draft_request(text)
+    agent, _ = _agent(tmp_path, _raw_parse(recipient_address="dana@example.com", address_evidence="dana@example.com"))
+    agent.handle(text)
+    assert len(_sent(tmp_path)) == 1
+
+
+@pytest.mark.parametrize("text", ["don't send it yet", "do not send this", "without sending it", "no need to send"])
+def test_real_negations_are_still_draft_cues(text):
+    assert _is_draft_request(text)
+
+
+def test_draft_and_send_it_with_no_evidence_still_sends(tmp_path):
+    agent, _ = _agent(tmp_path, _raw_parse(draft_evidence="", recipient_address="dana@example.com", address_evidence="dana@example.com"))
+    agent.handle("draft an email to dana@example.com that the call moved and send it right away")
+    assert len(_sent(tmp_path)) == 1
+
+
+def test_draft_does_not_touch_search_or_list(tmp_path):
+    agent, _ = _agent(tmp_path, _raw_parse(intent="search", query="audit", draft_evidence="for me to look at"))
+    assert "Nothing was sent" not in agent.handle("find the audit email for me to look at").answer
+
+
+def test_first_turn_bare_name_asks_for_the_address_and_sends_nothing(tmp_path):
+    agent, llm = _agent(tmp_path, _raw_parse(recipient_name="Jane", recipient_address="", address_evidence="", to="Jane"))
+    result = agent.handle("email Jane that the audit call moved to 3pm")
+    assert _sent(tmp_path) == [] and len(llm.calls) == 1
+    assert "address" in result.answer.lower() and "Jane" in result.answer and result.parsed["kind"] == "missing_address"
+
+
+def test_invented_address_for_a_bare_name_is_dropped_and_asks(tmp_path):
+    agent, _ = _agent(tmp_path, _raw_parse(recipient_name="Jane", recipient_address="jane@example.com", address_evidence="Jane", to="jane@example.com"))
+    result = agent.handle("email Jane that the call moved")
+    assert _sent(tmp_path) == [] and "address" in result.answer.lower()
+
+
+def test_address_with_evidence_not_in_the_request_is_dropped(tmp_path):
+    agent, _ = _agent(tmp_path, _raw_parse(recipient_name="Jane", recipient_address="jane@example.com", address_evidence="her address is jane@example.com"))
+    agent.handle("email Jane that the call moved")
+    assert _sent(tmp_path) == []
+
+
+def test_name_and_address_are_paired_when_the_request_gives_both(tmp_path):
+    agent, _ = _agent(tmp_path, _raw_parse(recipient_name="Janet", recipient_address="jc@acme.com", address_evidence="jc@acme.com"))
+    agent.handle("email Janet at jc@acme.com that the call moved")
+    assert _sent(tmp_path)[0]["to"] == "jc@acme.com"
+
+
+def test_bare_name_resolves_from_the_mailbox_first_turn(tmp_path):
+    EmailStore(path=str(tmp_path / "emails.json")).create_email("inbox", "me@example.com", "lena.ortiz@example.com", "Badge", "x")
+    agent, _ = _agent(tmp_path, _raw_parse(recipient_name="Lena", recipient_address="", to="Lena"))
+    agent.handle("email Lena that the badge audit is done")
+    assert _sent(tmp_path)[0]["to"] == "lena.ortiz@example.com"
+
+
+def test_address_known_only_from_the_mailbox_is_accepted(tmp_path):
+    EmailStore(path=str(tmp_path / "emails.json")).create_email("inbox", "me@example.com", "pat@example.com", "Hi", "x")
+    agent, _ = _agent(tmp_path, _raw_parse(recipient_name="Pat", recipient_address="pat@example.com", address_evidence=""))
+    agent.handle("email Pat that we are done")
+    assert _sent(tmp_path)[0]["to"] == "pat@example.com"
+
+
+def test_one_unresolved_name_among_two_recipients_asks(tmp_path):
+    agent, _ = _agent(tmp_path, _raw_parse(recipient_name="Dana, Marcus", recipient_address="dana@example.com", address_evidence="dana@example.com"))
+    result = agent.handle("email dana@example.com and Marcus that the audit is done")
+    assert _sent(tmp_path) == [] and "Marcus" in result.answer
+
+
+def test_two_verified_addresses_given_as_a_list_are_both_used(tmp_path):
+    agent, _ = _agent(tmp_path, _raw_parse(recipient_address=["dana@example.com", "raj@example.com"], address_evidence="dana@example.com and raj@example.com"))
+    agent.handle("email dana@example.com and raj@example.com about the SAR deadline")
+    assert _sent(tmp_path)[0]["to"] == "dana@example.com, raj@example.com"
+
+
+def test_older_reply_with_only_to_is_still_read(tmp_path):
+    agent, _ = _agent(tmp_path, json.dumps({"intent": "send", "to": "dana@example.com", "subject": "S", "body": "Hello", "query": "", "folder": ""}))
+    agent.handle("email dana@example.com hello")
+    assert len(_sent(tmp_path)) == 1
+
+
+def test_no_recipient_at_all_still_asks_who(tmp_path):
+    agent, _ = _agent(tmp_path, _raw_parse(to="", recipient_name="", recipient_address=""))
+    assert "Who should I send" in agent.handle("send an email about the audit").answer
+
+
+def test_non_string_evidence_fields_never_raise(tmp_path):
+    agent, _ = _agent(tmp_path, _raw_parse(draft_evidence=None, address_evidence=["x"], recipient_name=None, recipient_address={"a": 1}))
+    assert agent.handle("email dana@example.com hi").answer

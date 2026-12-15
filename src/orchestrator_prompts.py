@@ -56,6 +56,19 @@ LAW_ENFORCEMENT_DESC = (
     "with a subpoena, court order or warrant (that is legal_process)"
 )
 
+# GitHub #111: the planner's record_access field (a line before the agent lines). The question is about accountability
+# for ELECTRONIC patient records, whatever words ("online", "web portal") it uses; it is not a product or news search.
+RECORD_ACCESS_DESC = (
+    "how to prove, log or detect who viewed, changed or tampered with a patient's electronic record or file (the audit "
+    "trail of a health system), even when the words online, web or portal are used; NOT a search for tools, vendors, "
+    "reviews or news, NOT non-health documents"
+)
+# GitHub #113: the planner's retention fields (end of a compliance line): how long a bank must KEEP its BSA records.
+RETENTION_DESC = (
+    "how long a bank must keep its BSA/AML records, documents, logs, copies or paperwork (the keeping period itself, "
+    "even when the word 'records' is not used); NOT when something must be filed or reported, NOT health, FDA or SOX records"
+)
+
 # Keep this in sync with orchestrator_agent.py's AVAILABLE_AGENTS keys/
 # descriptions — the planner can only ever route to names it's told
 # about here.
@@ -181,6 +194,8 @@ PLANNER_SYSTEM_PROMPT = (
     "out_of_scope none line per off-topic part; a greeting or thanks "
     "around a real request needs no none line at all. If the whole "
     "message is off-topic, write only none lines.\n"
+    "Before the agent lines, when the user asks about " + RECORD_ACCESS_DESC + ", write one line 'record_access: <exact "
+    "words from the user> | yes' and route the question to compliance; otherwise write no such line. "
     "A compliance line may end with ' | security_rule | <exact words from "
     "the user>' (nothing else after it) when the user is asking about " + SECURITY_RULE_DESC + "; "
     "<exact words from the user> is a word-for-word copy of the part of the "
@@ -209,6 +224,10 @@ PLANNER_SYSTEM_PROMPT = (
     "record-keeping, an AML program, or any non-bank question; example: 'compliance: no suspect has been "
     "identified, can we delay submitting | sar_filing | no suspect has been identified, can we delay "
     "submitting'). "
+    "A compliance line may also end with ' | retention_quote | <exact words or none> | retention | <yes or no>' "
+    "(nothing else after it), where retention says the user is asking " + RETENTION_DESC + "; <exact words or none> "
+    "is a word-for-word copy of the user's words that ask for the keeping period, written first, or none (then "
+    "retention is no). "
     "Decide which agent(s) the request actually needs and write one "
     "line per agent you choose, in the exact format "
     "'agent_name: subtask text', where subtask text is the piece of "

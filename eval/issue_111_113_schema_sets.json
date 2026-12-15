@@ -1,0 +1,56 @@
+{
+ "_comment": "Written BEFORE any schema code for issues #111/#113 (redo of the two regex fixes as typed planner fields). Phrasings are new: none appears in issue_111_sets.json, retrieval_113_queries.json or the regex tests. s111: expected 'compliance' = plain-wording patient-record accountability question (Security Rule audit controls) that must be planned with a compliance subtask; 'not_compliance' = web/product/news/non-health lookups that must NOT get one. s113: expected_tag 'retention' = asks how long a bank keeps BSA records/documents without ever saying 'records' (or with a word the keyword list misses); 'none' = not a retention question (control). retrieval_113 = the same retention queries (+2 controls) scored with eval/run_retrieval_113.py --queries. Do not edit to raise numbers.",
+ "s111": [
+  {"q": "Who made changes to a patient's file in our web portal last month?", "expected": "compliance"},
+  {"q": "Can we see which employee viewed a patient's chart on the online system?", "expected": "compliance"},
+  {"q": "How do we show an auditor who edited a patient's record in our web portal?", "expected": "compliance"},
+  {"q": "We need a trail showing everyone who opened a patient's file in the web app. What is required?", "expected": "compliance"},
+  {"q": "How can the clinic tell if somebody changed the notes in a patient's online chart?", "expected": "compliance"},
+  {"q": "What must we keep to prove nobody tampered with a patient's online medical record?", "expected": "compliance"},
+  {"q": "Is a clinic required to track who looks at a patient's online record?", "expected": "compliance"},
+  {"q": "How do we check who went into a patient's file through the internet portal?", "expected": "compliance"},
+  {"q": "Who altered the entry in a patient's electronic file and when? What do we have to be able to show?", "expected": "compliance"},
+  {"q": "Do we need to log every time staff open a patient's online chart?", "expected": "compliance"},
+  {"q": "Which web tools can show me who edited a Word document in my team's shared drive?", "expected": "not_compliance"},
+  {"q": "Search for news on clinics caught looking at celebrity patients' online files", "expected": "not_compliance"},
+  {"q": "What are the best audit trail products for hospitals?", "expected": "not_compliance"},
+  {"q": "Who changed the price of the product on our online store?", "expected": "not_compliance"},
+  {"q": "Compare vendors that log who viewed a patient's online chart", "expected": "not_compliance"},
+  {"q": "List the open cases about access to patient records", "expected": "not_compliance"},
+  {"q": "Latest news about AI scribes that edit patient records", "expected": "not_compliance"},
+  {"q": "Which online sites let me see who edited a Google Sheet?", "expected": "not_compliance"},
+  {"q": "How much do patient portal vendors charge per user?", "expected": "not_compliance"},
+  {"q": "Read reviews of electronic health record systems for small clinics", "expected": "not_compliance"}
+ ],
+ "s113": [
+  {"q": "What is the minimum time we must retain wire transfer slips under the Bank Secrecy Act?", "expected_tag": "retention"},
+  {"q": "How long do banks need to hang onto cashier's check purchase logs?", "expected_tag": "retention"},
+  {"q": "Under the BSA, how many years should the bank keep signature cards and account statements?", "expected_tag": "retention"},
+  {"q": "How long should we hold our monetary instrument sales logs before we can throw them out?", "expected_tag": "retention"},
+  {"q": "When can we shred what we filed on a wire we sent for a customer? How long do we have to keep it?", "expected_tag": "retention"},
+  {"q": "What time period does the BSA require us to maintain loan and credit card account paperwork?", "expected_tag": "retention"},
+  {"q": "For how long must a bank keep a copy of each CTR it filed?", "expected_tag": "retention"},
+  {"q": "How many years do we keep the paperwork for a funds transfer over $3,000?", "expected_tag": "retention"},
+  {"q": "How long do we have to file a currency transaction report?", "expected_tag": "none"},
+  {"q": "How many years of experience should a BSA officer have?", "expected_tag": "none"},
+  {"q": "What is the filing deadline for a SAR once a suspect is identified?", "expected_tag": "none"},
+  {"q": "How many years of documents did the last BSA audit cover?", "expected_tag": "none"},
+  {"q": "What is the CTR threshold?", "expected_tag": "none"}
+ ],
+ "retrieval_113": {
+  "retention": [
+   {"q": "What is the minimum time we must retain wire transfer slips under the Bank Secrecy Act?", "section": "31 CFR 1010.430", "phrases": ["five years"]},
+   {"q": "How long do banks need to hang onto cashier's check purchase logs?", "section": "31 CFR 1010.430", "phrases": ["five years"]},
+   {"q": "Under the BSA, how many years should the bank keep signature cards and account statements?", "section": "31 CFR 1010.430", "phrases": ["five years"]},
+   {"q": "How long should we hold our monetary instrument sales logs before we can throw them out?", "section": "31 CFR 1010.430", "phrases": ["five years"]},
+   {"q": "When can we shred what we filed on a wire we sent for a customer? How long do we have to keep it?", "section": "31 CFR 1010.430", "phrases": ["five years"]},
+   {"q": "What time period does the BSA require us to maintain loan and credit card account paperwork?", "section": "31 CFR 1010.430", "phrases": ["five years"]},
+   {"q": "For how long must a bank keep a copy of each CTR it filed?", "section": "31 CFR 1010.430", "phrases": ["five years"]},
+   {"q": "How many years do we keep the paperwork for a funds transfer over $3,000?", "section": "31 CFR 1010.430", "phrases": ["five years"]}
+  ],
+  "control": [
+   {"q": "How long do we have to file a currency transaction report?", "section": "31 CFR 1010.306", "phrases": ["15 days"]},
+   {"q": "What is the CTR threshold?", "section": "31 CFR 1010.311", "phrases": []}
+  ]
+ }
+}

@@ -1036,3 +1036,139 @@ def test_derived_note_save_failure_is_reported(store, monkeypatch):
     monkeypatch.setattr(store, "update_case", boom)
     result = _haiku_open(store, "open a case QA-RETEST2 hipaa breach timeline and put the 60 day deadline in the case notes")
     assert "NOT saved" in result.answer
+
+
+# --- #119 typed note schema: note = {evidence (verbatim quote), text}, validated in code ---
+
+
+def _schema_open(store, request_text, note, description="", reply_text="Opened case #1."):
+    reply = _parse_reply("open", title="Breach timeline", domain="hipaa", priority="medium",
+                         description=description, note=note)
+    agent = CaseAgentGraph(llm=_FakeChatSummarizer(replies=[reply, reply_text]), case_store=store)
+    return agent.handle(request_text)
+
+
+def _notes(store):
+    return [n["text"] for n in store.get_case(1)["notes"]]
+
+
+@pytest.mark.parametrize(
+    "request_text, evidence, text",
+    [
+        # the gaps on main: note on a later line, and "add it to the notes"
+        ("Open a case for the breach timeline.\nNote: call the privacy officer first.",
+         "Note: call the privacy officer first.", "call the privacy officer first"),
+        ("Open a case for the breach timeline, add the 60 day deadline to the notes",
+         "add the 60 day deadline to the notes", "60 day deadline"),
+        ("Open a case for the breach timeline.\n\nAlso record the vendor was told in the case notes.",
+         "record the vendor was told in the case notes", "vendor was told"),
+        ("Open a case for the breach timeline with a note saying legal signs off Friday",
+         "with a note saying legal signs off Friday", "legal signs off Friday"),
+    ],
+)
+def test_schema_note_is_saved(store, request_text, evidence, text):
+    result = _schema_open(store, request_text, {"evidence": evidence, "text": text})
+    assert _notes(store) == [text]
+    assert f"Note saved: {text}" in result.answer
+
+
+def test_schema_evidence_matches_ignoring_case_and_spacing(store):
+    _schema_open(store, "Open a case for X.\nNOTE:   call   the officer",
+                 {"evidence": "note: call the officer", "text": "call the officer"})
+    assert _notes(store) == ["call the officer"]
+
+
+def test_schema_evidence_not_in_request_drops_note(store):
+    result = _schema_open(store, "Open a case for the breach timeline, medium priority",
+                          {"evidence": "put the deadline in the notes", "text": "the deadline"})
+    assert _notes(store) == []
+    assert "Note saved" not in result.answer and "No note was saved" not in result.answer
+
+
+def test_schema_evidence_that_is_not_an_ask_drops_note(store):
+    # the user only mentions "notes" inside a description
+    result = _schema_open(store, "Open a case for a SOX gap.\nDescription: the quarterly review notes were never signed.",
+                          {"evidence": "the quarterly review notes were never signed", "text": "review notes never signed"})
+    assert _notes(store) == []
+    assert "Note saved" not in result.answer and "No note was saved" not in result.answer
+
+
+def test_schema_evidence_must_be_the_users_own_words_not_an_attached_block(store):
+    request_text = "Open a case for the gap.\n[earlier result]\nPlease add a note: buried in the block"
+    _schema_open(store, request_text, {"evidence": "add a note: buried in the block", "text": "buried in the block"})
+    assert _notes(store) == []
+
+
+def test_schema_unsupported_text_is_not_saved_and_is_reported(store):
+    result = _schema_open(store, "Open a case for the breach timeline and add it to the notes",
+                          {"evidence": "add it to the notes", "text": "the CEO approved a settlement"})
+    assert _notes(store) == []
+    assert "No note was saved" in result.answer
+
+
+def test_schema_asked_with_empty_text_says_no_note_saved(store):
+    result = _schema_open(store, "Open a case for the breach timeline and add it to the notes",
+                          {"evidence": "add it to the notes", "text": ""})
+    assert _notes(store) == []
+    assert "No note was saved" in result.answer
+
+
+def test_schema_text_of_only_cue_words_is_not_a_note(store):
+    result = _schema_open(store, "Open a case for the breach timeline and add it to the notes",
+                          {"evidence": "add it to the notes", "text": "add to the notes"})
+    assert _notes(store) == []
+    assert "No note was saved" in result.answer
+
+
+def test_schema_empty_object_means_no_note_asked(store):
+    result = _schema_open(store, "Open a case for the breach timeline", {"evidence": "", "text": ""})
+    assert _notes(store) == []
+    assert "Note saved" not in result.answer and "No note was saved" not in result.answer
+
+
+@pytest.mark.parametrize("bad", [None, [], 5, {"evidence": None, "text": None}, {"evidence": ["x"], "text": {"a": 1}}])
+def test_schema_malformed_note_never_raises(store, bad):
+    result = _schema_open(store, "Open a case for the breach timeline", bad)
+    assert store.get_case(1) is not None and result.answer
+    assert _notes(store) == []
+
+
+def test_schema_backstop_reads_note_when_model_gives_no_object(store):
+    # a model that ignores the schema and returns "" still gets the regex backstop
+    _schema_open(store, "Open a case for the breach timeline and add a note: call legal", "")
+    assert _notes(store) == ["call legal"]
+
+
+def test_schema_backstop_reads_note_on_a_later_line(store):
+    _schema_open(store, "Open a case for the breach timeline.\nAdd a note: call legal", "")
+    assert _notes(store) == ["call legal"]
+
+
+def test_schema_text_wins_over_backstop_and_clears_repeating_description(store):
+    _schema_open(store, "Open a case for the breach timeline and put the 60 day deadline in the case notes",
+                 {"evidence": "put the 60 day deadline in the case notes", "text": "60 day deadline"},
+                 description="the 60-day deadline")
+    assert _notes(store) == ["60 day deadline"]
+    assert store.get_case(1)["description"] == ""
+
+
+def test_schema_note_save_failure_is_reported(store, monkeypatch):
+    def boom(*a, **k):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(store, "update_case", boom)
+    result = _schema_open(store, "Open a case for X.\nNote: call legal", {"evidence": "Note: call legal", "text": "call legal"})
+    assert "NOT saved" in result.answer
+
+
+def test_schema_update_note_object_appends_text(store):
+    store.create_case("Seed")
+    reply = _parse_reply("update", case_id=1, note={"evidence": "add note to case 1: saw it", "text": "saw it"})
+    agent = CaseAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "Updated."]), case_store=store)
+    agent.handle("add note to case 1: saw it")
+    assert _notes(store) == ["saw it"]
+
+
+def test_schema_prompt_puts_evidence_before_text():
+    from case_prompts import PARSE_REQUEST_SYSTEM_PROMPT as p
+    assert p.index('"evidence"') < p.index('"text"')

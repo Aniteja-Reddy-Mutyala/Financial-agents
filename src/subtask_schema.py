@@ -221,6 +221,38 @@ def validated_fact_kind(subtask, user_text):
     return None
 
 
+# `record_access` (GitHub #111, free-text planner only): a line BEFORE the agent lines, `record_access: <exact words or
+# none> | <yes or no>`. yes = the user asks how to prove or log who viewed, changed or tampered with a patient's
+# electronic record (HIPAA Security Rule audit controls), whatever words ("online", "web portal") they use. The quote is
+# written before the decision; code only trusts a "yes" whose quote is in the user's own words.
+_RECORD_ACCESS_LINE = re.compile(r"^\s*record_access\s*:\s*(.*)$", re.I | re.M)
+
+
+def parse_record_access(raw):
+    """(evidence, decision) from the planner's `record_access: <quote> | <yes|no>` line, else None. First such line
+    wins. Not validated here (see validated_record_access). Never raises."""
+    try:
+        m = _RECORD_ACCESS_LINE.search(str(raw or ""))
+        if not m or "|" not in m.group(1):
+            return None
+        evidence, decision = m.group(1).rsplit("|", 1)
+        return evidence.strip().strip("'\""), decision.strip().rstrip(".").strip().lower()
+    except Exception:
+        return None
+
+
+def validated_record_access(parsed, user_text):
+    """The evidence quote when the parsed line says yes and its quote (>= MIN_EVIDENCE_CHARS) is a substring
+    (whitespace/case-insensitive) of the USER'S OWN words; None otherwise. Never raises."""
+    try:
+        evidence, decision = parsed
+        if decision == "yes" and len(_norm(evidence)) >= MIN_EVIDENCE_CHARS and _norm(evidence) in _norm(user_text):
+            return evidence
+    except Exception:
+        pass
+    return None
+
+
 def parse_structured_plan(raw: str, available_agents, query: str = ""):
     """(subtasks, error) view of `parse_structured_plan_ex` (see there)."""
     subtasks, error, _declined = parse_structured_plan_ex(raw, available_agents, query)

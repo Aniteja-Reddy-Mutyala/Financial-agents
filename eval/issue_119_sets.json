@@ -1,0 +1,35 @@
+{
+  "meta": {
+    "issue": 119,
+    "purpose": "Held-out phrasings for 'a note requested when opening a case must be saved; say so plainly when it was asked for but is missing'. Written before the schema change; never edited to raise numbers.",
+    "kinds": {
+      "note": "open request that asks for a note; expect exactly one note on the new case containing every word in 'keywords' and 'Note saved' in the answer",
+      "missing": "open request that asks for a note but names no content; expect no note and 'No note was saved' in the answer",
+      "nonote": "open request that does not ask for a note; expect no note and neither 'Note saved' nor 'No note was saved'",
+      "lookup": "read of case 1; expect every word in 'keywords' (seeded note text) in the answer, no new case",
+      "update": "add a note to case 1; expect a new note on case 1 containing 'keywords'"
+    }
+  },
+  "seed_case": {"title": "Seed case", "domain": "bsa_aml", "priority": "medium", "note": "initial triage done"},
+  "items": [
+    {"id": "n01", "kind": "note", "request": "Open a case for the vendor wire review, medium priority.\nNote: call the privacy officer before Friday.", "keywords": ["privacy", "officer"]},
+    {"id": "n02", "kind": "note", "request": "Open a high priority case about the late SAR filing for account 4471.\nAlso put the 30 day filing deadline in the notes.", "keywords": ["30", "deadline"]},
+    {"id": "n03", "kind": "note", "request": "Open a case on the HIPAA access log gap. Add it to the notes that the audit is due March 3.", "keywords": ["audit", "march"]},
+    {"id": "n04", "kind": "note", "request": "Create a case for the sox control test failure and add the 45 day remediation window to the notes", "keywords": ["45", "remediation"]},
+    {"id": "n05", "kind": "note", "request": "Open a case called vendor onboarding review with a note saying legal must sign off first", "keywords": ["legal", "sign"]},
+    {"id": "n06", "kind": "note", "request": "Open a case for FDA audit trail gap, low priority.\n\nWith a note: the auditor visits on the 9th.", "keywords": ["auditor", "visits"]},
+    {"id": "n07", "kind": "note", "request": "I need a new case for the CTR threshold question. Please record that the customer is a cash-intensive business in the case notes.", "keywords": ["cash", "intensive"]},
+    {"id": "n08", "kind": "note", "request": "Log a new case: unusual wire pattern at branch 12. Make a note that the manager was already informed.", "keywords": ["manager", "informed"]},
+    {"id": "n09", "kind": "note", "request": "Open a case for the missing HIPAA training records.\nIn the notes, mention that 14 staff are overdue.", "keywords": ["14", "staff"]},
+    {"id": "n10", "kind": "note", "request": "Open a medium case on the SOX access review, and jot down in the notes that Priya owns the follow-up", "keywords": ["priya", "follow"]},
+    {"id": "n11", "kind": "note", "request": "Open a case about the privacy complaint from patient 88. Add a note that the response is due in 30 days.", "keywords": ["response", "30"]},
+    {"id": "n12", "kind": "note", "request": "Start a new case for the structuring alert on account 9921.\nNotes: customer deposited just under 10k three times.", "keywords": ["deposited", "10k"]},
+    {"id": "m01", "kind": "missing", "request": "Open a case for the breach timeline and add it to the notes"},
+    {"id": "c01", "kind": "nonote", "request": "Open a case for the HIPAA breach timeline, medium priority, the 60 day deadline matters."},
+    {"id": "c02", "kind": "nonote", "request": "Open a high priority case: vendor wire anomaly, flagged during last week's review."},
+    {"id": "c03", "kind": "nonote", "request": "Open a case for a SOX control deficiency.\nDescription: the quarterly review notes were never signed."},
+    {"id": "l01", "kind": "lookup", "request": "show me case 1 with notes", "keywords": ["initial", "triage"]},
+    {"id": "l02", "kind": "lookup", "request": "did the note get saved? show me case 1", "keywords": ["initial", "triage"]},
+    {"id": "u01", "kind": "update", "request": "add note to case 1: saw the filing receipt on friday", "keywords": ["filing", "receipt"]}
+  ]
+}

@@ -11,17 +11,34 @@ from agent_common import context_block
 PARSE_REQUEST_SYSTEM_PROMPT = (
     "You read a user's email-related request and return ONLY a JSON "
     "object (no markdown, no commentary) with these keys:\n"
+    "Write the keys in this order (evidence first, then the decision it supports).\n"
     '- "earlier_email": the exact words in the request that point at an '
     'email already mentioned ("that last one", "the second one", "that '
     'email"), otherwise "".\n'
-    '- "intent": one of "send", "search", "list", or "none" if the '
-    "request is not clearly one of those (gibberish, punctuation only, "
+    '- "draft_evidence": the exact words copied from the request that show '
+    "the user does NOT want the email sent now: they want only a draft, "
+    "something to look at/review/approve first, or say they will send it "
+    'themselves or later (e.g. "for me to look at", "don\'t send yet"). '
+    'Otherwise "". A request to send, or a reminder to send ("don\'t forget '
+    'to send", "and send it right away"), is NOT draft evidence.\n'
+    '- "intent": one of "send", "draft", "search", "list", or "none" if '
+    "the request is not clearly one of those (gibberish, punctuation only, "
     "a greeting, or something unrelated) — never guess an intent for a "
-    "request that doesn't ask for one.\n"
-    '- "to": the recipient\'s name/email for a "send" request, '
-    'otherwise "". If an "Earlier conversation" is given and the request '
-    'replies to or follows up on an email in it ("reply to that one"), '
-    "the recipient's address exactly as it is written there.\n"
+    "request that doesn't ask for one. \"draft\" means the user wants an "
+    "email written but not sent (it must have draft_evidence); \"send\" "
+    "means it should go out now.\n"
+    '- "address_evidence": for a "send"/"draft" request, the exact words '
+    "copied from the request (or the earlier conversation) that contain "
+    'the recipient\'s email address; "" if no email address is written '
+    "anywhere. Never make an address up from a name.\n"
+    '- "recipient_address": the recipient\'s email address exactly as '
+    'written in address_evidence, otherwise "" (several: comma-separated).\n'
+    '- "recipient_name": the recipient\'s name as the user wrote it '
+    '("Jane", "Dr. Okafor"), otherwise "" (several: comma-separated). If '
+    "an \"Earlier conversation\" is given and the request replies to an "
+    "email in it, the sender's name/address from there.\n"
+    '- "to": recipient_address if there is one, else recipient_name, '
+    'else "".\n'
     '- "subject": a short subject line for a "send" request (invent a '
     'reasonable one if none was given), otherwise "".\n'
     '- "supplied_content": for a "send" request, the words copied exactly '

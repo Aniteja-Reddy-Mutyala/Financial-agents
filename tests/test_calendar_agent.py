@@ -1062,3 +1062,138 @@ def test_multi_day_booking_still_asks_for_one_day(store):
     fake = _FakeChatSummarizer(replies=[_parse_reply("schedule", date_phrase="tomorrow and friday", start_time="14:00")])
     r = CalendarAgentGraph(llm=fake, calendar_store=store).handle("book a meeting tomorrow and friday at 2pm", today=TODAY)
     assert r.parsed["kind"] == "multi_date" and store.list_events(_TMRW) == []
+
+
+# --- #120 redo: typed time_window field + store-comparison reply check ---
+
+from calendar_agent import _omits_busy_events, validate_time_window  # noqa: E402
+
+
+def _tw_reply(evidence, window, date_phrase="tomorrow", intent="check_availability"):
+    d = json.loads(_parse_reply(intent, date_phrase=date_phrase, start_time=""))
+    d["time_window"] = {"evidence": evidence, "window": window}
+    return json.dumps(d)
+
+
+@pytest.mark.parametrize("field,request_text,expected", [
+    ({"evidence": "after lunch", "window": "afternoon"}, "anything open tomorrow after lunch?", ("12:00", "17:00")),
+    ({"evidence": "mornin", "window": "morning"}, "free tomorrow mornin", ("09:00", "12:00")),
+    ({"evidence": "this evening", "window": "evening"}, "free this evening?", ("17:00", "20:00")),
+    ({"evidence": "tonight", "window": "evening"}, "am i free tonight", ("17:00", "20:00")),
+    # dropped: evidence not in the request (invented)
+    ({"evidence": "in the afternoon", "window": "afternoon"}, "am i free tomorrow?", None),
+    # dropped: quote has no day-part word
+    ({"evidence": "tomorrow", "window": "afternoon"}, "am i free tomorrow?", None),
+    # dropped: quote names a different window than the decision
+    ({"evidence": "morning", "window": "evening"}, "free tomorrow morning", None),
+    # dropped: request names two windows
+    ({"evidence": "morning", "window": "morning"}, "free in the morning or afternoon", None),
+    ({"evidence": "", "window": "none"}, "am i free tomorrow", None),
+    ({"evidence": "afternoon", "window": "noonish"}, "free afternoon", None),
+    ("afternoon", "free afternoon", None),
+    (None, "free afternoon", None),
+    ({"evidence": ["afternoon"], "window": "afternoon"}, "free afternoon", None),
+])
+def test_validate_time_window(field, request_text, expected):
+    assert validate_time_window(field, request_text) == expected
+
+
+def test_schema_window_catches_phrase_the_regex_misses(store):
+    _booked_3pm(store)
+    reply = _tw_reply("after lunch", "afternoon")
+    r = CalendarAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "ok"]), calendar_store=store).handle("anything open tomorrow after lunch?", today=TODAY)
+    assert extract_day_window("anything open tomorrow after lunch?") is None
+    assert r.result["window"] == "12:00-17:00" and r.result["busy_events"][0]["title"] == "QA-TEST sync"
+
+
+def test_invented_schema_window_is_dropped_not_applied(store):
+    reply = _tw_reply("in the afternoon", "afternoon")
+    r = CalendarAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "ok"]), calendar_store=store).handle("am i free tomorrow?", today=TODAY)
+    assert "window" not in r.result and r.result["suggested_slots"][0] == "09:00"
+
+
+def test_regex_backstop_still_applies_when_model_says_none(store):
+    reply = _tw_reply("", "none")
+    r = CalendarAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "ok"]), calendar_store=store).handle("am i free tomorrow afternoon?", today=TODAY)
+    assert r.result["window"] == "12:00-17:00"
+
+
+def test_malformed_time_window_field_does_not_break_parse(store):
+    d = json.loads(_parse_reply("check_availability", date_phrase="tomorrow", start_time=""))
+    d["time_window"] = "afternoon"
+    r = CalendarAgentGraph(llm=_FakeChatSummarizer(replies=[json.dumps(d), "ok"]), calendar_store=store).handle("am i free tomorrow?", today=TODAY)
+    assert r.status != "failed" and "window" not in r.result
+
+
+@pytest.mark.parametrize("date_phrase", ["tomorrow afternoon", "tomorrow in the afternoon", "afternoon tomorrow", ""])
+def test_window_word_in_date_phrase_still_parses_the_day(store, date_phrase):
+    _booked_3pm(store)
+    r = CalendarAgentGraph(llm=_FakeChatSummarizer(replies=[_parse_reply("check_availability", date_phrase=date_phrase, start_time=""), "ok"]), calendar_store=store).handle("am i free tomorrow afternoon?", today=TODAY)
+    assert r.status != "failed" and r.result["date"] == _TMRW and r.result["window"] == "12:00-17:00"
+
+
+def test_fenced_json_reply_is_read(store):
+    fenced = "Here you go:\n```json\n" + _parse_reply("list_events", date_phrase="tomorrow", start_time="") + "\n```"
+    r = CalendarAgentGraph(llm=_FakeChatSummarizer(replies=[fenced, "ok"]), calendar_store=store).handle("show my events tomorrow", today=TODAY)
+    assert r.parsed["intent"] == "list_events" and r.parsed["date"] == _TMRW
+
+
+@pytest.mark.parametrize("raw", ["not json at all", "[1, 2]", "", "{broken"])
+def test_unreadable_parse_reply_still_degrades_to_parse_error(store, raw):
+    r = CalendarAgentGraph(llm=_FakeChatSummarizer(replies=[raw]), calendar_store=store).handle("am i free tomorrow afternoon?", today=TODAY)
+    assert r.status == "failed" and r.answer
+
+
+def test_wrong_explicit_date_is_not_rescued_by_request_words(store):
+    # "tuesday december 7" is a real contradiction; do not guess "tuesday" from the request
+    r = CalendarAgentGraph(llm=_FakeChatSummarizer(replies=[_parse_reply("check_availability", date_phrase="tuesday december 7", start_time="")]), calendar_store=store).handle("am i free tuesday december 7", today=TODAY)
+    assert r.status == "failed"
+
+
+_BUSY = {"busy_events": [{"title": "QA-TEST sync", "start_time": "15:00", "end_time": "15:45"}]}
+
+
+@pytest.mark.parametrize("answer,omits", [
+    ("Your day is wide open tomorrow afternoon!", True),
+    ("Nothing on the books, you are clear.", True),
+    ("Your afternoon looks totally free.", True),
+    ("", True),
+    ("You have the QA-TEST sync; free at 12:00.", False),
+    ("Busy at 15:00, free before that.", False),
+    ("You have something at 3pm.", False),
+    ("You have something at 3:00 PM.", False),
+    ("Free at 1:15pm only.", True),  # 3pm is not 1:15pm
+    ("Free at 115:00.", True),
+])
+def test_omits_busy_events_compares_reply_to_store(answer, omits):
+    assert _omits_busy_events(answer, _BUSY) is omits
+
+
+def test_omits_check_needs_every_busy_event_and_ignores_no_busy():
+    two = {"busy_events": [{"title": "A", "start_time": "09:00", "end_time": "10:00"}, {"title": "Standup", "start_time": "16:30", "end_time": "17:00"}]}
+    assert _omits_busy_events("You have A at 9am.", two) is True
+    assert _omits_busy_events("You have A and Standup.", two) is False
+    assert _omits_busy_events("anything", {"busy_events": []}) is False
+    assert _omits_busy_events("anything", {"suggested_slots": []}) is False
+
+
+def test_wide_open_denial_is_replaced_by_template(store):
+    _booked_3pm(store)
+    fake = _FakeChatSummarizer(replies=[_parse_reply("check_availability", date_phrase="tomorrow", start_time=""), "Your day is wide open, grab any time you like."])
+    r = CalendarAgentGraph(llm=fake, calendar_store=store).handle("am i free tomorrow afternoon?", today=TODAY)
+    assert "15:00-15:45 QA-TEST sync" in r.answer and "wide open" not in r.answer
+
+
+def test_reply_naming_the_event_by_time_is_kept(store):
+    _booked_3pm(store)
+    fake = _FakeChatSummarizer(replies=[_parse_reply("check_availability", date_phrase="tomorrow", start_time=""), "You have a meeting at 3pm; 12:00 to 13:00 is free."])
+    r = CalendarAgentGraph(llm=fake, calendar_store=store).handle("am i free tomorrow afternoon?", today=TODAY)
+    assert r.answer.startswith("You have a meeting at 3pm")
+
+
+def test_multi_day_reply_missing_one_days_event_is_replaced(store):
+    _booked_3pm(store)
+    store.create_event("2026-12-04", "13:00", "13:30", "Training refresher")
+    fake = _FakeChatSummarizer(replies=[_parse_reply("check_availability", date_phrase="tmrw and fri", start_time=""), "Tomorrow you have the QA-TEST sync. Friday is clear."])
+    r = CalendarAgentGraph(llm=fake, calendar_store=store).handle("am i free tmrw and fri afternoon", today=TODAY)
+    assert "Training refresher" in r.answer
