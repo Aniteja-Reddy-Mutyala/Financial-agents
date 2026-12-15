@@ -397,6 +397,28 @@ _NUMBER_WORDS = {w: i for i, w in enumerate("zero one two three four five six se
 _LAST_N = re.compile(r"\b(?:last|latest|recent|most recent|first|top)\s+(\d+|" + "|".join(_NUMBER_WORDS) + r")\b", re.I)
 
 
+# #115: the parse has no "draft" intent, so the model forced draft requests into
+# "send". The mailbox has no Drafts folder, so a draft cue must never send.
+_NO_SEND = re.compile(
+    r"\b(don'?t|do\s+not|not|never|without|no\s+need\s+to|hold\s+off|instead\s+of|before)\s+(?:\w+\s+){0,2}?send(?:ing)?\b"
+    r"|\bunsent\b|\bnot\s+yet\b|\bfor\s+(?:my|me\s+to)\s+(?:review|check|look)",
+    re.I,
+)
+_DRAFT_WORD = re.compile(
+    r"^\W*(?:(?:please|can\s+you|could\s+you|pls)\s+)*(?:draft|prepare|write\s+up|put\s+together)\b"
+    r"|\b(?:draft|prepare|write\s+up|put\s+together)\s+(?:up\s+)?(?:an?\s+|the\s+|me\s+an?\s+)?(?:\w+\s+)?(?:e-?mail|mail|message|note|reply|response)\b"
+    r"|\ba\s+draft\b|\bdraft\s+(?:e-?mail|reply|message)\b",
+    re.I,
+)
+_EXPLICIT_SEND = re.compile(r"^\s*(?:please\s+)?send\b|\b(?:and|then|&)\s+(?:also\s+)?send\b", re.I)
+
+
+def _is_draft_request(request: str) -> bool:
+    if _NO_SEND.search(request):
+        return True
+    return bool(_DRAFT_WORD.search(request) and not _EXPLICIT_SEND.search(request))
+
+
 def _is_sent_listing(request: str) -> bool:
     return bool(_LIST_CUE.search(request) and _SENT_CUE.search(request) and not _SEND_VERB.search(request))
 
@@ -461,6 +483,9 @@ def parse_request_node(state: EmailState, *, llm: Chatter, email_store=None) -> 
             parsed["limit"] = _requested_count(state["request"])
         if parsed.get("intent") not in VALID_INTENTS:
             raise ValueError(f"malformed parse result: {parsed!r}")
+        if parsed["intent"] == "send" and _is_draft_request(state["request"]):
+            parsed = {"intent": "unavailable", "kind": "draft_unsupported", "error": "draft requested; drafts are not supported, not sending"}
+            return {"parsed": parsed, "trace": _log(state, "EmailOrchestrator", f"parse blocked ({parsed['error']})")}
         if parsed["intent"] == "send" and not parsed.get("to"):
             parsed = {"intent": "unavailable", "kind": "missing_recipient", "error": f"'send' request named no recipient: {parsed!r}"}
             return {"parsed": parsed, "trace": _log(state, "EmailOrchestrator", f"parse failed ({parsed['error']})")}
@@ -542,7 +567,13 @@ def route_after_parse(state: EmailState) -> str:
 def parse_error_node(state: EmailState) -> dict:
     error = state["parsed"].get("error", "unknown")
     # The raw parse error goes to the trace only, not the user-facing answer.
-    if state["parsed"].get("kind") == "missing_recipient":
+    if state["parsed"].get("kind") == "draft_unsupported":
+        answer = (
+            "You asked for a draft, but this mailbox has no Drafts folder, so I can't save one. "
+            "Nothing was sent and nothing was saved. If you want it sent, ask me to send it "
+            "and say who it goes to and what it should say."
+        )
+    elif state["parsed"].get("kind") == "missing_recipient":
         answer = "Who should I send this to? Tell me the recipient's name or email address and I'll send it."
     elif state["parsed"].get("kind") == "missing_address":
         answer = (
