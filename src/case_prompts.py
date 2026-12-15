@@ -29,7 +29,9 @@ PARSE_REQUEST_SYSTEM_PROMPT = (
     'it — one of "open", "in_review", "escalated", "closed" — else ""; '
     'for "list"/"search", a status to filter by if one was named, else "".\n'
     '- "note": text to append to the case for an "update" request, '
-    'otherwise "".\n'
+    'otherwise "". For an "open" request, also fill "note" when the user asks '
+    'for something to go in the case notes (e.g. "put X in the case notes"): '
+    'put X in "note", not in "description".\n'
     '- "query": the search term for a "search" request, otherwise "".\n'
     "Only use information actually present in the request — never "
     "invent a case id, title, or detail the request doesn't support."

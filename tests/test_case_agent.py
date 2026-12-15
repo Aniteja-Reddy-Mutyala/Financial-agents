@@ -976,3 +976,63 @@ def test_write_with_case_number_is_not_a_lookup(store):
         "can you show me, then add note to case 1: saw it"
     )
     assert store.get_case(1)["notes"][0]["text"] == "saw it"
+
+
+# --- #119 follow-up: Haiku returns note "" with the text in description ------
+
+_HAIKU_DESC = "Track the HIPAA breach timeline, including the 60-day deadline for notification."
+
+
+def _haiku_open(store, request_text, description=_HAIKU_DESC, reply_text="Opened case #1 including the 60-day deadline."):
+    reply = _parse_reply("open", title="QA-RETEST2 hipaa breach timeline", domain="hipaa", priority="medium",
+                         description=description, note="")
+    agent = CaseAgentGraph(llm=_FakeChatSummarizer(replies=[reply, reply_text]), case_store=store)
+    return agent.handle(request_text)
+
+
+def test_empty_note_parse_is_derived_and_saved(store):
+    result = _haiku_open(store, "open a case QA-RETEST2 hipaa breach timeline, medium, and put the 60 day deadline in the case notes")
+    assert [n["text"] for n in store.get_case(1)["notes"]] == ["60 day deadline"]
+    assert "Note saved: 60 day deadline" in result.answer
+
+
+@pytest.mark.parametrize(
+    "request_text, expected",
+    [
+        ("open a case for breach timeline and put 60 day deadline in the notes", "60 day deadline"),
+        ("open a case for breach timeline. add a note: call the privacy officer", "call the privacy officer"),
+        ("open a case for breach timeline and note that vendor was notified", "vendor was notified"),
+        ("open a case for breach timeline with the note 60 day deadline", "60 day deadline"),
+        ("open a case for breach timeline, add a note that legal reviews Friday", "legal reviews Friday"),
+    ],
+)
+def test_note_phrasing_variants(store, request_text, expected):
+    _haiku_open(store, request_text, description="")
+    assert [n["text"] for n in store.get_case(1)["notes"]] == [expected]
+
+
+def test_description_cleared_when_it_only_repeats_the_note(store):
+    _haiku_open(store, "open a case QA-RETEST2 hipaa breach timeline and put the 60 day deadline in the case notes",
+                description="the 60-day deadline")
+    assert store.get_case(1)["description"] == ""
+
+
+def test_no_note_asked_for_none_saved_even_if_description_has_text(store):
+    result = _haiku_open(store, "open a case for the hipaa breach timeline, medium priority")
+    assert store.get_case(1)["notes"] == []
+    assert "Note saved" not in result.answer and "No note was saved" not in result.answer
+
+
+def test_note_asked_but_unreadable_is_stated_not_implied(store):
+    result = _haiku_open(store, "open a case QA-RETEST2 hipaa breach timeline and add it to the notes")
+    assert store.get_case(1)["notes"] == []
+    assert "No note was saved" in result.answer
+
+
+def test_derived_note_save_failure_is_reported(store, monkeypatch):
+    def boom(*a, **k):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(store, "update_case", boom)
+    result = _haiku_open(store, "open a case QA-RETEST2 hipaa breach timeline and put the 60 day deadline in the case notes")
+    assert "NOT saved" in result.answer
