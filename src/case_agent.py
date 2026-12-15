@@ -316,6 +316,38 @@ def _supported_open_note(note: str, request: str) -> str:
     return note
 
 
+# Phrasings where the user's own first line asks for a note on a new case (#119).
+_NOTE_TEXT_PATTERNS = [
+    re.compile(r"\bput\s+(.+?)\s+(?:in|into|on)\s+(?:the\s+)?(?:case\s+)?notes?\b", re.IGNORECASE),
+    re.compile(r"\badd(?:ing)?\s+(?:a\s+|the\s+)?(?:case\s+)?note\s*(?::|-|that|saying|reading)?\s*(.+)", re.IGNORECASE),
+    re.compile(r"\bnote\s+that\s+(.+)", re.IGNORECASE),
+    re.compile(r"\bwith\s+(?:a\s+|the\s+)?note\s*(?::|-|that|saying|reading)?\s*(.+)", re.IGNORECASE),
+]
+_NOTE_ASK = re.compile(
+    r"\b(?:in|into|to|on)\s+the\s+(?:case\s+)?notes?\b|\b(?:add|put|include|record|save|log)\w*\s+(?:a\s+|the\s+)?(?:case\s+)?notes?\b"
+    r"|\bnote\s+that\b|\bwith\s+(?:a\s+|the\s+)note\b",
+    re.IGNORECASE,
+)
+
+
+def _requested_open_note(request: str) -> tuple:
+    """(asked, text): whether the user's own first line asks for a note on the new case, and
+    the note text read from their words ("" when none could be read). Never raises (#119)."""
+    try:
+        first = (request or "").split("\n", 1)[0]
+        asked = bool(_NOTE_ASK.search(first))
+        for pat in _NOTE_TEXT_PATTERNS:
+            m = pat.search(first)
+            if m:
+                text = re.sub(r"^(?:the|a)\s+", "", m.group(1).strip(" \t.,;:-\"'"), flags=re.IGNORECASE)
+                text = text.strip(" \t.,;:-\"'")
+                if text:
+                    return True, text
+        return asked, ""
+    except Exception:
+        return False, ""
+
+
 def _query_is_case_number(query: str, request: str) -> Optional[int]:
     """The case id when a model "search" query is only filler words plus the number the
     request names as a case ("case 34"); such a query must never be text-searched (#119)."""
@@ -399,6 +431,18 @@ def parse_request_node(state: CaseState, *, llm: Chatter) -> dict:
         if not kept:
             notes.append(f"dropped note {parsed['note']!r} on open: the request does not ask for it")
         parsed["note"] = kept
+    if intent == "open":
+        asked, derived = _requested_open_note(state["request"])
+        parsed["note_requested"] = asked
+        if asked and not parsed["note"] and derived:
+            # The model left the note empty (Haiku put it in the description); read it from the request.
+            parsed["note"] = derived
+            notes.append(f"note {derived!r} read from the request wording (model returned none)")
+            desc_words = set(re.findall(r"[a-z0-9]{3,}", parsed["description"].lower()))
+            note_words = set(re.findall(r"[a-z0-9]{3,}", derived.lower()))
+            if note_words and note_words <= desc_words and len(desc_words) <= len(note_words) + 6:
+                notes.append("description mostly repeats the note; cleared")
+                parsed["description"] = ""
     if intent == "search":
         by_number = _query_is_case_number(parsed["query"], state["request"])
         if by_number is not None:
@@ -538,6 +582,9 @@ def open_case_node(state: CaseState, *, case_store: CaseStore) -> dict:
         except StoreUnavailable as exc:
             result["note_not_saved"] = p["note"]
             trace = _log({"trace": trace}, "CaseSummarizer", f"note not saved on case #{case['id']} ({exc})")
+    elif p.get("note_requested"):
+        result["note_missing"] = True  # asked for a note but none could be read: say so, never imply one
+        trace = _log({"trace": trace}, "CaseSummarizer", f"note requested but none derived for case #{case['id']}")
     return {"result": result, "trace": trace}
 
 
@@ -642,7 +689,11 @@ def _open_note_lines(result: dict) -> list:
     if result.get("note_not_saved"):
         return [f"The note was NOT saved ({result['note_not_saved']!r}); add it with an update to this case."]
     notes = result["opened_case"].get("notes") or []
-    return [f"Note saved: {notes[-1]['text']}"] if notes else []
+    if notes:
+        return [f"Note saved: {notes[-1]['text']}"]
+    if result.get("note_missing"):
+        return ["No note was saved; you asked for one, so add it with an update to this case."]
+    return []
 
 
 def _lookup_notes_lines(result: dict, request: str) -> list:
@@ -746,6 +797,8 @@ def synthesize_node(state: CaseState, *, llm: Chatter) -> dict:
             oc = state["result"]["opened_case"]
             if state["result"].get("note_not_saved"):
                 needed = ["NOT saved"]
+            elif state["result"].get("note_missing"):
+                needed = ["No note was saved"]
             else:
                 needed = [n["text"] for n in (oc.get("notes") or [])[-1:]]
             answer = _ensure_lines(answer, _open_note_lines(state["result"]), needed)
