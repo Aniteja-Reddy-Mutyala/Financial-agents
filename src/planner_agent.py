@@ -188,6 +188,17 @@ def split_planner_suffix(task: str):
         return task, {}
 
 
+def strip_suffix_columns(task: str) -> str:
+    """GitHub #118: cut a task at the first '|' piece that is a known suffix label (the model copied the compliance
+    suffix onto another agent's line). Fields are discarded. A task with no label piece is returned untouched."""
+    try:
+        parts = task.split("|")
+        at = next((i for i in range(1, len(parts)) if _label(parts[i])), None)
+        return task if at is None else "|".join(parts[:at]).strip()
+    except Exception:
+        return task
+
+
 def _split_security_rule_tag(task: str):
     """(task, fact fields only). Thin view of split_planner_suffix."""
     rest, fields = split_planner_suffix(task)
@@ -237,7 +248,11 @@ def _parse_plan_ex(raw: str, available_agents, query: str = ""):
             if name == "compliance":
                 task, fields = split_planner_suffix(task)  # GitHub #14/#15: typed suffix, read by label
                 sub = {"agent": name, "task": task, **fields} if task else sub
-            subtasks.append(sub)
+            else:
+                task = strip_suffix_columns(task)  # GitHub #118: other agents never carry the typed suffix; drop it
+                sub = {"agent": name, "task": task} if task else None
+            if sub:
+                subtasks.append(sub)
     if not any(s["agent"] == "help" for s in subtasks):  # issue #89: a real help line wins
         subtasks += about_subtasks[:1]
     if none_parts and (not subtasks or not scope_parts.typed(none_parts)):

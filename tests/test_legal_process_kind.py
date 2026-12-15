@@ -169,7 +169,7 @@ def test_free_text_partial_or_missing_quote_is_left_alone(task):
 
 def test_free_text_tag_is_only_read_on_compliance_lines():
     subs, _ = _parse_plan_ex("research: look up subpoenas | legal_process | subpoenas", ["compliance", "research"], "x")
-    assert subs == [{"agent": "research", "task": "look up subpoenas | legal_process | subpoenas"}]
+    assert subs == [{"agent": "research", "task": "look up subpoenas"}]
 
 
 class _Chat:

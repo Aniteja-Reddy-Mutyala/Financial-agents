@@ -68,7 +68,7 @@ def test_incomplete_suffix_is_left_alone(task):
 
 def test_suffix_only_read_on_compliance_lines():
     subs, _ = _parse_plan_ex("research: x | context_quote | none | needs_context | no", ["compliance", "research"], "x")
-    assert subs == [{"agent": "research", "task": "x | context_quote | none | needs_context | no"}]
+    assert subs == [{"agent": "research", "task": "x"}]
 
 
 # --- structured planner -------------------------------------------------------
