@@ -879,3 +879,100 @@ def test_list_valued_title_and_note_never_raise(store):
     reply = _parse_reply("open", title=["SAR", "late filing"])
     agent = CaseAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "ok"]), case_store=store)
     assert agent.handle("open a case for the late SAR filing").answer
+
+
+# --- #119: note on open, "case 34" by id --------------------------------
+
+
+def _seed_1234(store):
+    store.create_case("UI-C structuring on account 1234", "", "bsa_aml", "high")
+
+
+def test_open_with_note_saves_it_and_answer_states_it(store):
+    reply = _parse_reply("open", title="QA-TEST hipaa breach timeline", domain="hipaa", priority="medium", note="60 day deadline")
+    agent = CaseAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "Opened case #1."]), case_store=store)
+    result = agent.handle("open a case for it QA-TEST hipaa breach timeline, medium, and put the 60 day deadline in the case notes")
+    assert [n["text"] for n in store.get_case(1)["notes"]] == ["60 day deadline"]
+    assert "60 day deadline" in result.answer
+
+
+def test_open_note_not_asked_for_is_dropped(store):
+    reply = _parse_reply("open", title="Structuring on acct 5", note="escalate to CCO immediately")
+    agent = CaseAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "Opened."]), case_store=store)
+    result = agent.handle("open a case for structuring on acct 5")
+    assert store.get_case(1)["notes"] == []
+    assert "Note saved" not in result.answer
+
+
+def test_open_note_save_failure_is_reported(store, monkeypatch):
+    reply = _parse_reply("open", title="Breach timeline", note="60 day deadline")
+    agent = CaseAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "Opened case #1."]), case_store=store)
+
+    def boom(*a, **k):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(store, "update_case", boom)
+    result = agent.handle("open a case for breach timeline and put 60 day deadline in the notes")
+    assert "NOT saved" in result.answer
+
+
+@pytest.mark.parametrize(
+    "request_text",
+    [
+        "did the notes get saved? show me case 34 with notes",
+        "show me case 34",
+        "can I see case 34 with its notes",
+    ],
+)
+def test_case_number_resolves_by_id_not_substring(store, request_text):
+    _seed_1234(store)
+    for i in range(2, 34):
+        store.create_case(f"filler {i}", "", "other", "low")
+    case = store.create_case("HIPAA breach timeline", "", "hipaa", "medium")
+    assert case["id"] == 34
+    store.update_case(34, note="60 day deadline")
+    # the model parse would be a text search for "case 34"; code must override it
+    fake = _FakeChatSummarizer(replies=[_parse_reply("search", query="case 34"), "Here is it."])
+    result = CaseAgentGraph(llm=fake, case_store=store).handle(request_text)
+    assert [c["id"] for c in result.result["cases"]] == [34]
+    assert "60 day deadline" in result.answer
+
+
+def test_model_search_query_that_is_only_a_case_number_becomes_id_lookup(store):
+    _seed_1234(store)
+    fake = _FakeChatSummarizer(replies=[_parse_reply("search", query="case 34"), "ok"])
+    result = CaseAgentGraph(llm=fake, case_store=store).handle("hey, whats up with case 34 notes")
+    assert result.result.get("not_found") == "case #34"
+    assert result.result["cases"] == []
+
+
+def test_missing_case_number_says_so(store):
+    _seed_1234(store)
+    fake = _FakeChatSummarizer(replies="unused")
+    result = CaseAgentGraph(llm=fake, case_store=store).handle("did the notes get saved? show me case 34 with notes")
+    assert "34" in result.answer and "1234" not in result.answer
+    assert fake.calls == []
+
+
+def test_lookup_of_case_without_notes_says_none(store):
+    store.create_case("A case", "", "other", "low")
+    fake = _FakeChatSummarizer(replies="Case #1 is open.")
+    result = CaseAgentGraph(llm=fake, case_store=store).handle("did the notes get saved? show me case 1")
+    assert "no notes" in result.answer.lower()
+
+
+def test_lookup_template_fallback_lists_notes(store):
+    store.create_case("A case", "", "other", "low")
+    store.update_case(1, note="call the CCO")
+    from bedrock_llm import BedrockUnavailable
+    result = CaseAgentGraph(llm=_FailingChatSummarizer(BedrockUnavailable("down")), case_store=store).handle("show me case 1")
+    assert "call the CCO" in result.answer
+
+
+def test_write_with_case_number_is_not_a_lookup(store):
+    store.create_case("A case", "", "other", "low")
+    reply = _parse_reply("update", case_id=1, note="saw it")
+    result = CaseAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "done"]), case_store=store).handle(
+        "can you show me, then add note to case 1: saw it"
+    )
+    assert store.get_case(1)["notes"][0]["text"] == "saw it"
