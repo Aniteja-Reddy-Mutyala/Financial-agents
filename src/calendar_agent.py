@@ -31,6 +31,7 @@ names every other agent uses), and the `.chat()` method
 BedrockSummarizer/GroqSummarizer already expose for the Research agent
 — no new LLM method needed.
 """
+import difflib
 import json
 import re
 from datetime import date as _date
@@ -133,6 +134,44 @@ def extract_day_window(request: str):
     wrote, else None (none named, or two different ones -- ambiguous)."""
     found = {w for rx, w in _DAY_WINDOWS if rx.search(request or "")}
     return found.pop() if len(found) == 1 else None
+
+
+# Typed `time_window` parse field (#120): {"evidence": <words copied from the
+# request>, "window": morning|afternoon|evening|none}, evidence first. Code keeps
+# the window only if the evidence really is in the request and itself holds a
+# word for that window; the regex above stays as a backstop for a missed field.
+WINDOW_HOURS = {"morning": ("09:00", "12:00"), "afternoon": ("12:00", "17:00"), "evening": ("17:00", "20:00")}
+_WINDOW_WORDS = {"morning": "morning", "afternoon": "afternoon", "evening": "evening", "morn": "morning", "eve": "evening", "tonight": "evening"}
+_WINDOW_PHRASE_RE = re.compile(r"\bafter\s+lunch\b", re.I)  # means afternoon, no morning/afternoon/evening word in it
+
+
+def _windows_in(text: str) -> set:
+    """Window names the text has a word (or a close typo) for."""
+    found = set()
+    for tok in re.findall(r"[a-z0-9]+", str(text or "").lower()):
+        if tok in _WINDOW_WORDS:
+            found.add(_WINDOW_WORDS[tok])
+        elif len(tok) >= 5 and tok not in ("evenly", "mourning"):
+            near = difflib.get_close_matches(tok.rstrip("s"), ("morning", "afternoon", "evening"), n=1, cutoff=0.82)
+            if near:
+                found.add(near[0])
+    if _WINDOW_PHRASE_RE.search(str(text or "")):
+        found.add("afternoon")
+    return found
+
+
+def validate_time_window(field, request: str):
+    """("HH:MM", "HH:MM") for a trustworthy `time_window` field, else None. The
+    quote must be in the request, name the same window the model chose, and the
+    request must not name a second window (ambiguous). Never raises."""
+    if not isinstance(field, dict):
+        return None
+    evidence, window = field.get("evidence"), str(field.get("window") or "").strip().lower()
+    if window not in WINDOW_HOURS or not isinstance(evidence, str) or not quote_in(evidence, request):
+        return None
+    if _windows_in(evidence) != {window} or len(_windows_in(request)) != 1:
+        return None
+    return WINDOW_HOURS[window]
 
 
 _TOPIC_RE = re.compile(r"\b(?:about|regarding|re:)\s+(.+)", re.I)
@@ -374,6 +413,60 @@ def _unsupported(state: CalendarState, kind: str, error: str) -> dict:
     return {"parsed": parsed, "trace": _log(state, "CalendarOrchestrator", f"request not actionable ({error})")}
 
 
+def _load_json_object(raw: str) -> dict:
+    """The model's reply as a dict. Tolerates a ```json fence or a sentence around
+    the object (a weaker model's habit); anything else raises ValueError."""
+    text = str(raw or "").strip()
+    try:
+        obj = json.loads(text)
+    except json.JSONDecodeError:
+        start, end = text.find("{"), text.rfind("}")
+        if start < 0 or end <= start:
+            raise
+        obj = json.loads(text[start:end + 1])
+    if not isinstance(obj, dict):
+        raise ValueError(f"parse result is not an object: {obj!r}")
+    return obj
+
+
+_REQUEST_DATE_WORD_RE = re.compile(r"\b(?:today|tomorrow|tmrw|tmr|tomorow|2morrow|" + "|".join(_WEEKDAYS) + r"|mon|tues?|wed|thu(?:rs?)?|fri|sat|sun)\b", re.I)
+
+
+def _request_date_words(request: str) -> str:
+    """Plain relative-day words the user wrote ("tomorrow", "fri"), joined for
+    resolve_date_phrases; "" when none, or when a month/number date is present
+    (that needs the model's phrase, not a guess)."""
+    if re.search(r"\b(?:" + _MONTH_ALT + r")\b|\d{4}-\d{2}-\d{2}|\b\d{1,2}(?:st|nd|rd|th)\b", request or "", re.I):
+        return ""
+    words = []
+    for m in _REQUEST_DATE_WORD_RE.finditer(request or ""):
+        w = m.group(0).lower()
+        if w not in words:
+            words.append(w)
+    return " and ".join(words)
+
+
+def _resolve_dates_lenient(phrase: str, request: str, today: str) -> List[str]:
+    """resolve_date_phrases, but a phrase that only fails because the model put a
+    time-of-day word in it ("tomorrow afternoon") is retried without those words,
+    and a missing/unresolvable phrase falls back to the day words in the request.
+    A real wrong date ("tuesday december 7") still raises."""
+    try:
+        return resolve_date_phrases(phrase, today)
+    except ValueError as exc:
+        if "is a " in str(exc) or "invalid calendar date" in str(exc):
+            raise
+        first = exc
+    stripped = " ".join(t for t in str(phrase).split() if not _windows_in(t) and t.lower() not in ("in", "the", "at", "during", "this"))
+    for candidate in (stripped, _request_date_words(request)):
+        if candidate and candidate != phrase:
+            try:
+                return resolve_date_phrases(candidate, today)
+            except ValueError:
+                continue
+    raise first
+
+
 def parse_request_node(state: CalendarState, *, llm: Chatter) -> dict:
     if _UNSUPPORTED_ACTION_RE.search(state["request"]):
         # Deterministic guard before any LLM call: the local store can't
@@ -383,15 +476,16 @@ def parse_request_node(state: CalendarState, *, llm: Chatter) -> dict:
     try:
         context = state.get("context") or ""
         raw = llm.chat(PARSE_REQUEST_SYSTEM_PROMPT, build_parse_request_message(state["request"], state["today"], context))
-        parsed = json.loads(raw)
+        parsed = _load_json_object(raw)
+        time_window = parsed.pop("time_window", None)
         if parsed.get("intent") in ("cancel", "reschedule", "modify"):
             return _unsupported(state, "unsupported_action", "cancelling or rescheduling is not supported")
-        if parsed.get("intent") not in VALID_INTENTS or not parsed.get("date_phrase"):
+        if parsed.get("intent") not in VALID_INTENTS or not (parsed.get("date_phrase") or _request_date_words(state["request"])):
             raise ValueError(f"malformed parse result: {parsed!r}")
         # The LLM only extracts the date phrase verbatim — resolving it
         # against today's real date happens here, in code, not inside
         # the model's own (measured-unreliable) date arithmetic.
-        phrase = parsed.pop("date_phrase")
+        phrase = parsed.pop("date_phrase", "") or ""
         earlier, existing = parsed.pop("earlier_date", ""), parsed.pop("existing_event", "")
         if quote_in(earlier, context) and not quote_in(phrase, state["request"]):
             # #30: "the second meeting" names no day; the day was in the turn before.
@@ -399,7 +493,7 @@ def parse_request_node(state: CalendarState, *, llm: Chatter) -> dict:
             phrase = earlier
         if _WEEK_PHRASE_RE.fullmatch(str(phrase).strip().lower()) and "week" not in state["request"].lower():
             raise ValueError(f"date phrase {phrase!r} is not supported by the request")
-        dates = resolve_date_phrases(phrase, state["today"])
+        dates = _resolve_dates_lenient(phrase, state["request"], state["today"])
         parsed["date"] = dates[0]
         if len(dates) > 1:
             parsed["dates"] = dates
@@ -463,7 +557,7 @@ def parse_request_node(state: CalendarState, *, llm: Chatter) -> dict:
         parsed["intent"] = "list_events"
 
     problem = None
-    window = extract_day_window(state["request"])
+    window = validate_time_window(time_window, state["request"]) or extract_day_window(state["request"])
     if window and parsed["intent"] == "check_availability" and not parsed["start_time"]:
         parsed["window"] = list(window)
     multi_free_ok = parsed["intent"] == "check_availability" and not parsed["start_time"]
@@ -711,18 +805,28 @@ def _template_draft(state: CalendarState) -> str:
     return "\n".join(lines)
 
 
-_NO_EVENTS_CLAIM_RE = re.compile(
-    r"\bno\s+(?:events?|meetings?|appointments?)\b(?!\s+(?:conflict|overlap))|\bnothing\s+(?:is\s+|else\s+)?(?:scheduled|booked|on)\b"
-    r"|\bcalendar\s+is\s+(?:completely\s+)?(?:clear|empty|open)\b",
-    re.I,
-)
+def _time_forms(hhmm: str) -> list:
+    """Regexes for one clock time as a reply might write it: 15:00, 3pm, 3:00 pm, 3:45pm."""
+    h, m = (int(x) for x in hhmm.split(":"))
+    h12 = h % 12 or 12
+    twelve = rf"{h12}:{m:02d}\s*[ap]\.?m" if m else rf"{h12}(?::00)?\s*[ap]\.?m"
+    return [re.escape(f"{h:02d}:{m:02d}"), twelve]
 
 
-def _denies_busy_events(answer: str, result: dict) -> bool:
-    """True when the reply says nothing is scheduled but the store result lists
-    busy events (#120). Checked in code, never left to the model."""
+def _mentions_event(answer: str, event: dict) -> bool:
+    text = (answer or "").casefold()
+    if str(event.get("title", "")).casefold() in text and event.get("title"):
+        return True
+    return any(re.search(r"(?<![\d:])" + f + r"(?!\d)", text) for f in _time_forms(event["start_time"]))
+
+
+def _omits_busy_events(answer: str, result: dict) -> bool:
+    """True when the store lists busy events and the reply does not mention every
+    one of them (by title or start time) -- #120. A comparison with the store, so
+    it holds however the model words a denial ("wide open", "nothing on")."""
     days = result.get("days") or [result]
-    return any(d.get("busy_events") for d in days if isinstance(d, dict)) and bool(_NO_EVENTS_CLAIM_RE.search(answer or ""))
+    busy = [e for d in days if isinstance(d, dict) for e in d.get("busy_events") or []]
+    return any(not _mentions_event(answer, e) for e in busy)
 
 
 def synthesize_node(state: CalendarState, *, llm: Chatter) -> dict:
@@ -733,9 +837,9 @@ def synthesize_node(state: CalendarState, *, llm: Chatter) -> dict:
             # Code guarantee (#48): a reply contradicting the store outcome is replaced by the template.
             answer = _template_draft(state)
             trace = _log({"trace": trace}, "CalendarSummarizer", "reply contradicted the booking result; used template")
-        elif _denies_busy_events(answer, state["result"]):
+        elif _omits_busy_events(answer, state["result"]):
             answer = _template_draft(state)
-            trace = _log({"trace": trace}, "CalendarSummarizer", "reply denied busy events; used template")
+            trace = _log({"trace": trace}, "CalendarSummarizer", "reply left out a busy event from the store; used template")
         elif isinstance(state["result"].get("events"), list) and "booked_event" not in state["result"]:
             answer = fix_event_count(answer, len(state["result"]["events"]))  # #66
     except ChatterUnavailable as exc:
