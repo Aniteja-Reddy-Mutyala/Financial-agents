@@ -45,7 +45,7 @@ from typing import List, Optional, TypedDict, Union
 from langgraph.graph import END, StateGraph
 
 from agent_common import STATUS_FAILED, STATUS_OK, STATUS_REJECTED, context_block
-from agent_common import as_text
+from agent_common import as_text, quote_in
 from agent_common import default_llm as _default_llm
 from agent_common import get_langfuse_handler as _get_langfuse_handler
 from agent_common import log_step as _log
@@ -177,6 +177,44 @@ def _derive_case_id(request: str) -> Optional[int]:
     return ids.pop() if len(ids) == 1 else None
 
 
+# #116: the store only knows three fictional roles, never a named person. A
+# person the request names is accepted only as a typed field whose text really
+# is in the request, and is never used as the recipient.
+_ROLE_TERMS = re.compile(
+    r"\b(cco|chief|compliance|officer|analyst|manager|team|department|desk)\b", re.IGNORECASE
+)
+_ROLE_NAMED = re.compile(
+    r"\b(cco|chief compliance officer|compliance (analyst|manager)|analyst|manager)\b", re.IGNORECASE
+)
+_RESEND_CUE = re.compile(r"\b(again|re-?send|re-?sent|re-?notify)\b", re.IGNORECASE)
+_BODY_SENTENCE = re.compile(r"[^.\n]*\bbody\b[^.\n]*(\.|$)", re.IGNORECASE)
+
+
+def _named_person(value, request: str) -> str:
+    """The person the model says the request names, only if that exact text is in the
+    request and is not a role/team term; else ""."""
+    name = as_text(value).strip()
+    if not name or _ROLE_TERMS.search(name) or not quote_in(name, request):
+        return ""
+    return name
+
+
+def _resend_of(request: str, context: str) -> Optional[int]:
+    """The notification a resend means: the one number the earlier turn names, if the
+    request says "again"/"resend". Never guessed from the model."""
+    if not context or not _RESEND_CUE.search(request):
+        return None
+    ids = _notification_ids_in(context)
+    return ids.pop() if len(ids) == 1 else None
+
+
+def _unused_person_note(person: str, notification: dict) -> str:
+    return (
+        f"Note: I can only route to a Compliance Analyst, Compliance Manager or Chief Compliance Officer, "
+        f"so '{person}' was not used; this was logged for the {notification['recipient']}."
+    )
+
+
 class NotificationState(TypedDict, total=False):
     request: str
     context: str
@@ -292,6 +330,14 @@ def parse_request_node(state: NotificationState, *, llm: Chatter) -> dict:
             derived_note = f"severity filter set to {derived_filter!r} from the request wording (model said {parsed['severity']!r})"
             parsed["severity"] = derived_filter
     parsed["recipient"] = normalize_recipient(parsed.get("recipient"))
+    person_note = None
+    parsed["named_person"] = _named_person(parsed.get("named_person"), state["request"]) if intent == "send" else ""
+    if parsed["named_person"] and parsed["recipient"] and not _ROLE_NAMED.search(state["request"]):
+        # #116: a role guessed for a named person is not something the request states.
+        person_note = f"dropped recipient {parsed['recipient']!r}: the request names {parsed['named_person']!r}, not that role"
+        parsed["recipient"] = None
+    if intent == "send":
+        parsed["resend_of"] = _resend_of(state["request"], state.get("context") or "")
     parsed["case_id"] = _optional_int(parsed.get("case_id"))
     case_note = None
     in_text = {int(n) for n in re.findall(r"\d+", state["request"])}
@@ -325,7 +371,7 @@ def parse_request_node(state: NotificationState, *, llm: Chatter) -> dict:
         trace = _log({"trace": trace}, "NotificationOrchestrator", derived_note)
     if status_note:
         trace = _log({"trace": trace}, "NotificationOrchestrator", status_note)
-    for note in [case_note, *list_notes]:
+    for note in [case_note, person_note, *list_notes]:
         if note:
             trace = _log({"trace": trace}, "NotificationOrchestrator", note)
     return {"parsed": parsed, "trace": trace}
@@ -400,16 +446,34 @@ def send_node(
         return {"result": {"send_blocked": warning}, "trace": trace}
     # Severity: an explicit one wins; else the named recipient's own level;
     # "medium" only when neither was given.
-    severity = p["severity"] or RECIPIENT_DEFAULT_SEVERITY.get(p["recipient"], "medium")
+    subject, body, case_id = p["subject"], p["body"], p["case_id"]
+    original = None
+    if p.get("resend_of") is not None:
+        # #116: a resend keeps the original's subject, body, case and (unless restated) severity.
+        try:
+            original = notification_store.get_notification(p["resend_of"])
+        except NotificationStoreError:
+            original = None
+        except (OSError, json.JSONDecodeError) as exc:
+            trace = _log(state, "NotificationSummarizer", f"notification store unavailable ({exc})")
+            return {"result": {"error": str(exc)}, "trace": trace}
+    if original:
+        subject, body = original["subject"], original["body"]
+        if case_id is None:
+            case_id = original["case_id"]
+    severity = p["severity"] or (original or {}).get("severity") or RECIPIENT_DEFAULT_SEVERITY.get(p["recipient"], "medium")
     try:
         notification = notification_store.create_notification(
-            p["subject"], p["body"], severity, recipient=p["recipient"], case_id=p["case_id"]
+            subject, body, severity, recipient=p["recipient"], case_id=case_id
         )
     except StoreUnavailable as exc:
         trace = _log(state, "NotificationSummarizer", f"notification store unavailable ({exc})")
         return {"result": {"error": str(exc)}, "trace": trace}
     trace = _log(state, "NotificationSummarizer", f"sent notification: {notification}")
-    return {"result": {"sent_notification": notification}, "trace": trace}
+    result = {"sent_notification": notification}
+    if original:
+        result["resent_from"] = original["id"]
+    return {"result": result, "trace": trace}
 
 
 def acknowledge_node(state: NotificationState, *, notification_store: NotificationStore) -> dict:
@@ -579,6 +643,26 @@ def _fix_sent_id(answer: str, result: dict) -> str:
     return _NOTIFICATION_ID_REF.sub(lambda m: f"{m.group(1)}#{n['id']}", answer)
 
 
+def _guard_send_claims(answer: str, state: NotificationState) -> str:
+    """Code guarantees for a "sent" answer (#116): no sentence about a body that
+    was never given, and a fixed note when the named person could not be used."""
+    n = state["result"].get("sent_notification")
+    if not n:
+        return answer
+    person = state["parsed"].get("named_person")
+    if not (n.get("body") or "").strip():
+        answer = _BODY_SENTENCE.sub("", answer).strip()
+    if person:
+        # A sentence naming the person would claim they got it.
+        answer = re.sub(rf"[^.\n]*{re.escape(person)}[^.\n]*(\.|$)", "", answer, flags=re.IGNORECASE).strip()
+    if not answer:
+        answer = f"Notification #{n['id']} ('{n['subject']}', {n['severity']} severity) logged for {n['recipient']}."
+    person = state["parsed"].get("named_person")
+    if person:
+        answer = f"{answer}\n{_unused_person_note(person, n)}"
+    return answer
+
+
 def _fixed_answer(result: dict, parsed: dict) -> Optional[str]:
     """Answers decided in code, no model call: a record that isn't there, and counts (#52, #59)."""
     if result.get("not_found"):
@@ -612,12 +696,15 @@ def synthesize_node(state: NotificationState, *, llm: Chatter) -> dict:
         )
         trace = _log(state, "NotificationSummarizer", f"generated via {llm.model_id}")
         answer = _strip_count_claims(_fix_sent_id(_guard_delivery_claims(answer, state["result"]), state["result"]))
+        answer = _guard_send_claims(answer, state)
         notice = _truncation_notice(state["result"])
         if notice:
             # Code guarantee: a cut list is never presented as the whole list.
             answer = f"{answer}\n{notice}"
     except ChatterUnavailable as exc:
         answer = _template_draft(state)
+        if state["result"].get("sent_notification") and state["parsed"].get("named_person"):
+            answer = _guard_send_claims(answer.replace(_LOCAL_NOTE, "").rstrip(), state) + "\n" + _LOCAL_NOTE
         trace = _log(state, "NotificationSummarizer", f"LLM unavailable ({exc}); using template fallback")
     return {"answer": answer, "trace": trace}
 

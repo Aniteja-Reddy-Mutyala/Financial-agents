@@ -37,6 +37,10 @@ PARSE_REQUEST_SYSTEM_PROMPT = (
     '"Chief Compliance Officer" if the request names or clearly implies '
     'one (e.g. "the CCO", "the compliance manager") — for "send" this '
     'is who to notify, for "list"/"search" who to filter by — else "".\n'
+    '- "named_person": for "send", a specific person the request names '
+    '(e.g. "notify Priya Fakeperson") exactly as written in the request, '
+    'else "". A person is NOT a recipient role: never put a person\'s name '
+    'in "recipient", and never map a person to a role.\n'
     '- "case_id": the integer id of a related compliance case if the '
     'request mentions one (e.g. "about case 3"), otherwise null.\n'
     '- "status": for "list"/"search", "sent" or "acknowledged" if the '
@@ -80,7 +84,8 @@ NOTIFICATION_SYNTHESIS_SYSTEM_PROMPT = (
 def _specified(parsed: dict) -> dict:
     """The parsed fields the request actually filled in — empty/None ones
     are "not specified" and only invite the model to narrate them."""
-    return {k: v for k, v in parsed.items() if v not in (None, "")}
+    # named_person/resend_of are handled in code (a fixed note), never narrated by the model.
+    return {k: v for k, v in parsed.items() if v not in (None, "") and k not in ("named_person", "resend_of")}
 
 
 def build_synthesis_message(parsed: dict, result: dict) -> str:
