@@ -333,6 +333,42 @@ def _reg_question_to_compliance(subtasks: list) -> list:
     return out
 
 
+# GitHub #111: "How do we prove who changed an entry in a patient's online file?" has no regulation word, and Haiku
+# plans it as web research 4 of 4 runs ("online" reads as a web cue). A research-only plan then has no compliance line
+# to carry the Security Rule tag, so nothing downstream can correct it. This code guard reroutes such a plan: the query
+# must name a PATIENT/HEALTH RECORD, ask an ACCOUNTABILITY question about it (who changed/viewed it, was it altered,
+# keep a history of access), and carry no real web/product cue ("online" is NOT one here).
+SECURITY_RECORD_GUARD = True
+_HEALTH_RECORD = re.compile(
+    r"\b(?:patient|patients|member|members|client|clients)(?:'s|s')?\s+(?:\w+\s+){0,3}?(?:files?|records?|charts?|entr(?:y|ies)|accounts?|portal)\b"
+    r"|\b(?:records?|charts?|files?|entr(?:y|ies)|items?)\s+(?:\w+\s+){0,3}?(?:of|for|in)\s+(?:our\s+|the\s+|a\s+|each\s+)?(?:patients?|members?)\b"
+    r"|\b(?:medical|health|clinical)\s+(?:\w+\s+)?(?:files?|records?|charts?)\b|\b(?:ehr|emr|ephi)\b",
+    re.I,
+)
+_ACCOUNTABILITY = re.compile(
+    r"\bwho\s+(?:\w+\s+){0,2}?(?:changed|edited|altered|modified|viewed|opened|accessed|deleted|removed|looked|touched|saw|updated|created)\b"
+    r"|\beveryone\s+who\b|\b(?:every|each)\s+(?:person|user|staff\s+member|employee)\s+who\b"
+    r"|\bnobody\s+(?:\w+\s+){0,2}?(?:altered|edited|changed|tampered|modified)\b|\btamper\w*|\bunauthori[sz]ed\s+(?:changes?|edits?|alterations?|access)\b"
+    r"|\b(?:has|have|had)\s+(?:not|never|n't)\s+been\s+(?:altered|changed|tampered|edited|modified)\b|\bhistory\s+of\s+(?:every|each|all)\b"
+    r"|\b(?:someone|anyone|somebody|staff|users?|employees?)\s+(?:\w+\s+){0,2}?(?:edited|changed|altered|modified|viewed|opened|accessed|deleted|look(?:s|ed)?\s+at)\b"
+    r"|\bonly\s+authori[sz]ed\s+(?:staff|people|users|employees)\s+(?:\w+\s+){0,2}?(?:changed|edited|viewed|accessed)\b",
+    re.I,
+)
+# Real web/product/news asks. Same idea as _WEB_CUE but without "online" (a patient's "online file" is a system).
+_SECURITY_WEB_CUE = re.compile(
+    r"\b(?:research|web|internet|news|latest|recent|articles?|sources?|links?|google|look\s?up|search|"
+    r"fines?|fined|lawsuits?|trends?|blogs?|reviews?|reviewers?|vendors?|tools?|software|products?|apps?|compare|comparison|best|top|popular|"
+    r"spreadsheets?|docs?|documents?)\b",
+    re.I,
+)
+
+
+def is_security_record_query(query: str) -> bool:
+    """Plain-wording Security Rule question: a health-record noun + an accountability frame + no web/product cue."""
+    q = query or ""
+    return bool(_HEALTH_RECORD.search(q) and _ACCOUNTABILITY.search(q) and not _SECURITY_WEB_CUE.search(q))
+
+
 # Issue #22 guard: "Find reviews about the SOX section 404 control testing" is a
 # lookup of the document-review tracker, but the LLM planner answers "none" or
 # "research" every time (measured 5/5). A none/research-only plan for a query
@@ -894,7 +930,11 @@ def plan_node(state: PlannerState, *, llm: Chatter, available_agents, feedback: 
         subtasks = [{"agent": "document", "task": query, "read_only": True}]
 
     if DEFAULT_AGENT in available_agents and subtasks:
-        if all(s["agent"] == NONE_AGENT for s in subtasks) and _REG_TERM.search(query):
+        if SECURITY_RECORD_GUARD and all(s["agent"] in ("research", NONE_AGENT) for s in subtasks) and is_security_record_query(query):
+            # GitHub #111: the code sets the typed Security Rule tag itself (quote = the user's own words, so the
+            # orchestrator's validated_fact_kind accepts it) because no model-written compliance line exists.
+            subtasks = [{"agent": DEFAULT_AGENT, "task": query, "fact_kind": "security_rule", "fact_evidence": query.strip()}]
+        elif all(s["agent"] == NONE_AGENT for s in subtasks) and _REG_TERM.search(query):
             subtasks = [{"agent": DEFAULT_AGENT, "task": query}]
         elif all(s["agent"] == "research" for s in subtasks) and is_reg_concept_query(query):
             # The whole plan is web research for a regulatory-concept question

@@ -1530,19 +1530,24 @@ Previously open: when the Planner types the words being translated as a thanks, 
   on dev.) It was reverted: no dev gain, and it needs a hand-written section
   range. Remaining ideas: better section text (breadcrumbs, billed
   re-embedding, regressed before) or a reranker.
-- **Plain-wording Security Rule questions that say "online" can still go to research (issue #111, open).**
-  "How do we prove who changed an entry in a patient's online file?" and "How do we keep a record of
-  everyone who viewed a patient's online file?" are planned as web research by Haiku 5.5 (4 of 4 runs), so
-  no Security Rule tag can fire and the user gets a web-search answer. The word "online" appears to be what
-  tips it: 16 other plain-worded Security Rule questions (access, audit, integrity, encryption, backups,
-  workforce, disposal) went to compliance 32 of 32 runs, and a fresh held-out set of 14 more (28 runs)
-  went 28 of 28. Two fixes were tried on the dev set and neither moved the two failing questions, so
-  both were reverted: (1) let the research line carry the `security_rule` tag and move it to compliance in
-  code when the quote validates (the model never tagged a research line, and the prompt hint made one
-  web-product comparison get mis-tagged and routed to compliance, a control regression); (2) a prompt
-  hint in the compliance and research descriptions naming plain-worded patient-data security questions
-  and saying "online" means a system (no change, 4 of 4 still research, controls unchanged). A real fix
-  likely needs the plan to carry a typed field the model fills before choosing the agent. Nothing shipped.
+- **Plain-wording Security Rule questions about patient records used to go to research (issue #111, fixed by a code guard; residual gaps below).**
+  Root cause: the planner (Haiku 5.5, and also Groq gpt-oss-20b) reads "online file" as a web cue and writes a
+  research-only plan for "How do we prove who changed an entry in a patient's online file?". With no compliance
+  line there is nowhere for the `security_rule` tag to go, and no later step looked at the user's words. Two earlier
+  prompt/tag attempts were reverted (see git history). Fix (`planner_agent.is_security_record_query`, applied in
+  `plan_node`): a research-only or untyped-none plan becomes one compliance line, carrying a code-set
+  `security_rule` tag (quote = the user's own words, so `validated_fact_kind` accepts it), when the query names a
+  patient/health record AND asks an accountability question about it (who changed/viewed/opened it, nobody altered
+  it, tampering, a history of everyone who ...) AND has no web/product cue (research, news, vendors, tools, compare,
+  spreadsheet, ...; "online" is deliberately not a cue). The Verifier accepts that one-line plan without an LLM
+  call. Measured with `eval/run_issue_111.py` (sets in `eval/issue_111_sets.json`, written before the change;
+  dev 10 queries, held-out 14 with 6 web/product controls). Worst-case planner (always plans research): dev
+  4/10 -> 10/10, held-out 6/14 -> 13/14, 0 controls moved. Real Groq gpt-oss-20b planner replies cached and replayed, 3 reps: dev 24/30 -> 30/30; held-out 20/42 -> 32/42 (all 24 positive runs now compliance; the 10 remaining misses are web/product controls the Groq planner itself sent to compliance with the guard off, which this guard does not touch).
+  Known gaps: a question without a "who"/tamper/history frame (for example "do we keep enough logs of patient
+  chart activity?") is not caught, and a patient-record question that says "web portal" is treated as a web
+  cue and stays on research (held-out miss: "How do we trace who deleted an item from a patient's web portal
+  file?"). The guard is a regex over wording; this was one candidate, a typed field the model fills before
+  choosing the agent is still untried.
 - **Large-section chunking (issue #15): sections are already split, and re-chunking
   along paragraph boundaries with heading breadcrumbs did not beat the shipped index.**
   The "one chunk per section" premise is out of date: the shipped index has 2,069

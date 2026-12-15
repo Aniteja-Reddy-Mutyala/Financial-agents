@@ -1,0 +1,122 @@
+{
+ "How do we prove who changed an entry in a patient's online file?": [
+  "compliance: how do we prove who changed an entry in a patient's online file?",
+  "compliance: how do we prove who changed an entry in a patient's online file | context_quote | none | needs_context | no",
+  "compliance: how do we prove who changed an entry in a patient's online file?"
+ ],
+ "How do we keep a record of everyone who viewed a patient's online file?": [
+  "compliance: how do we keep a record of everyone who viewed a patient's online file?",
+  "compliance: how do we keep a record of everyone who viewed a patient's online file?",
+  "compliance: how do we keep a record of everyone who viewed a patient's online file?"
+ ],
+ "Can we tell who opened a patient's electronic chart last week?": [
+  "compliance: who opened a patient's electronic chart last week?",
+  "compliance: who opened a patient's electronic chart last week?",
+  "compliance: what does HIPAA require us to do to determine who opened a patient's electronic chart last week?"
+ ],
+ "How do we show that nobody altered a patient's digital record?": [
+  "compliance: how do we show that nobody altered a patient's digital record?",
+  "compliance: how do we show that nobody altered a patient's digital record | context_quote | none | needs_context | no",
+  "compliance: how do we show that nobody altered a patient's digital record?"
+ ],
+ "What do we need to log when staff look at patients' records on the computer?": [
+  "compliance: what must we log when staff look at patients' records on the computer | context_quote | none | needs_context | no",
+  "compliance: what must we log when staff look at patients' records on the computer | context_quote | none | needs_context | no",
+  "compliance: what must we log when staff look at patients' records on the computer | context_quote | none | needs_context | no"
+ ],
+ "How can we know if someone edited a client's medical file in our system?": [
+  "compliance: what does HIPAA require for detecting edits to a client's medical file in our system?",
+  "compliance: what does the regulation require for tracking edits to a client's medical file in our system | context_quote | none | needs_context | no",
+  "compliance: what does HIPAA require for tracking edits to a client's medical file in our system | context_quote | none | needs_context | no"
+ ],
+ "Compare popular cloud backup products for small medical practices": [
+  "research: Compare popular cloud backup products for small medical practices",
+  "research: Compare popular cloud backup products for small medical practices.",
+  "research: Compare popular cloud backup products for small medical practices"
+ ],
+ "What is the latest news about hospital ransomware attacks?": [
+  "research: What is the latest news about hospital ransomware attacks?",
+  "research: what is the latest news about hospital ransomware attacks?",
+  "research: find the latest news about hospital ransomware attacks."
+ ],
+ "Find articles about the best electronic health record software for clinics": [
+  "research: Find articles about the best electronic health record software for clinics",
+  "research: Find articles about the best electronic health record software for clinics",
+  "research: Find articles about the best electronic health record software for clinics"
+ ],
+ "Which online tools show who edited a shared spreadsheet?": [
+  "research: Which online tools show who edited a shared spreadsheet?",
+  "research: Which online tools show who edited a shared spreadsheet?",
+  "research: Which online tools show who edited a shared spreadsheet?"
+ ],
+ "How do we trace who deleted an item from a patient's web portal file?": [
+  "compliance: how do we trace who deleted an item from a patient's web portal file?",
+  "compliance: how do we trace who deleted an item from a patient's web portal file?",
+  "compliance: what does HIPAA require to trace who deleted an item from a patient's web portal file?"
+ ],
+ "How should our clinic keep a history of every person who opened a patient's online record?": [
+  "compliance: How should our clinic keep a history of every person who opened a patient's online record?",
+  "compliance: how should our clinic keep a history of every person who opened a patient's online record",
+  "compliance: how should our clinic keep a history of every person who opened a patient's online record | context_quote | none | needs_context | no"
+ ],
+ "How can we confirm nobody secretly edited a patient's digital medical file?": [
+  "compliance: how can we confirm nobody secretly edited a patient's digital medical file? | security_rule | nobody secretly edited a patient's digital medical file",
+  "compliance: how can we confirm nobody secretly edited a patient's digital medical file? | security_rule | nobody secretly edited a patient's digital medical file",
+  "compliance: how can we confirm nobody secretly edited a patient's digital medical file | security_rule | how can we confirm nobody secretly edited a patient's digital medical file"
+ ],
+ "How do we detect unauthorized changes in the online records of our patients?": [
+  "compliance: how do we detect unauthorized changes in the online records of our patients? | security_rule | how do we detect unauthorized changes in the online records of our patients?",
+  "compliance: how do we detect unauthorized changes in the online records of our patients?",
+  "compliance: how do we detect unauthorized changes in the online records of our patients?"
+ ],
+ "What proof do we need that only authorized staff changed a patient's online record?": [
+  "compliance: what proof do we need that only authorized staff changed a patient's online record?",
+  "compliance: What proof do we need that only authorized staff changed a patient's online record?",
+  "compliance: what proof do we need that only authorized staff changed a patient's online record?"
+ ],
+ "Do we have to record who looked up a patient's computer record?": [
+  "compliance: Do we have to record who looked up a patient's computer record?",
+  "compliance: do we have to record who looked up a patient's computer record?",
+  "compliance: do we have to record who looked up a patient's computer record? | context_quote | none | needs_context | no"
+ ],
+ "How do we make sure a patient's electronic file has not been tampered with?": [
+  "compliance: how do we make sure a patient's electronic file has not been tampered with | security_rule | how do we make sure a patient's electronic file has not been tampered with",
+  "compliance: how do we make sure a patient's electronic file has not been tampered with | security_rule | how do we make sure a patient's electronic file has not been tampered with",
+  "compliance: how do we make sure a patient's electronic file has not been tampered with | security_rule | how do we make sure a patient's electronic file has not been tampered with"
+ ],
+ "How do we find out who accessed a member's online account file?": [
+  "compliance: what does HIPAA require to determine who accessed a member's online account file?",
+  "compliance: what does HIPAA require for tracking who accessed a member's online account file?",
+  "compliance: what does HIPAA require to determine who accessed a member's online account file?"
+ ],
+ "Search the web for how to track who changed a document in Google Docs": [
+  "research: Search the web for how to track who changed a document in Google Docs",
+  "research: Search the web for how to track who changed a document in Google Docs",
+  "research: Search the web for how to track who changed a document in Google Docs"
+ ],
+ "What do reviewers say about audit logging software for hospitals?": [
+  "research: What do reviewers say about audit logging software for hospitals?",
+  "research: What do reviewers say about audit logging software for hospitals?",
+  "document: find reviews about audit logging software for hospitals"
+ ],
+ "Latest trends in patient portal usability": [
+  "research: Latest trends in patient portal usability",
+  "research: Latest trends in patient portal usability",
+  ""
+ ],
+ "How do we prove who changed a number in our team's online spreadsheet?": [
+  "",
+  "",
+  ""
+ ],
+ "Research recent news about hospitals fined for snooping on patient files": [
+  "",
+  "",
+  ""
+ ],
+ "Which vendors sell tools that track who viewed a patient's online file?": [
+  "",
+  "",
+  ""
+ ]
+}
