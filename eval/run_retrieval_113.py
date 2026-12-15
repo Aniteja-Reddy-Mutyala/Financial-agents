@@ -28,10 +28,15 @@ for k in ("LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY", "LANGFUSE_HOST"):
     os.environ.pop(k, None)
 
 QUERIES = HERE / "retrieval_113_queries.json"
+# `--queries FILE [--key K]`: read the sets from another file (optionally nested under key K), e.g.
+# eval/issue_111_113_schema_sets.json --key retrieval_113 (the schema-redo retention set).
+_SRC = {"path": QUERIES, "key": None}
 
 
 def load(sets):
-    data = json.loads(QUERIES.read_text())
+    data = json.loads(Path(_SRC["path"]).read_text())
+    if _SRC["key"]:
+        data = data[_SRC["key"]]
     return [dict(it, set=s) for s in sets for it in data[s]]
 
 
@@ -143,5 +148,9 @@ if __name__ == "__main__":
     s.add_argument("--drop-kinds", nargs="*", default=[])
     s.add_argument("--verbose", "-v", action="store_true")
     s.add_argument("--out")
+    for q in (p, s):
+        q.add_argument("--queries", default=str(QUERIES))
+        q.add_argument("--key")
     a = ap.parse_args()
+    _SRC.update(path=a.queries, key=a.key)
     plan_phase(a) if a.cmd == "plan" else score_phase(a)

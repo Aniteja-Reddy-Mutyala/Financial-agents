@@ -419,6 +419,125 @@ def test_planner_passes_history_into_the_llm_message():
     assert "Case #4 opened" in llm.calls[0]["user_message"]
 
 
+# --- GitHub #111 (schema redo): the planner's typed `record_access` field; the regex is only a backstop ----
+
+_WEBBY = "Who made changes to a patient's file in our web portal last month?"  # "web" is a regex web cue
+_WEBBY_QUOTE = "who made changes to a patient's file in our web portal"
+
+
+def _graph_for(reply):
+    return PlannerGraph(llm=_FakeChatSummarizer(replies=reply), available_agents=DEFAULT_AVAILABLE_AGENTS)
+
+
+def test_record_access_yes_moves_a_web_cued_research_plan_to_compliance_where_the_regex_cannot():
+    from planner_agent import is_security_record_query
+    from subtask_schema import validated_fact_kind
+
+    assert not is_security_record_query(_WEBBY)  # the regex alone misses it
+    subtasks = _graph_for(f"record_access: {_WEBBY_QUOTE} | yes\nresearch: {_WEBBY}").handle(_WEBBY).subtasks
+    assert [s["agent"] for s in subtasks] == ["compliance"]
+    assert subtasks[0]["fact_evidence"].lower() == _WEBBY_QUOTE and subtasks[0]["record_access"] is True
+    assert validated_fact_kind(subtasks[0], _WEBBY) == "security_rule"
+
+
+@pytest.mark.parametrize("reply", [
+    f"record_access: {_WEBBY_QUOTE} | no\nresearch: {_WEBBY}",           # the model said no
+    f"record_access: none | yes\nresearch: {_WEBBY}",                    # yes with no quote
+    f"record_access: who deleted the vendor invoice | yes\nresearch: {_WEBBY}",  # invented quote, not in the user's words
+    f"record_access: {_WEBBY_QUOTE} yes\nresearch: {_WEBBY}",            # decision missing
+    f"record_access:\nresearch: {_WEBBY}",                               # empty line
+    f"research: {_WEBBY}",                                               # no field at all
+])
+def test_record_access_that_is_not_a_validated_yes_leaves_the_plan_alone(reply):
+    assert [s["agent"] for s in _graph_for(reply).handle(_WEBBY).subtasks] == ["research"]
+
+
+def test_record_access_line_is_never_mistaken_for_an_agent_line():
+    subtasks = _graph_for(f"record_access: {_WEBBY_QUOTE} | yes\ncompliance: {_WEBBY}").handle(_WEBBY).subtasks
+    assert [s["agent"] for s in subtasks] == ["compliance"] and "fact_kind" not in subtasks[0]  # model's own line kept
+
+
+def test_record_access_never_touches_a_plan_with_a_non_research_agent():
+    q = "Who opened a patient's chart in the web portal? Email Sam the answer."
+    reply = "record_access: who opened a patient's chart in the web portal | yes\ncompliance: who opened the chart\nemail: email Sam the answer"
+    assert [s["agent"] for s in _graph_for(reply).handle(q).subtasks] == ["compliance", "email"]
+
+
+def test_record_access_can_be_switched_off_and_the_regex_backstop_still_works(monkeypatch):
+    import planner_agent
+
+    monkeypatch.setattr(planner_agent, "RECORD_ACCESS_SCHEMA", False)
+    assert [s["agent"] for s in _graph_for(f"record_access: {_WEBBY_QUOTE} | yes\nresearch: {_WEBBY}").handle(_WEBBY).subtasks] == ["research"]
+    q = _SECURITY_RECORD_POSITIVES[0]  # no field, regex backstop
+    assert [s["agent"] for s in _graph_for(f"research: {q}").handle(q).subtasks] == ["compliance"]
+
+
+def test_record_access_helpers_never_raise_on_junk():
+    from subtask_schema import parse_record_access, validated_record_access
+
+    for junk in (None, "", 5, "record_access", "record_access: |", "record_access: a | b | c"):
+        assert validated_record_access(parse_record_access(junk), "any question text") is None
+    assert validated_record_access(None, None) is None
+
+
+def test_verifier_accepts_a_schema_rerouted_record_plan_without_an_llm_call():
+    from verifier_agent import VerifierGraph
+
+    plan = _graph_for(f"record_access: {_WEBBY_QUOTE} | yes\nresearch: {_WEBBY}").handle(_WEBBY).subtasks
+    llm = _FakeChatSummarizer(replies="INVALID\nFeedback: assign to research")
+    assert VerifierGraph(llm=llm).handle(_WEBBY, plan).valid is True and llm.calls == []
+
+
+# --- GitHub #113 (schema redo): `retention_quote | ... | retention | yes` on the compliance line ----------
+
+_RET_Q = "How long do banks need to hang onto cashier's check purchase logs?"
+
+
+def _comp(reply, q=_RET_Q):
+    return _graph_for(reply).handle(q).subtasks[0]
+
+
+def test_retention_pair_becomes_a_fact_kind_the_orchestrator_validates():
+    from subtask_schema import validated_fact_kind
+
+    sub = _comp("compliance: how long banks keep cashier's check purchase logs | retention_quote | how long do banks need to hang onto cashier's check purchase logs | retention | yes")
+    assert sub["task"] == "how long banks keep cashier's check purchase logs"
+    assert sub["fact_kind"] == "retention" and validated_fact_kind(sub, _RET_Q) == "retention"
+
+
+@pytest.mark.parametrize("suffix", [
+    "| retention_quote | none | retention | no",
+    "| retention_quote | hang onto | retention | no",            # a quote with a no
+    "| retention_quote | none | retention | yes",                # yes without a quote
+    "| retention | yes",                                          # decision without a quote
+    "| retention_quote | hang onto cashier's check purchase logs",  # quote without a decision
+    "| retention_quote | hang onto | retention | maybe",
+    "| retention_quote | hang onto | retention | yes | no",
+])
+def test_malformed_or_negative_retention_pair_sets_no_fact_kind_but_never_leaks_into_the_task(suffix):
+    sub = _comp(f"compliance: banks keeping cashier's check logs {suffix}")
+    assert "fact_kind" not in sub and "retention" not in sub["task"].lower().replace("banks keeping", "")
+
+
+def test_invented_retention_quote_is_ignored_by_the_orchestrator_check():
+    from subtask_schema import validated_fact_kind
+
+    sub = _comp("compliance: cashier's check logs | retention_quote | how many years of paperwork | retention | yes")
+    assert sub["fact_kind"] == "retention" and validated_fact_kind(sub, _RET_Q) is None
+
+
+def test_another_fact_tag_wins_over_retention_and_the_other_tags_survive_a_bad_pair():
+    sub = _comp("compliance: keep ePHI backups | security_rule | keep our patient data safe | retention_quote | none | retention | no | context_quote | none | needs_context | no")
+    assert sub["fact_kind"] == "security_rule" and sub["needs_context"] == "no"
+    sub = _comp("compliance: keep ePHI backups | security_rule | keep our patient data safe | retention_quote | how long keep backups | retention | yes")
+    assert sub["fact_kind"] == "security_rule"
+
+
+def test_retention_labels_are_stripped_from_other_agents_lines():
+    subtasks = _graph_for("research: find news on bank record rules | retention_quote | none | retention | no").handle("news on bank record rules").subtasks
+    assert subtasks[0]["task"] == "find news on bank record rules"
+
+
 # --- Issues #33/#37: deterministic cue guards ------------------------------
 
 
