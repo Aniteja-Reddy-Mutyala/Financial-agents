@@ -709,7 +709,7 @@ def test_non_string_supplied_content_degrades_to_bare_followup(store):
 
 
 def test_attached_results_still_win_over_bare_followup(store):
-    reply = _send_reply("Hi Jane,\n\nx\n\nBest,", "none")
+    reply = _send_reply("Hi Jane,\n\nx\n\nBest,", "none", to="jane@example.com")
     req = (
         "email Jane Test the summary\n\nUse the following earlier result as the content this request refers to "
         "(do not invent other content):\n[compliance result]\nSAR is due in 30 days."
@@ -1000,3 +1000,92 @@ def test_malformed_non_text_fields_degrade_to_parse_error(tmp_path, bad):
 def test_parse_reply_that_is_a_json_list_degrades(tmp_path):
     agent, _ = _agent(tmp_path, json.dumps([{"intent": "send"}]))
     assert "couldn't understand" in agent.handle("email Jane").answer
+
+
+# --- Issue #117: garbled bodies, dropped question parts, list-as-send, bare names ----------
+
+
+def _run(store, request, replies, context=""):
+    agent = EmailAgentGraph(llm=_FakeChatSummarizer(replies=replies), email_store=store)
+    return agent.handle(request, context=context)
+
+
+def test_dictated_saying_that_body_is_clean_and_question_mark_free(store):
+    req = (
+        'Hello! Could you please send an email to Test Person (test.person@example.com) with the subject '
+        '"QA-TEST weekly update" saying that the vendor review is on track?'
+    )
+    reply = _send_reply("junk", "that the vendor review is on track", subject="QA-TEST weekly update", to="Test Person")
+    r = _run(store, req, [reply, "Done."])
+    body = r.result["sent_email"]["body"]
+    assert "The vendor review is on track." in body
+    assert "?." not in body and "That the" not in body
+    assert body.startswith("Hi Test,")
+
+
+def test_trailing_also_question_is_not_part_of_the_body(store):
+    req = "email jane@example.com saying that we meet on Monday. Also who did I send it to?"
+    r = _run(store, req, [_send_reply("x", "we meet on Monday", to="jane@example.com"), "Sent."])
+    body = r.result["sent_email"]["body"]
+    assert "Monday" in body and "who did I" not in body.lower()
+
+
+def test_bare_name_is_resolved_to_the_address_in_the_request(store):
+    req = 'send an email to Test Person (test.person@example.com) saying that all is well'
+    r = _run(store, req, [_send_reply("x", "all is well", to="Test Person"), "Sent."])
+    assert r.result["sent_email"]["to"] == "test.person@example.com"
+    assert "test.person@example.com" in r.answer
+
+
+def test_bare_name_is_resolved_from_mailbox_history(store):
+    store.create_email("sent", "priya.fakeperson@example.com", "me@example.com", "Old", "x")
+    r = _run(store, "send it again to her", [_send_reply("x", None, to="Priya Fakeperson"), "Sent."],
+             context="User: email Priya Fakeperson\nAssistant: Sent.")
+    assert r.result["sent_email"]["to"] == "priya.fakeperson@example.com"
+
+
+def test_followup_to_a_bare_name_without_address_asks_instead_of_sending(store):
+    ctx = "User: open case 32\nAssistant: Opened case 32 for Priya Fakeperson."
+    r = _run(store, "send it to Priya Fakeperson", [_send_reply("x", None, to="Priya Fakeperson")], context=ctx)
+    assert store.list_emails("sent") == []
+    assert "address" in r.answer and "Priya Fakeperson" in r.answer
+    assert r.status == "failed"
+
+
+def test_two_matching_addresses_are_not_guessed(store):
+    store.create_email("sent", "sam.a@example.com", "me@example.com", "A", "x")
+    store.create_email("sent", "sam.b@example.com", "me@example.com", "B", "x")
+    from email_agent import _resolve_recipients
+    assert _resolve_recipients("Sam", "email Sam", "", store) == ("Sam", True)
+
+
+def test_sent_address_is_always_in_the_answer(store):
+    r = _run(store, "email jane@example.com that all is well", [_send_reply("x", "all is well", to="jane@example.com"), "Done, it went out."])
+    assert "jane@example.com" in r.answer
+
+
+def test_count_and_list_sent_mail_is_a_list_not_a_send(store):
+    for i in range(5):
+        store.create_email("sent", f"p{i}@example.com", "me@example.com", f"S{i}", "b")
+    req = "Please just show how many emails I sent in total and list the last 3 with recipients."
+    for intent in ("none", "send"):
+        r = _run(store, req, [_send_reply("x", None, to="") .replace('"send"', f'"{intent}"'), "Five in total."])
+        assert r.parsed["intent"] == "list" and r.parsed["folder"] == "sent"
+        assert r.result["total"] == 5 and len(r.result["emails"]) == 3
+    assert len(store.list_emails("sent", limit=100)) == 5  # nothing was sent
+
+
+def test_sent_listing_template_fallback_shows_total(store):
+    from bedrock_llm import BedrockUnavailable
+
+    class _ParseThenDown(_FakeChatSummarizer):
+        def chat(self, system_prompt, user_message):
+            if self.calls:
+                raise BedrockUnavailable("down")
+            return super().chat(system_prompt, user_message)
+
+    for i in range(4):
+        store.create_email("sent", f"p{i}@example.com", "me@example.com", f"S{i}", "b")
+    agent = EmailAgentGraph(llm=_ParseThenDown(replies=[_send_reply("x", None, to="").replace('"send"', '"none"')]), email_store=store)
+    r = agent.handle("list the last 2 emails I sent")
+    assert "4 in total, showing 2" in r.answer and "p3@example.com" in r.answer

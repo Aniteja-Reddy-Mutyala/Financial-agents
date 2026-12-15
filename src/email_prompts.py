@@ -69,7 +69,12 @@ EMAIL_SYNTHESIS_SYSTEM_PROMPT = (
     'one particular email (e.g. "the last one", "what did it say"), '
     "answer about that email directly, quoting what its body says. The "
     "emails are listed newest first, so \"the last one\" or \"the latest\" "
-    "means the FIRST email in the list, the most recent one."
+    "means the FIRST email in the list, the most recent one. If the "
+    "request has more than one part (e.g. an action plus a question like "
+    '"who did I send it to?"), answer every part from the data you have, '
+    "or say plainly that you can't. When the mailbox result has a \"total\", "
+    "it is the full count in that folder (only some may be listed). Name "
+    "recipients by their email address."
 )
 
 

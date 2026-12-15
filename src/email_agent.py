@@ -217,7 +217,9 @@ _RESULT_BLOCK = re.compile(r"\[[a-z]+ result\]\n", re.I)
 # Passive context the orchestrator appends to a vague subtask.
 _CONTEXT_SUFFIX = re.compile(r'\s*\((?:"it" refers to|regarding case)[^\n]*\)\s*$', re.I)
 # "email Jane that our meeting is confirmed" / "... saying I resign"
-_CONTENT_CLAUSE = re.compile(r"(?<!so )\b(?:that|saying|stating)\s+(.+)$", re.I | re.S)
+_CONTENT_CLAUSE = re.compile(r"(?<!so )\b(?:(?:that|saying|stating)\s+)+(.+)$", re.I | re.S)
+# "... on track? Also who did I send it to?": a second ask to the assistant, not message content (#117)
+_ALSO_PART = re.compile(r"(?<=[.!?])\s+(?:and\s+)?(?:also|btw|by the way)\b.*$", re.I | re.S)
 _THIRD_PERSON = re.compile(r"\b(she|he|they|she's|he's|they're)\b", re.I)
 
 
@@ -273,7 +275,7 @@ def _stated_content(task: str) -> str:
     m = _CONTENT_CLAUSE.search(task)
     if not m:
         return ""
-    content = m.group(1).strip().rstrip(".!")
+    content = _ALSO_PART.sub("", m.group(1).strip()).strip().rstrip(".!? ")
     if not content or _THIRD_PERSON.search(content) or len(content) > 300:
         return ""
     return _you(content)[0].upper() + _you(content)[1:] + "."
@@ -339,6 +341,75 @@ def _polish_body(body: str, to: str) -> str:
 # --- Node functions ---------------------------------------------------------
 
 
+_ADDRESS = re.compile(r"[\w.+\-]+@[\w\-]+(?:\.[\w\-]+)+")
+
+
+def _name_tokens(text: str) -> set:
+    return {t for t in re.findall(r"[a-z0-9]+", text.lower()) if len(t) > 1}
+
+
+def _address_matches(name: str, addr: str) -> bool:
+    want = _name_tokens(name)
+    have = _name_tokens(addr.split("@")[0])
+    return bool(want) and (want <= have or (have and have <= want))
+
+
+def _resolve_one(name: str, request: str, context: str, email_store) -> str:
+    """#117: a bare name ("Test Person") becomes a real address only if one in the
+    user's request, then the earlier turn, then the mailbox, matches its name
+    tokens, and only one does. "" when none or several (never guess)."""
+    tiers = [_ADDRESS.findall(request), _ADDRESS.findall(context)]
+    if email_store is not None:
+        try:
+            box = [e[k] for f in VALID_FOLDERS for e in email_store.list_emails(folder=f, limit=10_000) for k in ("from", "to")]
+        except StoreUnavailable:
+            box = []
+        tiers.append([a for x in box for a in _ADDRESS.findall(x)])
+    for addrs in tiers:
+        found = {a.lower() for a in addrs if a.lower() != DEMO_FROM_ADDRESS and _address_matches(name, a)}
+        if len(found) == 1:
+            return found.pop()
+        if len(found) > 1:
+            return ""
+    return ""
+
+
+def _resolve_recipients(to: str, request: str, context: str, email_store) -> tuple:
+    """(to with every bare name replaced by its address where one is known, True if
+    some name has no address)."""
+    out, unresolved = [], False
+    for t in (x.strip() for x in to.split(",")):
+        if not t:
+            continue
+        if "@" in t:
+            out.append(t)
+            continue
+        addr = _resolve_one(re.sub(r"\(.*?\)", " ", t), request, context, email_store)
+        unresolved = unresolved or not addr
+        out.append(addr or t)
+    return ", ".join(out), unresolved
+
+
+# A request to list/count what the user sent is a read, never a send (#117).
+_LIST_CUE = re.compile(r"\b(list|show|display|how many|count|number of)\b", re.I)
+_SEND_VERB = re.compile(r"\bsend\b|\bcompose\b|\bdraft\b|\bwrite\s+(?:an?\s+)?(?:email|mail)\b", re.I)
+_NUMBER_WORDS = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten".split())}
+_LAST_N = re.compile(r"\b(?:last|latest|recent|most recent|first|top)\s+(\d+|" + "|".join(_NUMBER_WORDS) + r")\b", re.I)
+
+
+def _is_sent_listing(request: str) -> bool:
+    return bool(_LIST_CUE.search(request) and _SENT_CUE.search(request) and not _SEND_VERB.search(request))
+
+
+def _requested_count(request: str) -> int:
+    m = _LAST_N.search(request)
+    if not m:
+        return 0
+    tok = m.group(1).lower()
+    n = int(tok) if tok.isdigit() else _NUMBER_WORDS[tok]
+    return max(0, min(n, 50))
+
+
 def _recipient_supported(to, request: str, context: str) -> bool:
     """#30: with an earlier turn in the prompt, a recipient must be words the
     user or that turn actually wrote (an address, or just its name part)."""
@@ -376,7 +447,7 @@ def _coerce_text_fields(parsed: dict) -> None:
             raise ValueError(f"malformed {key!r} in parse result: {val!r}")
 
 
-def parse_request_node(state: EmailState, *, llm: Chatter) -> dict:
+def parse_request_node(state: EmailState, *, llm: Chatter, email_store=None) -> dict:
     context = state.get("context") or ""
     try:
         raw = llm.chat(PARSE_REQUEST_SYSTEM_PROMPT, build_parse_request_message(state["request"], context))
@@ -384,6 +455,10 @@ def parse_request_node(state: EmailState, *, llm: Chatter) -> dict:
         if not isinstance(parsed, dict):
             raise ValueError(f"malformed parse result: {parsed!r}")
         _coerce_text_fields(parsed)
+        if parsed.get("intent") in ("none", "send", "list", None) and _is_sent_listing(state["request"]):
+            # #117: "how many emails did I send, list the last 3" is a read of Sent
+            parsed.update({"intent": "list", "folder": "sent", "to": "", "body": ""})
+            parsed["limit"] = _requested_count(state["request"])
         if parsed.get("intent") not in VALID_INTENTS:
             raise ValueError(f"malformed parse result: {parsed!r}")
         if parsed["intent"] == "send" and not parsed.get("to"):
@@ -391,6 +466,12 @@ def parse_request_node(state: EmailState, *, llm: Chatter) -> dict:
             return {"parsed": parsed, "trace": _log(state, "EmailOrchestrator", f"parse failed ({parsed['error']})")}
         if parsed["intent"] == "send" and context and not _recipient_supported(parsed["to"], state["request"], context):
             raise ValueError(f"recipient {parsed['to']!r} is in neither the request nor the earlier conversation")
+        if parsed["intent"] == "send":
+            parsed["to"], no_address = _resolve_recipients(parsed["to"], state["request"], context, email_store)
+            if no_address and (context or _RESULT_MARKER in state["request"]):
+                # #117: a follow-up must not go to a bare name; ask for the address
+                parsed = {"intent": "unavailable", "kind": "missing_address", "error": f"no address for {parsed['to']!r}", "name": parsed["to"]}
+                return {"parsed": parsed, "trace": _log(state, "EmailOrchestrator", f"parse failed ({parsed['error']})")}
     except (BedrockUnavailable, GroqUnavailable, OpenAIUnavailable, AnthropicUnavailable, ValueError, json.JSONDecodeError) as exc:
         # Nothing structured to route on — covers both "the LLM call
         # itself failed" and "it returned something we can't act on."
@@ -463,6 +544,11 @@ def parse_error_node(state: EmailState) -> dict:
     # The raw parse error goes to the trace only, not the user-facing answer.
     if state["parsed"].get("kind") == "missing_recipient":
         answer = "Who should I send this to? Tell me the recipient's name or email address and I'll send it."
+    elif state["parsed"].get("kind") == "missing_address":
+        answer = (
+            f"I don't have an email address for {state['parsed'].get('name') or 'that recipient'}, so I haven't sent anything. "
+            "What address should I use?"
+        )
     else:
         answer = (
             "I couldn't understand that email request well enough to act on it. "
@@ -544,12 +630,13 @@ def search_emails_node(state: EmailState, *, email_store: EmailStore) -> dict:
 def list_emails_node(state: EmailState, *, email_store: EmailStore) -> dict:
     parsed = state["parsed"]
     try:
-        emails = email_store.list_emails(folder=parsed["folder"])
+        every = email_store.list_emails(folder=parsed["folder"], limit=10_000)
     except StoreUnavailable as exc:
         trace = _log(state, "EmailRetriever", f"mailbox store unavailable ({exc})")
         return {"result": {"error": str(exc)}, "trace": trace}
-    trace = _log(state, "EmailRetriever", f"found {len(emails)} email(s) in {parsed['folder']}")
-    return {"result": {"folder": parsed["folder"], "emails": emails}, "trace": trace}
+    emails = every[: parsed.get("limit") or 10]
+    trace = _log(state, "EmailRetriever", f"found {len(every)} email(s) in {parsed['folder']}")
+    return {"result": {"folder": parsed["folder"], "emails": emails, "total": len(every)}, "trace": trace}
 
 
 def _template_draft(state: EmailState) -> str:
@@ -569,7 +656,9 @@ def _template_draft(state: EmailState) -> str:
             else:
                 lines.append(f"No emails in {folder}.")
         else:
-            lines.append(f"Emails in {folder}:")
+            total = result.get("total")
+            count = f" ({total} in total, showing {len(result['emails'])})" if total is not None else ""
+            lines.append(f"Emails in {folder}{count}:")
             for e in result["emails"]:
                 lines.append(f"  • [{e['timestamp']}] {e['subject']} (from {e['from']} to {e['to']})")
     else:
@@ -601,6 +690,9 @@ def synthesize_node(state: EmailState, *, llm: Chatter) -> dict:
         sent = state["result"].get("sent_email")
         if sent:
             answer = _faithful_subject(answer, sent["subject"])
+        if sent and sent["to"].lower() not in answer.lower():
+            # #117: the real address(es), not a bare name, are always shown (also answers "who did I send it to")
+            answer = f"{answer}\n\nSent to: {sent['to']}"
         if sent and sent["body"] not in answer:
             # Guarantee: the user always sees what actually went out.
             answer = f"{answer}\n\nMessage sent:\n{sent['body']}"
@@ -619,7 +711,7 @@ class EmailAgentGraph:
 
     def _build_graph(self):
         graph = StateGraph(EmailState)
-        graph.add_node("parse_request", lambda s: parse_request_node(s, llm=self.llm))
+        graph.add_node("parse_request", lambda s: parse_request_node(s, llm=self.llm, email_store=self.email_store))
         graph.add_node("parse_error", parse_error_node)
         graph.add_node("store_error", store_error_node)
         graph.add_node("send", lambda s: send_email_node(s, email_store=self.email_store))
