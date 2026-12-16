@@ -111,6 +111,7 @@ class ComplianceState(TypedDict, total=False):
     fact_kind: str  # the Planner's validated retention/deadline/threshold schema field (single source of truth when present)
     bsa_topic: str  # the Planner's validated "sar_filing"/"info_sharing" tag (GitHub #25); may override the classifier
     needs_context: str  # the Planner's validated "no": the message is self-contained, skip the clarify check (GitHub #14)
+    earlier_note: str  # GitHub #124: orchestrator-built note carrying the previous turn's figures into a follow-up
     asked: str  # the user's own question when `query` is an orchestrator-resolved rewrite of it (single-subtask plans only)
     structuring_flag: bool  # the model-based intent check said YES (src/structuring_intent.py); regex guard is separate
     plan: dict
@@ -664,6 +665,8 @@ def summarizer_node(state: ComplianceState, *, llm: Summarizer) -> dict:
     # via the intent description so the .summarize() interface is unchanged.
     hints = _answer_hints(state["query"], state["intent"].get("intent"), [e["source_id"] for e in evidence], state.get("asked"), state.get("fact_kind"), state.get("regime"))
     intent_description = state["intent"]["description"] + (f"\n{hints}" if hints else "")
+    if state.get("earlier_note"):
+        intent_description += f"\n{state['earlier_note']}"
     try:
         llm_answer = llm.summarize(
             query=state["query"],
@@ -818,7 +821,8 @@ class ComplianceAgentGraph:
         return graph.compile()
 
     def handle(self, query: str, user_question: Optional[str] = None, fact_kind: Optional[str] = None,
-               needs_context: Optional[str] = None, bsa_topic: Optional[str] = None) -> SimpleNamespace:
+               needs_context: Optional[str] = None, bsa_topic: Optional[str] = None,
+               earlier_note: Optional[str] = None) -> SimpleNamespace:
         """`user_question`: the user's own words when `query` is the orchestrator's resolved rewrite of a follow-up;
         used only to decide retention-vs-deadline (GitHub #64), never for retrieval or the prompt.
         `fact_kind`: the Planner's schema field ("retention"/"deadline"/"threshold"), already validated against the user's
@@ -833,6 +837,8 @@ class ComplianceAgentGraph:
                 init["fact_kind"] = fact_kind
             if bsa_topic in ("sar_filing", "info_sharing"):  # GitHub #25: validated by the orchestrator
                 init["bsa_topic"] = bsa_topic
+            if earlier_note:  # built in code by the orchestrator from the previous turn; only shown to the summarizer
+                init["earlier_note"] = str(earlier_note)[:600]
             if needs_context == "no":  # only the safe direction is accepted (it can only skip the clarify route)
                 init["needs_context"] = "no"
             final_state = self.app.invoke(init, config=config)

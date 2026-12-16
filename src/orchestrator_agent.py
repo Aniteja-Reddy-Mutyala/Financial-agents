@@ -481,6 +481,33 @@ def _is_referential(query: str) -> bool:
     return bool(_REFERENTIAL.search(query)) or len(query.split()) <= _SHORT_FOLLOWUP_WORDS
 
 
+_MONEY = re.compile(r"\$\s?\d[\d,]*(?:\.\d+)?")
+_BARE_AMOUNT = re.compile(r"(?<![\d$,.])\d{1,3}(?:,\d{3})+(?![\d,])|(?<![\d$,.])\d{4,9}(?![\d,])")
+
+
+def earlier_turn_note(history) -> str:
+    """GitHub #124: the Planner's rewrite of a follow-up ("can we tell the customer we filed it?") drops figures
+    the previous turn established (the $28,500 total). Carry them in code: dollar amounts the user typed in, and
+    $ amounts the answer stated, in the last turn only. Also tells the agent not to comment on the earlier
+    question's coverage. "" when there is no history."""
+    turns = clean_history(history)
+    if not turns:
+        return ""
+    last = turns[-1]
+    q, a = str(last.get("query", "")), str(last.get("answer", ""))
+    seen = []
+    for m in [x.replace(" ", "") for x in _MONEY.findall(a)] + [f"${int(x.replace(',', '')):,}" for x in _BARE_AMOUNT.findall(q)]:
+        if m not in seen:
+            seen.append(m)
+    note = ("This question is a follow-up. Answer only the current question; the previous turn already answered "
+            "its own question, so do not say the excerpts fail to cover anything from the previous turn.")
+    if seen:
+        seen.sort(key=lambda m: -float(m.lstrip("$").replace(",", "") or 0))  # the aggregate total is the largest
+        note += (" Dollar figures established in the previous turn, largest first: " + ", ".join(seen[:6])
+                 + ". When the answer refers to the customer's activity, use these (the combined total, not one deposit alone).")
+    return note
+
+
 def order_subtasks(subtasks: list) -> list:
     """Issue #38: an email that pulls in other steps' output ("the case
     number", "the ctr rule", "the summary") must run after them, whatever
@@ -693,6 +720,10 @@ def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dic
                 # A one-subtask plan IS the user's question: the compliance agent decides retention-vs-deadline
                 # from the user's own words, not the planner's rewrite of a follow-up (GitHub #64).
                 kwargs["user_question"] = state["query"]
+            if single and has_history and _is_referential(state["query"]) and _accepts_kwarg(agent, "earlier_note"):
+                note = earlier_turn_note(state.get("history"))
+                if note:
+                    kwargs["earlier_note"] = note
             if _accepts_kwarg(agent, "fact_kind"):
                 # The Planner's schema field, trusted only when its evidence quote is in the user's own words;
                 # otherwise the agent keeps its regex decision (GitHub #61/#64).
