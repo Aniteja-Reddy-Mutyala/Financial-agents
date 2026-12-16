@@ -416,6 +416,93 @@ def _query_is_case_number(query: str, request: str) -> Optional[int]:
     return only if left and all(w.isdigit() and int(w) == only for w in left) else None
 
 
+# Issue #122: "close the last one on that list" closed #18 instead of #15. The
+# case agent never sees the list, so a positional word cannot be mapped to an id
+# by the model: the id must come from the user's own words (or from a list block
+# attached to the request). Otherwise ask, and write nothing.
+_ORDINALS = {
+    "first": 0, "top": 0, "1st": 0, "second": 1, "2nd": 1, "third": 2, "3rd": 2, "fourth": 3, "4th": 3,
+    "fifth": 4, "5th": 4, "sixth": 5, "6th": 5, "seventh": 6, "7th": 6, "eighth": 7, "8th": 7,
+    "ninth": 8, "9th": 8, "tenth": 9, "10th": 9, "last": -1, "final": -1, "bottom": -1,
+}
+_POSITION_WORD = "|".join(sorted(_ORDINALS, key=len, reverse=True) + ["next", "previous", "middle", r"\d+(?:st|nd|rd|th)"])
+_POSITIONAL = re.compile(
+    rf"\b(?:{_POSITION_WORD})\s+(?:one|case|ticket|item|entry|result|record|line)\b"
+    r"|\b(?:one|case|ticket|item|entry)\s+(?:at|on|in|from)\s+the\s+(?:end|bottom|top|start|beginning)\b"
+    r"|\b(?:on|in|from|of)\s+(?:that|the|this)\s+list\b"
+    r"|\bone\s+(?:above|below)\b",
+    re.IGNORECASE,
+)
+_POSITION_PICK = re.compile(rf"\b({'|'.join(sorted(_ORDINALS, key=len, reverse=True))})\b", re.IGNORECASE)
+_REGARDING_SUFFIX = re.compile(r"\s*\(regarding case \d+\)\s*$", re.IGNORECASE)
+_EXPLICIT_ID = re.compile(r"\b(?:case|ticket|id)\s*(?:number|no\.?|id)?\s*#?\s*(\d+)\b|#\s*(\d+)\b", re.IGNORECASE)
+_LISTED_ID = re.compile(r"#\s*(\d+)\b")
+_CASE_REF_KINDS = {"number", "positional", "description", "none"}
+
+CLARIFY_ANSWER = (
+    "Which case do you mean? I can't tell from \"{words}\" which case it is, so I haven't changed anything. "
+    "Please give me the case number, for example 'close case 15'.\n" + _LOCAL_NOTE
+)
+
+
+def _user_words(request: str, original_query: str = "") -> str:
+    """The user's own wording: no earlier-result block, no orchestrator '(regarding case N)' suffix."""
+    return _REGARDING_SUFFIX.sub("", _own_request(request)).strip() + (" " + original_query if original_query else "")
+
+
+def _listed_ids(request: str) -> list:
+    """Ids shown in an earlier-result block attached to the request, in display order."""
+    block = _BLOCK_MARKER.search(request or "")
+    seen: list = []
+    for m in _LISTED_ID.finditer(request[block.start():] if block else ""):
+        if int(m.group(1)) not in seen:
+            seen.append(int(m.group(1)))
+    return seen
+
+
+def _case_ref_positional(case_ref, words: str) -> bool:
+    """True when the model's typed case_ref says positional AND its evidence quote is in the user's words."""
+    if not isinstance(case_ref, dict) or case_ref.get("kind") != "positional":
+        return False
+    evidence = _squash(as_text(case_ref.get("evidence")))
+    return bool(evidence) and evidence in _squash(words)
+
+
+def _wants_positional(request: str, original_query: str, case_ref) -> bool:
+    words = _user_words(request, original_query)
+    return bool(_POSITIONAL.search(words)) or _case_ref_positional(case_ref, words)
+
+
+def _check_update_target(parsed: dict, request: str, original_query: str, case_ref) -> tuple:
+    """(clarify_words_or_None, trace_notes). Sets parsed['case_id'] when a position resolves
+    against a listed block. Never raises; any doubt about the target means ask."""
+    try:
+        words = _user_words(request, original_query)
+        explicit = {int(a or b) for a, b in _EXPLICIT_ID.findall(words)}
+        case_id = parsed["case_id"]
+        positional = _wants_positional(request, original_query, case_ref)
+        if positional and case_id not in explicit:
+            listed = _listed_ids(request)
+            pick = _POSITION_PICK.search(_POSITIONAL.search(words).group(0)) if _POSITIONAL.search(words) else None
+            if listed and pick and _ORDINALS[pick.group(1).lower()] in range(-1, len(listed)):
+                resolved = listed[_ORDINALS[pick.group(1).lower()]]
+                parsed["case_id"] = resolved
+                return None, [f"position {pick.group(1)!r} resolved to #{resolved} from the listed ids {listed} (model said {case_id})"]
+            return words.strip(), [f"positional reference in {words.strip()!r} but no case number or list to resolve it; asking (model said {case_id})"]
+        if case_id is None or (case_id not in explicit and not re.search(rf"(?<!\d){case_id}(?!\d)", request)):
+            return words.strip(), [f"case id {case_id} appears nowhere in the request; asking instead of writing"]
+        return None, []
+    except Exception as exc:
+        return (request or "that")[:120], [f"could not check the update target ({exc}); asking instead of writing"]
+
+
+def clarify_node(state: "CaseState") -> dict:
+    """An ambiguous update target: ask which case, from code. No LLM call, no store write."""
+    words = state["parsed"].get("clarify_words") or "that"
+    trace = _log(state, "CaseSummarizer", "ambiguous update target — asked which case (no store write)")
+    return {"answer": CLARIFY_ANSWER.format(words=words[:120]), "status": STATUS_OK, "trace": trace}
+
+
 class CaseState(TypedDict, total=False):
     request: str
     original_query: str
@@ -441,6 +528,7 @@ def parse_request_node(state: CaseState, *, llm: Chatter) -> dict:
         trace = _log(state, "CaseOrchestrator", f"lookup of case {direct['record_id']} read in code -> {direct}")
         return {"parsed": direct, "trace": trace}
     missing_open_title = False
+    case_ref = None
     update_notes: list = []
     note_obj = None
     try:
@@ -456,11 +544,14 @@ def parse_request_node(state: CaseState, *, llm: Chatter) -> dict:
         if intent == "open" and not as_text(parsed.get("title")).strip():
             missing_open_title = True
             raise ValueError(f"'open' request had no title: {parsed!r}")
+        case_ref = parsed.pop("case_ref", None)
         if intent == "update":
             try:
                 parsed["case_id"] = int(parsed.get("case_id"))
             except (TypeError, ValueError):
-                raise ValueError(f"'update' request named no case id: {parsed!r}")
+                if not _wants_positional(state["request"], state.get("original_query") or "", case_ref):
+                    raise ValueError(f"'update' request named no case id: {parsed!r}")
+                parsed["case_id"] = None  # a position, not a number: _check_update_target resolves or asks
             update_notes = _ground_update_fields(parsed, state["request"])
             has_change = (
                 _clean(parsed.get("status"), VALID_STATUSES)
@@ -481,6 +572,13 @@ def parse_request_node(state: CaseState, *, llm: Chatter) -> dict:
         # "How many cases in total?" is answerable in code even when the parse failed (#59).
         parsed = {"intent": "list"}
         intent = "list"
+
+    if intent == "update":
+        clarify_words, target_notes = _check_update_target(parsed, state["request"], state.get("original_query") or "", case_ref)
+        update_notes = update_notes + target_notes
+        if clarify_words is not None:
+            trace = _log(state, "CaseOrchestrator", f"update target unclear -> {target_notes}")
+            return {"parsed": {"intent": "clarify", "clarify_words": clarify_words}, "trace": trace}
 
     parsed["title"] = as_text(parsed.get("title")).strip()
     parsed["description"] = parsed.get("description") or ""
@@ -576,6 +674,8 @@ def parse_request_node(state: CaseState, *, llm: Chatter) -> dict:
 
 def route_after_parse(state: CaseState) -> str:
     intent = state["parsed"].get("intent")
+    if intent == "clarify":
+        return "clarify"
     if intent in VALID_INTENTS:
         return intent
     return "parse_error"
@@ -899,6 +999,7 @@ class CaseAgentGraph:
         graph.add_node("parse_error", parse_error_node)
         graph.add_node("store_error", store_error_node)
         graph.add_node("help", help_node)
+        graph.add_node("clarify", clarify_node)
         graph.add_node("open", lambda s: open_case_node(s, case_store=self.case_store))
         graph.add_node("update", lambda s: update_case_node(s, case_store=self.case_store))
         graph.add_node("search", lambda s: search_cases_node(s, case_store=self.case_store))
@@ -909,11 +1010,12 @@ class CaseAgentGraph:
         graph.add_conditional_edges(
             "parse_request",
             route_after_parse,
-            {"open": "open", "update": "update", "search": "search", "list": "list", "help": "help", "parse_error": "parse_error"},
+            {"open": "open", "update": "update", "search": "search", "list": "list", "help": "help", "clarify": "clarify", "parse_error": "parse_error"},
         )
         graph.add_edge("parse_error", END)
         graph.add_edge("store_error", END)
         graph.add_edge("help", END)
+        graph.add_edge("clarify", END)
         for node in ("open", "update", "search", "list"):
             graph.add_conditional_edges(
                 node, route_after_store_op, {"synthesize": "synthesize", "store_error": "store_error"}

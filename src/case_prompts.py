@@ -16,8 +16,16 @@ PARSE_REQUEST_SYSTEM_PROMPT = (
     'or "none" if the request is not clearly one of those '
     "(gibberish, punctuation only, a greeting, or something unrelated) "
     "— never guess an intent for a request that doesn't ask for one.\n"
-    '- "case_id": the integer id of the case for an "update" request '
-    '(e.g. "case 3", "#3"), otherwise null.\n'
+    '- "case_id": the integer id of the case for an "update" request, '
+    'only if the request states the number (e.g. "case 3", "#3"); never guess one from '
+    '"the last one"/"that list" or any other positional wording; otherwise null.\n'
+    '- "case_ref": for an "update" request, an object {"evidence": ..., "kind": ...} '
+    '(evidence FIRST): "evidence" is the exact words copied from the request that say WHICH case, '
+    'and "kind" is "number" (the request states the case number, e.g. "case 3", "#3"), '
+    '"positional" (a position in a list such as "the last one", "the first one on that list", "the third one"), '
+    '"description" (it describes the case, e.g. "the structuring case"), or "none". '
+    'For a positional reference you cannot see the list, so "case_id" must be null. '
+    'For other intents use {"evidence": "", "kind": "none"}.\n'
     '- "title": a short title for an "open" request (invent a '
     'reasonable one from what was described), otherwise "".\n'
     '- "description": details for an "open" request, otherwise "".\n'

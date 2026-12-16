@@ -1172,3 +1172,113 @@ def test_schema_update_note_object_appends_text(store):
 def test_schema_prompt_puts_evidence_before_text():
     from case_prompts import PARSE_REQUEST_SYSTEM_PROMPT as p
     assert p.index('"evidence"') < p.index('"text"')
+
+
+# --- Issue #122: positional words must not pick a case ------------------------
+
+
+def _seed(store, n=5):
+    for i in range(1, n + 1):
+        store.create_case(f"Case {i}", priority="high")
+
+
+def _snapshot(store):
+    return [(c["id"], c["status"], c["priority"], len(c["notes"])) for c in store.list_cases(limit=100)]
+
+
+def _update(store, request, case_id, ref=None, **fields):
+    fake = _FakeChatSummarizer(replies=[_parse_reply("update", case_id=case_id, case_ref=ref, **fields), "Done."])
+    return CaseAgentGraph(llm=fake, case_store=store).handle(request), fake
+
+
+@pytest.mark.parametrize("request_text", [
+    "close the last one on that list and add note: duplicate of 24",
+    "escalate the first one from that list",
+    "mark the third one on the list as in review",
+    "close the one at the end of that list",
+    "close the last one on that list (regarding case 4)",  # orchestrator suffix is a guess, not the user's words
+])
+def test_positional_update_asks_and_writes_nothing(store, request_text):
+    _seed(store)
+    before = _snapshot(store)
+    result, _ = _update(store, request_text, 4, status="closed", note="duplicate of 24")
+    assert _snapshot(store) == before
+    assert "Which case" in result.answer and result.status == "ok"
+    assert result.case_id is None
+
+
+def test_positional_with_null_id_asks_instead_of_parse_error(store):
+    _seed(store)
+    before = _snapshot(store)
+    result, _ = _update(store, "close the last one on that list", None, status="closed")
+    assert "Which case" in result.answer
+    assert _snapshot(store) == before
+
+
+def test_schema_positional_evidence_in_request_asks(store):
+    _seed(store)
+    before = _snapshot(store)
+    ref = {"evidence": "the final entry", "kind": "positional"}
+    result, _ = _update(store, "close the final entry", 3, ref=ref, status="closed")
+    assert "Which case" in result.answer and _snapshot(store) == before
+
+
+def test_schema_positional_with_invented_evidence_is_ignored(store):
+    _seed(store)
+    ref = {"evidence": "the last one", "kind": "positional"}
+    _update(store, "close case 2", 2, ref=ref, status="closed")
+    assert store.get_case(2)["status"] == "closed"
+
+
+@pytest.mark.parametrize("request_text,case_id", [
+    ("close case 15 and add note: duplicate of 24", 15),
+    ("close case 15, the last one on that list", 15),
+    ("escalate #3", 3),
+])
+def test_explicit_number_still_updates(store, request_text, case_id):
+    _seed(store, 16)
+    _update(store, request_text, case_id, status="closed" if "close" in request_text else "escalated")
+    assert store.get_case(case_id)["status"] != "open"
+
+
+def test_orchestrator_regarding_suffix_still_works_for_deictic_requests(store):
+    _seed(store)
+    _update(store, "make that case low priority (regarding case 4)", 4, priority="low")
+    assert store.get_case(4)["priority"] == "low"
+
+
+def test_position_resolves_against_a_listed_block(store):
+    _seed(store, 16)
+    block = "\n\n[prior turn's result]\n#3 A\n#9 B\n#15 C\n"
+    _update(store, "close the last one on that list" + block, 2, status="closed")
+    assert store.get_case(15)["status"] == "closed" and store.get_case(2)["status"] == "open"
+    _update(store, "escalate the first one on that list" + block, None, status="escalated")
+    assert store.get_case(3)["status"] == "escalated"
+
+
+def test_position_beyond_the_listed_block_asks(store):
+    _seed(store)
+    before = _snapshot(store)
+    result, _ = _update(store, "close the fifth one on that list\n\n[earlier result]\n#1 A\n#2 B\n", 1, status="closed")
+    assert "Which case" in result.answer and _snapshot(store) == before
+
+
+def test_invented_case_id_not_in_request_asks(store):
+    _seed(store)
+    before = _snapshot(store)
+    result, _ = _update(store, "close the structuring case", 3, status="closed")
+    assert "Which case" in result.answer and _snapshot(store) == before
+
+
+def test_target_check_failure_asks_instead_of_writing(store, monkeypatch):
+    import case_agent
+    _seed(store)
+    before = _snapshot(store)
+    monkeypatch.setattr(case_agent, "_wants_positional", lambda *a, **k: 1 / 0)
+    result, _ = _update(store, "close case 2", 2, status="closed")
+    assert "Which case" in result.answer and _snapshot(store) == before
+
+
+def test_parse_prompt_has_case_ref_evidence_first_and_no_guessing():
+    from case_prompts import PARSE_REQUEST_SYSTEM_PROMPT as p
+    assert p.index('"case_ref"') < p.index('"title"') and "never guess" in p
