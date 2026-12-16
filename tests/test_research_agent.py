@@ -527,11 +527,11 @@ def test_issue_118_citation_markers_are_stripped_from_the_report():
 
 @pytest.mark.parametrize("query", [
     "look online for whether the OCC fined any bank for AML failures this year",
-    "FinCEN enforcement actions against casinos in the past few months, and synthesize a report with sources",
+    "FinCEN enforcement actions against casinos in the past few months, and synthesize a report with sources, what the agency said",
     "HIPAA breach settlements announced by HHS in October 2026 reports",
 ])
 def test_no_scope_note_for_time_and_instruction_words(query):
-    snippet = [{"title": "OCC AML", "url": "https://x.example/o", "snippet": "OCC consent order, FinCEN casino penalty, HIPAA settlement."}]
+    snippet = [{"title": "OCC AML", "url": "https://x.example/o", "snippet": "OCC consent order for AML failures, FinCEN casino penalty, HIPAA settlement, October."}]
     searcher = _FakeWebSearcher({derive_search_query(query): snippet})
     result = ResearchAgentGraph(llm=_FakeChatSummarizer("Answer."), web_searcher=searcher).handle(query=query)
     assert "Coverage note" not in result.answer

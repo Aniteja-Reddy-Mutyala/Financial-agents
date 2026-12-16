@@ -379,7 +379,7 @@ _SCOPE_IGNORE = frozenset(
 _SCOPE_IGNORE_STEMS = frozenset(
     "year month week quart today tonig yeste recen lates lately past few last next ago since "
     "days decad repor announ summa synth searc citin cited sourc websi onlin "
-    "quick brief news updat overv".split()
+    "quick brief news updat overv said says".split()
 )
 
 
