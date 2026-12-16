@@ -493,6 +493,7 @@ def hipaa_retention_query(query, asked=None, fact_kind=None) -> str:
 
 
 CTR_DEADLINE_QUERY = "a report shall be filed by the financial institution within 15 days following the day on which the reportable transaction occurred"
+CTR_THRESHOLD_QUERY = "financial institution shall file a report of each deposit, withdrawal or exchange of currency involving a transaction in currency of more than $10,000"
 RETENTION_QUERY = "all records required to be retained by this chapter shall be retained for a period of five years, nature of records and retention period"
 _CTR_WORD = re.compile(r"\bctrs?\b|currency (?:transaction )?reports?", re.I)
 _DEADLINE_ASK = re.compile(_DEADLINE_CUE, re.I)
@@ -509,6 +510,8 @@ def bsa_extra_query(query, asked=None, fact_kind=None) -> str:
     "how long do we have to file a currency transaction report" (GitHub #53). Never raises."""
     try:
         q = str(query or "")
+        if fact_kind == "threshold" and _CTR_WORD.search(q):
+            return CTR_THRESHOLD_QUERY  # GitHub #128: "look up the CTR threshold and summarize it" must still find 1010.311
         keep = retention_question(q, asked, fact_kind)  # "how long do we keep CTRs" is not a CTR filing-deadline question (#64)
         if not keep and _CTR_WORD.search(q) and _DEADLINE_ASK.search(q):
             return CTR_DEADLINE_QUERY

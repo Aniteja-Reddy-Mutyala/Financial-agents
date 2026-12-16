@@ -206,3 +206,31 @@ def test_compliance_handle_ignores_a_bogus_fact_kind():
     comp = ComplianceAgentGraph(llm=_LLM(), retriever=_Retriever())
     assert "Deadline (checked against" in comp.handle(RESOLVED[0], fact_kind="bogus").answer
     assert "Deadline (checked against" not in comp.handle(RESOLVED[0], fact_kind="retention").answer
+
+
+# GitHub #128: "look up the CTR threshold and email Sam the summary" reached compliance as a reworded task whose
+# retrieval query missed 31 CFR 1010.311. A validated "threshold" kind on a CTR question adds a standalone search.
+def test_threshold_kind_on_a_ctr_question_adds_the_threshold_search():
+    from threshold_facts import CTR_THRESHOLD_QUERY
+    task = "look up the Currency Transaction Report (CTR) filing threshold under the BSA and summarize it"
+    assert bsa_extra_query(task, None, "threshold") == CTR_THRESHOLD_QUERY
+    assert "10,000" in CTR_THRESHOLD_QUERY
+
+
+@pytest.mark.parametrize("q,kind", [
+    ("what is the CTR threshold", None),                  # no validated kind: unchanged
+    ("what is the SAR threshold", "threshold"),            # not a CTR question
+    ("how long do we keep CTRs", "retention"),
+])
+def test_threshold_search_is_not_added_elsewhere(q, kind):
+    from threshold_facts import CTR_THRESHOLD_QUERY
+    assert bsa_extra_query(q, None, kind) != CTR_THRESHOLD_QUERY
+
+
+@pytest.mark.parametrize("answer", [
+    "I wasn't able to confirm the CTR threshold. The excerpts do not state the dollar figure.",
+    "I was not able to determine the threshold from the retrieved text.",
+])
+def test_failed_compliance_answer_counts_as_nothing_to_send(answer):
+    from orchestrator_agent import _is_empty_answer
+    assert _is_empty_answer(answer)
