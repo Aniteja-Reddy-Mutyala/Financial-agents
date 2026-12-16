@@ -1694,3 +1694,37 @@ def test_email_agent_receives_the_users_own_words_for_evidence_checks():
     from orchestrator_agent import _accepts_kwarg
 
     assert _accepts_kwarg(EmailAgentGraph(llm=object(), email_store=object()), "original_query")
+
+
+# GitHub #122: a case id the Planner adds for a positional phrase is re-checked in code.
+_LIST_HISTORY = [{"query": "list all open cases", "answer": "#43 a\n#42 b\n#41 c\n#35 d\n#34 e"}]
+
+
+def test_ground_case_task_resolves_last_against_listed_ids():
+    from orchestrator_agent import _ground_case_task
+    task, note = _ground_case_task("close case 39 (the last one on the list), and note x", "close the last one", _LIST_HISTORY)
+    assert task == "close case 34, and note x" and "34" in note
+
+
+def test_ground_case_task_resolves_ordinal_and_keeps_correct_id():
+    from orchestrator_agent import _ground_case_task
+    assert _ground_case_task("close case 39 now", "close the third one", _LIST_HISTORY)[0] == "close case 41 now"
+    assert _ground_case_task("close case 34 now", "close the last one", _LIST_HISTORY) == ("close case 34 now", "")
+
+
+def test_ground_case_task_out_of_range_keeps_users_words():
+    from orchestrator_agent import _ground_case_task
+    assert _ground_case_task("close case 39", "close the 20th one", _LIST_HISTORY)[0] == "close the 20th one"
+
+
+def test_ground_case_task_keeps_users_own_id_and_history_ids():
+    from orchestrator_agent import _ground_case_task
+    assert _ground_case_task("close case 40", "close case 40", _LIST_HISTORY) == ("close case 40", "")
+    assert _ground_case_task("make case 41 high priority", "make that case high priority", _LIST_HISTORY)[1] == ""
+
+
+def test_ground_case_task_drops_id_found_nowhere_in_history():
+    from orchestrator_agent import _ground_case_task
+    task, note = _ground_case_task("close case 99", "close that one", _LIST_HISTORY)
+    assert task == "close that one" and note
+    assert _ground_case_task("close case 99", "close that one", _LIST_HISTORY, typed_ref=True)[1] == ""

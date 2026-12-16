@@ -610,6 +610,67 @@ def _structured_case_entity_fallback(subtask: dict, task: str, history) -> str:
     return f"{head} (regarding case {ids[0]})\n\n{_HISTORY_CONTENT_MARKER}{tail}"
 
 
+# GitHub #122: "close the last one on that list" came back from the Planner as
+# "close case 39 (the last one ...)", an id it picked itself (the list ended at #34).
+# A case id the Planner adds is only trusted if the user said it, or it is resolved
+# here, in code, from the case list the earlier answer actually showed.
+_ORDINALS = {"first": 0, "1st": 0, "top": 0, "second": 1, "2nd": 1, "third": 2, "3rd": 2, "fourth": 3, "4th": 3,
+             "fifth": 4, "5th": 4, "sixth": 5, "6th": 5, "seventh": 6, "7th": 6, "eighth": 7, "8th": 7,
+             "ninth": 8, "9th": 8, "tenth": 9, "10th": 9}
+_LAST_WORDS = re.compile(r"\b(?:last|bottom|final|lowest)\b", re.I)
+_ORDINAL_WORDS = re.compile(r"\b(" + "|".join(_ORDINALS) + r"|\d+(?:st|nd|rd|th))\b", re.I)
+_TASK_CASE_ID = re.compile(r"\bcase\s*(?:#|number\s*|id\s*)?(\d+)", re.I)
+_LISTED_ID = re.compile(r"#(\d+)")
+
+
+def _listed_case_ids(history) -> list:
+    """Case ids, in the order shown, from the most recent earlier answer that listed 2+ cases."""
+    for turn in reversed(clean_history(history)):
+        ids = list(dict.fromkeys(_LISTED_ID.findall(str(turn.get("answer", "")))))
+        if len(ids) >= 2:
+            return ids
+    return []
+
+
+def _ground_case_task(task: str, query: str, history, earlier_results=(), typed_ref: bool = False) -> tuple:
+    """(task, note). Keeps a Planner-written case id only when it is grounded."""
+    m = _TASK_CASE_ID.search(task)
+    if not m or not history:
+        return task, ""
+    cid = m.group(1)
+    if cid in set(re.findall(r"\d+", query)):
+        return task, ""
+    ordinal, last = _ORDINAL_WORDS.search(query), _LAST_WORDS.search(query)
+    if ordinal or last:
+        listed = _listed_case_ids(history)
+        pos = None
+        if ordinal and not last:
+            word = ordinal.group(1).lower()
+            pos = _ORDINALS[word] if word in _ORDINALS else int(word[:-2]) - 1
+        elif last and not ordinal:
+            pos = -1
+        if listed and pos is not None and pos < len(listed):
+            resolved = listed[pos]
+            if resolved == cid:
+                return task, ""
+            # Swap the id and drop the Planner's now-stale description of the wrong case.
+            fixed = re.sub(r"^(\s*\(.*?\))", "", task[m.end():], count=1) if task[m.end():].lstrip().startswith("(") else task[m.end():]
+            return (f"{task[:m.start(1)]}{resolved}{fixed}",
+                    f"resolved the positional reference to case {resolved} from the listed answer (planner said {cid})")
+        if listed:
+            return query, f"planner id {cid} for a positional reference could not be resolved from the list; kept the user's own words"
+    turns = clean_history(history)
+    shown = set(_LISTED_ID.findall(" ".join(f"{t.get('query', '')} {t.get('answer', '')}" for t in turns)))
+    shown |= {str(t.get("case_id")) for t in turns if t.get("case_id") is not None}
+    shown |= set(case_ids_in_history(history))
+    shown |= {str(r.get("case_id")) for r in earlier_results if isinstance(r, dict) and r.get("case_id") is not None}
+    shown |= set(_LISTED_ID.findall(" ".join(str(r.get("answer", "")) for r in earlier_results if isinstance(r, dict))))
+    shown |= {m.group(1) for r in earlier_results if isinstance(r, dict) for m in _TASK_CASE_ID.finditer(str(r.get("answer", "")))}
+    if cid not in shown and not typed_ref:  # a typed entity_ref is the Planner's schema field; only positional claims are re-checked
+        return query, f"planner id {cid} appears nowhere in the earlier turns; kept the user's own words"
+    return task, ""
+
+
 def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dict:
     results = []
     trace = list(state.get("trace", []))
@@ -701,6 +762,10 @@ def dispatch_node(state: OrchestratorState, *, agents: Dict[str, object]) -> dic
             task += _with_results(base, results, subtask["agent"], state.get("history"))[len(base):]
         if single and subtask["agent"] == "case" and has_history:
             task = _with_history_case(task, state.get("history"))
+        if subtask["agent"] == "case" and has_history:
+            task, note = _ground_case_task(task, state["query"], state.get("history"), results, bool(subtask.get("entity_ref")))
+            if note:
+                trace.append(f"[Orchestrator] {note}")
         try:
             kwargs = {"read_only": True} if subtask.get("read_only") else {}
             if _accepts_kwarg(agent, "context"):
