@@ -1686,3 +1686,11 @@ def test_outage_clarify_answer_claims_no_route():
     orch, _, _ = _outage_orch("INVALID: nope")
     result = orch.handle("URGENT open case QA-TEST sanctions screening miss")
     assert result.subtasks == []  # the UI badge is built from this; nothing ran
+
+
+def test_email_agent_receives_the_users_own_words_for_evidence_checks():
+    """#127: the email agent validates its typed length/content quotes against what the user typed."""
+    from email_agent import EmailAgentGraph
+    from orchestrator_agent import _accepts_kwarg
+
+    assert _accepts_kwarg(EmailAgentGraph(llm=object(), email_store=object()), "original_query")
