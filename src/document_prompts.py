@@ -7,6 +7,10 @@ import json
 PARSE_REQUEST_SYSTEM_PROMPT = (
     "You read a user's FDA/HIPAA document review request and return ONLY "
     "a JSON object (no markdown, no commentary) with these keys, in this order:\n"
+    '- "status_question_evidence": copy, word for word, the phrase from the '
+    "user's own message in which the user asks what a document's current "
+    'status is (e.g. "whats the status of that doc"). Use "" if the user '
+    "asks no such question.\n"
     '- "decision_evidence": copy, word for word, the shortest phrase from '
     "the user's own message in which the user themself orders an approval or "
     'rejection (e.g. "approve review 1"). Use "" if the user only asks a '

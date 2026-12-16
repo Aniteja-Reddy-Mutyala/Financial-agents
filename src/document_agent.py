@@ -213,6 +213,20 @@ def _validated_decision(parsed: dict, request, original_query=None) -> Optional[
         return None
 
 
+def _validated_status_question(parsed: dict, request, original_query=None) -> bool:
+    """True when the user also asked for the document's status in the same message (#123).
+    The parse LLM must quote that question (`status_question_evidence`) and code accepts it
+    only if the quote is really in what the user typed and carries a status cue. Only used
+    next to an already validated sign-off; it never causes a write. Never raises."""
+    try:
+        evidence = " ".join(str(parsed.get("status_question_evidence") or "").split())
+        if not evidence or not (_STATUS_CUE.search(evidence) or re.search(r"\bstands?\b", evidence, re.I)):
+            return False
+        return evidence.lower() in " ".join(_own_request_text(original_query or request).split()).lower()
+    except (AttributeError, TypeError):
+        return False
+
+
 # #52: a status question that only points at a document ("Is it approved yet?",
 # "whats the status of that one?") names nothing to search for. It resolves in
 # code to the pending / most recent document and is answered read-only.
@@ -325,6 +339,9 @@ def parse_request_node(state: DocumentState, *, llm: Chatter) -> dict:
             intent in ("sign_off", "none", "search", "list")
             and _is_bare_referential_question(state["request"])
             and _referenced_id(parsed.get("query")) is None
+            # A validated order next to the status question ("status of that doc? and approve it")
+            # is not a bare question: it goes on to the sign-off path (#123).
+            and not (intent == "sign_off" and _validated_decision(parsed, state["request"], state.get("original_query")))
         ):
             return _referential_parse(state)
         if state.get("read_only") and intent in ("submit", "sign_off"):
@@ -340,6 +357,7 @@ def parse_request_node(state: DocumentState, *, llm: Chatter) -> dict:
                     return _search_fallback(state, "sign_off without an explicit decision in the request (status question)")
                 raise ValueError(f"'sign_off' request had no explicit approve/reject decision: {parsed!r}")
             parsed["decision"] = decision
+            parsed["also_status"] = _validated_status_question(parsed, state["request"], state.get("original_query"))
         # An explicit sign-off that names no id at all ("please sign off the Q3 log as
         # approved") is resolved in sign_off_node against the single matching pending
         # document, or refused; never guessed from the LLM's parse.
@@ -502,6 +520,9 @@ def _resolve_pending_id(request, pending: list) -> Optional[int]:
         return None
     title = _fuzzy_tokens(pending[0].get("title"))
     words = _fuzzy_tokens(_own_request_text(request))
+    if not (words & title) and _REFERENT.search(_own_request_text(request)):
+        # "approve it": the Orchestrator's note on what "it" refers to may name the document.
+        words = words | _fuzzy_tokens(_referent_context(request))
     if not (words & title):
         return None
     if any(any(c.isdigit() for c in w) and w not in title for w in words):
@@ -521,6 +542,12 @@ def sign_off_node(state: DocumentState, *, document_store: DocumentStore) -> dic
                     "trace": trace,
                 }
             p["document_id"] = doc_id
+        status_before = None
+        if p.get("also_status"):
+            try:
+                status_before = document_store.get_document(p["document_id"])["status"]
+            except DocumentStoreError:
+                pass  # unknown id: review_document below reports it
         document = document_store.review_document(p["document_id"], p["decision"], p["notes"])
     except (OSError, json.JSONDecodeError) as exc:
         trace = _log(state, "DocumentSummarizer", f"document store unavailable ({exc})")
@@ -529,7 +556,10 @@ def sign_off_node(state: DocumentState, *, document_store: DocumentStore) -> dic
         trace = _log(state, "DocumentSummarizer", f"sign-off rejected ({exc})")
         return {"result": {"rejected": str(exc)}, "trace": trace}
     trace = _log(state, "DocumentSummarizer", f"signed off document: {document}")
-    return {"result": {"reviewed_document": document}, "trace": trace}
+    result = {"reviewed_document": document}
+    if status_before:
+        result["status_before"] = status_before  # read before the write (#123)
+    return {"result": result, "trace": trace}
 
 
 def _shape(documents: list, p: dict, sort: bool = True) -> dict:
@@ -692,6 +722,13 @@ def _fixed_answer(result: dict, parsed: dict) -> Optional[str]:
     """Answers decided in code, no model call: a record that isn't there, and counts (#52, #59)."""
     if result.get("not_found"):
         return not_found_answer(result["not_found"], _LOCAL_NOTE)
+    if result.get("status_before") and isinstance(result.get("reviewed_document"), dict):
+        # #123: "status of that doc? and approve it" must answer both, in order, from the store.
+        d = result["reviewed_document"]
+        return (
+            f"Document #{d['id']} ('{d['title']}') was {result['status_before']} before your request. "
+            f"I have now signed it off as {d['status']}; the sign-off is recorded under {d['reviewer']}. {_LOCAL_NOTE}"
+        )
     if result.get("count_only"):
         parts = []
         if result.get("status"):
