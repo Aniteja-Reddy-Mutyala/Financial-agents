@@ -492,6 +492,34 @@ def hipaa_retention_query(query, asked=None, fact_kind=None) -> str:
     return ""
 
 
+HIPAA_ACCESS_TIMING_QUERY = "timely action by the covered entity: must act on an individual's request for access to a copy of protected health information no later than 30 days after receipt of the request, with one 30-day extension, and may charge a reasonable cost-based fee"
+_ACCESS_CUE = re.compile(
+    r"(?:\b(?:cop(?:y|ies)|access|obtain|chart|records?|phi|health information)\b[\s\S]{0,60}\b(?:patient|individual|member)s?\b"
+    r"|\b(?:patient|individual|member)s?\b[\s\S]{0,60}\b(?:cop(?:y|ies)|access|obtain|chart|records?|phi|health information)\b"
+    r"|right of access|\bcopy of (?:their|his|her|the) (?:online )?(?:chart|records?|health)\b)", re.I)
+_REQUEST_WORD = re.compile(r"\bcop(?:y|ies)\b|\baccess|\bobtain|\brequest|\bchart|\bprovid|\bgive\b|\bhand(?:ing)? over|\brelease", re.I)
+_NOT_ACCESS = re.compile(r"\bbreach|\bincident|\bnotif|\bsubpoena|\bcourt|\bamend|\baccounting of|\bretention|\bretain", re.I)
+_TIMING_ASK = re.compile(_DEADLINE_CUE + r"|\bhow (?:long|soon|quickly)\b|\bturnaround\b|\brespond\b|\bresponse time\b", re.I)
+
+
+def hipaa_access_timing_query(query, asked=None, fact_kind=None) -> str:
+    """A standalone search for the patient right-of-access response time (45 CFR 164.524(b)(2), 30 days) when a
+    health question asks how long a provider has to hand over a patient's records (GitHub #125). The section's best
+    single chunk for such a question is the fee paragraph (c)(4), so the 30-day paragraph never reached the model.
+    The Planner's validated `fact_kind` "deadline" settles that the user wants a time limit, else a timing-word
+    regex; the access wording and a health word are still required. Never raises."""
+    try:
+        q = str(query or "")
+        if fact_kind in ("retention", "threshold", "security_rule", "legal_process", "law_enforcement"):
+            return ""
+        asks_time = fact_kind == "deadline" or any(_TIMING_ASK.search(str(t or "")) for t in (q, asked))
+        if asks_time and _ACCESS_CUE.search(q) and _REQUEST_WORD.search(q) and not _NOT_ACCESS.search(q) and re.search(_HEALTH_CTX, q, re.I) and not retention_question(q, asked, fact_kind):
+            return HIPAA_ACCESS_TIMING_QUERY
+    except Exception:
+        pass
+    return ""
+
+
 CTR_DEADLINE_QUERY = "a report shall be filed by the financial institution within 15 days following the day on which the reportable transaction occurred"
 RETENTION_QUERY = "all records required to be retained by this chapter shall be retained for a period of five years, nature of records and retention period"
 _CTR_WORD = re.compile(r"\bctrs?\b|currency (?:transaction )?reports?", re.I)

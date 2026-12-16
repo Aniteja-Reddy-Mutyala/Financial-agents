@@ -29,7 +29,7 @@ from langgraph.graph import END, StateGraph
 from agent_common import default_llm as _default_llm
 from answer_hints import answer_hints as _answer_hints
 from answer_hints import out_of_scope_labels as _out_of_scope_labels
-from threshold_facts import (MULTI_TXN_PAD, MULTI_TXN_QUERY, bsa_extra_query, contradiction_notes, fix_hhs_immediately,
+from threshold_facts import (hipaa_access_timing_query, MULTI_TXN_PAD, MULTI_TXN_QUERY, bsa_extra_query, contradiction_notes, fix_hhs_immediately,
                              fix_misattributed_deadlines, hipaa_retention_query, missing_deadline_notes, multi_amounts, strip_contradicted_sentences,
                              structuring_cue)
 from agent_common import get_langfuse_handler as _get_langfuse_handler
@@ -414,6 +414,10 @@ def planner_node(state: ComplianceState) -> dict:
         # GitHub #61: "how long do we keep the breach records" embeds nearest the breach-notification sections (and
         # the breach search below would crowd out the retention rule): search the HIPAA retention rule standalone.
         extra, top_k = hipaa_retention_query(state["query"], state.get("asked"), state.get("fact_kind")), top_k + 2
+    elif hipaa_access_timing_query(state["query"], state.get("asked"), state.get("fact_kind")) and not mixed_regimes(state["query"]):
+        # GitHub #125: "how long do they have to give it to us and can they charge" about a patient's copy of their
+        # records: the 164.524 chunk that best matches is the fee paragraph, not (b)(2)'s 30 days; search the timing rule.
+        extra, top_k = hipaa_access_timing_query(state["query"], state.get("asked"), state.get("fact_kind")), top_k + 2
     elif breach_cue(state["query"]) and not mixed_regimes(state["query"]):
         # GitHub #53: "who do we have to tell about 900 patients' records?" embeds nearest 164.404/.410/.406 and
         # misses 164.408 (the HHS notice): search the breach-notification rules standalone too.
