@@ -383,7 +383,8 @@ def _with_case_number(task: str, earlier_results: list, history=None, agent: str
 # Issue #31: an earlier step that answered "couldn't find / no results" has
 # nothing to forward; "email Sam the summary" must not mail that failure text.
 _NO_ANSWER = re.compile(
-    r"(?:\b(?:couldn'?t|could not|can'?t|cannot|unable to|did not|didn'?t|do not|don'?t)\b[^.\n]{0,50}\b(?:find|found|locate|answer)\b"
+    r"(?:\b(?:couldn'?t|could not|can'?t|cannot|unable to|not able to|wasn'?t able to|was not able to|did not|didn'?t|do not|don'?t)\b[^.\n]{0,50}\b(?:find|found|locate|answer|confirm|determine)\b"
+    r"|\b(?:excerpts?|passages?|sections?|text) (?:do|does) not (?:state|say|give|include)\b"
     r"|\bno (?:relevant |matching |web search )?(?:information|results?|passages?|sections?|matches)\b"
     r"|\bwere found for\b|\bnot (?:found|covered|specified)\b)",
     re.IGNORECASE,

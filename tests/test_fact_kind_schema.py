@@ -206,3 +206,13 @@ def test_compliance_handle_ignores_a_bogus_fact_kind():
     comp = ComplianceAgentGraph(llm=_LLM(), retriever=_Retriever())
     assert "Deadline (checked against" in comp.handle(RESOLVED[0], fact_kind="bogus").answer
     assert "Deadline (checked against" not in comp.handle(RESOLVED[0], fact_kind="retention").answer
+
+
+# GitHub #128: a failed compliance answer must not be forwarded to the email step.
+@pytest.mark.parametrize("answer", [
+    "I wasn't able to confirm the CTR threshold. The excerpts do not state the dollar figure.",
+    "I was not able to determine the threshold from the retrieved text.",
+])
+def test_failed_compliance_answer_counts_as_nothing_to_send(answer):
+    from orchestrator_agent import _is_empty_answer
+    assert _is_empty_answer(answer)
