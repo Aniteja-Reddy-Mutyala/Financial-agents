@@ -311,11 +311,14 @@ def _scope_note(state: ResearchState) -> str:
         # Only the qualifier after the last "for/in/at/among/within/by"
         # ("GDPR fines FOR BANKS"): precise, unlike checking every keyword
         # against short snippets.
-        parts = re.split(r"\b(?:for|in|at|among|within|by|affecting)\b", derive_search_query(topic), flags=re.I)
+        # #126: only the first clause: the planner's ", and synthesize a report
+        # with sources" tail is an instruction to the agent, not a topic.
+        first_clause = derive_search_query(topic).split(",")[0]
+        parts = re.split(r"\b(?:for|in|at|among|within|by|affecting)\b", first_clause, flags=re.I)
         qualifier = parts[-1] if len(parts) > 1 else ""
         for w in re.findall(r"[A-Za-z][\w'-]*", qualifier):
             lw = w.lower()
-            if len(lw) < 4 or lw in _STOPWORDS or lw in _SCOPE_IGNORE or lw in (m.lower() for m in missing):
+            if len(lw) < 4 or lw in _STOPWORDS or lw in _SCOPE_IGNORE or lw[:5] in _SCOPE_IGNORE_STEMS or lw in (m.lower() for m in missing):
                 continue
             if lw[:5] not in corpus:  # crude stem: "banks" ~ "bank", "banking"
                 missing.append(w)
@@ -366,6 +369,17 @@ def _unsourced_note(answer: str, state: ResearchState) -> str:
 _SCOPE_IGNORE = frozenset(
     "only then sorry search web online internet google summary overview latest current "
     "please tell give list find show some also just really actually".split()
+)
+
+
+# #126: time words ("this year", "past few months"), reporting/instruction
+# words the planner adds ("announced", "report", "synthesize") are never a
+# subject the sources must mention. Matched on the first 5 letters, like the
+# source check, so "reported"/"reports" and "months"/"monthly" are one entry.
+_SCOPE_IGNORE_STEMS = frozenset(
+    "year month week quart today tonig yeste recen lates lately past few last next ago since "
+    "days decad repor announ summa synth searc citin cited sourc websi onlin "
+    "quick brief news updat overv said says".split()
 )
 
 

@@ -521,3 +521,25 @@ def test_issue_118_citation_markers_are_stripped_from_the_report():
     result = ResearchAgentGraph(llm=llm, web_searcher=searcher).handle(query="hipaa enforcement")
     assert "【" not in result.answer and "†" not in result.answer
     assert "OCR settled a case and another. Also done." in result.answer
+
+
+# --- #126: filler / planner words are not topics the sources must mention ----
+
+@pytest.mark.parametrize("query", [
+    "look online for whether the OCC fined any bank for AML failures this year",
+    "FinCEN enforcement actions against casinos in the past few months, and synthesize a report with sources, what the agency said",
+    "HIPAA breach settlements announced by HHS in October 2026 reports",
+])
+def test_no_scope_note_for_time_and_instruction_words(query):
+    snippet = [{"title": "OCC AML", "url": "https://x.example/o", "snippet": "OCC consent order for AML failures, FinCEN casino penalty, HIPAA settlement, October."}]
+    searcher = _FakeWebSearcher({derive_search_query(query): snippet})
+    result = ResearchAgentGraph(llm=_FakeChatSummarizer("Answer."), web_searcher=searcher).handle(query=query)
+    assert "Coverage note" not in result.answer
+
+
+def test_scope_note_still_flags_real_qualifier_next_to_time_words():
+    snippet = [{"title": "HIPAA", "url": "https://x.example/h", "snippet": "HIPAA penalty tiers."}]
+    query = "HIPAA penalties for dental clinics this year"
+    searcher = _FakeWebSearcher({derive_search_query(query): snippet})
+    result = ResearchAgentGraph(llm=_FakeChatSummarizer("Answer."), web_searcher=searcher).handle(query=query)
+    assert "'dental'" in result.answer and "'year'" not in result.answer
