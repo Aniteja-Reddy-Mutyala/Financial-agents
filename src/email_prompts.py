@@ -45,6 +45,15 @@ PARSE_REQUEST_SYSTEM_PROMPT = (
     "from the request that say what the email should say or ask (e.g. "
     "'that the call moved to 3pm'); \"none\" if the request only names a "
     "topic (e.g. 'about the audit results') and gives nothing to say.\n"
+    '- "content_evidence": if the message lists earlier results ("[compliance result]"), '
+    'the user\'s own words (not the results\') saying what content to send ("just the '
+    'threshold", "the case number"), else "".\n'
+    '- "content_sources": labels ("compliance", "case") of ONLY the results holding that '
+    'content; [] if none.\n'
+    '- "content_scope": "part" if the user wants one fact from them ("just the '
+    'threshold"), else "whole".\n'
+    '- "length_evidence": the user\'s own words limiting length ("2 lines max", "one '
+    'sentence"), else "".\n'
     '- "body": the email body for a "send" request, written in the '
     "user's voice and addressed TO the recipient (greeting, second "
     "person 'you', sign-off) - never the user's instruction repeated "
@@ -89,7 +98,8 @@ EMAIL_SYNTHESIS_SYSTEM_PROMPT = (
     "means the FIRST email in the list, the most recent one. If the "
     "request has more than one part (e.g. an action plus a question like "
     '"who did I send it to?"), answer every part from the data you have, '
-    "or say plainly that you can't. When the mailbox result has a \"total\", "
+    "or say plainly that you can't. If you state how many emails there are, use the "
+    "mailbox result's \"total\" if present, else the number of emails listed - never count yourself. When the mailbox result has a \"total\", "
     "it is the full count in that folder (only some may be listed). Name "
     "recipients by their email address."
 )

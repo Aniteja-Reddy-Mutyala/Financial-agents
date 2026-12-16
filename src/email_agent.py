@@ -69,6 +69,7 @@ DEMO_FROM_ADDRESS = "me@example.com"
 class EmailState(TypedDict, total=False):
     request: str
     context: str  # the one earlier chat turn, plain text (#30); "" when none
+    original_query: str  # the user's whole own message, to check typed evidence quotes (#127); "" when none
     parsed: dict
     result: dict
     answer: str
@@ -214,6 +215,7 @@ def _you(text: str) -> str:
 _PLACEHOLDER = re.compile(r"\[\s*[A-Za-z][A-Za-z0-9 '\u2019/.\-]{0,40}\]")
 _RESULT_MARKER = "\n\nUse the following earlier result as the content this request refers to"
 _RESULT_BLOCK = re.compile(r"\[[a-z]+ result\]\n", re.I)
+_RESULT_LABEL = re.compile(r"\[([a-z]+) result\]\n", re.I)
 # Passive context the orchestrator appends to a vague subtask.
 _CONTEXT_SUFFIX = re.compile(r'\s*\((?:"it" refers to|regarding case)[^\n]*\)\s*$', re.I)
 # "email Jane that our meeting is confirmed" / "... saying I resign"
@@ -256,16 +258,104 @@ def _scrub_boilerplate(text: str) -> str:
     return out.strip()
 
 
-def _split_request(request: str):
-    """(task text, [earlier-step result texts]) - the orchestrator appends
-    earlier answers as "[agent result]" blocks after a fixed marker."""
+def _split_labeled(request: str):
+    """(task text, [(agent label, scrubbed result text)]) - the orchestrator
+    appends earlier answers as "[agent result]" blocks after a fixed marker."""
     head, sep, tail = request.partition(_RESULT_MARKER)
     results = []
     if sep:
         # tail = ' (do not ...):\n[agent result]\nTEXT\n\n[agent result]\nTEXT'
-        blocks = _RESULT_BLOCK.split(tail)
-        results = [c for c in (_scrub_boilerplate(b) for b in blocks[1:]) if c]
+        labels = [m.lower() for m in _RESULT_LABEL.findall(tail)]
+        blocks = _RESULT_BLOCK.split(tail)[1:]
+        results = [(lab, c) for lab, c in ((l, _scrub_boilerplate(b)) for l, b in zip(labels, blocks)) if c]
     return _CONTEXT_SUFFIX.sub("", head).strip(), results
+
+
+def _split_request(request: str):
+    """(task text, [earlier-step result texts])."""
+    task, labeled = _split_labeled(request)
+    return task, [text for _, text in labeled]
+
+
+# --- Which attached results the body carries, and how long (issue #127) ------
+
+_NUMBER_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6}
+_MAX_LINES_CAP = 10
+
+
+def _selected_results(labeled: list, parsed: dict, user_words: str) -> tuple:
+    """#127: the orchestrator attaches EVERY earlier step's answer to an email, but the
+    user usually wants one of them ("just the threshold", "the case number"). The parse
+    states, before choosing, the user's words that name the content (`content_evidence`)
+    and the `content_sources` labels that hold it. The choice is honoured only when the
+    quote is in the user's own words and the labels are real; the chosen labels are then
+    used alone. A parse that never sent the field (older parse, other model) keeps every
+    attached result. A claim code cannot verify, with several results attached, returns
+    [] so the body is the model's own text, never a dump of every step. `content_scope`
+    "part" (the user wants one fact from the result, "just the case number") also means
+    the model's own body."""
+    if "content_sources" not in parsed:
+        return [t for _, t in labeled], False
+    raw = parsed.get("content_sources")
+    wanted = {str(x).strip().lower() for x in raw} if isinstance(raw, list) else set()
+    chosen = [t for lab, t in labeled if lab in wanted]
+    if chosen and quote_in(parsed.get("content_evidence"), user_words):
+        if parsed.get("content_scope") == "part":
+            return [], True  # only a fact from the result: the model's own body (it saw the result) says it
+        return chosen, False
+    return ([t for _, t in labeled], False) if len(labeled) == 1 else ([], False)
+
+
+_LINES_WORDS = re.compile(r"\b(\d+|one|two|three|four|five|six)\s*(?:-\s*)?(?:lines?|sentences?|bullets?)\b", re.I)
+
+
+def _max_lines(parsed: dict, user_words: str) -> int:
+    """#127: "2 lines max". `length_evidence` must be in the user's own words; the number is
+    read from that quote in code ("2 lines", "two sentences"). Anything else means no limit."""
+    quote = parsed.get("length_evidence")
+    if not isinstance(quote, str) or not quote_in(quote, user_words):
+        return 0
+    m = _LINES_WORDS.search(quote)
+    if not m:
+        return 0
+    word = m.group(1).lower()
+    n = int(word) if word.isdigit() else _NUMBER_WORDS[word]
+    return n if 1 <= n <= _MAX_LINES_CAP else 0
+
+
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-Z$\d(\[])")
+
+
+def _limit_lines(text: str, n: int) -> str:
+    """The first n sentences/lines of `text` (code, so a length limit is a guarantee)."""
+    units = [u.strip(" -*\u2022") for line in text.splitlines() for u in _SENTENCE_END.split(line)]
+    units = [u for u in units if u and not re.match(r"^\[?(?:source|sources|citations?)\b", u, re.I)]
+    return "\n".join(units[:n]) if n and len(units) > n else text
+
+
+_GREETING_LINE = re.compile(r"^\s*(?:hi|hello|hey|dear)\b[^\n]*\n+", re.I)
+_CLOSING_TAIL = re.compile(r"\n+\s*(?:best regards|regards|thanks|thank you|sincerely|best|cheers)\b[^\n]*(?:\n[^\n]*)?\s*$", re.I)
+
+
+def _limit_body(body: str, n: int) -> str:
+    """_limit_lines on the message itself, keeping its greeting and sign-off."""
+    if not n:
+        return body
+    head = _GREETING_LINE.match(body)
+    core = body[head.end():] if head else body
+    tail = _CLOSING_TAIL.search(core)
+    closing = core[tail.start():] if tail else ""
+    core = core[:tail.start()] if tail else core
+    return (head.group(0) if head else "") + _limit_lines(core.strip(), n) + closing
+
+
+def _drop_subject_clause(content: str, subject: str) -> str:
+    """#117: ", subject Sync Time" is an instruction about the subject line, not message text."""
+    subject = (subject or "").strip()
+    if not content or not subject:
+        return content
+    pat = r"[,;.]?\s*(?:with\s+)?(?:the\s+)?subject(?:\s+line)?\s*(?:is|:|=)?\s*[\"\u201c'\u2018]?" + re.escape(subject) + r"[\"\u201d'\u2019]?"
+    return re.sub(pat, "", content, flags=re.I).strip().rstrip(",;")
 
 
 def _stated_content(task: str) -> str:
@@ -309,20 +399,26 @@ def _bare_followup(body: str, supplied, subject: str, request: str) -> str:
     return f"I wanted to follow up with you about {topic}." if topic else "I wanted to follow up with you."
 
 
-def _grounded_body(body: str, to: str, request: str, supplied=None, subject: str = "") -> str:
+def _grounded_body(body: str, to: str, request: str, supplied=None, subject: str = "", parsed=None, original_query: str = "") -> str:
     """The body must carry the real content. Earlier-step results the
-    orchestrator attached are the body (a model left them out, wrote
-    "[Your Name]", or asked the recipient to supply them); a dictated
-    message is used verbatim rather than a model's padded paraphrase.
-    Otherwise the model's body, placeholders stripped."""
-    task, results = _split_request(request)
+    orchestrator attached are the body, but only the ones the user asked for
+    (#127), cut to a stated length; a dictated message is used verbatim rather
+    than a model's padded paraphrase. Otherwise the model's body, placeholders
+    stripped. `parsed` carries the typed content_sources/length fields."""
+    parsed = parsed or {}
+    task, labeled = _split_labeled(request)
+    user_words = f"{task}\n{original_query}"
+    limit = _max_lines(parsed, user_words)
+    results, part = _selected_results(labeled, parsed, user_words)
     if results:
-        return _wrap("\n\n".join(results), to)
-    stated = _stated_content(task)
+        content = "\n\n".join(results)
+        return _wrap(_limit_lines(content, limit) if limit else content, to)
+    stated = "" if part else _drop_subject_clause(_stated_content(task), subject)
     if stated:
-        return _wrap(stated, to)
-    body = _bare_followup(body, supplied, subject, request)
-    return _polish_body(_scrub_boilerplate(_strip_placeholders(body)), to)
+        return _wrap(_limit_lines(stated, limit) if limit else stated, to)
+    body = body if part else _bare_followup(body, supplied, subject, request)
+    body = _polish_body(_scrub_boilerplate(_strip_placeholders(_drop_subject_clause(body, subject))), to)
+    return _limit_body(body, limit)
 
 
 def _polish_body(body: str, to: str) -> str:
@@ -523,7 +619,7 @@ def _recipient_supported(to, request: str, context: str) -> bool:
 
 
 _TEXT_FIELDS = ("to", "subject", "body", "query", "folder", "party", "direction",
-               "draft_evidence", "address_evidence", "recipient_name", "recipient_address")
+               "draft_evidence", "address_evidence", "recipient_name", "recipient_address", "content_evidence", "length_evidence", "content_scope")
 # supplied_content and earlier_email are already type-checked where they are used.
 
 
@@ -637,7 +733,8 @@ def parse_request_node(state: EmailState, *, llm: Chatter, email_store=None) -> 
             parsed["earlier_pointer"] = pointer
     if parsed["intent"] == "send":
         parsed["body"] = _grounded_body(
-            parsed["body"], parsed["to"], state["request"], parsed.get("supplied_content"), parsed.get("subject", "")
+            parsed["body"], parsed["to"], state["request"], parsed.get("supplied_content"), parsed.get("subject", ""),
+            parsed, state.get("original_query", ""),
         )
     trace = _log(state, "EmailOrchestrator", f"parsed -> {parsed}")
     return {"parsed": parsed, "trace": trace}
@@ -799,11 +896,35 @@ def _faithful_subject(answer: str, subject: str) -> str:
     return re.sub(re.escape(bare), lambda _m: subject, answer, flags=re.I)
 
 
+_COUNT_CLAIM = re.compile(r"\b(\d+)(\s+(?:emails?|messages?)\b[^.\n]{0,30}\b(?:in total|total|altogether)\b)", re.I)
+
+
+_TOTAL_OF = re.compile(r"(\btotal(?:\s+of|:)\s+)\d+(?=\s+(?:emails?|messages?)\b)", re.I)
+
+
+def _true_count(result: dict):
+    emails = result.get("emails")
+    if not isinstance(emails, list):
+        return None
+    total = result.get("total")
+    return total if isinstance(total, int) and not isinstance(total, bool) else len(emails)
+
+
+def _fix_count(answer: str, result: dict) -> str:
+    """#117: "That makes 7 emails in total" under a list of 9. The count comes from the
+    mailbox result (code); a stated total that disagrees with it is replaced."""
+    true = _true_count(result)
+    if true is None:
+        return answer
+    answer = _COUNT_CLAIM.sub(lambda m: f"{true}{m.group(2)}", answer)
+    return _TOTAL_OF.sub(lambda m: f"{m.group(1)}{true}", answer)
+
+
 def synthesize_node(state: EmailState, *, llm: Chatter) -> dict:
     try:
         answer = llm.chat(EMAIL_SYNTHESIS_SYSTEM_PROMPT, build_synthesis_message(state["parsed"], state["result"], state["request"]))
         trace = _log(state, "EmailSummarizer", f"generated via {llm.model_id}")
-        answer = _strip_prose_placeholders(answer)
+        answer = _fix_count(_strip_prose_placeholders(answer), state["result"])
         sent = state["result"].get("sent_email")
         if sent:
             answer = _faithful_subject(answer, sent["subject"])
@@ -850,13 +971,13 @@ class EmailAgentGraph:
         graph.add_edge("synthesize", END)
         return graph.compile()
 
-    def handle(self, request: str, context: str = "") -> SimpleNamespace:
+    def handle(self, request: str, context: str = "", original_query: str = "") -> SimpleNamespace:
         """`context` is the one earlier chat turn as plain text (#30), used only
         to resolve what a follow-up refers to; nothing is stored."""
         with _traced_invocation(
             self.langfuse_handler, "EmailAgentGraph", ["email"], {"request": request}
         ) as (config, set_answer):
-            final_state = self.app.invoke({"request": request, "context": context or "", "trace": []}, config=config)
+            final_state = self.app.invoke({"request": request, "context": context or "", "original_query": original_query or "", "trace": []}, config=config)
             set_answer(final_state.get("answer"))
         return SimpleNamespace(**{"status": STATUS_OK, **final_state})
 

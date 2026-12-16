@@ -1273,3 +1273,122 @@ def test_no_recipient_at_all_still_asks_who(tmp_path):
 def test_non_string_evidence_fields_never_raise(tmp_path):
     agent, _ = _agent(tmp_path, _raw_parse(draft_evidence=None, address_evidence=["x"], recipient_name=None, recipient_address={"a": 1}))
     assert agent.handle("email dana@example.com hi").answer
+
+
+# --- #127: only the requested earlier result, a stated length, no subject leak ----
+
+_TWO_RESULTS = (
+    "email test.person@example.com the threshold, subject CTR limit" + _MARKER
+    + "[compliance result]\nThe CTR threshold is $10,000 in cash. Banks file within 15 days. Aggregation applies.\n\n"
+    + "[case result]\nOpened case #7 (high, BSA). Logged notification #3."
+)
+
+
+def _typed_send(body="Hi Test,\n\nThe CTR threshold is $10,000.\n\nBest regards", **extra):
+    d = {"intent": "send", "to": "test.person@example.com", "subject": "CTR limit", "body": body, "query": "", "folder": "", **extra}
+    return json.dumps(d)
+
+
+def _sent127(store, reply, request, **kw):
+    agent = EmailAgentGraph(llm=_FakeChatSummarizer(replies=[reply, "Sent."]), email_store=store)
+    return agent.handle(request, **kw).result["sent_email"]["body"]
+
+
+def test_only_the_chosen_result_is_the_body(store):
+    reply = _typed_send(content_evidence="the threshold", content_sources=["compliance"], content_scope="whole")
+    body = _sent127(store, reply, _TWO_RESULTS)
+    assert "$10,000 in cash" in body
+    assert "case #7" not in body and "notification" not in body.lower()
+
+
+def test_part_scope_uses_the_models_own_body_not_the_result_dump(store):
+    reply = _typed_send(content_evidence="the threshold", content_sources=["compliance"], content_scope="part")
+    body = _sent127(store, reply, _TWO_RESULTS)
+    assert "The CTR threshold is $10,000." in body
+    assert "Aggregation" not in body and "case #7" not in body
+
+
+def test_evidence_not_in_users_words_never_dumps_every_result(store):
+    reply = _typed_send(content_evidence="send everything", content_sources=["compliance", "case"])
+    body = _sent127(store, reply, _TWO_RESULTS)
+    assert "Opened case #7" not in body and "Aggregation" not in body
+    assert "The CTR threshold is $10,000." in body  # the model's own body
+
+
+def test_unknown_label_with_one_result_keeps_that_result(store):
+    req = "email test.person@example.com the summary" + _MARKER + "[compliance result]\nSAR is due in 30 days."
+    reply = _typed_send(content_evidence="the summary", content_sources=["research"])
+    assert "SAR is due in 30 days." in _sent127(store, reply, req)
+
+
+def test_malformed_sources_field_does_not_crash_or_dump(store):
+    reply = _typed_send(content_evidence="the threshold", content_sources="compliance")
+    body = _sent127(store, reply, _TWO_RESULTS)
+    assert "Opened case #7" not in body
+
+
+def test_missing_sources_field_keeps_every_result(store):
+    """An older parse (or another model) that never sends the field behaves as before (#38)."""
+    assert "Opened case #7" in _sent127(store, _typed_send(), _TWO_RESULTS)
+
+
+LONG = "A SAR is due in 30 days. If no suspect is known it is 60 days. Continuing activity needs review every 90 days. Keep copies five years."
+
+
+def _long_req(extra=""):
+    return "email test.person@example.com the deadline, 2 lines max, subject SAR" + _MARKER + "[compliance result]\n" + LONG + extra
+
+
+def test_stated_line_limit_cuts_the_result(store):
+    reply = _typed_send(content_evidence="the deadline", content_sources=["compliance"], length_evidence="2 lines max")
+    body = _sent127(store, reply, _long_req())
+    assert "30 days" in body and "60 days" in body
+    assert "90 days" not in body and "five years" not in body
+
+
+def test_line_limit_checks_the_users_original_words(store):
+    req = "email test.person@example.com the deadline" + _MARKER + "[compliance result]\n" + LONG
+    reply = _typed_send(content_evidence="the deadline", content_sources=["compliance"], length_evidence="2 lines max")
+    assert "90 days" in _sent127(store, reply, req)  # quote is nowhere in the user's words: no limit
+    assert "90 days" not in _sent127(store, reply, req, original_query="too long. 2 lines max. email it")
+
+
+def test_length_words_without_a_number_set_no_limit(store):
+    req = "email test.person@example.com the deadline, keep it short" + _MARKER + "[compliance result]\n" + LONG
+    reply = _typed_send(content_evidence="the deadline", content_sources=["compliance"], length_evidence="keep it short")
+    assert "90 days" in _sent127(store, reply, req)
+
+
+def test_number_words_and_a_huge_number_in_the_limit(store):
+    reply = _typed_send(content_evidence="the deadline", content_sources=["compliance"], length_evidence="two sentences")
+    assert "90 days" not in _sent127(store, reply, _long_req().replace("2 lines max", "two sentences"))
+    reply = _typed_send(content_evidence="the deadline", content_sources=["compliance"], length_evidence="50 lines")
+    assert "90 days" in _sent127(store, reply, _long_req().replace("2 lines max", "50 lines"))
+
+
+def test_line_limit_applies_to_the_models_body(store):
+    body = "Hi Test,\n\nOne fact. Two facts. Three facts. Four facts.\n\nBest regards"
+    reply = _typed_send(body=body, length_evidence="2 lines max")
+    out = _sent127(store, reply, "email test.person@example.com the facts, 2 lines max, subject Facts")
+    assert "Two facts" in out and "Three facts" not in out and out.startswith("Hi Test") and out.rstrip().endswith("Best regards")
+
+
+def test_subject_instruction_does_not_leak_into_dictated_body(store):
+    reply = _typed_send(subject="Sync Time", body="x")
+    out = _sent127(store, reply, 'email test.person@example.com that the sync is at 9:30 tmrw, subject "Sync Time"')
+    assert "9:30" in out and "ubject" not in out
+
+
+def test_subject_instruction_does_not_leak_into_model_body(store):
+    reply = _typed_send(subject="Sync Time", body='Hi Test,\n\nThe sync is at 9:30, subject Sync Time.\n\nBest regards')
+    out = _sent127(store, reply, "email test.person@example.com the sync time")
+    assert "ubject" not in out and "9:30" in out
+
+
+def test_stated_total_that_disagrees_with_the_list_is_corrected(store):
+    for i in range(9):
+        store.create_email("sent", "test.person@example.com", "me@example.com", f"S{i}", "b")
+    parse = json.dumps({"intent": "search", "to": "", "subject": "", "body": "", "query": "", "party": "test.person@example.com", "direction": "to", "folder": "sent"})
+    agent = EmailAgentGraph(llm=_FakeChatSummarizer(replies=[parse, "Here they are. That makes 7 emails in total."]), email_store=store)
+    answer = agent.handle("show me the emails i sent to test.person@example.com").answer
+    assert "9 emails in total" in answer and "7 emails" not in answer
