@@ -777,3 +777,61 @@ def test_non_string_search_query_never_raises(store, fields):
 def test_list_valued_title_never_raises(store):
     reply = _parse("submit", title=["Validation", "plan"])
     assert _agent(store, [reply, "ok"]).handle("submit the validation plan").answer
+
+
+# --- #123: "status of that doc? and approve it" answers the status AND approves ---
+
+
+def _compound(store, text, status_quote, parse_extra=None, doc_id=1):
+    store.submit_document("HIPAA access log review procedure", "hipaa_access_log")
+    parse = _raw("approve it", "approve", **{"document_id": doc_id, "status_question_evidence": status_quote, **(parse_extra or {})})
+    fake = _Fake([parse, "plain synthesized reply"])
+    r = DocumentAgentGraph(llm=fake, store=store).handle(text, original_query=text)
+    return r, fake
+
+
+def test_status_question_plus_order_reports_prior_status_then_approves(store):
+    r, fake = _compound(store, "whats the status of document 1? and approve it", "whats the status of document 1")
+    assert store.get_document(1)["status"] == "approved"
+    assert "was pending before your request" in r.answer and "approved" in r.answer
+    assert len(fake.calls) == 1  # the answer was decided in code, no synthesis call
+
+
+@pytest.mark.parametrize("quote", ["", None, "how is the weather", "what is the status of document 9", ["x"]])
+def test_unsupported_status_evidence_falls_back_to_the_plain_sign_off(store, quote):
+    r, _ = _compound(store, "whats the status of document 1? and approve it", quote)
+    assert store.get_document(1)["status"] == "approved"  # the order still counts
+    assert "before your request" not in r.answer
+
+
+def test_status_evidence_never_causes_a_write_without_a_valid_order(store):
+    store.submit_document("T")
+    parse = json.dumps({"intent": "sign_off", "document_id": 1, "decision": "approved", "decision_requested": "none",
+                        "decision_evidence": "", "status_question_evidence": "whats the status of document 1"})
+    DocumentAgentGraph(llm=_Fake([parse, "ok"]), store=store).handle("whats the status of document 1?")
+    assert store.get_document(1)["status"] == "pending"
+
+
+def test_bare_referential_question_with_a_valid_order_is_not_swallowed(store):
+    text = 'whats the status of that doc? and approve it ("it" refers to the HIPAA access log review procedure document)'
+    r, _ = _compound(store, text, "whats the status of that doc", {"document_id": None})
+    assert store.get_document(1)["status"] == "approved"
+    assert "was pending before your request" in r.answer
+
+
+def test_id_less_compound_without_a_resolvable_document_writes_nothing(store):
+    r, _ = _compound(store, "whats the status of that doc? and approve it", "whats the status of that doc", {"document_id": None})
+    assert store.get_document(1)["status"] == "pending"
+    assert "review id" in r.answer
+
+
+def test_status_before_store_failure_degrades_to_store_error(store, monkeypatch):
+    store.submit_document("T")
+    parse = _raw("approve it", "approve", status_question_evidence="status of document 1")
+
+    def boom(*a, **k):
+        raise OSError("disk gone")
+
+    monkeypatch.setattr(store, "get_document", boom)
+    r = DocumentAgentGraph(llm=_Fake([parse]), store=store).handle("status of document 1? and approve it")
+    assert "couldn't reach the local document review log" in r.answer
