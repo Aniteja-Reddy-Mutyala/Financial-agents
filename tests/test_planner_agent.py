@@ -454,7 +454,39 @@ def test_record_access_that_is_not_a_validated_yes_leaves_the_plan_alone(reply):
 
 def test_record_access_line_is_never_mistaken_for_an_agent_line():
     subtasks = _graph_for(f"record_access: {_WEBBY_QUOTE} | yes\ncompliance: {_WEBBY}").handle(_WEBBY).subtasks
-    assert [s["agent"] for s in subtasks] == ["compliance"] and "fact_kind" not in subtasks[0]  # model's own line kept
+    assert [s["agent"] for s in subtasks] == ["compliance"] and subtasks[0]["task"] == _WEBBY  # model's own line kept (#121 adds the tag)
+
+
+# --- GitHub #121: a validated record_access yes tags the planner's OWN compliance line when it forgot the suffix ----
+
+def test_record_access_yes_tags_a_compliance_line_that_forgot_the_security_rule_suffix():
+    from subtask_schema import validated_fact_kind
+
+    q = "How do we keep a record of who changed a patient's web chart, and who gets to view that history?"
+    sub = _graph_for(f"record_access: {q} | yes\ncompliance: {q} | context_quote | none | needs_context | no").handle(q).subtasks
+    assert [s["agent"] for s in sub] == ["compliance"] and sub[0]["record_access"] is True
+    assert validated_fact_kind(sub[0], q) == "security_rule"
+
+
+def test_record_access_does_not_overwrite_a_fact_kind_the_planner_already_set():
+    q = "We got a subpoena for the history of who edited a patient's electronic chart. What can we release?"
+    reply = f"record_access: who edited a patient's electronic chart | yes\ncompliance: {q} | legal_process | We got a subpoena"
+    sub = _graph_for(reply).handle(q).subtasks
+    assert sub[0]["fact_kind"] == "legal_process"
+
+
+@pytest.mark.parametrize("decision", ["no", "none"])
+def test_a_patient_rights_question_with_record_access_no_keeps_its_plain_compliance_line(decision):
+    q = "How do I ask the clinic to fix a mistake in my record?"
+    sub = _graph_for(f"record_access: none | {decision}\ncompliance: {q}").handle(q).subtasks
+    assert [s["agent"] for s in sub] == ["compliance"] and "fact_kind" not in sub[0] and "record_access" not in sub[0]
+
+
+def test_record_access_yes_only_tags_the_compliance_subtask_not_other_agents():
+    q = "Who opened a patient's chart in the web portal? Email Sam the answer."
+    reply = "record_access: who opened a patient's chart in the web portal | yes\ncompliance: who opened the chart\nemail: email Sam the answer"
+    sub = _graph_for(reply).handle(q).subtasks
+    assert sub[0]["fact_kind"] == "security_rule" and "fact_kind" not in sub[1]
 
 
 def test_record_access_never_touches_a_plan_with_a_non_research_agent():

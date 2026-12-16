@@ -958,6 +958,13 @@ def plan_node(state: PlannerState, *, llm: Chatter, available_agents, feedback: 
         elif any(s["agent"] == "research" for s in subtasks):
             subtasks = _reg_question_to_compliance(subtasks)
 
+    if record_access and subtasks:
+        # GitHub #121: the planner said record_access: yes (quote checked against the user's words) but wrote the
+        # compliance line without its `security_rule` suffix, so retrieval never searched the Security Rule and the
+        # patient-rights sections (164.524/.526) won. The typed field decides, in code, not the suffix the model may forget.
+        subtasks = [{**s, "fact_kind": "security_rule", "fact_evidence": record_access, "record_access": True}
+                    if s.get("agent") == DEFAULT_AGENT and not s.get("fact_kind") else s for s in subtasks]
+
     if subtasks and not history:
         subtasks = _drop_unrequested_writes(subtasks, query, available_agents)
 

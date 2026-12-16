@@ -1561,6 +1561,17 @@ Previously open: when the Planner types the words being translated as a thanks, 
   (the two misses were "Is a clinic required to track who looks at a patient's online record?" and "Do we need to log
   every time staff open a patient's online chart?", no cue word for the regex); controls 30/30 -> 30/30. The structured
   JSON planner (`USE_STRUCTURED_PLAN`) has no such field yet.
+- **Who-can-see / who-made-each-edit questions cited patient-rights sections (issue #121, mostly fixed; residual gap below).**
+  Cause: Security Rule sections rank low on these words (164.308 about 10th, 164.312 about 19th; 164.524/.526/.512/.520/.530
+  take the top 5), and the standalone Security Rule search only runs when the compliance line carries the `security_rule`
+  tag. In 3 of 8 new phrasings the planner answered `record_access: ... | yes` but wrote the compliance line without that
+  tag, so the field was thrown away. `plan_node` now copies a validated `record_access` yes onto the planner's own
+  compliance line (unless it already has a fact kind). Offline replay of recorded Haiku plans, hit@3 on 164.312
+  (`eval/issue_121_sets.json`, written first; `eval/run_issue_121.py`): issue question 1/1 -> 1/1, 8 held-out 5/8 -> 8/8,
+  4 patient-rights controls (164.524/164.526) 4/4 -> 4/4. Known gap: the model's `record_access` answer is not stable
+  between runs, and one live Haiku pass over 6 questions got Security Rule citations on 4 of 4 record questions while a
+  second identical pass got patient-rights citations on all of them (planner variance; not fixed). A phrase like "online
+  chart" also trips the web-lookup reroute in `plan_node`, which drops the compliance tags before this step.
 - **Large-section chunking (issue #15): sections are already split, and re-chunking
   along paragraph boundaries with heading breadcrumbs did not beat the shipped index.**
   The "one chunk per section" premise is out of date: the shipped index has 2,069
