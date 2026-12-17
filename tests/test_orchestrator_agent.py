@@ -1736,3 +1736,68 @@ def test_composer_prompt_does_not_turn_a_local_demo_store_into_a_failure():
 
     assert "not a failure" in COMPOSER_SYSTEM_PROMPT
     assert "say it was done" in COMPOSER_SYSTEM_PROMPT
+
+
+# --- #123: status + approve about one document stays one document step --------
+
+def test_merge_same_document_steps_joins_steps_naming_one_document():
+    from orchestrator_agent import merge_same_document_steps
+
+    subs = [
+        {"agent": "document", "task": "what is the status of document #1 (HIPAA log)"},
+        {"agent": "document", "task": "approve document #1 (HIPAA log)"},
+    ]
+    out, merged = merge_same_document_steps(subs)
+    assert merged and len(out) == 1
+    assert out[0]["task"] == "what is the status of document #1 (HIPAA log), then approve document #1 (HIPAA log)"
+
+
+def test_merge_same_document_steps_keeps_position_and_other_agents():
+    from orchestrator_agent import merge_same_document_steps
+
+    subs = [
+        {"agent": "compliance", "task": "what does 21 CFR 11 say"},
+        {"agent": "document", "task": "show the status of document review 3"},
+        {"agent": "email", "task": "email sam@example.com"},
+        {"agent": "document", "task": "approve document 3"},
+    ]
+    out, merged = merge_same_document_steps(subs)
+    assert merged and [s["agent"] for s in out] == ["compliance", "document", "email"]
+
+
+@pytest.mark.parametrize("subs", [
+    [{"agent": "document", "task": "approve document 1"}, {"agent": "document", "task": "reject document 2"}],
+    [{"agent": "document", "task": "submit the FDA SOP for review"}, {"agent": "document", "task": "approve document 4"}],
+    [{"agent": "document", "task": "approve document 1 and document 2"}, {"agent": "document", "task": "status of document 1"}],
+    [{"agent": "document", "task": "approve document 1"}],
+])
+def test_merge_same_document_steps_leaves_other_plans_alone(subs):
+    from orchestrator_agent import merge_same_document_steps
+
+    out, merged = merge_same_document_steps(subs)
+    assert not merged and out == subs
+
+
+def test_merged_document_step_is_read_only_only_if_every_step_is():
+    from orchestrator_agent import merge_same_document_steps
+
+    both_ro = [{"agent": "document", "task": "status of doc 2", "read_only": True}, {"agent": "document", "task": "list doc 2", "read_only": True}]
+    assert merge_same_document_steps(both_ro)[0][0].get("read_only") is True
+    mixed = [{"agent": "document", "task": "status of doc 2", "read_only": True}, {"agent": "document", "task": "approve doc 2"}]
+    assert "read_only" not in merge_same_document_steps(mixed)[0][0]
+
+
+def test_planner_dispatch_node_merges_and_traces_a_split_document_plan():
+    from types import SimpleNamespace
+    from orchestrator_agent import planner_dispatch_node
+
+    class _P:
+        def handle(self, query, feedback="", history=None):
+            return SimpleNamespace(
+                subtasks=[{"agent": "document", "task": "status of document 1"}, {"agent": "document", "task": "approve document 1"}],
+                trace=[], used_fallback=False,
+            )
+
+    out = planner_dispatch_node({"query": "whats the status of that doc? and approve it"}, planner=_P())
+    assert len(out["subtasks"]) == 1
+    assert any("merged" in line for line in out["trace"])
