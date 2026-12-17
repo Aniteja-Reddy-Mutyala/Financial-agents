@@ -304,22 +304,37 @@ def _selected_results(labeled: list, parsed: dict, user_words: str) -> tuple:
         if parsed.get("content_scope") == "part":
             return [], True  # only a fact from the result: the model's own body (it saw the result) says it
         return chosen, False
-    return ([t for _, t in labeled], False) if len(labeled) == 1 else ([], False)
+    # A lone result is the body only when it is content: a calendar/case/notification step's confirmation
+    # ("I've added a Reminder ...") is never what an unvalidated "send it" refers to (live #127: mailed as the body).
+    if len(labeled) == 1 and labeled[0][0] not in _ACTION_LABELS:
+        return [t for _, t in labeled], False
+    return [], False
 
 
+_ACTION_LABELS = frozenset({"calendar", "case", "notification"})
 _LINES_WORDS = re.compile(r"\b(\d+|one|two|three|four|five|six)\s*(?:-\s*)?(?:lines?|sentences?|bullets?)\b", re.I)
+
+
+_LINES_CAP = re.compile(
+    r"\b(\d+|one|two|three|four|five|six)\s*(?:-\s*)?(?:lines?|sentences?)\s+(?:max(?:imum)?|or\s+(?:less|fewer)|tops|at\s+most)\b"
+    r"|\b(?:at\s+most|max(?:imum)?(?:\s+of)?|no\s+more\s+than|keep\s+it\s+to|only)\s+(\d+|one|two|three|four|five|six)\s*(?:lines?|sentences?)\b",
+    re.I,
+)
 
 
 def _max_lines(parsed: dict, user_words: str) -> int:
     """#127: "2 lines max". `length_evidence` must be in the user's own words; the number is
     read from that quote in code ("2 lines", "two sentences"). Anything else means no limit."""
     quote = parsed.get("length_evidence")
-    if not isinstance(quote, str) or not quote_in(quote, user_words):
-        return 0
-    m = _LINES_WORDS.search(quote)
+    m = None
+    if isinstance(quote, str) and quote_in(quote, user_words):
+        m = _LINES_WORDS.search(quote)
+    if not m:
+        # the parse left the field empty or paraphrased it, but the user plainly capped the length ("2 lines max")
+        m = _LINES_CAP.search(user_words)
     if not m:
         return 0
-    word = m.group(1).lower()
+    word = next(g for g in m.groups() if g).lower()
     n = int(word) if word.isdigit() else _NUMBER_WORDS[word]
     return n if 1 <= n <= _MAX_LINES_CAP else 0
 
@@ -372,6 +387,24 @@ def _stated_content(task: str) -> str:
     return _you(content)[0].upper() + _you(content)[1:] + "."
 
 
+def _words(text) -> set:
+    return set(re.findall(r"[a-z0-9]+", _you(str(text or "")).lower()))
+
+
+def _dictated(stated: str, supplied) -> bool:
+    """#127: `_stated_content` takes whatever follows a "that" in the request, but a planner's paraphrase
+    ("... summarizing the answer: audit trails that create, modify, or delete records") has such a "that" without
+    any dictated message, and the cut-off clause became the whole body. The parse's own `supplied_content` (the
+    words it copied from the request that say what the email says) must be that clause, not a longer quote it
+    merely ends with. A parse that never sent
+    the field keeps the clause."""
+    if supplied is None:
+        return True
+    quote, clause = _words(supplied), _words(stated)
+    both = clause & quote
+    return bool(clause and quote) and len(both) / len(clause) >= 0.6 and len(both) / len(quote) >= 0.6
+
+
 def _wrap(body: str, to: str) -> str:
     """Guarantee a greeting and a sign-off around `body`."""
     if not _GREETING.match(body):
@@ -415,9 +448,12 @@ def _grounded_body(body: str, to: str, request: str, supplied=None, subject: str
         content = "\n\n".join(results)
         return _wrap(_limit_lines(content, limit) if limit else content, to)
     stated = "" if part else _drop_subject_clause(_stated_content(task), subject)
+    if stated and not _dictated(stated, supplied):
+        stated = ""
     if stated:
         return _wrap(_limit_lines(stated, limit) if limit else stated, to)
-    body = body if part else _bare_followup(body, supplied, subject, request)
+    # attached earlier results are content the user did not have to restate (the model saw them): no bare follow-up
+    body = body if (part or labeled) else _bare_followup(body, supplied, subject, request)
     body = _polish_body(_scrub_boilerplate(_strip_placeholders(_drop_subject_clause(body, subject))), to)
     return _limit_body(body, limit)
 

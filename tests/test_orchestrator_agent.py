@@ -1825,3 +1825,16 @@ def test_email_step_runs_when_threshold_answer_has_the_dollar_figure():
         "look up the CTR threshold and email sam@example.com the summary"
     )
     assert len(email.calls) == 1
+
+
+# GitHub #127: the previous answer is offered to an email step with no topic word in its task ("a summary of the answer"),
+# so a same-turn calendar reply cannot become the whole body.
+def test_email_summary_of_the_answer_gets_the_previous_answer_next_to_a_calendar_result():
+    from orchestrator_agent import _with_results
+
+    hist = [{"query": "audit trail rules?", "answer": "Audit trails must be time-stamped."}]
+    earlier = [{"agent": "calendar", "status": "ok", "answer": "Booked a reminder."}]
+    out = _with_results("email sam a 2 lines max summary of the audit trail answer", earlier, "email", hist)
+    assert "[earlier result]\nAudit trails must be time-stamped." in out and "[calendar result]" in out
+    # still gated by the topic words for other agents
+    assert _with_results("add a note with a summary of the answer", earlier, "case", hist).count("[earlier result]") == 0
