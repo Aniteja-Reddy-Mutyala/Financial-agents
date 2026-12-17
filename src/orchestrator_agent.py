@@ -157,12 +157,53 @@ def _is_none_plan(subtasks: list) -> bool:
     return len(subtasks) == 1 and subtasks[0]["agent"] == NONE_AGENT
 
 
+_DOC_ID = re.compile(r"\b(?:documents?(?:\s+reviews?)?|docs?|reviews?)\s*(?:#|no\.?|number)?\s*(\d+)\b|#(\d+)\b", re.I)
+
+
+def merge_same_document_steps(subtasks: list) -> tuple:
+    """#123: "what's the status of that doc? and approve it" must stay ONE document step. Split
+    in two, the first step's agent still sees "approve it" in the user's own words and records
+    the approval, the second then finds it "already approved", and the answer calls the two
+    reports a conflict. When every document step names the same single document id they are
+    one request about one document: merged, in order, into one step ("..., then ..."), which
+    the document agent already handles in one pass. Steps naming different documents, or no
+    id (a submit), are never merged. Returns (subtasks, merged?)."""
+    docs = [s for s in subtasks if s.get("agent") == "document"]
+    if len(docs) < 2:
+        return subtasks, False
+    ids = []
+    for s in docs:
+        found = {a or b for a, b in _DOC_ID.findall(s.get("task", ""))}
+        if len(found) != 1:
+            return subtasks, False
+        ids.append(found.pop())
+    if len(set(ids)) != 1:
+        return subtasks, False
+    first = docs[0]
+    task = ", then ".join(s["task"].strip().rstrip(".") for s in docs)
+    merged = {**first, "task": task}
+    if any(not s.get("read_only") for s in docs):
+        merged.pop("read_only", None)
+    out, placed = [], False
+    for s in subtasks:
+        if s.get("agent") != "document":
+            out.append(s)
+        elif not placed:
+            out.append(merged)
+            placed = True
+    return out, True
+
+
 def planner_dispatch_node(state: OrchestratorState, *, planner: PlannerGraph) -> dict:
     result = planner.handle(
         state["query"], feedback=state.get("verifier_feedback", ""), history=state.get("history")
     )
     trace = list(state.get("trace", []))
     trace.extend(result.trace)
+    subtasks, merged = merge_same_document_steps(result.subtasks)
+    if merged:
+        trace.append("[Orchestrator] merged the planner's document steps about one document into a single step")
+        result.subtasks = subtasks
     return {"subtasks": result.subtasks, "declined": getattr(result, "declined", []), "used_fallback": result.used_fallback, "planner_failed": getattr(result, "planner_failed", False), "trace": trace}
 
 

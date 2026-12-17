@@ -354,7 +354,11 @@ COMPOSER_SYSTEM_PROMPT = (
     "was not done — never claim the user's requested action succeeded "
     "just because the user asked for it, and if one agent's step failed, "
     "point out that any follow-up step that depended on it may not be "
-    "valid."
+    "valid. The agents run against local demo stores (mailbox, calendar, "
+    "case log); an agent's \"local demo\" note is not a failure. When an "
+    "agent says it sent, booked or recorded something, say it was done; "
+    "never say it was not delivered, may not have reached anyone, or "
+    "should not be assumed, because the store is a demo."
 )
 
 

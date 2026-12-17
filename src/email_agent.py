@@ -27,6 +27,7 @@ agent_common.py's default_llm()/log_step()/Langfuse helpers (as
 and the `.chat()` method BedrockSummarizer/GroqSummarizer already
 expose — no new LLM method needed.
 """
+import inspect
 import json
 import re
 from types import SimpleNamespace
@@ -50,7 +51,7 @@ from email_prompts import (
 from email_store import EmailStore, EmailStoreError
 from groq_llm import GroqSummarizer, GroqUnavailable
 from openai_llm import OpenAISummarizer, OpenAIUnavailable
-from anthropic_llm import AnthropicSummarizer, AnthropicUnavailable
+from anthropic_llm import MAX_TOKENS_LONG_CONTEXT, AnthropicSummarizer, AnthropicUnavailable
 
 Chatter = Union[BedrockSummarizer, GroqSummarizer, OpenAISummarizer, AnthropicSummarizer]
 ChatterUnavailable = (BedrockUnavailable, GroqUnavailable, OpenAIUnavailable, AnthropicUnavailable)
@@ -646,10 +647,25 @@ def _coerce_text_fields(parsed: dict) -> None:
             raise ValueError(f"malformed {key!r} in parse result: {val!r}")
 
 
+def _parse_chat(llm, request: str, message: str) -> str:
+    """The parse call. When the orchestrator attached earlier results to the request, the
+    model reads them, thinks, and may copy a body from them; the default output cap then
+    truncates the JSON (issues #127/#128: stop_reason max_tokens, nothing sent). Only
+    that case gets the larger cap, and only from a provider whose chat() accepts one."""
+    if _RESULT_MARKER in request:
+        try:
+            takes_cap = "max_tokens" in inspect.signature(llm.chat).parameters
+        except (TypeError, ValueError):
+            takes_cap = False
+        if takes_cap:
+            return llm.chat(PARSE_REQUEST_SYSTEM_PROMPT, message, max_tokens=MAX_TOKENS_LONG_CONTEXT)
+    return llm.chat(PARSE_REQUEST_SYSTEM_PROMPT, message)
+
+
 def parse_request_node(state: EmailState, *, llm: Chatter, email_store=None) -> dict:
     context = state.get("context") or ""
     try:
-        raw = llm.chat(PARSE_REQUEST_SYSTEM_PROMPT, build_parse_request_message(state["request"], context))
+        raw = _parse_chat(llm, state["request"], build_parse_request_message(state["request"], context))
         parsed = json.loads(raw)
         if not isinstance(parsed, dict):
             raise ValueError(f"malformed parse result: {parsed!r}")
