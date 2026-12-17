@@ -372,6 +372,24 @@ def _stated_content(task: str) -> str:
     return _you(content)[0].upper() + _you(content)[1:] + "."
 
 
+def _words(text) -> set:
+    return set(re.findall(r"[a-z0-9]+", _you(str(text or "")).lower()))
+
+
+def _dictated(stated: str, supplied) -> bool:
+    """#127: `_stated_content` takes whatever follows a "that" in the request, but a planner's paraphrase
+    ("... summarizing the answer: audit trails that create, modify, or delete records") has such a "that" without
+    any dictated message, and the cut-off clause became the whole body. The parse's own `supplied_content` (the
+    words it copied from the request that say what the email says) must be that clause, not a longer quote it
+    merely ends with. A parse that never sent
+    the field keeps the clause."""
+    if supplied is None:
+        return True
+    quote, clause = _words(supplied), _words(stated)
+    both = clause & quote
+    return bool(clause and quote) and len(both) / len(clause) >= 0.6 and len(both) / len(quote) >= 0.6
+
+
 def _wrap(body: str, to: str) -> str:
     """Guarantee a greeting and a sign-off around `body`."""
     if not _GREETING.match(body):
@@ -415,9 +433,12 @@ def _grounded_body(body: str, to: str, request: str, supplied=None, subject: str
         content = "\n\n".join(results)
         return _wrap(_limit_lines(content, limit) if limit else content, to)
     stated = "" if part else _drop_subject_clause(_stated_content(task), subject)
+    if stated and not _dictated(stated, supplied):
+        stated = ""
     if stated:
         return _wrap(_limit_lines(stated, limit) if limit else stated, to)
-    body = body if part else _bare_followup(body, supplied, subject, request)
+    # attached earlier results are content the user did not have to restate (the model saw them): no bare follow-up
+    body = body if (part or labeled) else _bare_followup(body, supplied, subject, request)
     body = _polish_body(_scrub_boilerplate(_strip_placeholders(_drop_subject_clause(body, subject))), to)
     return _limit_body(body, limit)
 

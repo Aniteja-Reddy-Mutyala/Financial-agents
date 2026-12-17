@@ -1436,3 +1436,46 @@ def test_synthesis_prompt_says_a_sent_email_was_sent_and_never_claims_non_delive
 
     assert "WAS sent" in P
     assert "nothing is actually delivered" not in P.replace("\n", " ")
+
+
+# GitHub #127: a "that" inside the planner's paraphrase is not a dictated message; the cut-off clause must not
+# become the whole body.
+_PARAPHRASE_TASK = (
+    'email sam@example.com with subject "FDA audit trail" a 2 lines max summary of the audit trail answer: '
+    "systems that create, modify, or delete electronic records must keep time-stamped audit trails (21 CFR 11.10(e))"
+)
+
+
+def test_clause_after_a_relative_that_is_not_used_as_the_body():
+    from email_agent import _grounded_body
+
+    parsed = {"supplied_content": "a 2 lines max summary of the audit trail answer"}
+    body = _grounded_body("Hi Sam,\n\nTime-stamped audit trails are required.\n\nBest regards", "sam@example.com",
+                          _PARAPHRASE_TASK, parsed["supplied_content"], "FDA audit trail", parsed)
+    assert "Time-stamped audit trails are required." in body
+    assert "delete electronic records" not in body
+
+
+def test_dictated_clause_is_still_used_verbatim():
+    from email_agent import _grounded_body
+
+    body = _grounded_body("Hi Jane,\n\nPadded paraphrase.", "jane@example.com",
+                          "email jane@example.com that the call moved to 3pm", "that the call moved to 3pm", "Call", {})
+    assert "The call moved to 3pm." in body and "Padded" not in body
+
+
+def test_attached_result_with_unverifiable_choice_keeps_the_models_body_not_a_bare_followup():
+    from email_agent import _grounded_body
+
+    request = ("email sam@example.com an audit trail summary\n\nUse the following earlier result as the content this request "
+               "refers to (do not invent other content):\n[earlier result]\nAudit trails are required.\n\n[calendar result]\nBooked.")
+    body = _grounded_body("Hi Sam,\n\nAudit trails are required.\n\nBest regards", "sam@example.com", request, "none", "Audit", {})
+    assert "Audit trails are required." in body and "follow up" not in body
+
+
+def test_longer_supplied_quote_ending_in_a_that_clause_is_not_the_dictated_message():
+    from email_agent import _dictated, _stated_content
+
+    task = "email sam a summary of the rule: audit trails that independently record the date and time of entries"
+    assert not _dictated(_stated_content(task), "a summary of the rule: audit trails that independently record the date and time of entries")
+    assert _dictated(_stated_content("email jane that the call moved to 3pm"), "that the call moved to 3pm")
