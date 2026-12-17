@@ -487,7 +487,10 @@ def _with_history_answer(task: str, earlier_results: list, history, agent: str) 
         agent not in _AGENTS_WITH_HISTORY_CONTEXT
         or not history
         or not _refers_to_result(task, agent)
-        or not _NEEDS_PRIOR_ANSWER.search(task)
+        # GitHub #127: an email's "summary of the audit trail answer" names the previous answer without any
+        # topic word, and a calendar step's reply then became the whole body; the email parse picks (and code
+        # checks) which attached result it wants, so the previous answer is always offered to it.
+        or (agent != "email" and not _NEEDS_PRIOR_ANSWER.search(task))
     ):
         return ""
     if any(r["agent"] in INDEPENDENT_AGENTS and r.get("status") == STATUS_OK for r in earlier_results):
