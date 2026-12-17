@@ -1479,3 +1479,41 @@ def test_longer_supplied_quote_ending_in_a_that_clause_is_not_the_dictated_messa
     task = "email sam a summary of the rule: audit trails that independently record the date and time of entries"
     assert not _dictated(_stated_content(task), "a summary of the rule: audit trails that independently record the date and time of entries")
     assert _dictated(_stated_content("email jane that the call moved to 3pm"), "that the call moved to 3pm")
+
+
+_LONE_CALENDAR = ("send the shortened audit trail summary to sam@example.com\n\nUse the following earlier result as the content this "
+                  "request refers to (do not invent other content):\n[calendar result]\nI've added a Reminder for tomorrow at 9:00.")
+
+
+def test_lone_calendar_result_is_not_the_body_when_the_parse_names_no_content():
+    from email_agent import _grounded_body
+
+    parsed = {"content_sources": [], "content_evidence": ""}
+    body = _grounded_body("Hi Sam,\n\nAudit trails must be time-stamped.\n\nBest regards", "sam@example.com", _LONE_CALENDAR, "none", "Audit", parsed)
+    assert "Audit trails must be time-stamped." in body and "Reminder" not in body
+
+
+def test_lone_calendar_result_chosen_and_quoted_by_the_user_is_still_the_body():
+    from email_agent import _grounded_body
+
+    parsed = {"content_sources": ["calendar"], "content_evidence": "the shortened audit trail summary"}
+    body = _grounded_body("Hi Sam,\n\nx", "sam@example.com", _LONE_CALENDAR, "none", "Audit", parsed,
+                          original_query="email the shortened audit trail summary to sam")
+    assert "Reminder" in body
+
+
+def test_lone_compliance_result_is_still_the_body_when_the_choice_is_unverifiable():
+    from email_agent import _selected_results
+
+    labeled = [("compliance", "Audit trails are required.")]
+    assert _selected_results(labeled, {"content_sources": [], "content_evidence": ""}, "send it") == (["Audit trails are required."], False)
+
+
+def test_max_lines_reads_a_plain_cap_when_the_parse_left_length_evidence_empty():
+    from email_agent import _max_lines
+
+    assert _max_lines({"length_evidence": ""}, "shorter please, 2 lines max, send it to sam") == 2
+    assert _max_lines({}, "email sam a summary, keep it to three sentences") == 3
+    assert _max_lines({"length_evidence": "2-line"}, "send the 2-line summary") == 2
+    assert _max_lines({}, "open a case with 2 lines of notes") == 0
+    assert _max_lines({}, "summarize it") == 0

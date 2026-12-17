@@ -304,22 +304,37 @@ def _selected_results(labeled: list, parsed: dict, user_words: str) -> tuple:
         if parsed.get("content_scope") == "part":
             return [], True  # only a fact from the result: the model's own body (it saw the result) says it
         return chosen, False
-    return ([t for _, t in labeled], False) if len(labeled) == 1 else ([], False)
+    # A lone result is the body only when it is content: a calendar/case/notification step's confirmation
+    # ("I've added a Reminder ...") is never what an unvalidated "send it" refers to (live #127: mailed as the body).
+    if len(labeled) == 1 and labeled[0][0] not in _ACTION_LABELS:
+        return [t for _, t in labeled], False
+    return [], False
 
 
+_ACTION_LABELS = frozenset({"calendar", "case", "notification"})
 _LINES_WORDS = re.compile(r"\b(\d+|one|two|three|four|five|six)\s*(?:-\s*)?(?:lines?|sentences?|bullets?)\b", re.I)
+
+
+_LINES_CAP = re.compile(
+    r"\b(\d+|one|two|three|four|five|six)\s*(?:-\s*)?(?:lines?|sentences?)\s+(?:max(?:imum)?|or\s+(?:less|fewer)|tops|at\s+most)\b"
+    r"|\b(?:at\s+most|max(?:imum)?(?:\s+of)?|no\s+more\s+than|keep\s+it\s+to|only)\s+(\d+|one|two|three|four|five|six)\s*(?:lines?|sentences?)\b",
+    re.I,
+)
 
 
 def _max_lines(parsed: dict, user_words: str) -> int:
     """#127: "2 lines max". `length_evidence` must be in the user's own words; the number is
     read from that quote in code ("2 lines", "two sentences"). Anything else means no limit."""
     quote = parsed.get("length_evidence")
-    if not isinstance(quote, str) or not quote_in(quote, user_words):
-        return 0
-    m = _LINES_WORDS.search(quote)
+    m = None
+    if isinstance(quote, str) and quote_in(quote, user_words):
+        m = _LINES_WORDS.search(quote)
+    if not m:
+        # the parse left the field empty or paraphrased it, but the user plainly capped the length ("2 lines max")
+        m = _LINES_CAP.search(user_words)
     if not m:
         return 0
-    word = m.group(1).lower()
+    word = next(g for g in m.groups() if g).lower()
     n = int(word) if word.isdigit() else _NUMBER_WORDS[word]
     return n if 1 <= n <= _MAX_LINES_CAP else 0
 
