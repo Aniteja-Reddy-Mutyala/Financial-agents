@@ -14,6 +14,7 @@ from threshold_facts import (
     RETENTION_FACTS,
     RETENTION_QUERY,
     bsa_extra_query,
+    CTR_THRESHOLD_QUERY,
     breach_size_note,
     cash_over_ctr,
     deadline_facts,
@@ -117,6 +118,12 @@ def test_mixed_hints_cover_both_regimes():
     ("How many years must a financial institution preserve its Bank Secrecy Act documentation?", RETENTION_QUERY),
     ("How many years of documents did the audit cover?", ""),  # a record noun alone, no keep verb
     ("How long should we keep patient files?", ""),  # health context is not the BSA rule
+    # GitHub #128: a CTR threshold ask searches 1010.311's wording standalone; deadline/retention asks keep theirs
+    ("Look up the CTR threshold and summarize it", CTR_THRESHOLD_QUERY),
+    ("what dollar amount triggers a currency transaction report", CTR_THRESHOLD_QUERY),
+    ("what is the CTR filing deadline", CTR_DEADLINE_QUERY),
+    ("how long do we keep the CTR threshold records", RETENTION_QUERY),
+    ("what is the SAR threshold", ""),  # no CTR wording
     ("", ""),
     (None, ""),
 ])
@@ -378,8 +385,13 @@ _CASH_DEADLINE_NO = [
     "A customer wired $50,000 into their account. By when must we report it?",
     "A customer paid $18,000 by check, not cash. When must we report it?",
     "What is the deadline for filing a suspicious activity report?",
-    "What is the CTR threshold for cash?",
 ]
+
+
+def test_ctr_threshold_question_gets_the_threshold_search_not_the_deadline_one():
+    q = "What is the CTR threshold for cash?"
+    assert bsa_extra_query(q) == CTR_THRESHOLD_QUERY  # GitHub #128
+    assert not any("15 days" in f for f in deadline_facts(q, ["31 CFR 1010.306"]))
 
 
 @pytest.mark.parametrize("q", _CASH_DEADLINE_YES)

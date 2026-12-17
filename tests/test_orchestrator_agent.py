@@ -1801,3 +1801,27 @@ def test_planner_dispatch_node_merges_and_traces_a_split_document_plan():
     out = planner_dispatch_node({"query": "whats the status of that doc? and approve it"}, planner=_P())
     assert len(out["subtasks"]) == 1
     assert any("merged" in line for line in out["trace"])
+
+
+# GitHub #128: a compliance step asked for the CTR dollar threshold but its answer has no dollar figure, however
+# it words the failure: nothing to email.
+def test_email_step_is_skipped_when_threshold_answer_has_no_dollar_figure():
+    plan = "compliance: look up the CTR threshold\nemail: email sam@example.com the summary"
+    llm = _FakeChatSummarizer(replies=[plan, "VALID", "composed"])
+    comp = _FakeDomainAgent("The retrieved excerpts describe CTR reporting under 31 CFR 1010.310 but the figure is elsewhere.")
+    email = _FakeDomainAgent("sent")
+    OrchestratorGraph(llm=llm, agents={"compliance": comp, "email": email}).handle(
+        "look up the CTR threshold and email sam@example.com the summary"
+    )
+    assert email.calls == []
+
+
+def test_email_step_runs_when_threshold_answer_has_the_dollar_figure():
+    plan = "compliance: look up the CTR threshold\nemail: email sam@example.com the summary"
+    llm = _FakeChatSummarizer(replies=[plan, "VALID", "composed"])
+    comp = _FakeDomainAgent("A CTR is required for currency transactions of more than $10,000 (31 CFR 1010.311).")
+    email = _FakeDomainAgent("sent")
+    OrchestratorGraph(llm=llm, agents={"compliance": comp, "email": email}).handle(
+        "look up the CTR threshold and email sam@example.com the summary"
+    )
+    assert len(email.calls) == 1
