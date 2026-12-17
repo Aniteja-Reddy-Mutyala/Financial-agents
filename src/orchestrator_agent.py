@@ -72,6 +72,7 @@ import scope_parts
 from record_query import is_list_or_account_task
 from planner_agent import NONE_AGENT, PLANNER_FALLBACK_NOTE, PlannerGraph, case_ids_in_history, default_planner_llm, roster_phrase
 from research_agent import ResearchAgentGraph
+from threshold_facts import THRESHOLD_ASK, extract_amounts
 from subtask_schema import order_by_same_turn, resolve_subtask_task, validated_bsa_topic, validated_fact_kind, validated_needs_context
 from subtask_schema import structured_plan_enabled as _structured_plan_enabled
 from verifier_agent import VerifierGraph
@@ -442,13 +443,23 @@ def _is_empty_answer(answer: str) -> bool:
     return bool(_NO_ANSWER.search((answer or "")[:_EMPTY_ANSWER_HEAD_CHARS]))
 
 
+_DOLLAR_TOPIC = re.compile(r"\bctrs?\b|\bcurrency\b|\bdollar|\bcash\b|\$", re.I)
+
+
+def _lacks_asked_figure(result: dict) -> bool:
+    """GitHub #128: a compliance step asked for a threshold / dollar amount whose answer holds no dollar figure
+    found nothing, however it words that (checked in code, not by matching the apology's phrasing)."""
+    return (result.get("agent") == "compliance" and bool(THRESHOLD_ASK.search(str(result.get("task") or ""))) and bool(_DOLLAR_TOPIC.search(str(result.get("task") or "")))
+            and not extract_amounts(result.get("answer")))
+
+
 def _nothing_to_send(task: str, earlier_results: list, agent: str = "") -> bool:
     """True when the task refers to an earlier result but every earlier ok
     step reported finding nothing (so there is no content to pass along)."""
     if not _refers_to_result(task, agent):
         return False
     ok = [r for r in earlier_results if r.get("status") == STATUS_OK and r.get("answer")]
-    return bool(ok) and all(_is_empty_answer(r["answer"]) for r in ok)
+    return bool(ok) and all(_is_empty_answer(r["answer"]) or _lacks_asked_figure(r) for r in ok)
 
 
 # Issue #38: "resend with the ctr rule and case number" in a follow-up turn has

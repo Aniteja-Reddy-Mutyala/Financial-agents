@@ -521,6 +521,8 @@ def hipaa_access_timing_query(query, asked=None, fact_kind=None) -> str:
 
 
 CTR_DEADLINE_QUERY = "a report shall be filed by the financial institution within 15 days following the day on which the reportable transaction occurred"
+CTR_THRESHOLD_QUERY = "financial institution shall file a report of each deposit, withdrawal or exchange of currency involving a transaction in currency of more than $10,000"
+THRESHOLD_ASK = re.compile(r"\bthreshold|\bdollar (?:amount|figure|limit|value)|\bhow much\b|\bcut-?off\b|\bminimum\b|\btrigger", re.I)
 RETENTION_QUERY = "all records required to be retained by this chapter shall be retained for a period of five years, nature of records and retention period"
 _CTR_WORD = re.compile(r"\bctrs?\b|currency (?:transaction )?reports?", re.I)
 _DEADLINE_ASK = re.compile(_DEADLINE_CUE, re.I)
@@ -540,6 +542,8 @@ def bsa_extra_query(query, asked=None, fact_kind=None) -> str:
         keep = retention_question(q, asked, fact_kind)  # "how long do we keep CTRs" is not a CTR filing-deadline question (#64)
         if not keep and _CTR_WORD.search(q) and _DEADLINE_ASK.search(q):
             return CTR_DEADLINE_QUERY
+        if not keep and _CTR_WORD.search(q) and (THRESHOLD_ASK.search(q) or fact_kind == "threshold"):
+            return CTR_THRESHOLD_QUERY  # GitHub #128: "look up the CTR threshold" often retrieves 1010.310/1020.310 but not 1010.311's $10,000
         if not keep and cash_over_ctr(q) and _REPORT_ASK.search(q):  # "$18,000 in cash, when must we report it?" never says CTR
             return CTR_DEADLINE_QUERY
         if fact_kind == "retention" and not RETENTION_FACTS[0].not_applies.search(q):
