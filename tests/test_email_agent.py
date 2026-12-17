@@ -1429,3 +1429,10 @@ def test_parse_with_attached_results_works_for_a_provider_without_a_cap_argument
     llm = _FakeChatSummarizer(replies=[_parse_reply("send", to="sam@example.com"), "ok"])
     result = EmailAgentGraph(llm=llm, email_store=EmailStore(path=str(tmp_path / "e.json"))).handle(_ATTACHED)
     assert result.parsed["intent"] == "send"
+
+
+def test_synthesis_prompt_says_a_sent_email_was_sent_and_never_claims_non_delivery():
+    from email_prompts import EMAIL_SYNTHESIS_SYSTEM_PROMPT as P
+
+    assert "WAS sent" in P
+    assert "nothing is actually delivered" not in P.replace("\n", " ")

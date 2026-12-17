@@ -1728,3 +1728,11 @@ def test_ground_case_task_drops_id_found_nowhere_in_history():
     task, note = _ground_case_task("close case 99", "close that one", _LIST_HISTORY)
     assert task == "close that one" and note
     assert _ground_case_task("close case 99", "close that one", _LIST_HISTORY, typed_ref=True)[1] == ""
+
+
+def test_composer_prompt_does_not_turn_a_local_demo_store_into_a_failure():
+    # #128: a sent email was reported as "not delivered" because the email agent's demo note was misread.
+    from orchestrator_prompts import COMPOSER_SYSTEM_PROMPT
+
+    assert "not a failure" in COMPOSER_SYSTEM_PROMPT
+    assert "say it was done" in COMPOSER_SYSTEM_PROMPT
