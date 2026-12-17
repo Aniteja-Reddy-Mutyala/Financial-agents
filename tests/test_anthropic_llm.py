@@ -476,3 +476,14 @@ def test_live_chat_roundtrip(model):
     s = AnthropicSummarizer(model_id=model)
     assert s.chat("You are terse.", "Reply with exactly: ok").strip()
     assert s.usage_totals["calls"] == 1 and s.usage_totals["prompt_tokens"] > 0
+
+
+def test_chat_max_tokens_override_applies_to_that_call_only():
+    from anthropic_llm import MAX_TOKENS_LONG_CONTEXT
+
+    client = _FakeClient(reply="ok")
+    s = _summarizer(client)
+    s.chat("a", "b", max_tokens=MAX_TOKENS_LONG_CONTEXT)
+    assert client.messages.received_kwargs["max_tokens"] == MAX_TOKENS_LONG_CONTEXT
+    s.chat("a", "b")
+    assert client.messages.received_kwargs["max_tokens"] == 1200

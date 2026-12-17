@@ -1392,3 +1392,40 @@ def test_stated_total_that_disagrees_with_the_list_is_corrected(store):
     agent = EmailAgentGraph(llm=_FakeChatSummarizer(replies=[parse, "Here they are. That makes 7 emails in total."]), email_store=store)
     answer = agent.handle("show me the emails i sent to test.person@example.com").answer
     assert "9 emails in total" in answer and "7 emails" not in answer
+
+
+# --- long attached results get the larger parse cap (#127/#128) --------------
+
+_ATTACHED = (
+    "email sam@example.com the summary"
+    "\n\nUse the following earlier result as the content this request refers to (do not copy):\n"
+    "[compliance result]\nThe CTR threshold is $10,000 in currency.\n"
+)
+
+
+class _CapChatSummarizer(_FakeChatSummarizer):
+    """A provider whose chat() accepts a per-call output cap, like AnthropicSummarizer."""
+
+    def chat(self, system_prompt, user_message, max_tokens=None):
+        self.calls.append({"system_prompt": system_prompt, "user_message": user_message, "max_tokens": max_tokens})
+        return self.replies[min(len(self.calls) - 1, len(self.replies) - 1)]
+
+
+def test_parse_with_attached_results_asks_for_the_larger_cap(tmp_path):
+    from anthropic_llm import MAX_TOKENS_LONG_CONTEXT
+
+    llm = _CapChatSummarizer(replies=[_parse_reply("send", to="sam@example.com"), "ok"])
+    EmailAgentGraph(llm=llm, email_store=EmailStore(path=str(tmp_path / "e.json"))).handle(_ATTACHED)
+    assert llm.calls[0]["max_tokens"] == MAX_TOKENS_LONG_CONTEXT
+
+
+def test_parse_without_attached_results_keeps_the_default_cap(tmp_path):
+    llm = _CapChatSummarizer(replies=[_parse_reply("send", to="sam@example.com"), "ok"])
+    EmailAgentGraph(llm=llm, email_store=EmailStore(path=str(tmp_path / "e.json"))).handle("email sam@example.com hello")
+    assert llm.calls[0]["max_tokens"] is None
+
+
+def test_parse_with_attached_results_works_for_a_provider_without_a_cap_argument(tmp_path):
+    llm = _FakeChatSummarizer(replies=[_parse_reply("send", to="sam@example.com"), "ok"])
+    result = EmailAgentGraph(llm=llm, email_store=EmailStore(path=str(tmp_path / "e.json"))).handle(_ATTACHED)
+    assert result.parsed["intent"] == "send"

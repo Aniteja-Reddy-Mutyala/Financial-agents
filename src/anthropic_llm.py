@@ -66,6 +66,9 @@ from retry_utils import log_retry, retry_with_backoff
 
 DEFAULT_MODEL_ID = "claude-haiku-5-5"
 MAX_TOKENS = 1200
+# A caller that hands the model a long attached block (the email parse, #127/#128) may ask
+# for a bigger cap per call via chat(max_tokens=...); thinking tokens count against it.
+MAX_TOKENS_LONG_CONTEXT = 3000
 CACHE_TTLS = ("1h", "5m")
 DEFAULT_CACHE_TTL = "1h"
 # Price multipliers on the base input price (Anthropic prompt-caching docs).
@@ -175,7 +178,7 @@ class AnthropicSummarizer:
             )
         return self._client
 
-    def _request_kwargs(self, system_prompt, user_message, cache_ttl=None):
+    def _request_kwargs(self, system_prompt, user_message, cache_ttl=None, max_tokens=None):
         """cache_ttl: "1h"/"5m" sends the system prompt as one cached content
         block; None sends it as the plain string (the pre-caching request)."""
         system = system_prompt
@@ -191,7 +194,7 @@ class AnthropicSummarizer:
             "model": self.model_id,
             "system": system,
             "messages": [{"role": "user", "content": user_message}],
-            "max_tokens": MAX_TOKENS,
+            "max_tokens": max_tokens or MAX_TOKENS,
         }
         level = reasoning_setting(self.reasoning_effort)
         if level == "off":
@@ -201,13 +204,13 @@ class AnthropicSummarizer:
             kwargs["max_tokens"] = REASONING_MAX_TOKENS
         return kwargs
 
-    def _create(self, client, system_prompt, user_message, ttl):
+    def _create(self, client, system_prompt, user_message, ttl, max_tokens=None):
         """One messages.create. If caching was requested and the API
         rejects the cache_control/ttl parameter (HTTP 400), retry once
         without it and keep caching off for this instance."""
         if ttl and not self.cache_rejected:
             try:
-                return client.messages.create(**self._request_kwargs(system_prompt, user_message, ttl))
+                return client.messages.create(**self._request_kwargs(system_prompt, user_message, ttl, max_tokens))
             except Exception as exc:  # noqa: BLE001
                 if getattr(exc, "status_code", None) != 400:
                     raise
@@ -217,7 +220,7 @@ class AnthropicSummarizer:
                     f"with HTTP 400 — retrying without caching: {exc}",
                     file=sys.stderr,
                 )
-        return client.messages.create(**self._request_kwargs(system_prompt, user_message, None))
+        return client.messages.create(**self._request_kwargs(system_prompt, user_message, None, max_tokens))
 
     def _record_usage(self, usage, ttl):
         t = self.usage_totals
@@ -232,7 +235,7 @@ class AnthropicSummarizer:
             written = getattr(usage, "cache_creation_input_tokens", 0) or 0
             t["cache_write_1h_tokens" if ttl == "1h" else "cache_write_5m_tokens"] += written
 
-    def _complete(self, name, system_prompt, user_message):
+    def _complete(self, name, system_prompt, user_message, max_tokens=None):
         """The one place a message is created: traced, retried,
         usage-counted and guarded. Every public method delegates here."""
         client = self.client
@@ -244,7 +247,7 @@ class AnthropicSummarizer:
                 input_data={"system": system_prompt, "user": user_message},
             ) as generation:
                 response = retry_with_backoff(
-                    lambda: self._create(client, system_prompt, user_message, ttl),
+                    lambda: self._create(client, system_prompt, user_message, ttl, max_tokens),
                     retry_if=not_a_timeout,
                     on_retry=log_retry(f"AnthropicSummarizer.{name}"),
                 )
@@ -295,10 +298,11 @@ class AnthropicSummarizer:
         user_message = build_ungrounded_user_message(query)
         return self._complete("anthropic-respond-ungrounded", UNGROUNDED_SYSTEM_PROMPT, user_message)
 
-    def chat(self, system_prompt, user_message):
+    def chat(self, system_prompt, user_message, max_tokens=None):
         """Generic call for callers outside the compliance prompt contract
-        (Research, Planner, Verifier and the local-simulation agents)."""
-        return self._complete("anthropic-chat", system_prompt, user_message)
+        (Research, Planner, Verifier and the local-simulation agents).
+        `max_tokens` raises the output cap for this one call (default MAX_TOKENS)."""
+        return self._complete("anthropic-chat", system_prompt, user_message, max_tokens)
 
 
 if __name__ == "__main__":
